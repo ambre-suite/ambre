@@ -285,6 +285,12 @@ fn a_batch_writes_the_open_cells_and_counts_the_others() {
             },
         ),
         ("a style", C::SetCellStyle { patch: style }),
+        (
+            "a toggle",
+            C::ToggleCellStyle {
+                toggle: crate::message::StyleToggle::Bold,
+            },
+        ),
     ];
     for (what, command) in cases {
         let (_ana, mut bob) = closed_to_bob();

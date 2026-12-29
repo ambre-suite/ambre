@@ -16,10 +16,12 @@ use petgraph::visit::Topo;
 
 use super::cache::BytecodeCache;
 use super::dag::DependencyGraph;
+use super::placed::{Placed, Touch, Touched};
 use super::text::StoredForm;
-use super::types::{CellId, CellValue, EngineSheet, FormulaCtx};
+use super::types::{AxisId, CellId, CellValue, EngineSheet, FormulaCtx};
 use super::vm::{EvalContext, FilteredRows};
 use crate::logic::document::SheetIndex;
+use ambre_bus::{Col, Row};
 use ambre_core::index::Pos;
 use ambre_core::{Instant, Seq, SheetDateTime, TimeSpan};
 
@@ -76,6 +78,10 @@ pub struct FormulaEngine {
     /// many of them (`TRAME-434`). Each change of a value or of a line moves
     /// it on.
     revision: Seq<EngineRevision>,
+    /// The cells the tables work out (`PIVOT-012`).
+    pub(in crate::logic) placed: Placed,
+    /// The cells that changed since the tables last looked.
+    pub(super) touched: Touched,
 }
 
 impl FormulaEngine {
@@ -89,6 +95,8 @@ impl FormulaEngine {
             filtered: FilteredRows::default(),
             writes: Writes::Followed,
             revision: Seq::ZERO,
+            placed: Placed::default(),
+            touched: Touched::default(),
         }
     }
 
@@ -130,15 +138,26 @@ impl FormulaEngine {
         self.revision = self.revision.next();
     }
 
-    /// The finite numbers `cells` hold, in the same order.
-    pub fn numbers(&self, cells: impl Iterator<Item = CellId>) -> Vec<f64> {
+    /// The finite numbers the cells of `rows` and `cols` hold, row by row. The
+    /// caller reads each line once, not once per cell (`TRAME-434`).
+    pub fn numbers(
+        &self,
+        sheet: Pos<EngineSheet>,
+        rows: impl ExactSizeIterator<Item = AxisId<Pos<Row>>>,
+        cols: &[AxisId<Pos<Col>>],
+    ) -> Vec<f64> {
         let cache = self.formula_cache.borrow();
-        cells
-            .filter_map(|cell| match cache.get(&cell) {
-                Some(CellValue::Number(n)) if n.is_finite() => Some(*n),
-                _ => None,
-            })
-            .collect()
+        let mut numbers = Vec::with_capacity(cache.len().min(rows.len() * cols.len()));
+        for row in rows {
+            for col in cols {
+                if let Some(CellValue::Number(n)) = cache.get(&CellId::new(sheet, row, *col))
+                    && n.is_finite()
+                {
+                    numbers.push(*n);
+                }
+            }
+        }
+        numbers
     }
 
     /// Note a write the engine cannot follow, so the caller reseeds.
@@ -176,6 +195,7 @@ impl FormulaEngine {
         ctx: &dyn FormulaCtx,
     ) {
         self.changed.insert(cell);
+        self.touched.note(cell, Touch::Text);
         self.bytecode.invalidate(cell);
         self.dirty.insert(cell);
 
@@ -350,6 +370,7 @@ impl FormulaEngine {
         let downstream = self.deps.collect_dirty_from(&known, indices);
         for cell in known {
             self.changed.insert(cell);
+            self.touched.note(cell, Touch::Text);
             self.dirty.insert(cell);
             if removal == Removal::Park {
                 self.bytecode.park(cell);
@@ -384,7 +405,10 @@ impl FormulaEngine {
     /// it computed, so the order changes no value. It is still topological, so
     /// a cell reads each dependency computed once. No such order reaches a
     /// loop: its cells, and those past it, are evaluated last.
-    fn compute_dirty_closure(&mut self, indices: &HashMap<Pos<EngineSheet>, SheetIndex>) {
+    pub(super) fn compute_dirty_closure(
+        &mut self,
+        indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
+    ) {
         let dag = &self.deps.cell_dag;
         let mut nodes: Vec<petgraph::graph::NodeIndex> = self
             .dirty
@@ -416,6 +440,7 @@ impl FormulaEngine {
             let cache_ref = self.formula_cache.borrow();
             let mut ctx = EvalContext::new(&self.bytecode, &cache_ref, indices, now_serial());
             ctx.filtered = Some(&self.filtered);
+            ctx.placed = Some(&self.placed);
             while let Some(node) = ready.pop() {
                 let cell = dag[node];
                 if self.bytecode.get(&cell).is_some() {
@@ -446,7 +471,7 @@ impl FormulaEngine {
         let mut cache = self.formula_cache.borrow_mut();
         for (cell, value) in results {
             self.changed.insert(cell);
-            cache.insert(cell, value);
+            note_value(&mut self.touched, &mut cache, cell, value);
         }
         self.dirty.clear();
     }
@@ -498,6 +523,7 @@ impl FormulaEngine {
             let cache_ref = self.formula_cache.borrow();
             let mut ctx = EvalContext::new(&self.bytecode, &cache_ref, indices, now_serial());
             ctx.filtered = Some(&self.filtered);
+            ctx.placed = Some(&self.placed);
 
             let mut topo = Topo::new(&self.deps.cell_dag);
             while let Some(node) = topo.next(&self.deps.cell_dag) {
@@ -523,7 +549,7 @@ impl FormulaEngine {
         for (cell, value) in results {
             if self.bytecode.get(&cell).is_some() {
                 self.changed.insert(cell);
-                cache.insert(cell, value);
+                note_value(&mut self.touched, &mut cache, cell, value);
             }
         }
 
@@ -570,6 +596,7 @@ impl FormulaEngine {
         let cache = self.formula_cache.borrow();
         let mut ctx = EvalContext::new(&self.bytecode, &cache, indices, now_serial());
         ctx.filtered = Some(&self.filtered);
+        ctx.placed = Some(&self.placed);
         ctx.execute(&bytecode)
     }
 
@@ -599,6 +626,20 @@ fn now_serial() -> Instant<SheetDateTime> {
             .unwrap_or(0.0);
         Instant::<SheetDateTime>::from_unix_days(TimeSpan::new(secs / 86_400.0))
     }
+}
+
+/// Keep the value a pass computed for `cell`, and note it when it is another
+/// one.
+fn note_value(
+    touched: &mut Touched,
+    cache: &mut HashMap<CellId, CellValue>,
+    cell: CellId,
+    value: CellValue,
+) {
+    if !cache.get(&cell).is_some_and(|held| held.is_same(&value)) {
+        touched.note(cell, Touch::Value);
+    }
+    cache.insert(cell, value);
 }
 
 /// Parse a plain cell's raw text into a literal [`CellValue`]. Text that

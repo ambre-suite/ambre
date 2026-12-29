@@ -23,10 +23,16 @@ async fn wait_trim(relay: &Relay, before: usize) {
 
 /// Reads the list of `page` upward from its latest message, and checks that it
 /// holds `texts`, the latest first.
-async fn read_upward(page: &Page, texts: &[String]) {
+#[track_caller]
+fn read_upward(page: &Page, texts: &[String]) -> impl Future<Output = ()> {
+    read_upward_for(std::panic::Location::caller(), page, texts)
+}
+
+/// [`read_upward`], for the caller at `line`.
+async fn read_upward_for(line: &std::panic::Location<'_>, page: &Page, texts: &[String]) {
     let mut before = texts.first().expect("a message");
-    read_latest(page, CHANNEL, before).await;
-    for text in &texts[1..] {
+    read_latest_for(line, page, CHANNEL, before).await;
+    for (at, text) in texts.iter().enumerate().skip(1) {
         press(page, &[UP]).await;
         let deadline = std::time::Instant::now() + STEP;
         let mut polls = 0_u32;
@@ -35,18 +41,27 @@ async fn read_upward(page: &Page, texts: &[String]) {
             if heard.contains(text.as_str()) {
                 break;
             }
-            assert!(
-                std::time::Instant::now() < deadline,
-                "the list read {heard:?} above {before:?}, not {text:?}"
-            );
+            if std::time::Instant::now() >= deadline {
+                let what = format!("read {heard:?} above {before:?}, not {text:?}, of {texts:?}");
+                missed(line, page, &what).await;
+            }
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             polls += 1;
             // A key can be lost, and the list then still reads the message
-            // below. The notice of newer messages shares the live region too,
-            // and may cover the message at once: the list then says it again.
+            // below. A key can be late too: the one sent again then passes
+            // over the message, and the way back is down. The notice of newer
+            // messages shares the live region, and may cover the message at
+            // once: the list then says it again.
             if polls.is_multiple_of(20) {
-                let lost = heard.contains(before.as_str());
-                press(page, if lost { &[UP] } else { &[DOWN, UP] }).await;
+                let passed = texts[at + 1..].iter().any(|t| heard.contains(t.as_str()));
+                let keys: &[&str] = if heard.contains(before.as_str()) {
+                    &[UP]
+                } else if passed {
+                    &[DOWN]
+                } else {
+                    &[DOWN, UP]
+                };
+                press(page, keys).await;
             }
         }
         before = text;
@@ -97,19 +112,6 @@ async fn a_newcomer_reads_a_space_and_a_channel_the_relay_trimmed() {
     read_upward(&carol_page, &texts).await;
 }
 
-/// The space the pages of this test listed last.
-fn listed_space() -> String {
-    crate::serve::asked()
-        .iter()
-        .rev()
-        .find_map(|path| {
-            path.strip_prefix("/api/spaces/")?
-                .strip_suffix("/channels")
-                .map(str::to_owned)
-        })
-        .expect("a page listed the channels of its space")
-}
-
 /// `MURMURE-950`, `AUTHOR-050`: Bob adds a channel, says a word in it and goes
 /// away. Dave leaves the space, so Ada rotates its key and sends a snapshot of
 /// it at once (`SYNC-048`). The relay drops what she sent below it. Carol opens
@@ -136,7 +138,7 @@ async fn a_space_opens_after_the_trim_its_rotation_brings() {
     read_latest(&ada_page, CHANNEL, "Bob one").await;
     let link = invite_into_space(&ada_page, &dave).await;
     follow(&dave_page, &link).await;
-    let space = listed_space();
+    let space = last_invited_space();
     bob_page.browser.goto("about:blank").await;
 
     // The space is open there once its catalogue shows.
@@ -196,7 +198,7 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
     send(&bob_page, CHANNEL, "Bob one").await;
     read_arrival(&ada_page, "Bob one").await;
 
-    let space = listed_space();
+    let space = last_invited_space();
     bob_page
         .browser
         .script(
@@ -213,12 +215,15 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
         )
         .await;
     send(&ada_page, CHANNEL, "Ada two").await;
-    // The page says nowhere that the relay took a write.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-
     let mut texts = ["Ada two", "Bob one", "Ada one"]
         .map(str::to_owned)
         .to_vec();
+    // No page says that its words left. A second device that reads them does,
+    // and Ada can then close her page.
+    let ada_again = murmure(Arc::clone(&relay), &ada).await;
+    open(&ada_again, "general").await;
+    read_upward(&ada_again, &texts).await;
+    ada_again.browser.goto("about:blank").await;
     reload(&ada_page).await;
     open(&ada_page, "general").await;
     read_upward(&ada_page, &texts).await;
@@ -234,7 +239,6 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
     send(&bob_page, CHANNEL, "Bob two").await;
     read_arrival(&ada_page, "Bob two").await;
     texts.insert(0, "Bob two".to_owned());
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
     reload(&carol_page).await;
     open(&carol_page, "general").await;
     read_upward(&carol_page, &texts).await;
@@ -262,7 +266,7 @@ async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
     send(&bob_page, CHANNEL, "Bob one").await;
     read_arrival(&ada_page, "Bob one").await;
 
-    let space = listed_space();
+    let space = last_invited_space();
     bob_page
         .browser
         .script(
@@ -332,7 +336,13 @@ async fn leave_channel(page: &Page, name: &str) {
 /// Walks the list of `page` down until it reads a message that holds `text`.
 /// A list keeps the message its reader heard last, so [`read_latest`] would
 /// climb away from a message that arrives after a first read.
-async fn read_arrival(page: &Page, text: &str) {
+#[track_caller]
+fn read_arrival(page: &Page, text: &str) -> impl Future<Output = ()> {
+    read_arrival_for(std::panic::Location::caller(), page, text)
+}
+
+/// [`read_arrival`], for the caller at `line`.
+async fn read_arrival_for(line: &std::panic::Location<'_>, page: &Page, text: &str) {
     let deadline = std::time::Instant::now() + STEP;
     let at = reachable(page, CHANNEL, false).await;
     page.browser.perform(json!([drag(at, at, 0)])).await;
@@ -343,10 +353,14 @@ async fn read_arrival(page: &Page, text: &str) {
         if heard.contains(text) {
             return;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the list read {heard:?}, not {text:?}"
-        );
+        if std::time::Instant::now() >= deadline {
+            missed(
+                line,
+                page,
+                &format!("the list read {heard:?}, not {text:?}"),
+            )
+            .await;
+        }
         press(page, &[DOWN]).await;
     }
 }
@@ -492,7 +506,7 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
         .browser
         .script(
             "window.wasmBindings.leave_space(arguments[0]); return true;",
-            json!([listed_space()]),
+            json!([last_invited_space()]),
         )
         .await;
     dave_page
@@ -520,7 +534,6 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
     // Bob fetches the successor five times before he founds it.
     tokio::time::sleep(std::time::Duration::from_secs(30)).await;
     send(&bob_page, CHANNEL, "Bob two").await;
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
 
     open_murmure(&carol_page).await;
     open(&carol_page, "general").await;

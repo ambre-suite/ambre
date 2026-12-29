@@ -152,6 +152,7 @@ impl Sent {
             | ProseCommand::SetDifferentFirstPage { .. }
             | ProseCommand::SetPageFormat { .. }
             | ProseCommand::SetDocumentLocale { .. }
+            | ProseCommand::SeedDocumentLocale { .. }
             | ProseCommand::StampModified { .. }
             | ProseCommand::EnableTrackChanges { .. }
             // They change text inside a block. The catch-up moves the typing

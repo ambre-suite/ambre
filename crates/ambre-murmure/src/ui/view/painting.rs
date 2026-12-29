@@ -28,9 +28,13 @@ impl MurmureView {
             self.dirty = Repaint::Due;
         }
         let shown = ((self.reads.pane)(), self.lists.borrow().revision);
-        if shown.0 != self.painted.0 {
+        let moved = shown.0 != self.painted.0;
+        if moved && !self.keeps_place(self.painted.0, shown.0) {
+            // Another list looks for the message of the link again.
+            self.linked = None;
             self.rest_on(shown.0);
         }
+        self.follow_linked();
         if shown != self.painted {
             self.painted = shown;
             self.dirty = Repaint::Due;
@@ -77,7 +81,12 @@ impl MurmureView {
             Region::Channel => (self.reads.covered_top)(),
             Region::Thread => Px::<View>::ZERO,
         };
-        if self.list_top() != before {
+        // The line of a direct message nobody else reads takes the place of the
+        // composer (`MURMURE-990`).
+        let shut = (self.reads.shut)(self.region);
+        let shuts = shut != self.shut;
+        self.shut = shut;
+        if self.list_top() != before || shuts {
             self.dirty = Repaint::Due;
         }
         if let Some(step) = self.kinetic.tick(now)
@@ -285,6 +294,7 @@ impl MurmureView {
                 unread,
                 anchor,
                 focus,
+                linked: self.marked_row(&keys),
                 selecting: self.selecting,
                 me: (self.reads.me)(),
                 pictures: Some(Pictured {
@@ -373,12 +383,12 @@ impl MurmureView {
         // box of a thread names its channel (`MURMURE-801`).
         let name = match writes_in {
             Some(DraftOf::Channel(channel) | DraftOf::Thread(channel, _)) => {
-                (self.reads.channel_name)(channel)
+                (self.reads.called)(channel)
             }
             None => None,
         };
-        let words = crate::ui::composer::channel_hint(name.as_ref());
-        let also = crate::ui::composer::also_words(name.as_ref());
+        let words = crate::ui::composer::channel_hint(name.as_deref());
+        let also = crate::ui::composer::also_words(name.as_deref());
         let hint = crate::ui::composer::Hint {
             words: &words,
             also: &also,
@@ -429,7 +439,12 @@ impl MurmureView {
                 command: MurmureCommand::LoadOlder { segment: oldest },
             });
         }
-        let Some(latest) = list.latest().map(|m| m.id).filter(|_| latest_shown) else {
+        let Some(latest) = list
+            .latest()
+            .map(|m| m.id)
+            // A link the page followed reads nothing (`MURMURE-354`).
+            .filter(|_| latest_shown && self.linked.is_none())
+        else {
             return;
         };
         let command = match (self.region, pane) {

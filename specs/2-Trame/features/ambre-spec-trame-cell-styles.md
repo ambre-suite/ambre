@@ -49,6 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-099` | `POST` | A border preset MUST reach only the edges that preset names. | this spec section 4 | `ambre_trame::logic::tests::group13::a_border_preset_reaches_only_its_edges` -- the ten presets over a 3x3 selection, edge by edge; `ambre_app::shell::trame_entries::each_border_preset_draws_the_edges_it_names` | none | verified |
 | `TRAME-098` | `FRAME` | A cell a merge covers MUST NOT take a style of its own. | this spec section 3 | `ambre_trame::logic::tests::group13::a_covered_cell_takes_no_style` | none | verified |
 | `TRAME-191` | `FRAME` | Styling a selection MUST NOT change the value of any cell in it. | this spec section 2 | `ambre_trame::logic::tests::group13::styling_keeps_every_value` | none | verified |
+| `TRAME-440` | `POST` | A press on bold, italic or the grouping MUST turn what the active cell holds when the press runs, whatever style the page last showed. | this spec section 3 | `ambre_trame::logic::tests::group1::a_toggle_pressed_right_after_a_move_reads_the_new_cell` -- each toggle, by its command, after a move whose answer nobody read | none | verified |
 | `TRAME-UI-290` | `POST` | With the focus in the grid, a chord of the command table MUST do what its entry does: `Ctrl+B` flips bold and `Ctrl+I` flips italic. | this spec section 4; `UI-THREAD-037` | `ambre_trame::chrome_ui::each_chord_of_the_keymap_does_what_its_entry_does` -- wasm tier, each chord the keymap binds; `ambre_belt::trame_grid::tests::the_bold_and_italic_chords_style_the_cell_and_take_it_back` -- the real keys, on then off, the selection lost in between | none | verified |
 | `TRAME-192` | `FRAME` | Styling a selection MUST NOT move the cursor or change what is selected. | this spec section 4 | `ambre_trame::logic::tests::group13::styling_keeps_the_selection` | none | verified |
 | `TRAME-UI-294` | `FRAME` | With the focus in a text field of the chrome, `Ctrl+B` and `Ctrl+I` MUST NOT style a cell. | this spec section 4 | `ambre_trame::chrome_ui::each_chord_of_the_keymap_does_what_its_entry_does` -- wasm tier, the two chords in a text field | none | verified |
@@ -86,6 +87,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-316` | `OBS` | A press on a conditional format MUST open it in its place, in the form that adds one. | this spec section 3; `TRAME-UI-240` | `ambre_trame::ui::cond_format_form_state::tests::a_press_opens_a_format_in_its_place`; `::a_new_format_starts_from_the_selection`; `::a_peer_takes_nothing_the_user_typed` | none | verified |
 | `TRAME-UI-318` | `OBS` | Two arrows MUST move a conditional format past its neighbour of the list. | this spec section 3; `TRAME-423` | `ambre_trame::ui::cond_format_form_state::tests::an_arrow_moves_a_format_past_its_neighbour` -- an end of the list goes no further | none | verified |
 | `TRAME-UI-345` | `OBS` | The form MUST show one colour per end or middle of a scale, or the one of a bar, in the place of a style. | this spec section 3; `TRAME-UI-236` | `ambre_trame::ui::cond_format_form_state::tests::a_scale_and_a_bar_take_their_colours`; `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows`; `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` | none | verified |
+| `TRAME-UI-386` | `OBS` | Each form of the panel MUST end on buttons in words: Save, then Cancel where the form can be left. | this spec section 4 | `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` -- the words of the form of a conditional format | none | verified |
 
 ### 1.5 Refuse a form that does not read
 
@@ -108,7 +110,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 56 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 58 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -193,6 +195,7 @@ Google Sheets and LibreOffice Calc start at 10 points. The owner ruled 11 points
 | Shape | Direction | Carries |
 |---|---|---|
 | `TrameCommand::SetCellStyle { patch }` | UI to Logic | a sparse `StylePatch`. Every `None` field leaves the cell's value alone |
+| `TrameCommand::ToggleCellStyle { toggle }` | UI to Logic | bold, italic or the grouping, and no value: the Logic thread turns what the active cell holds (`TRAME-440`) |
 | `TrameEvent::StyleApplied { style, bold, italic, merged, numeric }` | Logic to UI | the active cell's resolved state, for the toolbar controls |
 | `TrameEvent::DataReset` | Logic to UI | emitted beside it, so the viewport re-reads the restyled cells |
 
@@ -307,7 +310,7 @@ style that sets no field draws every cell as it is, so the form writes no rule (
 
 | Control | Emits | Reads back from |
 |---|---|---|
-| Bold, Italic | a `StaticKey<Commands>` on the shared command path, toggled against the reported state | `StyleApplied.bold`, `.italic` (`TRAME-UI-302`) |
+| Bold, Italic | a `StaticKey<Commands>` on the shared command path, turned by the Logic thread (`TRAME-440`) | `StyleApplied.bold`, `.italic` (`TRAME-UI-302`) |
 | Underline, Strikethrough | a `StylePatch` with that one field inverted | the matching `CellStyle` field (`TRAME-UI-302`) |
 | the wrap list: overflow, wrap, clip | a `StylePatch` with that one wrapping | `CellStyle.wrap` (`TRAME-UI-302`) |
 | font family, font size | a `StylePatch`; the pickers are the shared controls of `ambre-spec-chrome.md`, which Toile's inspector also uses | `CellStyle.font`, `.size` (`TRAME-UI-302`) |
@@ -331,6 +334,9 @@ the others. `None` is the exception and clears all four.
 
 A merge master resolves its perimeter against its whole span, not its top-left cell. An `Outline`
 over a selection containing a merge therefore follows the block (`TRAME-099`).
+
+**The forms of the panel.** Each ends on Save and Cancel in words, as the approved mockup of the six
+stories draws them (`TRAME-UI-386`).
 
 **Painting.** A border is drawn after the grid lines, per edge, in its own style and colour
 (`TRAME-100`). `Double` is two thin parallel lines; `Dashed` and `Dotted` are runs of short

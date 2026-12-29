@@ -29,7 +29,7 @@ impl SyncState {
         let Some(tx) = event_tx else {
             // No transport (test/headless): nothing to fetch, no reply possible.
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::FetchInviteeKey,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::NoRelay),
             });
@@ -55,7 +55,7 @@ impl SyncState {
         let logic_tx = self.logic_tx.clone();
         let Some(tx) = self.event_tx.clone() else {
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::FetchMemberKey,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::NoRelay),
             });
@@ -119,7 +119,7 @@ impl SyncState {
             Some(Ok(doc_key)) => Some(doc_key.clone().into_key()),
             Some(Err(refused)) => {
                 let _ = logic_tx.send(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request: ApiRequest::InviteToDocument,
                     failure: crate::http::Reported::failure(&refused),
                 });
@@ -151,7 +151,7 @@ impl SyncState {
         };
         let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::InviteToDocument,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::NotSignedIn),
             });
@@ -160,7 +160,7 @@ impl SyncState {
         // The invite walks from the log the open accepted (audit `P26`).
         let (Some(doc_key), Some(footing)) = (doc_key, self.footing(document_id)) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::InviteToDocument,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
             });
@@ -294,7 +294,7 @@ impl SyncState {
         // one (`SYNC-234`).
         if let Some(Err(refused)) = self.documents.get(&document_id).map(|ds| ds.sealing_key()) {
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::RevokeFromDocument,
                 failure: crate::http::Reported::failure(&refused),
             });
@@ -306,7 +306,7 @@ impl SyncState {
         };
         let (Some(_), Some(author)) = (exchange_key, self.author()) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::RevokeFromDocument,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::NotSignedIn),
             });
@@ -320,7 +320,7 @@ impl SyncState {
                 .map(|footing| ((*doc_state.doc_key).clone(), footing))
         }) else {
             let _ = logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::RevokeFromDocument,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
             });
@@ -508,7 +508,7 @@ impl SyncState {
             self.exchange_key.clone(),
         ) else {
             let _ = self.logic_tx.send(LogicEvent::ApiError {
-                id: None,
+                id: Some(id),
                 request: ApiRequest::LeaveDocument,
                 failure: ApiFailure::Local(ambre_core::LocalFailure::NotSignedIn),
             });
@@ -580,11 +580,27 @@ impl SyncState {
     /// maps the server response into [`MemberInfo`] values (plaintext names,
     /// decoded roles), and replies with [`RestEvent::DocumentMembers`]. With no
     /// request id it refreshes the member directory alone, and replies nothing.
+    ///
+    /// The relay holds no member of a document it does not hold yet, and its
+    /// one member is the signed-in user. The worker answers for that user
+    /// (`SYNC-416`).
     pub(crate) fn handle_list_document_members(
         &mut self,
         id: Option<Seq<Request>>,
         document_id: Id<Document>,
     ) {
+        if let Some(me) = self.only_member(document_id) {
+            if let Some(id) = id {
+                self.reply(
+                    id,
+                    RestEvent::DocumentMembers {
+                        document_id,
+                        members: vec![me],
+                    },
+                );
+            }
+            return;
+        }
         // Number the listing, so an answer older than the directory held
         // changes nothing (`SYNC-037`). A document not open holds no directory.
         let asked = self
@@ -622,6 +638,24 @@ impl SyncState {
                 },
             );
         }
+    }
+
+    /// The signed-in user as the one member of `document_id`, a document the
+    /// relay does not hold yet. `None` for any other document.
+    fn only_member(&self, document_id: Id<Document>) -> Option<MemberInfo> {
+        let profile = self.profile.as_ref()?;
+        self.documents
+            .get(&document_id)
+            .filter(|doc| doc.existence == crate::Existence::LocalOnly)?;
+        Some(MemberInfo {
+            user_id: self.user_id?,
+            display_name: profile.display_name.clone(),
+            email: profile.email.clone(),
+            role: Role::Owner,
+            standing: ambre_bus::MemberStanding::Verified,
+            consent: ambre_bus::Consent::Accepted,
+            avatar: None,
+        })
     }
 
     /// The head a role change of `document_id` walks from: the log the open
@@ -1324,6 +1358,54 @@ mod tests {
         }
     }
 
+    /// `SYNC-416`: the members of a document the relay does not hold yet are
+    /// the signed-in user alone, its owner. Once the relay holds it, the
+    /// relay answers.
+    #[test]
+    fn a_document_not_on_the_relay_yet_lists_its_creator_alone() {
+        let (mut state, rx) = bare_state();
+        let (tx, _events) = ambre_bus::conduit::unbounded::<SyncEvent>();
+        state.set_event_tx(tx);
+        let (me, document_id) = (Id::<User>::mint(), Id::<Document>::mint());
+        let name = ambre_core::display_handle(&me);
+        state.user_id = Some(me);
+        state.profile = Some(crate::kept::KeptProfile {
+            display_name: name.clone(),
+            email: ambre_core::Email::new("a@b.test".into()),
+        });
+        let id = ambre_bus::next_request();
+        let mut ask = |existence| {
+            state.documents.insert(
+                document_id,
+                SyncDocumentState::new(
+                    document_id,
+                    DocumentKey::from_array([0x41; 32]),
+                    DocType::Prose,
+                    existence,
+                ),
+            );
+            state.only_member(document_id)
+        };
+        assert_eq!(ask(crate::Existence::OnRelay), None);
+        let alone = ask(crate::Existence::LocalOnly).expect("the creator");
+        assert_eq!(
+            (alone.user_id, &alone.display_name, alone.role),
+            (me, &name, Role::Owner)
+        );
+        state.handle_list_document_members(Some(id), document_id);
+        let answers: Vec<LogicEvent> = rx.try_iter().collect();
+        assert!(
+            matches!(
+                &answers[..],
+                [LogicEvent::Rest {
+                    id: Some(to),
+                    evt: RestEvent::DocumentMembers { document_id: of, members },
+                }] if *to == id && *of == document_id && members == std::slice::from_ref(&alone)
+            ),
+            "{answers:?}"
+        );
+    }
+
     /// With a transport but only half of the session keys, no creation can
     /// start. An invite on a local-only document is refused at once, and
     /// waits for nothing.
@@ -1374,8 +1456,8 @@ mod tests {
         assert!(state.documents[&document_id].pending_invites.is_empty());
     }
 
-    /// `SYNC-186`: with no relay, each member request answers the Logic
-    /// thread at once, so no view waits on it.
+    /// `SYNC-186`, `SYNC-417`: with no relay, each member request answers the
+    /// Logic thread at once under its own id, so no view waits on it.
     #[test]
     fn a_member_request_with_no_relay_answers_at_once() {
         let (mut state, rx) = bare_state();
@@ -1385,6 +1467,11 @@ mod tests {
         let mut count = |label: &str| {
             let events: Vec<LogicEvent> = rx.try_iter().collect();
             assert_eq!(events.len(), 1, "{label}: {events:?}");
+            let named = match &events[0] {
+                LogicEvent::Rest { id, .. } | LogicEvent::ApiError { id, .. } => *id,
+                _ => None,
+            };
+            assert_eq!(named, Some(id), "{label}: {events:?}");
             answers.extend(events);
         };
         state.handle_fetch_invitee_key(id, document_id, ambre_core::Email::new("a@b.test".into()));

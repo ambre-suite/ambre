@@ -1,7 +1,7 @@
 //! The event the engine answers a channel command with, and the interop
 //! vocabulary of Murmure.
 
-use super::{HeldSend, MessageView, Picture};
+use super::{HeldSend, MessageView, Picture, PinView};
 use ambre_core::ContentHash;
 use ambre_core::id::{Document, Id, Message, Segment, User};
 use ambre_core::{Authored, Instant};
@@ -51,6 +51,19 @@ pub enum MurmureEvent {
     /// The root of `thread`, which a copy names, could not be reached (the
     /// Murmure threads spec). Nothing opens.
     RootLost { thread: Id<Document> },
+    /// The message a link names is loaded (`MURMURE-351`).
+    MessageReached {
+        segment: Id<Segment>,
+        message: Id<Message>,
+    },
+    /// The message a link names cannot be shown. `start` is where the history
+    /// starts when the message is older than it (`MURMURE-414`). `None` says
+    /// that the channel could not load the message.
+    MessageMissed {
+        segment: Id<Segment>,
+        message: Id<Message>,
+        start: Option<(Id<Segment>, Id<Message>)>,
+    },
     /// The first message past the read cursors, in list order, that another
     /// member wrote. `None` when every held message is read. Sent each time
     /// the count of the channel is known anew (`MURMURE-499`).
@@ -65,10 +78,19 @@ pub enum MurmureEvent {
     Named {
         name: Option<ambre_core::Validated<ambre_core::Name>>,
     },
+    /// The topic and the category the `meta` of a private channel holds, at
+    /// the open and after any change to it (`MURMURE-967`).
+    Placed { placing: super::ChannelPlacing },
     /// This user is no member of the channel any more. They left it from
     /// another client, or the relay refused its open. Nothing of it is held
     /// any more (`MURMURE-468`, `MURMURE-469`).
     Left,
+    /// This user did not leave the direct message: the relay refused it, or
+    /// never answered. Nothing was dropped.
+    LeaveFailed,
+    /// An owner put the channel in the trash. Nothing of it is held until a
+    /// restore (`MURMURE-966`).
+    Trashed,
     /// The other members who watch the channel, those of them who type in
     /// it, and those who type in each thread, by its root. Each list runs in
     /// the order of the identifiers. Sent whenever one changes
@@ -102,14 +124,6 @@ pub enum MurmureEvent {
     /// active segment under the identifier its new map derives
     /// (`MURMURE-002`), in a [`MurmureEvent::Messages`] of its own.
     Withdrawn { messages: Vec<Id<Message>> },
-    /// A member reported the snapshot of `segment` as false, and the relay
-    /// dropped it. The view names its author and the reporter; `None` for a
-    /// key no member holds any more (`MURMURE-239`).
-    SnapshotDropped {
-        segment: Id<Segment>,
-        author: Option<Id<User>>,
-        reporter: Option<Id<User>>,
-    },
     /// The older segment the view asked for cannot be read, for `cause`. It
     /// holds the messages from `from` until `to`; `to` is `None` when no
     /// later segment starts (`MURMURE-218`).
@@ -118,6 +132,14 @@ pub enum MurmureEvent {
         cause: Unreadable,
         from: Instant<Authored>,
         to: Option<Instant<Authored>>,
+    },
+    /// The pins of the channel, newest first (`MURMURE-339`). The channel says
+    /// so when it opens with a pin, and each time they change.
+    Pins { pins: Vec<PinView> },
+    /// What came of a pin the user asked for (`MURMURE-340`).
+    PinAnswered {
+        message: Id<Message>,
+        answer: PinAnswer,
     },
     /// The image `media_ref`, decoded for its preview, answering a
     /// `ShowPicture`. `None` when it could not be fetched or decoded: the
@@ -160,6 +182,17 @@ impl ambre_commands::interop::ConstructWords for MurmureConstruct {
     fn words(self) -> ambre_commands::TitleWords {
         match self {}
     }
+}
+
+/// What came of a pin the user asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PinAnswer {
+    /// Every member of the channel sees it in the list.
+    Pinned,
+    /// The channel holds as many pins as it can (`MURMURE-341`).
+    Full,
+    /// The message shows no more, or the channel refused the write.
+    Refused,
 }
 
 /// Why a segment cannot be read. The engine names the cause, and the list

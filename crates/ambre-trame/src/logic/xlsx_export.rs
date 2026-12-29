@@ -6,6 +6,7 @@
 //! the relay (`ZK-001`).
 
 use super::cells::SheetLines;
+use super::styles::StyleRecord;
 use super::xlsx::{SheetFile, failed};
 use super::xlsx_cells::{break_dangling, verbatim_formula};
 use super::*;
@@ -35,6 +36,7 @@ fn excel_value(value: &CellValue, report: &mut TrameReport) -> xl::Value {
             FormulaError::NumError => xl::ErrorValue::Num,
             FormulaError::NaError => xl::ErrorValue::NotAvailable,
             FormulaError::NameError | FormulaError::ParseError(_) => xl::ErrorValue::Name,
+            FormulaError::Blocked => xl::ErrorValue::Spill,
             FormulaError::CircularReference => {
                 report.record(
                     TrameConstruct::Excel(XlsxConstruct::ErrorValue),
@@ -49,6 +51,17 @@ fn excel_value(value: &CellValue, report: &mut TrameReport) -> xl::Value {
 /// The Excel position of a grid position.
 pub(super) fn excel_ref(at: CellPos) -> Option<ambre_xlsx::cellref::CellRef> {
     ambre_xlsx::cellref::CellRef::new(Pos::new(at.row.get()), Pos::new(at.col.get()))
+}
+
+/// The place of the style `bytes` in `book`. Each distinct style leaves once,
+/// by its stored bytes.
+fn style_slot(book: &mut Book, bytes: Payload<ambre_xlsx::book::StyleBytes>) -> xl::StyleId {
+    let held = book.styles.iter().position(|style| *style == bytes);
+    let slot = held.unwrap_or_else(|| {
+        book.styles.push(bytes);
+        book.styles.len() - 1
+    });
+    Pos::from_index(slot).map_or(xl::StyleId::DEFAULT, xl::StyleId::at)
 }
 
 /// What the export reads one sheet through.
@@ -158,27 +171,37 @@ impl TrameState {
                 lines: &lines,
                 live: &live,
             };
-            let mut cells = Vec::with_capacity(places.len());
-            for at in places {
+            let tables = self.pivot_file_cells(idx, &index, |at| {
+                match super::cells::cell_value(&style_map, &index, at) {
+                    Some(LoroValue::Binary(bytes)) => StyleRecord::decode(&bytes),
+                    _ => None,
+                }
+                .unwrap_or_default()
+            });
+            let pivots = self.exported_pivots(
+                idx,
+                &tables,
+                |sheet| {
+                    names
+                        .get(sheet)
+                        .cloned()
+                        .unwrap_or_else(|| SheetName::of_id(sheet))
+                        .as_str()
+                        .to_owned()
+                },
+                report,
+            );
+            let of_tables: HashSet<CellPos> = tables.iter().map(|cell| cell.at).collect();
+            let mut cells = Vec::with_capacity(places.len() + tables.len());
+            for at in places.into_iter().filter(|at| !of_tables.contains(at)) {
                 let Some(excel_at) = excel_ref(at) else {
                     continue;
                 };
-                // Each distinct style leaves once, by its stored bytes.
                 let style = match super::cells::cell_value(&style_map, &index, at) {
                     Some(LoroValue::Binary(bytes)) => {
-                        match book
-                            .styles
-                            .iter()
-                            .position(|s| s.as_bytes() == bytes.as_slice())
-                        {
-                            Some(slot) => slot,
-                            None => {
-                                book.styles.push(Payload::new(bytes.to_vec()));
-                                book.styles.len() - 1
-                            }
-                        }
+                        style_slot(&mut book, Payload::new(bytes.to_vec()))
                     }
-                    _ => 0,
+                    _ => xl::StyleId::DEFAULT,
                 };
                 let raw = match super::cells::cell_value(&cells_map, &index, at) {
                     Some(LoroValue::String(s)) => CellText::new(s.to_string()),
@@ -187,7 +210,23 @@ impl TrameState {
                 cells.push(BookCell {
                     at: excel_at,
                     content: self.excel_content(&read, at, raw, report),
-                    style: Pos::from_index(style).map_or(xl::StyleId::DEFAULT, xl::StyleId::at),
+                    style,
+                });
+            }
+            for cell in tables {
+                let Some(at) = excel_ref(cell.at) else {
+                    continue;
+                };
+                let style = Payload::new(postcard::to_allocvec(&cell.style).unwrap_or_default());
+                cells.push(BookCell {
+                    at,
+                    // A value alone, with no formula to work it out again.
+                    content: BookContent::Formula {
+                        trame: None,
+                        excel: None,
+                        cached: excel_value(&cell.value, report),
+                    },
+                    style: style_slot(&mut book, style),
                 });
             }
             book.sheets.push(BookSheet {
@@ -222,6 +261,7 @@ impl TrameState {
                 notes: self.excel_notes(&id, &index),
                 links: self.excel_links(&id, &index),
                 charts: self.exported_charts(&id, &index, &lines, report),
+                pivots,
             });
         }
         (book, title)

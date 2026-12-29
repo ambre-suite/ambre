@@ -120,6 +120,7 @@ struct Mounted {
     keys: crate::account::KeysSignals,
     created: RwSignal<Vec<DocType>>,
     files: RwSignal<u32>,
+    departures: crate::shell::Departures,
 }
 
 impl Mounted {
@@ -180,6 +181,8 @@ fn mount(docs: Vec<DocItem>, listed: Listing) -> Mounted {
     let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
     let outbox = ShellOutbox::new(tx);
     let limits = wiring.state.limits;
+    // The shell mounts the one dialog of a departure over every page.
+    let departures = crate::shell::Departures::new(wiring.state, toasts, outbox.clone());
     StoredValue::new_local(mount_to(target, move || {
         // The shell provides the limits to its avatar menu.
         provide_context(crate::shell::LimitsContext {
@@ -189,6 +192,10 @@ fn mount(docs: Vec<DocItem>, listed: Listing) -> Mounted {
         view! {
             <leptos_router::components::Router>
                 {home_view(props, outbox)}
+                <crate::shell::DepartureDialog
+                    state=wiring.state.departure
+                    tell=Callback::new(move |msg| departures.tell(msg))
+                />
                 <ambre_chrome::ToastHost toasts=toasts />
             </leptos_router::components::Router>
         }
@@ -201,6 +208,7 @@ fn mount(docs: Vec<DocItem>, listed: Listing) -> Mounted {
         keys,
         created,
         files,
+        departures,
     }
 }
 
@@ -767,9 +775,9 @@ async fn the_row_menu_offers_what_the_role_allows() {
 }
 
 /// `CHROME-540`: the menu of a row offers Leave to a member who does not
-/// own its document, and to the owner never. Leave asks first, in a modal
-/// that names the document, and only its confirmation sends the departure
-/// to the Logic thread. Offline, Leave waits for the network.
+/// own its document, and to the owner never. Leave asks first, in the dialog
+/// of every departure, which reads the members and names the document. Only
+/// its confirmation sends the departure. Offline, Leave waits for the network.
 #[wasm_bindgen_test]
 async fn a_member_leaves_a_shared_document_from_its_row() {
     let owner = Owner::new();
@@ -783,6 +791,7 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
         shared("Viewed", Role::Viewer, someone),
     ];
     let home = mount(docs, Listing::Arrived);
+    home.wiring.me.set(Some(Id::<User>::mint()));
     tick().await;
     let leave = || count(&home.root, ".ambre-home-rowmenu .ambre-home-leave");
     for (name, expected) in [("Mine", 0), ("Edited", 1), ("Viewed", 1)] {
@@ -805,25 +814,42 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
             })
             .collect()
     };
-    let dialog: web_sys::HtmlDialogElement = one(&home.root, "dialog.ambre-confirm-dialog")
-        .dyn_into()
-        .unwrap();
+    // The press reads the members of that document, and their answer brings
+    // the question.
     let ask = || async {
+        let _ = home.sent();
         click(&one(&home.row("Edited"), ".ambre-home-more"));
         tick().await;
         click(&one(&home.root, ".ambre-home-rowmenu .ambre-home-leave"));
         tick().await;
+        let asked = home.sent().into_iter().find_map(|c| match c {
+            LogicCommand::Rest {
+                id,
+                cmd: RestCommand::ListDocumentMembers { document_id },
+            } if document_id == left => Some(id),
+            _ => None,
+        });
+        home.departures.hear(&ambre_logic::app::UiEvent::Rest {
+            id: Some(asked.expect("the members are read first")),
+            evt: ambre_bus::RestEvent::DocumentMembers {
+                document_id: left,
+                members: owner_list(someone, "Bob"),
+            },
+        });
+        tick().await;
+        one(&home.root, "dialog.ambre-confirm-dialog[open]")
+            .dyn_into::<web_sys::HtmlDialogElement>()
+            .unwrap()
     };
 
-    ask().await;
-    assert!(dialog.open(), "Leave opens no confirmation");
+    let dialog = ask().await;
     assert_eq!(
         one(&dialog, "h3").text_content().as_deref(),
-        Some("Edited"),
+        Some("Leave Edited?"),
         "the confirmation names the document"
     );
     assert_eq!(
-        one(&dialog, "p").text_content().as_deref(),
+        one(&dialog, "p b").text_content().as_deref(),
         Some("Only an owner can invite you back.")
     );
     assert!(
@@ -838,19 +864,31 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
         "Cancel sent the departure"
     );
 
-    ask().await;
+    let dialog = ask().await;
     assert_eq!(
         one(&dialog, ".ambre-btn-danger").text_content().as_deref(),
         Some("Leave document")
     );
     click(&one(&dialog, ".ambre-btn-danger"));
     tick().await;
-    assert!(!dialog.open());
-    assert_eq!(
-        departures(home.sent()),
-        [left],
-        "one departure, of that document"
-    );
+    let (asked, sent): (Vec<_>, Vec<_>) = home
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            LogicCommand::Rest {
+                id,
+                cmd: RestCommand::LeaveDocument { document_id },
+            } => Some((id, document_id)),
+            _ => None,
+        })
+        .unzip();
+    assert_eq!(sent, [left], "one departure, of that document");
+    home.departures.hear(&ambre_logic::app::UiEvent::Rest {
+        id: Some(asked[0]),
+        evt: ambre_bus::RestEvent::DocumentLeft { document_id: left },
+    });
+    tick().await;
+    assert!(!dialog.open(), "the answer closes the dialog");
 
     web_sys::window()
         .unwrap()

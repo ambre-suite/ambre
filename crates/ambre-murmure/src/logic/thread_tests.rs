@@ -1441,6 +1441,71 @@ fn a_failed_probe_of_another_thread_leaves_the_seek_waiting() {
     assert_eq!(bob.seek_step(), Some(SeekStep::Wait));
 }
 
+/// `MURMURE-351`: a link loads the older segments one at a time, down to the
+/// one that holds its message. A message held already is reached at once, a
+/// deleted one too (`MURMURE-353`).
+#[test]
+fn a_link_loads_down_to_its_message() {
+    let author = Id::<User>::mint();
+    let mut alice = channel_with(&["old"], author);
+    let message = message_at(&alice, 0).id;
+    let old = alice.active_id();
+    let reached = Some(SeekStep::Reached {
+        segment: old,
+        message,
+    });
+    alice.seek_message(old, message);
+    assert_eq!(alice.seek_step(), reached);
+    assert_eq!(alice.seek_step(), None, "a reached message ends the seek");
+    alice.delete(old, message, author).expect("deleted");
+    alice.seek_message(old, message);
+    assert_eq!(alice.seek_step(), reached, "its place stays");
+
+    let (mut bob, middle) = far_copy(&alice, Some(old));
+    bob.seek_message(old, message);
+    assert_eq!(bob.seek_step(), Some(SeekStep::Load(middle)));
+    assert_eq!(bob.seek_step(), Some(SeekStep::Wait), "one at a time");
+    load(&mut bob, middle, &empty_segment(alice.channel_id()));
+    assert_eq!(bob.seek_step(), Some(SeekStep::Load(old)));
+    let bytes = alice.snapshot(old.document_id()).expect("bytes");
+    load(&mut bob, old, &bytes);
+    assert_eq!(bob.seek_step(), reached);
+}
+
+/// `MURMURE-414`: a message older than the history rests the list on the first
+/// message left. A segment nobody listed, and a segment without the message,
+/// load no more than they need and name no start.
+#[test]
+fn a_link_to_a_message_out_of_the_history_names_where_it_starts() {
+    let author = Id::<User>::mint();
+    let (gone, never) = (Id::<Segment>::mint(), Id::<Message>::mint());
+    let alice = channel_with(&["old"], author);
+    let first = message_at(&alice, 0).id;
+    let old = alice.active_id();
+    let (mut bob, middle) = far_copy(&alice, Some(old));
+    bob.seek_message(gone, never);
+    assert_eq!(bob.seek_step(), Some(SeekStep::Load(middle)));
+    load(&mut bob, middle, &empty_segment(alice.channel_id()));
+    assert_eq!(bob.seek_step(), Some(SeekStep::Load(old)));
+    let bytes = alice.snapshot(old.document_id()).expect("bytes");
+    load(&mut bob, old, &bytes);
+    let missed = |segment, start| {
+        Some(SeekStep::Missed {
+            segment,
+            message: never,
+            start,
+        })
+    };
+    assert_eq!(bob.seek_step(), missed(gone, Some((old, first))));
+
+    let (mut far, _) = far_copy(&alice, Some(old));
+    let forged = Id::<Segment>::mint();
+    far.seek_message(forged, never);
+    assert_eq!(far.seek_step(), missed(forged, None), "nothing loads");
+    bob.seek_message(old, never);
+    assert_eq!(bob.seek_step(), missed(old, None));
+}
+
 // --- AUTHOR-026 ---
 
 /// The identity the Sync worker issues for a thread still arriving is kept,

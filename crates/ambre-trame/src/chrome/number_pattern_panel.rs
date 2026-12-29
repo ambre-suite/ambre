@@ -12,9 +12,11 @@ use leptos::prelude::*;
 use super::data_panel::DataSignals;
 use super::panel::reach;
 use super::style::StyleState;
-use crate::message::{CellPos, CellRect, PatternMarks, PatternRefusal, PatternShown, TrameCommand};
+use crate::message::{
+    CellFormat, CellPos, CellRect, PatternMarks, PatternRefusal, PatternShown, TrameCommand,
+};
 use crate::ui::data_forms::a1;
-use crate::ui::number_pattern_form_state::{Msg, READY, State};
+use crate::ui::number_pattern_form_state::{Msg, OwnForm, READY, State};
 use crate::ui::panel;
 
 /// The state of the form and its sink, made once for the panel: the section
@@ -55,8 +57,25 @@ impl PatternForm {
         Self { form, marks, send }
     }
 
-    /// The ready patterns, the field, its result and the two buttons.
+    /// Whether the form shows under the list (`TRAME-UI-385`).
+    pub(super) fn shows(self) -> OwnForm {
+        self.form.with(State::shows)
+    }
+
+    /// Take the row the user chose in the list, `None` for the last one.
+    pub(super) fn pick(self, family: Option<CellFormat>) {
+        self.send
+            .run(family.map_or(Msg::OwnPicked, Msg::FamilyPicked));
+    }
+
+    /// The form, while it shows.
     pub(super) fn view(self) -> impl IntoView {
+        let open = Memo::new(move |_| self.shows());
+        move || (open.get() == OwnForm::Shown).then(|| self.fields())
+    }
+
+    /// The ready patterns, the field, its result and the two buttons.
+    fn fields(self) -> impl IntoView {
         let Self { form, marks, send } = self;
         let ready = READY
             .into_iter()

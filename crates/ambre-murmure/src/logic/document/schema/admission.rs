@@ -25,7 +25,9 @@ use loro::{LoroDoc, LoroValue, ValueOrContainer};
 /// of its `space` map (`MURMURE-770`). Version 4 derives the identifier of a
 /// message.
 ///
-/// Version 5 adds the pins of a channel (`MURMURE-338`).
+/// Version 5 adds the pins of a channel (`MURMURE-338`), and the delete of a
+/// listed channel in its catalogue entry (`MURMURE-961`). It also adds the topic
+/// and the category of a private channel (`MURMURE-967`).
 ///
 /// A step writes no operation (`MURMURE-566`). Each member signs its own
 /// writes, and the check refuses a change under any other identity, so a
@@ -84,10 +86,14 @@ fn derived_ids_v4(_doc: &LoroDoc) -> Result<(), String> {
 }
 
 /// Version 4 to 5: a `meta` document may hold the `pinned` root
-/// (`MURMURE-338`).
+/// (`MURMURE-338`), and a catalogue entry may hold `deleted_at`
+/// (`MURMURE-961`). The `channel` root of a private channel may hold a topic
+/// and a category (`MURMURE-967`).
 ///
 /// The step writes nothing (`MURMURE-566`). An older channel holds no such
-/// root, and reads as one with no pin.
+/// root, and reads as one with no pin. An older entry reads as one no owner
+/// deleted. An older private channel reads as one with no topic, outside every
+/// category.
 fn pins_v5(_doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }

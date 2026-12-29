@@ -49,6 +49,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-191` | `POST` | Reaching the oldest loaded message MUST ask the engine for the previous segment. | this spec section 3; `MURMURE-023` | `ambre_murmure::ui::list::messages::tests::each_row_has_a_key_and_the_oldest_segment_leads` -- the oldest segment is the first the list holds; `ambre_murmure::ui::paint::painter::tests::a_list_resting_on_a_row_paints_from_it` -- the paint says when the oldest row shows; `ambre_murmure::ui::view::state::tests::the_oldest_row_asks_for_the_segment_before_and_its_rows_move_nothing` -- the view asks once per segment | none | verified |
 | `MURMURE-192` | `FRAME` | Loading older messages MUST NOT move the messages on screen. | this spec section 3 | `ambre_murmure::ui::view::state::tests::the_oldest_row_asks_for_the_segment_before_and_its_rows_move_nothing` -- the rows of the older segment land above, and the rows on screen paint where they were | none | verified |
+| `MURMURE-988` | `FRAME` | Opening or closing a thread, the members or the pins MUST NOT move the list of the channel. | this spec section 3; `MURMURE-192` | `ambre_murmure::ui::view::state::tests::a_panel_beside_the_channel_leaves_its_list_where_it_was` -- each panel over older messages, then another channel rests on its newest | none | verified |
 
 
 ### 1.4 Move through the messages
@@ -121,7 +122,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   memory rows of section 6 hold the loaded segments.
 * **Boundary.** none: the list paints what the engine decrypted, and holds no key. A band shows
   only what `meta` already tells every member: the span of a segment.
-* **Verification.** 56 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
+* **Verification.** 57 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
   words and the paint of the rows and the bands. It holds the scroll, the jumps, the focus and the
   thread's list too, the actions of a message and the selection. The browser tier holds each canvas,
   the finger, the local time and the live region. It holds the menu's listener, the dialog of a

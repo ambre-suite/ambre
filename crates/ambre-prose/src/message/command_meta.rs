@@ -235,6 +235,7 @@ impl fmt::Debug for ProseCommand {
             Self::SetDocumentName { name } => fields!("SetDocumentName", name),
             Self::StampModified { now } => fields!("StampModified", now),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedDocumentLocale { locale } => fields!("SeedDocumentLocale", locale),
             Self::SetPageFormat { format } => fields!("SetPageFormat", format),
             Self::ClearSelectionMarks { anchor, focus } => {
                 fields!("ClearSelectionMarks", anchor, focus)
@@ -430,6 +431,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetDocumentName { .. }
             | Self::StampModified { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedDocumentLocale { .. }
             | Self::SetPageFormat { .. }
             | Self::ClearSelectionMarks { .. }
             | Self::MarkSelection { .. }
@@ -607,6 +609,7 @@ impl ProseCommand {
             Self::SetDocumentName { .. } => "naming the document",
             Self::StampModified { .. } => "stamping the document",
             Self::SetDocumentLocale { .. } => "setting the document language",
+            Self::SeedDocumentLocale { .. } => "setting the language of a new document",
             Self::SetPageFormat { .. } => "setting the page format",
             Self::ClearSelectionMarks { .. } => "clearing the formatting",
             Self::MarkSelection { .. } => "formatting the selection",

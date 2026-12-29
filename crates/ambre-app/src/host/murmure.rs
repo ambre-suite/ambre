@@ -76,7 +76,16 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
             Some((channel, cap_room()))
         }),
         cap_sent: Rc::new(move |channel| relay.cap_sent(channel)),
-        open_link: Rc::new(super::open_address),
+        // The link of a message opens in this page.
+        shut: Rc::new(move |region| relay.shuts(region).then(|| alone_room(region))),
+        open_link: Rc::new(move |address: &ambre_core::LinkUrl| {
+            match super::message_link_in(address) {
+                Some(link) => relay.arriving.set(Some(link)),
+                None => super::open_address(address),
+            }
+        }),
+        linked: Rc::new(move |region| relay.linked_row(region)),
+        leave_link: Rc::new(move || relay.leave_link()),
         check_link: Rc::new(move |check| relay.checking_link.set(Some(check))),
         show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
             relay.link_target.set(target.cloned())
@@ -88,7 +97,7 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         take_emoji: Rc::new(move |region| relay.take_emoji(region)),
         take_files: Rc::new(move |region| relay.take_files(region)),
         take_bar: Rc::new(move |region| relay.take_bar(region)),
-        channel_name: Rc::new(move |channel| relay.name_of(channel)),
+        called: Rc::new(move |channel| relay.called(channel)),
         save_file: Rc::new(save_file),
         warn,
         // The page holds the call, and the render runtime the video of each slot.
@@ -123,6 +132,20 @@ fn cap_room() -> ambre_core::Px<ambre_core::View> {
     } else {
         ambre_core::Px::<ambre_core::View>::ZERO
     }
+}
+
+/// The room the line of a direct message nobody else reads takes at the foot
+/// of `region` (`MURMURE-990`). The page wraps it, so it is measured.
+fn alone_room(region: ambre_murmure::Region) -> ambre_core::Px<ambre_core::View> {
+    let selector = match region {
+        ambre_murmure::Region::Channel => ".murmure-alone[data-region=channel]",
+        ambre_murmure::Region::Thread => ".murmure-alone[data-region=thread]",
+    };
+    let tall = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(selector).ok().flatten())
+        .map_or(0.0, |e| e.get_bounding_client_rect().height());
+    ambre_core::Px::<ambre_core::View>::new(tall as f32)
 }
 
 /// How far down the follow banner covers the content region, with the gap under it, zero

@@ -12,21 +12,28 @@ use ambre_core::index::Pos;
 use leptos::prelude::*;
 
 use super::color::theme_bg_default;
+use super::number_pattern_panel::PatternForm;
 use super::panel::{label, reach};
 use super::popovers::{ColorPopover, NUMBER_FORMATS};
 use super::style::StyleState;
+use crate::ui::number_pattern_form_state::OwnForm;
 use crate::ui::panel;
 
 /// The number format list of the cells, which the panel and the range bar
 /// share: one copy of the view serves both (`CHROME-246`). The panel shows
 /// the current format; the bar names the list, as the mockup's `Format`
-/// button does (`caption`).
+/// button does (`caption`). The panel's list ends on a pattern of one's own,
+/// whose form is `own`; the bar has no room for a form (`TRAME-UI-385`).
 pub(super) fn number_format(
     style: StyleState,
     on_style: Callback<StylePatch>,
     caption: Option<(icondata::Icon, String)>,
+    own: Option<PatternForm>,
 ) -> AnyView {
     let selected = Signal::derive(move || {
+        if own.is_some_and(|own| own.shows() == OwnForm::Shown) {
+            return Some(Pos::<ChoiceRow>::from_usize(NUMBER_FORMATS.len()));
+        }
         let format = style.format.get();
         NUMBER_FORMATS
             .iter()
@@ -34,11 +41,15 @@ pub(super) fn number_format(
             .map(Pos::<ChoiceRow>::from_usize)
     });
     let pick = Callback::new(move |p: Pos<ChoiceRow>| {
-        if let Some((f, _)) = p.to_index().and_then(|i| NUMBER_FORMATS.get(i)) {
-            on_style.run(StylePatch {
-                format: Some(f.clone()),
+        let family = p.to_index().and_then(|i| NUMBER_FORMATS.get(i));
+        let family = family.map(|(f, _)| f.clone());
+        match (own, family) {
+            (Some(own), family) => own.pick(family),
+            (None, Some(family)) => on_style.run(StylePatch {
+                format: Some(family),
                 ..Default::default()
-            });
+            }),
+            (None, None) => {}
         }
     });
     // The currency names the symbol of the workbook's locale, so a new
@@ -54,6 +65,7 @@ pub(super) fn number_format(
                     _ => name.to_owned(),
                 })
             })
+            .chain(own.map(|_| ChoiceView::text(ambre_commands::tr!("Your own pattern"))))
             .collect::<Vec<_>>();
         view! {
             <Select

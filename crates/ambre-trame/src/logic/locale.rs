@@ -85,11 +85,30 @@ impl TrameState {
         }
     }
 
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// The write opens the document, so no undo takes it back (`UNDO-032`).
+    pub(super) fn seed_document_locale(&mut self, locale: &DocumentLocale) -> TrameOutcome {
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
+        self.set_document_locale(locale)
+    }
+
     /// Hold the reader's half, with no event: a state built before any
     /// viewport is served. A live view takes
     /// [`TrameCommand::SetReaderLocale`](crate::TrameCommand::SetReaderLocale).
     pub fn adopt_reader_locale(&mut self, reader: ReaderLocale) {
         self.reader = reader;
+    }
+
+    /// Hold the language of the interface, and repaint the words of the pivot
+    /// tables.
+    pub(super) fn set_language(&mut self, language: ambre_commands::Locale) -> TrameOutcome {
+        let moved = std::mem::replace(&mut self.language, language) != language;
+        TrameOutcome::display_only(if moved && self.shows_pivots() {
+            vec![TrameEvent::DataReset]
+        } else {
+            Vec::new()
+        })
     }
 
     /// Hold the reader's half and repaint: nothing is written

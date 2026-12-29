@@ -37,6 +37,8 @@ pub struct CellContent<'a> {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = the palette `content_bg`).
     pub bg: Option<Rgb>,
+    /// What the cell stands on when `bg` names no colour.
+    pub ground: crate::message::CellGround,
     /// The bar of a conditional format, behind the text (`TRAME-432`).
     pub bar: Option<crate::message::CellBar>,
     /// Font family (`None` = the grid default).
@@ -82,6 +84,7 @@ impl<'a> CellContent<'a> {
             v_align: crate::message::CellVAlign::Bottom,
             fg: None,
             bg: None,
+            ground: CellGround::Sheet,
             bar: None,
             font: None,
             size: None,
@@ -99,7 +102,7 @@ pub struct Decoration {
     pub strikethrough: Strikethrough,
 }
 
-use crate::message::{CellValueKind, Overwide};
+use crate::message::{CellGround, CellValueKind, Overwide};
 use ambre_core::{Px, Surface};
 use ambre_core::{Slant, Weight, Wrapping};
 pub use ambre_core::{Strikethrough, Underline};
@@ -160,7 +163,11 @@ impl Under {
             (None, _) => themed,
         };
         Self {
-            fill: content.bg.map_or(palette.content_bg, rgb),
+            fill: match (content.bg, content.ground) {
+                (Some(named), _) => rgb(named),
+                (None, CellGround::Sheet) => palette.content_bg,
+                (None, CellGround::Header) => palette.header_bg,
+            },
             ink,
         }
     }

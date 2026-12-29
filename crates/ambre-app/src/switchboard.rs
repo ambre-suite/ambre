@@ -835,6 +835,15 @@ impl Switchboard {
                 request: ambre_bus::ApiRequest::UploadMedia,
                 ..
             } if self.page == Page::Murmure => {}
+            // The member list of a channel says in its place that it did not
+            // load. The share dialog says nothing, so its own
+            // listing falls through to the notice.
+            UiEvent::ApiError {
+                id: Some(id),
+                request: ambre_bus::ApiRequest::ListDocumentMembers,
+                ..
+            } if self.page == Page::Murmure
+                && self.members.is_none_or(|(_, followed)| followed != *id) => {}
             UiEvent::ApiError { failure, .. } => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
                 ambre_chrome::commands::failure::api(failure),

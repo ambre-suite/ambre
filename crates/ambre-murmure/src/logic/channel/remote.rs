@@ -2,12 +2,12 @@
 //! document they name, and the answer the channel gives back
 //! (`MURMURE-024`).
 use super::Matching;
-use crate::ChannelState;
 use crate::logic::delta::{self, Arrival, Rules, Signer};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::{self, Order, Sequence};
 use crate::logic::session::Session;
 use crate::message::MurmureEvent;
+use crate::{ChannelState, ChannelType};
 use ambre_core::id::{Document, Id, Message, Segment};
 use ambre_core::{DeltaBytes, LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes};
 use loro::LoroDoc;
@@ -42,9 +42,8 @@ impl ChannelState {
         order: Option<Order>,
         payload: LoroPayloadRef<'_>,
     ) -> Result<Vec<MurmureEvent>, MurmureError> {
-        // A document open to read the threads a removal names keeps its
-        // bytes until it is read (`SYNC-321`).
-        if self.sweep_arrival(document_id, || Arrival::Bytes(payload.to_payload())) {
+        // A document open for one read keeps its bytes until it is read.
+        if self.arrive_alone(document_id, || Arrival::Bytes(payload.to_payload())) {
             return Ok(Vec::new());
         }
         // An amendments document still arriving keeps its bytes too. It has
@@ -168,9 +167,9 @@ impl ChannelState {
         if !self.holds(document_id) {
             return Err(MurmureError::NotHeld(document_id));
         }
-        if self.is_swept(document_id) {
+        if self.is_read_alone(document_id) {
             let update = delta::read(payload)?;
-            self.sweep_arrival(document_id, || Arrival::Signed {
+            self.arrive_alone(document_id, || Arrival::Signed {
                 seq,
                 update,
                 signer,
@@ -246,9 +245,15 @@ impl ChannelState {
         note: Option<impl FnOnce(&mut Sequence)>,
     ) -> Result<Vec<MurmureEvent>, MurmureError> {
         if document_id == self.meta.id {
-            // The name is the one field of `meta` a view shows. It is read
-            // whole, so a delta that touched something else repeats it.
-            return Ok(vec![MurmureEvent::Named { name: self.name() }]);
+            // A view shows the name, and the topic and the category of a
+            // private channel. Each is read whole, so a delta that touched
+            // something else repeats them.
+            let named = MurmureEvent::Named { name: self.name() };
+            let placed =
+                (self.channel_type() == Some(ChannelType::Private)).then(|| MurmureEvent::Placed {
+                    placing: self.placing(),
+                });
+            return Ok(std::iter::once(named).chain(placed).collect());
         }
         // An amendments document answers with the segment it amends.
         if let Some(segment) = self.amended_by(document_id) {

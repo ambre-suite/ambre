@@ -9,7 +9,7 @@ Two modes:
 * With no flag, the gate fails on a word that still carries its French in the code (the
   two-language form `tr!("Close", "Fermer")`, `words!`, `trf!` or a
   `TitleWords { en, fr }` literal), and on an entry of the catalogue that no
-  word reads. It fails too on a constant of the interface that holds words as
+  word reads, or that the catalogue holds twice. It fails too on a constant of the interface that holds words as
   plain text (`SETTINGS-084`). A word with no French fails the build, not
   this gate.
 * `--migrate` moves the French of each two-language form into the catalogue
@@ -560,7 +560,11 @@ def check() -> list[str]:
             read.add(form.key)
             if form.french is not None:
                 defects.append(f"{rel}:{form.line}: {form.english!r} carries its French in the code")
+    held: set[str] = set()
     for entry in read_catalogue(CATALOGUE.read_text(encoding="utf-8")):
+        if entry.key in held:
+            defects.append(f"fr.po: {entry.english!r} stands twice")
+        held.add(entry.key)
         if entry.key not in read:
             defects.append(f"fr.po: {entry.english!r} is read by no word")
         if entry.fuzzy or not all(entry.french):

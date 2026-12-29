@@ -9,6 +9,8 @@
 #   `trame.fods` and `losses.fods`, written by hand.
 # - `ambre_resaved.ods` is LibreOffice's save of the spreadsheet the
 #   OpenDocument codec writes for `sample()`.
+# - `pivots_resaved.xlsx` and `pivots_resaved.ods` are LibreOffice's saves of
+#   the pivot tables each codec writes for `sample()` in `tests/pivots.rs`.
 #
 # LibreOffice stamps the date of the run into each file, so a new run
 # changes the bytes and nothing the readers read.
@@ -32,3 +34,8 @@ AMBRE_ODS_SAMPLE="$work/sample.ods" cargo test -q -p ambre-xlsx --test fixtures 
 mkdir -p "$work/ods"
 soffice --headless --convert-to 'ods:calc8' --outdir "$work/ods" "$work/sample.ods" >/dev/null
 cp "$work/ods/sample.ods" "$here/ambre_resaved.ods"
+AMBRE_PIVOTS_SAMPLE="$work/pivots" cargo test -q -p ambre-xlsx --test pivots the_pivot_sample_writes_where_asked
+soffice --headless --convert-to 'xlsx:Calc MS Excel 2007 XML' --outdir "$work/out" "$work/pivots.xlsx" >/dev/null
+soffice --headless --convert-to 'ods:calc8' --outdir "$work/ods" "$work/pivots.ods" >/dev/null
+cp "$work/out/pivots.xlsx" "$here/pivots_resaved.xlsx"
+cp "$work/ods/pivots.ods" "$here/pivots_resaved.ods"

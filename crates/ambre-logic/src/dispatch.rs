@@ -32,6 +32,20 @@ impl LogicState {
         answer
     }
 
+    /// The relay said what became of `document_id`, which may be a channel or a
+    /// space. A restored document held here is neither.
+    pub(crate) fn channel_trash(
+        &mut self,
+        document_id: Id<Document>,
+        state: ambre_bus::TrashState,
+    ) {
+        if state != ambre_bus::TrashState::Restored {
+            self.route(|m| m.document_trashed(document_id));
+        } else if !self.docs.contains_key(&document_id) {
+            self.route(|m| m.document_restored());
+        }
+    }
+
     /// Hand each effect the Murmure runtime owes to its thread. Kept out of
     /// line: every call site of [`Self::route`] shares one copy, so the
     /// routing adds no code per handler to the Main instance.
@@ -358,11 +372,6 @@ impl LogicState {
                         self.rest_routes.retain(|_, d| d != document_id);
                         self.forget_pending_seals(Some(*document_id));
                     }
-                    RestCommand::LeaveDocument { document_id }
-                        if self.route(|m| m.hand_off_before_leave(id, *document_id)) =>
-                    {
-                        return;
-                    }
                     // A revoke on the `meta` of a channel names the documents
                     // its sealed state holds (`SYNC-320`).
                     RestCommand::RevokeFromDocument {
@@ -575,10 +584,6 @@ impl LogicState {
                     if self.resolve_pending_seal(id, &evt) {
                         return;
                     }
-                    // The owner role passed on: the leave it held goes now.
-                    if self.route(|m| m.handed_off(id, &evt)) {
-                        return;
-                    }
                     // The erase of a deleted message's file, which no view awaits.
                     if self.route(|m| m.erased(id, &evt)) {
                         return;
@@ -677,13 +682,8 @@ impl LogicState {
             }
 
             // A report dropped a snapshot (the Murmure segments spec).
-            LogicEvent::SnapshotDropped {
-                document_id,
-                author,
-                reporter,
-                after,
-            } => {
-                self.route(|m| m.snapshot_dropped(document_id, author, reporter, after));
+            LogicEvent::SnapshotDropped { document_id, after } => {
+                self.route(|m| m.snapshot_dropped(document_id, after));
             }
             LogicEvent::ThreadActivity { document_id } => {
                 self.route(|m| m.thread_activity(document_id))
@@ -948,6 +948,7 @@ impl LogicState {
             LogicEvent::ChannelActivity { documents } => {
                 self.route(|m| m.channel_activity(&documents))
             }
+            LogicEvent::EverythingRead => self.send_to_ui(UiEvent::EverythingRead),
             LogicEvent::ChannelCreated { channel_id, key } => {
                 self.route(|m| m.channel_created(channel_id, key));
             }
@@ -1095,11 +1096,9 @@ impl LogicState {
                 failure,
             } => self.route(|m| m.channel_request_failed(channel_id, failure)),
             LogicEvent::SpaceChannels {
-                space_id,
-                channels,
-                removed,
+                space_id, channels, ..
             } => {
-                self.route(|m| m.space_channels(space_id, &channels, &removed));
+                self.route(|m| m.space_channels(space_id, &channels));
             }
             // The sidebar learns of the channels, and none of them opens
             // (the Murmure channels spec). Each is watched unopened.
@@ -1199,12 +1198,6 @@ impl LogicState {
                 {
                     return;
                 }
-                // A hand-off the relay refused fails the leave it held, which
-                // never left (the Murmure spaces spec).
-                let id = match id.map(|id| self.route(|m| m.hand_off_refused(id))) {
-                    Some(Some(leave)) => Some(leave),
-                    _ => id,
-                };
                 self.send_to_ui(UiEvent::ApiError {
                     id,
                     request,

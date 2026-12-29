@@ -33,6 +33,9 @@ pub struct Selection {
     /// `anchor`/`corner` is ignored (the band runs the full axis); the Logic
     /// thread resolves the band to the used-range rectangle. UI-only view state.
     pub kind: SelKind,
+    /// The column a run of `Tab` began in, which `Enter` goes back to
+    /// (`TRAME-UI-384`). Any other move makes a new selection, with no run.
+    pub(super) tab_run: Option<Pos<Col>>,
 }
 
 /// Shape of the live selection (`trame-selection`). `Cells` is the ordinary
@@ -135,6 +138,7 @@ impl Selection {
             corner: at,
             extra: Vec::new(),
             kind: SelKind::Cells,
+            tab_run: None,
         }
     }
 
@@ -150,6 +154,7 @@ impl Selection {
             corner: corner.cell(),
             extra: Vec::new(),
             kind: anchor.kind(),
+            tab_run: None,
         }
     }
 
@@ -158,6 +163,7 @@ impl Selection {
     /// `TRAME-UI-030`).
     pub fn extend_to(&mut self, at: CellPos) {
         self.corner = at;
+        self.tab_run = None;
     }
 
     /// Extend a whole-axis band to the line `to`, keeping the anchor
@@ -173,6 +179,19 @@ impl Selection {
         self.anchor = at;
         self.corner = at;
         self.kind = SelKind::Cells;
+        self.tab_run = None;
+    }
+
+    /// Note that a `Tab` left the column `from`. The run keeps its first
+    /// column, on the left of every cell `Tab` reached.
+    pub(crate) fn go_on_tabbing(&mut self, run: Option<Pos<Col>>, from: Pos<Col>) {
+        let first = run.unwrap_or(from);
+        self.tab_run = Some(first.min(self.anchor.col));
+    }
+
+    /// The column the run of `Tab` began in, while one goes on.
+    pub(crate) fn tab_run(&self) -> Option<Pos<Col>> {
+        self.tab_run
     }
 
     /// The active cell: the anchor of the live rectangle (`TRAME-UI-030`).
@@ -211,6 +230,7 @@ impl Selection {
                         corner: rect.bottom_right,
                         extra,
                         kind: SelKind::Cells,
+                        tab_run: None,
                     };
                 }
                 None => {
@@ -228,6 +248,9 @@ impl Selection {
             corner,
             extra,
             kind: self.kind,
+            tab_run: self
+                .tab_run
+                .map(|col| moved.near(CellPos::new(self.anchor.row, col)).col),
         }
     }
 

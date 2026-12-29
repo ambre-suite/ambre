@@ -339,13 +339,10 @@ fn a_merged_number_takes_the_grouping() {
             table.settle();
             shown.expect("the panel hears the style of the cell")
         };
-        let mut shown = applied(&mut table, TrameCommand::MergeSelection);
+        applied(&mut table, TrameCommand::MergeSelection);
         for text in ["1,234,567", "1234567", "1,234,567"] {
-            let patch = crate::message::StylePatch {
-                grouping: Some(crate::ui::panel::grouping_press(shown)),
-                ..Default::default()
-            };
-            shown = applied(&mut table, TrameCommand::SetCellStyle { patch });
+            let toggle = crate::message::StyleToggle::Grouping;
+            applied(&mut table, TrameCommand::ToggleCellStyle { toggle });
             let held = &table.rig.view.state.cell_cache[&at(1, 1)];
             assert_eq!(held.text, text, "swept from {from:?}");
         }

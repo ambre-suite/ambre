@@ -23,6 +23,7 @@ is normative in `ambre-spec-message-bus.md`. The prefix is `UNDO`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `UNDO-004` | `INV` | The history MUST NOT survive the document being closed. | this spec section 3 | Trame `ambre_trame::logic::tests::group2::undo_stack_cleared_on_doc_close`; Toile `ambre_logic::dispatch::tests::closing_a_document_of_each_kind_drops_its_state`; Prose `ambre_logic::dispatch::tests::closing_a_document_of_each_kind_drops_its_state` | none | verified |
+| `UNDO-032` | `INV` | The history of a new document MUST be empty, though its creator's locale and its defaults are written in it. | this spec section 3; `LOCALE-019` | `ambre_logic::dispatch::tests::a_new_document_has_nothing_to_undo` -- a document of each kind, created under a locale, then the state its view is told | none | verified |
 | `UNDO-014` | `INV` | Every hash table of the history MUST hash under a key drawn once per process from the platform entropy source, so a peer cannot choose container ids that collide. | `ambre-spec-architecture.md section 2`, the hash key | lint-wall -- `crates/ambre-crdt/clippy.toml` refuses the std `HashMap` and `HashSet`, so every table names `ambre_core::hash`, whose hasher draws its key through `getrandom`; `ambre_core::hash::tests::the_key_is_the_bytes_the_entropy_source_gives`; `::the_key_of_the_process_is_not_the_fixed_key` | none | verified |
 | `UNDO-019` | `INV` | A step MUST NOT keep a copy of the characters a text edit put in. | this spec section 3; `ambre-spec-budgets.md section 6` | structural -- the op of an insertion holds its two cursors, its length and its digest, and no text | none | verified |
 | `UNDO-022` | `INV` | A step MUST NOT keep a write into a container that its own commit created. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_crdt::history::tests::a_step_keeps_no_write_into_a_container_its_commit_created` -- a map and a text created with their content leave one write in the step, and the undo and the redo still take them out and write them back whole | none | verified |
@@ -68,7 +69,7 @@ history moves, so the two share a table rather than repeating one.
   `UI-THREAD-016`, one number for every application.
 * **Boundary.** none of its own: an undo emits the reverting operations into the document, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 31 `verified`. In every application, an undo reverts the peer's own edit,
+* **Verification.** 32 `verified`. In every application, an undo reverts the peer's own edit,
   reaches the other peers as a delta, and reports what the affordances show. The history dies with
   the document, and every cache equals a whole reseed. An undo leaves a peer's operation, container,
   mark and typing alone. An undo on an empty stack writes and emits nothing.

@@ -22,11 +22,11 @@ mod builtins_b;
 mod builtins_c;
 /// The dispatch of a call by name, and the context it reads.
 mod dispatch;
+/// The sum of a set of numbers, rounded once.
+mod exact_sum;
 /// The value types and the fold helper several built-ins share.
 mod shared;
 
-/// The exact total `SUM` takes, for the status band (`TRAME-FEAT-029`).
-pub(crate) use builtins_a::exact_sum;
 use builtins_a::{
     abs, and, arg, average, ceil_floor, concat_fn, count, counta, countblank, first_num,
     flatten_all, flatten_numeric, flatten_total, if_fn, int_fn, is_blank, is_number, is_truthy,
@@ -38,6 +38,8 @@ use builtins_b::{
     keys_ascending, log_checked, log_fn, match_fn, month, proper, push_display, rept, sign,
     substitute, sumif, sumifs, sumsq, text, unary_math, value_fn, vlookup, year,
 };
+/// The exact total `SUM` takes, for the status band (`TRAME-FEAT-029`).
+pub(crate) use exact_sum::{ExactSum, exact_sum};
 // A list from a range reads its values, and matches a value, as a lookup does.
 pub(crate) use builtins_b::{range_cells, values_equal_ci};
 use builtins_c::{

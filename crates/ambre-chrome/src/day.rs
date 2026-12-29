@@ -1,4 +1,4 @@
-//! A day as a person reads it, in their zone and their language.
+//! A day and an hour as a person reads them, in their zone and their language.
 
 use ambre_core::Instant;
 use leptos::wasm_bindgen::JsValue;
@@ -20,9 +20,26 @@ pub fn day_of<C: ambre_core::TimeBase<Unit = ambre_core::Ms>>(at: Instant<C>) ->
     {
         let _ = js_sys::Reflect::set(&options, &key.into(), &value.into());
     }
-    let tag = match crate::language() {
+    Some(date.to_locale_date_string(tag(), &options).into())
+}
+
+/// The hour of `at` today, or its day: 09:12, then 18 December.
+pub fn moment_of<C: ambre_core::TimeBase<Unit = ambre_core::Ms>>(at: Instant<C>) -> String {
+    day_of(at).unwrap_or_else(|| {
+        let date = js_sys::Date::new(&JsValue::from_f64(at.get() as f64));
+        let options = js_sys::Object::new();
+        for key in ["hour", "minute"] {
+            let _ = js_sys::Reflect::set(&options, &key.into(), &"2-digit".into());
+        }
+        date.to_locale_time_string_with_options(tag(), &options)
+            .into()
+    })
+}
+
+/// The language tag the browser writes a date in.
+fn tag() -> &'static str {
+    match crate::language() {
         ambre_commands::Locale::En => "en-GB",
         ambre_commands::Locale::Fr => "fr",
-    };
-    Some(date.to_locale_date_string(tag, &options).into())
+    }
 }

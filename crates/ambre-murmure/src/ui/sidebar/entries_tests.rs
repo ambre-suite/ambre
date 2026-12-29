@@ -11,6 +11,7 @@ use super::super::folds::UnreadChannels;
 use super::super::folds::fold;
 use super::super::folds::unread_channels;
 use super::*;
+use crate::ShownMark;
 use crate::message::{CatalogueEntry, CategoryView};
 use ambre_bus::{
     ChannelActivity, ChannelName, ChannelPlace, DirectPeers, MemberChannel, Mentions, Unread,
@@ -41,7 +42,11 @@ fn the_sidebar_debugs_its_peer_count_alone() {
         ambre_core::Validated::<ambre_core::DisplayName>::parse("Treasurer").expect("a name"),
     ];
     let channel_id = Id::<Channel>::mint();
-    sidebar.set_peers(&[DirectPeers { channel_id, names }]);
+    sidebar.set_peers(&[DirectPeers {
+        channel_id,
+        names,
+        left: Vec::new(),
+    }]);
     let shown = format!("{sidebar:?}");
     assert!(
         !shown.contains("Secretary") && !shown.contains("Treasurer"),
@@ -75,6 +80,7 @@ fn listed(
         topic: None,
         category,
         position: ambre_bus::Rank::new(position),
+        deleted_at: None,
     }
 }
 
@@ -446,6 +452,7 @@ fn a_hint_names_a_channel_until_its_meta_reads_one() {
     let hint = |channel_id, name: &str| ChannelName {
         channel_id,
         name: ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
+        category: None,
     };
     let mut sidebar = Sidebar::default();
     let place = |channel_id, place| MemberChannel {
@@ -517,6 +524,7 @@ fn an_unnamed_direct_message_shows_its_other_members() {
             .iter()
             .map(|n| ambre_core::Validated::<ambre_core::DisplayName>::parse(*n).unwrap())
             .collect(),
+        left: Vec::new(),
     };
     sidebar.set_peers(&[peers(direct, &["Bob", "Carol"]), peers(lonely, &[])]);
     assert_eq!(
@@ -531,6 +539,7 @@ fn an_unnamed_direct_message_shows_its_other_members() {
     sidebar.set_hints(&[ChannelName {
         channel_id: direct,
         name: ambre_core::Validated::<ambre_core::Name>::parse("trip").unwrap(),
+        category: None,
     }]);
     assert_eq!(
         sidebar
@@ -916,6 +925,7 @@ fn the_unread_view_keeps_the_channels_it_counts_and_the_one_shown() {
         name: None,
         activity,
         muting: ambre_client_core::Muting::Heard,
+        company: Company::Kept,
     };
     let counted = Activity::Count {
         messages: ambre_core::Count::<Unread>::new(3),

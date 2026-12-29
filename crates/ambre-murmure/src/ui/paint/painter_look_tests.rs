@@ -82,6 +82,7 @@ fn plain(list: &MessageList, me: Option<Id<User>>) -> Shown<'_> {
         unread: None,
         anchor: None,
         focus: None,
+        linked: None,
         selecting: Selecting::default(),
         me,
         pictures: None,

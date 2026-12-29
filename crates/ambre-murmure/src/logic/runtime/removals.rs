@@ -13,7 +13,8 @@ use super::channels::open_in_channel;
 use super::*;
 
 use ambre_bus::{Request, RestCommand, Seq, SyncCommand};
-use ambre_core::id::{Channel, Document, Id, Space, User};
+use ambre_core::id::{Channel, Document, Id, Message, Segment, Space, User};
+use ambre_core::{Authored, Instant};
 
 use crate::message::MurmureEvent;
 use crate::{ChannelState, SweepStep};
@@ -33,12 +34,30 @@ pub(crate) enum Removal {
     },
 }
 
+/// What a leave on its way leaves, which its answer needs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Leaving {
+    /// A channel of this space.
+    Channel(Id<Space>),
+    /// A direct message, with the line the leave wrote in it, if any. A leave
+    /// that fails takes that line back.
+    Direct(Option<LeaveLine>),
+}
+
+/// The line that says this user left, and when they asked to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct LeaveLine {
+    pub(crate) segment: Id<Segment>,
+    pub(crate) message: Id<Message>,
+    pub(crate) now: Instant<Authored>,
+}
+
 /// The removals of a channel whose census set threads apart, and those
 /// threads (`MURMURE-738`).
 #[derive(Debug, Default)]
 pub(crate) struct Unproven {
-    /// Each removal, with the space of a departure, which its answer needs.
-    removals: Vec<(Removal, Option<Id<Space>>)>,
+    /// Each removal, with what a departure leaves.
+    removals: Vec<(Removal, Option<Leaving>)>,
     /// The threads the censuses set apart.
     threads: Vec<Id<Document>>,
 }
@@ -53,9 +72,15 @@ impl<D> Runtime<D> {
         removal: ambre_bus::ChannelRemoval,
         threads: Vec<Id<Document>>,
     ) {
-        let (removal, space) = match removal {
+        let (removal, leaving) = match removal {
             ambre_bus::ChannelRemoval::Leave => {
-                (Removal::Leave, self.leaving.get(&channel_id).copied())
+                // The failure that follows takes the line of a direct message
+                // back, so the second try holds none.
+                let leaving = match self.leaving.get(&channel_id) {
+                    Some(Leaving::Direct(_)) => Some(Leaving::Direct(None)),
+                    other => other.copied(),
+                };
+                (Removal::Leave, leaving)
             }
             ambre_bus::ChannelRemoval::Revoke {
                 id,
@@ -71,7 +96,7 @@ impl<D> Runtime<D> {
             ),
         };
         let held = self.unproven.entry(channel_id).or_default();
-        held.removals.push((removal, space));
+        held.removals.push((removal, leaving));
         for thread in threads {
             if !held.threads.contains(&thread) {
                 held.threads.push(thread);
@@ -103,9 +128,9 @@ impl<D> Runtime<D> {
             return;
         }
         self.confirmed.insert(channel_id, erase);
-        for (removal, space) in held.removals {
-            if let Some(space_id) = space {
-                self.leaving.insert(channel_id, space_id);
+        for (removal, leaving) in held.removals {
+            if let Some(leaving) = leaving {
+                self.leaving.insert(channel_id, leaving);
             }
             self.remove_from_channel(channel_id, removal);
         }

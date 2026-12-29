@@ -78,13 +78,14 @@ pattern to the selected cells.
 | `TRAME-427` | `FRAME` | A typed pattern that does not read MUST be refused whole, and each selected cell keep its format. | `TRAME-425` | `ambre_trame::logic::try_pattern::tests::an_unreadable_pattern_formats_nothing` | none | verified |
 | `TRAME-436` | `POST` | A pattern typed with the decimal and group marks of the document MUST be stored in one form, and shown again in those marks. | this spec section 2, ruled by the owner with the mockup of the six stories | `ambre_trame::message::pattern_marks::tests::a_pattern_typed_in_the_marks_of_the_document_is_stored_in_one_form`; `::a_stored_pattern_reads_in_the_marks_of_the_document_and_comes_back`; `ambre_trame::logic::try_pattern::tests::a_pattern_typed_in_french_reads_as_it_is_written`; `ambre_trame::ui::number_pattern_form_state::tests::the_field_takes_the_marks_of_the_document` | none | verified |
 | `TRAME-UI-330` | `POST` | Each key in the pattern field MUST show what the active cell would show, or why the pattern does not read. | `TRAME-426` | `ambre_trame::ui::number_pattern_form_state::tests::a_key_asks_for_its_result_and_writes_nothing`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` | none | verified |
+| `TRAME-UI-385` | `POST` | The pattern field MUST show only once the user chose the last row of the format list, while the active cell holds a pattern, or while a typed pattern is not applied. | this spec section 3 | `ambre_trame::ui::number_pattern_form_state::tests::the_form_waits_behind_the_last_row_of_the_list`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` -- in the page, no field before the choice | none | verified |
 | `TRAME-UI-331` | `POST` | Apply MUST give the pattern of the field to the selected cells, and General MUST clear their format. | this spec section 3 | `ambre_trame::ui::number_pattern_form_state::tests::apply_writes_a_pattern_that_reads`; `::general_clears_the_format_and_the_field`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` | none | verified |
 
 * **Budget.** none of its own. A format is a pure function of a value and a pattern, applied per
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 29 `verified`, 1 `unimplemented` on 2026-12-26, counted from the rows above.
+* **Verification.** 30 `verified`, 1 `unimplemented` on 2026-12-26, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
@@ -204,7 +205,7 @@ is stored as `#,##0.00`.
 
 | Control | Effect |
 |---|---|
-| the format list | the families, a check on the active one (`TRAME-157`) |
+| the format list | the families, a check on the active one (`TRAME-157`), then `Your own pattern`, which shows the field (`TRAME-UI-385`) |
 | the pattern field | the pattern of the active cell. Each key shows its result on that cell under the field (`TRAME-UI-330`) |
 | five ready patterns | fill the field: two places, percent, a unit, brackets below zero, the number of a file. Each shows its result as a key does (`TRAME-UI-330`) |
 | Apply, or Enter in the field | gives the pattern to the selected cells in one undo step (`TRAME-UI-331`); disabled while the pattern is blank or refused |
@@ -212,7 +213,7 @@ is stored as `#,##0.00`.
 | decrease decimals | removes one place from each selected cell's count, down to zero (`TRAME-105`) |
 | increase decimals | adds one place to each selected cell's count, from its family default (`TRAME-105`) |
 | both decimal buttons | disabled unless the active cell's family renders decimals, or it holds a number in General (`TRAME-104`) |
-| `1 000`, beside the decimal buttons | sets the opposite of the grouping the active cell shows on each selected cell whose family groups (`TRAME-331`); pressed while the active cell groups (`TRAME-336`), and disabled unless its family groups or it holds a number in General (`TRAME-333`) |
+| `1 000`, beside the decimal buttons | sets the opposite of the grouping the active cell shows on each selected cell whose family groups (`TRAME-331`, `TRAME-440`); pressed while the active cell groups (`TRAME-336`), and disabled unless its family groups or it holds a number in General (`TRAME-333`) |
 | a step or `1 000` on a number in General | turns the cell to Number with the places it shows first (`TRAME-332`) |
 
 The grouping is the command `trame.format.grouping`, homed in the context panel. The palette lists

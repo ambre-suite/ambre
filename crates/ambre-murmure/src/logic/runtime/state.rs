@@ -6,7 +6,8 @@
 //! fans the outcome out once the handler returns ([`Runtime::take_outcome`]).
 
 use super::{
-    Effect, StoreWrite, UiEvent, calls, channels, removals, spaces, threads, unopened, vouching,
+    Effect, StoreWrite, UiEvent, calls, channels, direct, removals, spaces, threads, unopened,
+    vouching,
 };
 use crate::ChannelState;
 use crate::message::MurmureEvent;
@@ -135,9 +136,12 @@ pub struct Runtime<D> {
     /// Self-joins the relay has not answered yet, with their space.
     pub(super) joining: HashMap<Id<Channel>, Id<Space>>,
     /// Channel deletes the relay has not answered yet, with their space.
-    pub(super) deleting: HashMap<Id<Channel>, Id<Space>>,
-    /// Channel leaves the relay has not answered yet, with their space.
-    pub(super) leaving: HashMap<Id<Channel>, Id<Space>>,
+    pub(super) deleting: HashMap<Id<Channel>, (Id<Space>, ambre_bus::Instant<ambre_bus::Authored>)>,
+    /// Channel leaves the relay has not answered yet, with what each leaves.
+    pub(super) leaving: HashMap<Id<Channel>, removals::Leaving>,
+    /// The leaves of a direct message that wait for the relay to hold their
+    /// line (`MURMURE-989`).
+    pub(super) leaves_held: HashMap<Id<Channel>, direct::HeldLeave>,
     /// The removals from a channel that wait for it to open, so each leaves
     /// with the documents its sealed `meta` names (`SYNC-320`). Removed once
     /// the open ends, and on logout.
@@ -151,10 +155,6 @@ pub struct Runtime<D> {
     /// The threads the owner confirmed to erase, which the next removals of
     /// the channel carry (`SYNC-333`).
     pub(super) confirmed: HashMap<Id<Channel>, Vec<Id<Document>>>,
-    /// Leaves of a space held while its owner role passes on (the Murmure
-    /// spaces spec). Each is keyed by the role change this runtime asked
-    /// for, and holds the leave the view asked for.
-    pub(super) handing_off: HashMap<Seq<Request>, (Seq<Request>, Id<Document>)>,
     /// The erases of a deleted message's files the relay has not answered,
     /// each with the document its file is stored under and its address.
     pub(super) erasing:
@@ -231,11 +231,11 @@ impl<D> Runtime<D> {
             joining: HashMap::new(),
             deleting: HashMap::new(),
             leaving: HashMap::new(),
+            leaves_held: HashMap::new(),
             removals: HashMap::new(),
             opened_for_removal: HashSet::new(),
             unproven: HashMap::new(),
             confirmed: HashMap::new(),
-            handing_off: HashMap::new(),
             erasing: HashMap::new(),
             erase_owed: Vec::new(),
             direct: HashMap::new(),
@@ -293,6 +293,7 @@ impl<D> Runtime<D> {
         // engine spec).
         self.deleting.clear();
         self.leaving.clear();
+        self.leaves_held.clear();
         self.removals.clear();
         self.opened_for_removal.clear();
         self.unproven.clear();
@@ -307,7 +308,6 @@ impl<D> Runtime<D> {
         self.held_for_open.clear();
         self.opened_unlisted.clear();
         self.awaiting_listing.clear();
-        self.handing_off.clear();
         self.direct.clear();
         self.unsent.clear();
         self.murmure_identities.clear();
@@ -384,13 +384,6 @@ impl<D> Runtime<D> {
         if let Some(channel) = self.channels.get_mut(&channel_id) {
             channel.key_rotated();
         }
-    }
-
-    /// The relay refused the role change a held leave waited on. Returns the
-    /// leave the view asked for, which fails with it, or `None` for a request
-    /// that held no leave.
-    pub fn hand_off_refused(&mut self, id: Seq<Request>) -> Option<Seq<Request>> {
-        self.handing_off.remove(&id).map(|(leave, _)| leave)
     }
 
     /// Hand an invite on as the dispatcher would: one that announces its

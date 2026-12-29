@@ -170,9 +170,10 @@ the reader's interface language, and every label reads it (`SETTINGS-033`, `SETT
 
 **Code.** `ambre_client_core::locale` holds the register type, the convention, `resolve` and the forms,
 and `ambre_client_core::locale::table` is the generated CLDR table. Each application writes the register
-through a `SetDocumentLocale` command. Trame's `logic::locale` formats, parses and translates
-formulas, and `ui::locale` writes the notice and the date preview. The Logic thread holds the
-reader's half and seeds a created document.
+through a `SetDocumentLocale` command. The seed of a new document is a `SeedDocumentLocale` one, which
+no undo takes back (`UNDO-032`). Trame's `logic::locale` formats, parses and translates formulas, and
+`ui::locale` writes the notice and the date preview. The Logic thread holds the reader's half and
+seeds a created document.
 
 ---
 

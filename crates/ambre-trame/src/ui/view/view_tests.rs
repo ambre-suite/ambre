@@ -378,7 +378,7 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
         commits,
         vec![(0, 0, "21".to_owned()), (0, 1, "=A1*2".to_owned())]
     );
-    assert_eq!(rig.active(), (1, 1));
+    assert_eq!(rig.active(), (1, 0), "under the column the Tab left");
 }
 
 /// `TRAME-UI-183`: a chord of the grid pressed after `Tab` or `Enter`, before
@@ -1550,6 +1550,52 @@ fn enter_moves_down_and_tab_moves_right() {
     rig.frame();
     assert_eq!(committed(&rig.sent()), Some("2"));
     assert_eq!(rig.active(), (1, 1));
+}
+
+/// `TRAME-UI-384`: `Enter` after a run of `Tab` goes under the column where the
+/// run began, typed or not, and the next row does the same.
+#[test]
+fn enter_after_a_run_of_tab_goes_to_the_next_row() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.key(Key::ArrowRight);
+    for (row, texts) in [["Rent", "900", "x"], ["Food", "300", "y"]]
+        .iter()
+        .enumerate()
+    {
+        for (nth, text) in texts.iter().enumerate() {
+            assert_eq!(rig.active(), (row as u32, 1 + nth as u32));
+            rig.type_text(text);
+            rig.key(if nth == 2 { Key::Enter } else { Key::Tab });
+            rig.frame();
+        }
+    }
+    assert_eq!(rig.active(), (2, 1));
+    // The run was typed through. Now with no text: Tab, Tab, Enter.
+    rig.key(Key::Tab);
+    rig.key(Key::Tab);
+    rig.chord(Key::Tab, ModifierKeys::SHIFT);
+    rig.key(Key::Enter);
+    assert_eq!(rig.active(), (3, 1));
+}
+
+/// `TRAME-UI-384`: any other move ends the run, back on the same cell too.
+#[test]
+fn another_move_ends_a_run_of_tab() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.key(Key::Tab);
+    rig.key(Key::Tab);
+    rig.key(Key::ArrowDown);
+    rig.key(Key::ArrowUp);
+    assert_eq!(rig.active(), (0, 2));
+    rig.key(Key::Enter);
+    assert_eq!(rig.active(), (1, 2));
+    rig.key(Key::Tab);
+    rig.chord(Key::Enter, ModifierKeys::SHIFT);
+    assert_eq!(rig.active(), (0, 3), "Shift+Enter goes up alone");
+    rig.key(Key::Enter);
+    assert_eq!(rig.active(), (1, 3));
 }
 
 /// `TRAME-UI-163`: a commit the Logic thread never receives leaves the cell
@@ -3263,6 +3309,7 @@ fn each_command_keeps_the_rules_of_its_home() {
         COND_FORMAT,
         PROTECT,
         NAME_CELLS,
+        INSERT_PIVOT,
         FILTER_VIEW_SAVE,
         FILTER_VIEW_LEAVE,
     ];

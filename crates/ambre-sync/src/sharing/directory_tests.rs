@@ -858,22 +858,20 @@ async fn an_invite_searches_the_address_as_it_was_typed() {
     }
 }
 
+/// `SYNC-417`: the dialog that sent an invite finds its own failure.
 #[tokio::test]
-async fn invite_search_failure_emits_500() {
+async fn a_refused_invite_names_its_request() {
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
         ambre_core::LocalFailure::NoRelay,
     ))]);
     let (etx, _erx, sink, lrx) = channels();
-    invite_task(
-        &http,
-        invite_params(FixedBytes::from_array([0u8; 32])),
-        &etx,
-        &sink,
-    )
-    .await;
+    let params = invite_params(FixedBytes::from_array([0u8; 32]));
+    let asked = params.id;
+    invite_task(&http, params, &etx, &sink).await;
 
     match lrx.try_recv().expect("ApiError emitted") {
-        LogicEvent::ApiError { failure, .. } => {
+        LogicEvent::ApiError { id, failure, .. } => {
+            assert_eq!(id, Some(asked));
             assert_eq!(failure, ApiFailure::Local(LocalFailure::NoRelay))
         }
         other => panic!("unexpected: {other:?}"),

@@ -566,7 +566,9 @@ amendments:thread_receipts/{id}: string
 amendments:thread_receipts: map
 amendments:threads/{id}: string
 amendments:threads: map
+meta:channel/category_id: string
 meta:channel/name: string
+meta:channel/topic: string
 meta:channel/type: string
 meta:channel: map
 meta:header/channel_id: string
@@ -639,6 +641,7 @@ space:categories/{id}/position: i64
 space:categories/{id}: map
 space:categories: map
 space:channels/{id}/category_id: string
+space:channels/{id}/deleted_at: i64
 space:channels/{id}/key: binary
 space:channels/{id}/name: string
 space:channels/{id}/position: i64

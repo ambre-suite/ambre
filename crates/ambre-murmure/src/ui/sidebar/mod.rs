@@ -14,16 +14,23 @@ pub use requests::{DirectRequests, RequestRow, awaiting_title, request_title};
 
 /// The calls live in the channels of the sidebar.
 mod calls;
+/// Who else is in a direct message.
+mod company;
 /// The groups, the entries and the sections of the channel list.
 mod entries;
 /// The folds of the sections, and the narrowing to unread channels.
 mod folds;
+/// The topic and the category of a channel.
+mod placing;
 /// What a mute and a hide change, and which message notifies.
 pub(crate) mod quiet;
 /// The direct messages that wait for this user's answer.
 mod requests;
+/// One space as the switcher heads it.
+mod space_head;
 
+pub use company::Company;
 pub use entries::{
-    Activity, PhoneTab, ShownMark, Sidebar, SidebarEntry, SidebarGroup, SidebarSection,
-    SpaceActivity, SpaceHead, SpaceRanks,
+    Activity, PhoneTab, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceRanks,
 };
+pub use space_head::{ShownMark, SpaceActivity, SpaceHead};

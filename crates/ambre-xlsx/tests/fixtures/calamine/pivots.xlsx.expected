@@ -1,8 +1,8 @@
 report TextOrientation Dropped 1
 report ColumnWidth Carried 22
-report PivotTable Dropped 5
 report Formula Carried 22
 report SharedFormula Carried 16
+report PivotTable Approximated 3
 report Sheet Carried 6
 report Cell Carried 300
 report Style Carried 2
@@ -112,6 +112,8 @@ sheet "PivotSheet4" Visible merges []
   B8 s0 Number(50.0)
   A9 s1 Text("Grand Total")
   B9 s0 Number(125.0)
+  FilePivot { shown: CellRange { first: CellRef { row: XlsxRowPos(0), col: XlsxColPos(0) }, last: CellRef { row: XlsxRowPos(3), col: XlsxColPos(1) } }, source: FileSource { sheet: "DataSheet2", range: CellRange { first: CellRef { row: XlsxRowPos(0), col: XlsxColPos(0) }, last: CellRef { row: XlsxRowPos(10), col: XlsxColPos(9) } }, counted: CellRange { first: CellRef { row: XlsxRowPos(0), col: XlsxColPos(0) }, last: CellRef { row: XlsxRowPos(10), col: XlsxColPos(9) } }, grown: No }, rows: [PivotField { column: XlsxPivotColPos(2), part: Whole, order: Ascending }], across: [], values: [PivotValue { column: XlsxPivotColPos(3), figure: Sum, share: Off, title: "Sum of Value" }], left_out: [], totals: Shown, origin: Elsewhere, styled: [] }
+  FilePivot { shown: CellRange { first: CellRef { row: XlsxRowPos(5), col: XlsxColPos(0) }, last: CellRef { row: XlsxRowPos(8), col: XlsxColPos(1) } }, source: FileSource { sheet: "DataSheet", range: CellRange { first: CellRef { row: XlsxRowPos(0), col: XlsxColPos(0) }, last: CellRef { row: XlsxRowPos(10), col: XlsxColPos(9) } }, counted: CellRange { first: CellRef { row: XlsxRowPos(0), col: XlsxColPos(0) }, last: CellRef { row: XlsxRowPos(10), col: XlsxColPos(9) } }, grown: No }, rows: [PivotField { column: XlsxPivotColPos(2), part: Whole, order: Ascending }], across: [], values: [PivotValue { column: XlsxPivotColPos(3), figure: Sum, share: Off, title: "Sum of Value" }], left_out: [], totals: Shown, origin: Elsewhere, styled: [] }
 sheet "DataSheet" Visible merges []
   A1 s0 Text("Id")
   B1 s0 Text("Name")

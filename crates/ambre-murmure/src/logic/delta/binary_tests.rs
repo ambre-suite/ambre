@@ -305,6 +305,17 @@ fn the_writes_of_an_honest_member_pass() {
                     .expect("a write");
             }),
         ),
+        (
+            "a topic and a category",
+            Box::new(|d| {
+                let channel = schema::root_map(d, Root::Channel);
+                channel.insert("topic", "the offsite").expect("a write");
+                let category = Id::<ambre_core::id::Category>::mint();
+                channel
+                    .insert("category_id", category.to_string())
+                    .expect("a write");
+            }),
+        ),
     ];
     for (what, write) in honest {
         let payload = written(&doc, |d| write(d));
@@ -399,11 +410,26 @@ fn a_hostile_space_delta_is_refused_and_a_catalogue_write_passes() {
         check_binary(&doc, Binary::Space, &foreign, signer(MALLORY)),
         Err(Refusal::ForeignRoot)
     );
+    for value in [LoroValue::from("today"), (-1_i64).into(), 1.5.into()] {
+        let deleted = written(&doc, |d| {
+            schema::root_map(d, Root::Catalogue)
+                .ensure_mergeable_map(&Id::<Channel>::mint().to_string())
+                .expect("an entry")
+                .insert("deleted_at", value.clone())
+                .expect("a write");
+        });
+        assert_eq!(
+            check_binary(&doc, Binary::Space, &deleted, signer(MALLORY)),
+            Err(Refusal::ForeignRoot),
+            "a delete at {value:?}"
+        );
+    }
     let listed = written(&doc, |d| {
         let entry = schema::root_map(d, Root::Catalogue)
             .ensure_mergeable_map(&Id::<Channel>::mint().to_string())
             .expect("an entry");
         entry.insert("name", "general").expect("a write");
+        entry.insert("deleted_at", 5_i64).expect("a write");
         schema::root_map(d, Root::Space)
             .insert("name", "team")
             .expect("a write");

@@ -196,7 +196,7 @@ impl TrameView {
         // Grow the selection to the whole filled rectangle, the active cell on
         // its top-left, matching Sheets after a fill-handle drag.
         self.state.selection.anchor = dest.top_left;
-        self.state.selection.corner = dest.bottom_right;
+        self.state.selection.extend_to(dest.bottom_right);
         self.state.selection.extra.clear();
         self.viewport_changed = true;
         if let Err(SendError::Refused) = self.send_command_lossless(self.set_active_cmd()) {

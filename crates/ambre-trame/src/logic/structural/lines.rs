@@ -453,7 +453,7 @@ impl TrameState {
     /// (`CHROME-278`). A read-only query: no CRDT delta.
     pub(in crate::logic) fn used_range_query(&self) -> TrameOutcome {
         TrameOutcome::display_only(vec![TrameEvent::UsedRange {
-            range: self.index.used_range(),
+            range: self.used_range(),
         }])
     }
 

@@ -175,7 +175,7 @@ pub fn main() {
     let tofu_confirm = RwSignal::new(None::<TofuPrompt>);
     let opened_file = RwSignal::new(None::<platform::OpenedFile>);
     let keys = account::KeysSignals::new();
-    let invite_role = RwSignal::new(Role::Editor);
+    let people = RwSignal::new(people_form_state::State::default());
     let invite_link = RwSignal::new(None::<shell::InviteLink>);
     let me = RwSignal::new(None::<Id<User>>);
     // The avatar pictures of the page, which the painter fills from the
@@ -565,7 +565,7 @@ pub fn main() {
         tofu_confirm,
         opened_file,
         keys,
-        invite_role,
+        people,
         invite_link,
         me,
         avatars: avatar_book,
@@ -694,6 +694,7 @@ pub fn main() {
     });
     let relay_tx = shell_outbox.clone();
     let trash_tx = shell_outbox.clone();
+    let departures = shell::Departures::new(home_state, toasts, shell_outbox.clone());
     // The chrome of each document application, fed from each event.
     let chrome_mirror = chrome_mirror::ChromeMirror {
         store,
@@ -705,7 +706,8 @@ pub fn main() {
         toile_panels: toile_relay,
     };
     // The Murmure chrome, fed from each event, and its presence refresh.
-    let murmure_mirror = murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone());
+    let murmure_mirror =
+        murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone(), toasts);
     // The avatar pictures each event asks for or drops (`PROFILE-003`).
     let mut avatar_painter = avatars::AvatarPainter::new(
         avatar_book,
@@ -723,6 +725,15 @@ pub fn main() {
         if let Some(space) = route::chosen_space(&route::current()) {
             murmure_relay.space.set(Some(space));
         }
+        // A link to a message sits in the fragment (the Murmure message links
+        // spec). The page reads it at the boot, and when the fragment changes.
+        let read_link = move || {
+            if let Some(link) = route::current_message_link() {
+                murmure_relay.arriving.set(Some(link));
+            }
+        };
+        read_link();
+        leptos::prelude::window_event_listener(leptos::ev::hashchange, move |_| read_link());
     }
     // The home lists the spaces of the user and marks them from the activity
     // answer, as a Murmure page does at its boot. It asks once per page, the
@@ -782,7 +793,7 @@ pub fn main() {
         // owned (this relay). Writing the pin before dispatch is normative.
         if let Some(p) = tofu_confirm.get_untracked() {
             tofu_confirm.set(None);
-            let role = invite_role.get_untracked();
+            let role = people.with_untracked(people_form_state::State::granted);
             let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
             let local = persist_store_frame.borrow().clone();
             let relay_tx = relay_tx.clone();
@@ -839,7 +850,6 @@ pub fn main() {
         let classify_against_pin = |prompt: TofuPrompt| {
             let local = persist_store_frame.borrow().clone();
             let relay = relay_tx.clone();
-            let role_sig = invite_role;
             let prompt_sig = tofu_prompt;
             wasm_bindgen_futures::spawn_local(async move {
                 let pinned = match local {
@@ -847,7 +857,8 @@ pub fn main() {
                     None => None,
                 };
                 let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
-                match switchboard::pin_read(prompt, pinned, role_sig.get_untracked(), now) {
+                let role = people.with_untracked(people_form_state::State::granted);
+                match switchboard::pin_read(prompt, pinned, role, now) {
                     tofu::Next::Proceed(cmd) => {
                         relay.send(cmd);
                     }
@@ -895,6 +906,25 @@ pub fn main() {
             }
             if home_state.deletion.hear(&ev, &relay_tx) {
                 continue;
+            }
+            // So does the question before a departure.
+            if departures.hear(&ev) {
+                continue;
+            }
+            // The members dialog tells the failure of its own requests.
+            if let Some(msg) = people_form_state::Msg::of(&ev) {
+                let told = match (&ev, &msg) {
+                    (UiEvent::ApiError { .. }, people_form_state::Msg::Refused { request, .. }) => {
+                        people.with_untracked(|s| s.tells(*request))
+                    }
+                    _ => false,
+                };
+                people.update(|s| {
+                    s.update(msg);
+                });
+                if told {
+                    continue;
+                }
             }
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
@@ -1392,7 +1422,7 @@ pub fn main() {
             // within one `AppView`, so a Trame<->Toile hop reloads via the route.
             if boot_is_murmure {
                 text_input.name_content(ambre_canvas::ContentKind::Conversation);
-                AppView::Murmure(host::MurmureView::new(
+                let view = host::MurmureView::new(
                     Some(ambre_bus::Feed::embedded(view_rx)),
                     Some(view_tx_logic.port()),
                     busy_pub.clone(),
@@ -1403,7 +1433,10 @@ pub fn main() {
                     ),
                     size,
                     theme_ctl,
-                ))
+                );
+                #[cfg(feature = "dev-login")]
+                crate::held_rows::install(view.outline());
+                AppView::Murmure(view)
             } else if booted == ambre_bus::DocType::Prose {
                 AppView::Prose(host::ProseView::new(
                     initial_doc,

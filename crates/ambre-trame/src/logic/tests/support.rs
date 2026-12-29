@@ -12,7 +12,7 @@ use ambre_core::index::Pos;
 impl TrameState {
     /// Serve `cmd` with the converter linked in place, as the Logic thread's
     /// host build hands it in.
-    pub(super) fn convert(&mut self, cmd: TrameCommand) -> TrameOutcome {
+    pub(in crate::logic) fn convert(&mut self, cmd: TrameCommand) -> TrameOutcome {
         let converter = ambre_convert::Converter::load(
             ambre_core::ConverterFamily::Tables,
             &ambre_core::Payload::new(Vec::new()),

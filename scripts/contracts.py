@@ -157,6 +157,8 @@ APPS = ("1-Foundations", "2-Trame", "3-Toile", "4-Prose", "5-Murmure")
 # the same document already states it, or states its reverse, which are the
 # only other entries this register takes.
 RETIRED = {
+    # An owner leaves too, once they named the next one.
+    "SYNC-142": "SYNC-418",
     # Withdrawn to `ambre-spec-push.md`: the relay holds each rule, and a
     # crate of the relay cites the rules of the foundations alone.
     "MURMURE-267": "PUSH-001",
@@ -281,6 +283,16 @@ RETIRED = {
     # Withheld the word of a readmitted author. No run showed the need, so the
     # author's own confirmation follows the general rule again.
     "AUTHOR-051": "AUTHOR-021",
+    # A removal of a catalogue entry was signed. A deleted channel now waits
+    # in the trash: the catalogue holds the date of the delete, and an entry
+    # goes on that date and the word of the relay together.
+    "SRV-431": "SRV-453",
+    "SRV-432": "SRV-502",
+    "SYNC-373": "MURMURE-892",
+    "MURMURE-466": "MURMURE-963",
+    "MURMURE-893": "MURMURE-965",
+    # No page says that a saved copy was dropped, so there is no line to open.
+    "MURMURE-1003": "MURMURE-239",
 }
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to

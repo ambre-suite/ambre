@@ -232,14 +232,12 @@ impl TrameView {
                     // deferred to the paint flush so the queued edits are applied
                     // before the buffer is read (`trame-cell-editing`).
                     Key::Enter => {
-                        self.pending_commit =
-                            Some(PendingCommit::Nav(Delta::<Row>::new(1), Delta::<Col>::ZERO));
+                        self.pending_commit = Some(PendingCommit::Enter);
                         self.edit_dirty = true;
                         Consumed::Yes
                     }
                     Key::Tab => {
-                        self.pending_commit =
-                            Some(PendingCommit::Nav(Delta::<Row>::ZERO, Delta::<Col>::new(1)));
+                        self.pending_commit = Some(PendingCommit::Tab);
                         self.edit_dirty = true;
                         Consumed::Yes
                     }

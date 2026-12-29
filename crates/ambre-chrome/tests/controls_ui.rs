@@ -14,7 +14,7 @@ use ambre_chrome::commands::{Command, Home, KeyBinding, KeyChar, Property, Reach
 use ambre_chrome::{
     Choice, ChoiceRow, ChoiceView, ColorPopover, CommandButton, ContextPanel, DockSide,
     FONT_FAMILIES, Field, Fold, FontPicker, IconButton, LengthField, PanelPrefs, PanelSection,
-    PanelWidth, Pressed, Select, SelectField, native_controls, untipped_icons,
+    PanelWidth, Pressed, SegmentBar, Select, SelectField, Switch, native_controls, untipped_icons,
 };
 use ambre_core::index::Pos;
 use ambre_core::{
@@ -1118,5 +1118,48 @@ async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_fac
             .iter()
             .all(|o| o.get_attribute("aria-selected").as_deref() == Some("false"))
     );
+    root.remove();
+}
+
+/// `CHROME-729`: a control inside a form submits nothing. Enter presses the
+/// first button of a form that submits. A choice with no type would then be
+/// picked by a person who only typed a name.
+#[wasm_bindgen_test]
+async fn no_shared_control_submits_the_form_that_holds_it() {
+    let owner = Owner::new();
+    owner.set();
+    let sent = RwSignal::new(0_u32);
+    let root = mount_in_container(move || {
+        view! {
+            <form on:submit=move |ev| { ev.prevent_default(); sent.update(|n| *n += 1); }>
+                <SegmentBar
+                    label="Who"
+                    choices=vec![ChoiceView::text("Public"), ChoiceView::text("Private")]
+                    selected=Signal::stored(Some(Pos::<ChoiceRow>::ZERO))
+                    on_pick=Callback::new(|_| {})
+                />
+                <IconButton
+                    icon=icondata::BsTypeBold
+                    label="Bold"
+                    on_press=Callback::new(|()| {})
+                />
+                <Select
+                    label="Paper"
+                    choices=vec![ChoiceView::text("A4")]
+                    selected=Signal::stored(Some(Pos::<ChoiceRow>::ZERO))
+                    on_pick=Callback::new(|_| {})
+                />
+                <Switch property=&ITALIC on=Signal::stored(false) on_turn=Callback::new(|_| {}) />
+                <button r#type="submit">"Send"</button>
+            </form>
+        }
+    });
+    let buttons = root.query_selector_all("button").unwrap();
+    assert!(buttons.length() >= 6, "each control draws its button");
+    for i in 0..buttons.length() - 1 {
+        let button: web_sys::HtmlElement = buttons.item(i).unwrap().dyn_into().unwrap();
+        button.click();
+        assert_eq!(sent.get_untracked(), 0, "{}", button.outer_html());
+    }
     root.remove();
 }

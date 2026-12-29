@@ -26,6 +26,7 @@ use ambre_xlsx::model::{
     BorderStyle, Cell, CellStyle, ColumnWidth, Content, ErrorValue, HAlign, NumberFormat,
     RowHeight, Sheet, SheetName, StyleId, VAlign, Value, Visibility, Workbook,
 };
+use ambre_xlsx::pivot::PivotOrigin;
 use ambre_xlsx::report::{Outcome, XlsxConstruct};
 use ambre_xlsx::{Imported, XlsxError};
 
@@ -255,8 +256,7 @@ fn a_hidden_sheet_stays_hidden_and_a_chart_sheet_is_reported() {
 #[test]
 fn every_construct_trame_lacks_is_reported_never_dropped_in_silence() {
     // `TRAME-IO-012`, the codec's half: each ignored feature is an entry.
-    let cases: [(&str, XlsxConstruct, u32); 5] = [
-        ("calamine/pivots.xlsx", XlsxConstruct::PivotTable, 5),
+    let cases: [(&str, XlsxConstruct, u32); 4] = [
         ("calamine/picture.xlsx", XlsxConstruct::Picture, 2),
         ("calamine/table-multiple.xlsx", XlsxConstruct::Table, 4),
         (
@@ -269,6 +269,15 @@ fn every_construct_trame_lacks_is_reported_never_dropped_in_silence() {
     for (path, construct, n) in cases {
         assert_eq!(count(&read(path), construct, Outcome::Dropped), n, "{path}");
     }
+    // Two of its five pivot tables use what Trame has too. The figures of the
+    // others stay in their cells.
+    let pivots = read("calamine/pivots.xlsx");
+    assert_eq!(
+        count(&pivots, XlsxConstruct::PivotTable, Outcome::Approximated),
+        3
+    );
+    let followed = pivots.workbook.sheets.iter().map(|s| s.pivots.len());
+    assert_eq!(followed.sum::<usize>(), 2);
     // The rich text keeps its words.
     let rich = read("calamine/rich_text_shared_strings.xlsx");
     assert_eq!(
@@ -375,7 +384,11 @@ fn every_fixture_survives_a_write_and_a_read_unchanged() {
         "generated/trame.xlsx",
         "calamine/date_1904.xlsx",
     ] {
-        let first = read(path);
+        let mut first = read(path);
+        // The table Ambre writes is its own.
+        for pivot in first.workbook.sheets.iter_mut().flat_map(|s| &mut s.pivots) {
+            pivot.origin = PivotOrigin::Ambre;
+        }
         let second = round_trip(&first.workbook);
         assert_eq!(second.workbook, first.workbook, "{path}");
     }
@@ -593,6 +606,9 @@ fn dump(imported: &Imported) -> String {
                 }
             };
             let _ = writeln!(out, "  {} s{} {content}", c.at, c.style.slot().get());
+        }
+        for pivot in &s.pivots {
+            let _ = writeln!(out, "  {pivot:?}");
         }
     }
     for (i, style) in imported.workbook.styles.iter().enumerate() {

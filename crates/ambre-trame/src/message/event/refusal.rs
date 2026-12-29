@@ -1,7 +1,8 @@
 //! The refusals the Logic thread answers a command with, and the sentence
 //! each one shows.
 
-use crate::message::SheetName;
+use crate::logic::document::columns::col_to_alpha;
+use crate::message::{CellPos, CellRect, PivotOrigin, SheetName};
 use ambre_core::Count;
 
 /// Why the workbook refused a command, as the bus carries it to the chrome.
@@ -58,6 +59,15 @@ pub enum TrameRefusal {
     TooManyFilterViews,
     /// The sheet holds as many charts and pictures as a sheet reads.
     TooManyFloating,
+    /// The sheet holds as many pivot tables as a sheet reads.
+    TooManyPivots,
+    /// A column of the source of a pivot table has no title (`PIVOT-020`).
+    PivotNeedsTitle(CellPos),
+    /// The source of a pivot table holds no row under its titles.
+    PivotNeedsRows,
+    /// The cell holds a figure of a pivot table, which its source gives
+    /// (`PIVOT-025`). `None` once the source is gone.
+    PivotFigure(Option<PivotOrigin>),
     /// A data rule applies to the sheet on screen only.
     RuleOffScreen,
     /// The data rule is of a kind this build does not store yet.
@@ -178,6 +188,24 @@ impl std::fmt::Display for TrameRefusal {
             Self::TooManyFloating => f.write_str(ambre_commands::tr!(
                 "this sheet holds no more charts: delete one first"
             )),
+            Self::TooManyPivots => f.write_str(ambre_commands::tr!(
+                "this sheet holds no more pivot tables: delete one first"
+            )),
+            Self::PivotNeedsTitle(at) => f.write_str(&ambre_commands::trf!(
+                "{cell} holds no title: a pivot table names each column by its first row",
+                cell = a1(CellRect::cell(*at))
+            )),
+            Self::PivotNeedsRows => f.write_str(ambre_commands::tr!(
+                "a pivot table needs a row of titles and rows under it"
+            )),
+            Self::PivotFigure(Some(origin)) => f.write_str(&ambre_commands::trf!(
+                "this figure comes from {sheet}!{range}: change it there",
+                sheet = origin.sheet,
+                range = a1(origin.range)
+            )),
+            Self::PivotFigure(None) => {
+                f.write_str(ambre_commands::tr!("this cell belongs to a pivot table"))
+            }
             Self::TooManyFilterViews => f.write_str(ambre_commands::tr!(
                 "this sheet keeps no more filter views: delete one first"
             )),
@@ -189,5 +217,15 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::Size(refusal) => refusal.fmt(f),
         }
+    }
+}
+
+/// `rect` as a formula names it.
+fn a1(rect: CellRect) -> String {
+    let cell = |at: CellPos| format!("{}{}", col_to_alpha(at.col), at.row.next().get());
+    if rect.top_left == rect.bottom_right {
+        cell(rect.top_left)
+    } else {
+        format!("{}:{}", cell(rect.top_left), cell(rect.bottom_right))
     }
 }

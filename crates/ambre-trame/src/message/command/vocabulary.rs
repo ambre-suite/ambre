@@ -10,6 +10,15 @@ use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, ThreadState, Validated};
 
+/// What a jump goes to the end of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndOf {
+    /// The content of one row.
+    Row,
+    /// The content of the sheet.
+    Sheet,
+}
+
 /// Commands sent from the UI Thread to the Trame logic for an open document.
 #[derive(Clone)]
 pub enum TrameCommand {
@@ -141,6 +150,11 @@ pub enum TrameCommand {
     ///
     /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
+
+    /// Turn `toggle` over the selection, to the opposite of what the active
+    /// cell holds when the command runs (`TRAME-440`). It writes and replies as
+    /// [`SetCellStyle`](TrameCommand::SetCellStyle) does.
+    ToggleCellStyle { toggle: StyleToggle },
 
     /// Set the link of the active cell to `link`, or take it off with `None`
     /// (`trame-cell-links`). A merged block's master carries it. The cell
@@ -287,6 +301,16 @@ pub enum TrameCommand {
     /// with [`TrameEvent::UsedRange`](super::super::TrameEvent::UsedRange). A
     /// read-only query: no CRDT delta.
     RequestUsedRange,
+    /// Where the content of the row of `from`, or of the sheet, ends: the keys
+    /// `End` and `Ctrl+End` (`TRAME-UI-388`). The page holds the loaded cells
+    /// alone. Replies with
+    /// [`TrameEvent::ContentEnd`](super::super::TrameEvent::ContentEnd), which
+    /// hands back `from` and `mode`. A read-only query: no CRDT delta.
+    RequestContentEnd {
+        within: EndOf,
+        from: CellPos,
+        mode: ambre_commands::SelectionMode,
+    },
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with
@@ -492,6 +516,11 @@ pub enum TrameCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// It opens the document, so no undo takes it back (`UNDO-032`).
+    SeedDocumentLocale {
+        locale: ambre_client_core::DocumentLocale,
+    },
 
     /// Change the page setup of a sheet, the active one when `sheet_id` is
     /// `None` (`TRAME-IO-022`). One undo item. A patch that leaves no
@@ -513,6 +542,10 @@ pub enum TrameCommand {
     SetReaderLocale {
         reader: ambre_client_core::ReaderLocale,
     },
+
+    /// The language of the interface, which the words of a pivot table show
+    /// in. Local view state: nothing is written.
+    SetLanguage { language: ambre_commands::Locale },
 
     /// Move `sheet_id` to position `to_index` in the tab strip (one
     /// `LoroMovableList` move op). Pure presentation: never touches a reference
@@ -671,6 +704,20 @@ pub enum TrameCommand {
         /// The sheet the user sees.
         sheet_id: Id<Sheet>,
         write: crate::message::FloatingWrite,
+    },
+
+    /// Make, set or delete a pivot table (`trame-pivot-tables`). Undoable.
+    Pivot { write: crate::message::PivotWrite },
+
+    /// The source the form of a new pivot table starts from, replied as a
+    /// [`TrameEvent::PivotProposed`](super::super::TrameEvent::PivotProposed). Read-only.
+    RequestPivotSource,
+
+    /// The labels of one column of a pivot table, replied as a
+    /// [`TrameEvent::PivotLabels`](super::super::TrameEvent::PivotLabels). Read-only.
+    RequestPivotLabels {
+        id: Id<ambre_core::id::Pivot>,
+        column: Id<ambre_core::id::PivotColumn>,
     },
 
     /// Open a thread on the active cell, seeded with a first reply holding

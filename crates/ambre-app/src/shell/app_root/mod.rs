@@ -14,10 +14,11 @@ use ambre_chrome::Show;
 use ambre_core::{Commands, StaticKey};
 use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
-    ChannelHeader, ChannelList, ChannelMentionConfirm, ChannelQuiet, DeleteConfirm, EmojiPicker,
-    InviteControl, KeyList, LinkConfirm, LinkTarget, MarkBarPanel, MemberList, MentionPanel,
-    MessageBar, MessageSearch, MurmureRelay, PhoneTabs, SpaceList, SpaceReady, SpaceScreen,
-    ThreadHeader, UnprovenThreadsConfirm,
+    ChannelHeader, ChannelList, ChannelMentionConfirm, ChannelMenu, ChannelQuiet, ChannelReady,
+    DeleteConfirm, DirectAlone, DirectNameDialog, EmojiPicker, GonePage, InviteControl, KeyList,
+    LinkConfirm, LinkPage, LinkTarget, MarkBarPanel, MemberList, MentionPanel, MessageBar,
+    MessageSearch, MurmureRelay, NewChannelDialog, PhoneTabs, PinList, PlacingDialog, SpaceList,
+    SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
 };
 pub(crate) use gone::refused_head;
 pub(crate) use shell_header::{AccountMenu, AccountWiring};

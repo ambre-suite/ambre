@@ -287,6 +287,23 @@ pub(super) fn write_message(
     Ok((id, mention::read(&content, channel), style::read(&content)))
 }
 
+/// Write `notice` into the map of a message.
+pub(super) fn write_notice(
+    message: &Fields<MessageKey>,
+    notice: Notice,
+) -> Result<(), MurmureError> {
+    match notice {
+        Notice::MemberAdded { member } => {
+            message.insert(MessageKey::Notice, NoticeKind::MemberAdded.as_str())?;
+            message.insert(MessageKey::Member, member.to_string())?;
+        }
+        Notice::MemberLeft => {
+            message.insert(MessageKey::Notice, NoticeKind::MemberLeft.as_str())?;
+        }
+    }
+    Ok(())
+}
+
 /// The notice a message carries: `Some(None)` for a message a member wrote,
 /// and `None` for a notice this build cannot read, which is skipped.
 fn notice_of(map: &Fields<MessageKey>) -> Option<Option<Notice>> {
@@ -298,6 +315,7 @@ fn notice_of(map: &Fields<MessageKey>) -> Option<Option<Notice>> {
             let member = Id::<User>::parse_str(&schema::string(map, MessageKey::Member)?).ok()?;
             Some(Some(Notice::MemberAdded { member }))
         }
+        NoticeKind::MemberLeft => Some(Some(Notice::MemberLeft)),
     }
 }
 

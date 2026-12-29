@@ -251,6 +251,17 @@ impl ProseState {
         self.commit_bands()
     }
 
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// The write opens the document, so no undo takes it back (`UNDO-032`).
+    pub(super) fn seed_document_locale(
+        &mut self,
+        locale: &ambre_client_core::DocumentLocale,
+    ) -> ProseOutcome {
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
+        self.set_document_locale(locale)
+    }
+
     /// Write the page format whole: the orientation and the two dimensions
     /// together, then the four margins, in one commit (`PROSE-032`,
     /// `PROSE-144`). The view lays out again on the next read.

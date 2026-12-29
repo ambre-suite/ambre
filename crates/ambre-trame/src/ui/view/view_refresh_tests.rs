@@ -23,15 +23,16 @@ use crate::logic::test_support::name;
 use crate::message::{
     BorderEdit, CellThread, CondFormatKind, CondStyle, CsvImport, FillMode, FilterKind, FilterOp,
     FindOptions, FloatingPlace, FloatingWrite, FreezeIntent, HeaderRow, LineSize, MergeLines,
-    PageOrientation, PageSetupPatch, RuleSide, SheetName, SheetTab, SheetVisibility, SortKey,
-    SortOrder, StylePatch, TabStrip, TrameImport, ValidationForm, ValidationKind,
-    ValidationOnInvalid, ViewCriterion, WorkbookImport,
+    PageOrientation, PageSetupPatch, PivotArea, PivotPlace, PivotSource, PivotTotals, PivotWrite,
+    RuleSide, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder, SourceGrows, StylePatch,
+    TabStrip, TrameImport, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
+    WorkbookImport,
 };
 use crate::ui::data_forms::ViewList;
 use crate::ui::data_tools::SelectionRules;
 use crate::{Col, TrameOutcome, TrameState};
 use ambre_bus::app::find::{FindQuery, FindText};
-use ambre_core::id::{CondFormat, FilterView, Sheet, Thread, User};
+use ambre_core::id::{CondFormat, FilterView, Pivot, Sheet, Thread, User};
 use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Point, Px, Size};
 use std::cell::RefCell;
 
@@ -102,6 +103,8 @@ struct Ids {
     /// A format that draws after `format`, over the same cells.
     later_format: Id<CondFormat>,
     view: Id<FilterView>,
+    /// A table under the cells of `data`, which it reads.
+    pivot: Id<Pivot>,
 }
 
 /// What a surface shows, by the name a failure prints.
@@ -214,6 +217,7 @@ fn workbook() -> (TrameState, Ids) {
         ValidationOnInvalid::Warn,
         "pick".to_owned(),
     );
+    let pivot = pivot_under(&mut st, &data);
     st.handle_command(gestures::select(rect(1, 1, 1, 1)));
     let mut out = Vec::new();
     for cmd in [
@@ -288,8 +292,43 @@ fn workbook() -> (TrameState, Ids) {
         format,
         later_format,
         view: view.expect("the view is saved"),
+        pivot,
     };
     (st, ids)
+}
+
+/// A table of the first cells of `data`, which groups their first column and
+/// sums their second one.
+fn pivot_under(state: &mut TrameState, data: &Id<Sheet>) -> Id<Pivot> {
+    let made = state.handle_command(TrameCommand::Pivot {
+        write: PivotWrite::Make {
+            source: PivotSource {
+                sheet: data.clone(),
+                range: rect(0, 0, 4, 2),
+                grows: SourceGrows::No,
+            },
+            place: PivotPlace::At(data.clone(), at(8, 5)),
+        },
+    });
+    let table = made.display.into_iter().find_map(|event| match event {
+        TrameEvent::Pivots(sheet) => sheet.tables.into_iter().next(),
+        _ => None,
+    });
+    let table = table.expect("the table is made");
+    for write in [
+        PivotWrite::AddField {
+            id: table.id.clone(),
+            column: table.columns[0].id.clone(),
+            area: PivotArea::Rows,
+        },
+        PivotWrite::AddValue {
+            id: table.id.clone(),
+            column: table.columns[1].id.clone(),
+        },
+    ] {
+        state.handle_command(TrameCommand::Pivot { write });
+    }
+    table.id
 }
 
 /// The workbook as another member opens it. The Logic thread admits the
@@ -756,6 +795,9 @@ writes! { ids;
             ..StylePatch::default()
         },
     },
+    ToggleCellStyle => TrameCommand::ToggleCellStyle {
+        toggle: crate::message::StyleToggle::Bold,
+    },
     SetCellLink => TrameCommand::SetCellLink {
         link: Some(ambre_core::LinkUrl::new("https://example.com".to_owned())),
     },
@@ -843,6 +885,12 @@ writes! { ids;
                 inset: Point::new(Px::<Doc>::ZERO, Px::<Doc>::ZERO),
                 size: Size::new(Px::<Doc>::new(300.0), Px::<Doc>::new(200.0)),
             },
+        },
+    },
+    SetPivot => TrameCommand::Pivot {
+        write: PivotWrite::Totals {
+            id: ids.pivot.clone(),
+            totals: PivotTotals::Hidden,
         },
     },
     CreateSheet => TrameCommand::CreateSheet {
@@ -981,6 +1029,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::SetCellsBatch { .. } => Case::SetCellsBatch,
         C::ClearSelection => Case::ClearSelection,
         C::SetCellStyle { .. } => Case::SetCellStyle,
+        C::ToggleCellStyle { .. } => Case::ToggleCellStyle,
         C::SetCellLink { .. } => Case::SetCellLink,
         C::MoveRow { .. } => Case::MoveRow,
         C::MoveColumn { .. } => Case::MoveColumn,
@@ -1016,7 +1065,8 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::DeleteName { .. } => Case::DeleteName,
         C::CreateSheet { .. } => Case::CreateSheet,
         C::RenameSheet { .. } => Case::RenameSheet,
-        C::SetDocumentLocale { .. } => Case::SetDocumentLocale,
+        // The seed of a new document writes the same register.
+        C::SetDocumentLocale { .. } | C::SeedDocumentLocale { .. } => Case::SetDocumentLocale,
         C::SetPageSetup { .. } => Case::SetPageSetup,
         C::Freeze(_) => Case::Freeze,
         C::MoveSheet { .. } => Case::MoveSheet,
@@ -1047,13 +1097,17 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         // No build stores a protection yet.
         | C::Protection(_) => return Kind::Idle,
         C::Floating { .. } => Case::AddChart,
+        C::Pivot { .. } => Case::SetPivot,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
         | C::Shows { .. } | C::SetActiveCell { .. }
         | C::RequestActiveColumnValues
         | C::RequestSelectionStats
         | C::RequestSortRange
+        | C::RequestPivotSource
+        | C::RequestPivotLabels { .. }
         | C::RequestUsedRange
+        | C::RequestContentEnd { .. }
         | C::RequestColumnContent { .. }
         | C::CopyRange(_)
         | C::CopyChart(..)
@@ -1061,6 +1115,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::FindNext { .. }
         | C::ActivateSheet { .. }
         | C::SetReaderLocale { .. }
+        | C::SetLanguage { .. }
         | C::ActivateFilterView { .. }
         | C::OpenTemporaryView { .. }
         | C::LeaveFilterView { .. }

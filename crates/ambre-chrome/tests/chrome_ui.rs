@@ -1542,8 +1542,8 @@ fn mount_modal_with(open: RwSignal<Openness>, dismissal: ambre_chrome::Dismissal
 }
 
 /// A modal opened again before the `close` event of its last close lands
-/// stays open (`CHROME-106`). The stale event clears no signal, releases no
-/// hold and notifies no one.
+/// stays open (`CHROME-106`). The caller hears of the close as it happens. The
+/// stale event clears no signal, releases no hold and notifies no one.
 #[wasm_bindgen_test]
 async fn a_close_landing_after_a_reopen_leaves_the_modal_open() {
     let open = RwSignal::new(Openness::Open);
@@ -1555,6 +1555,8 @@ async fn a_close_landing_after_a_reopen_leaves_the_modal_open() {
     open.set(Openness::Closed);
     leptos::task::tick().await;
     assert!(!modal.dialog.open(), "closed, its event queued");
+    assert_eq!(modal.heard.get_untracked(), 1, "its caller knows");
+    assert_eq!(modal.holds(), 0, "and the loop runs");
     open.set(Openness::Open);
     leptos::task::tick().await;
     assert!(modal.dialog.open(), "open again before the event");
@@ -1566,7 +1568,36 @@ async fn a_close_landing_after_a_reopen_leaves_the_modal_open() {
         "nor cleared the signal"
     );
     assert_eq!(modal.holds(), 1, "nor released the loop");
-    assert_eq!(modal.heard.get_untracked(), 0, "nor notified");
+    assert_eq!(modal.heard.get_untracked(), 1, "nor notified again");
+    modal.root.remove();
+}
+
+/// The effects of the application run in a later task than the press that
+/// asks. So the event of the last close can land once the caller asked for the
+/// modal again, and before the modal shows (`CHROME-106`).
+#[wasm_bindgen_test]
+async fn a_close_landing_before_the_reopen_shows_undoes_nothing() {
+    let open = RwSignal::new(Openness::Open);
+    let modal = mount_modal(open);
+    leptos::task::tick().await;
+    let closed = modal.closed();
+    open.set(Openness::Closed);
+    leptos::task::tick().await;
+    let heard = modal.heard.get_untracked();
+    // The next opening is asked, and no effect ran yet.
+    open.set(Openness::Open);
+    let event = web_sys::Event::new("close").unwrap();
+    modal.dialog.dispatch_event(&event).unwrap();
+    assert_eq!(
+        modal.heard.get_untracked(),
+        heard,
+        "the stale close is mute"
+    );
+    leptos::task::tick().await;
+    assert!(modal.dialog.open(), "the modal shows");
+    closed.await.unwrap();
+    leptos::task::tick().await;
+    assert!(modal.dialog.open(), "and stays");
     modal.root.remove();
 }
 

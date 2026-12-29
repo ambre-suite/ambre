@@ -40,4 +40,4 @@ pub use protection::{
 };
 pub use selection::{EditSession, Filled, Selected, SelectionKind, inserted_lines};
 pub use size::{LineSize, SizeRefusal};
-pub use vocabulary::TrameCommand;
+pub use vocabulary::{EndOf, TrameCommand};
