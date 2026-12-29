@@ -467,7 +467,7 @@ async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() 
 /// filled.
 #[wasm_bindgen_test]
 async fn close_is_plain_beside_the_action_of_a_dialog() {
-    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Desktop).await;
     let mut page = crate::shell::trame_page::Page::open().await;
     page.press_on(".ambre-header-end .ambre-primary-button")
         .await;
