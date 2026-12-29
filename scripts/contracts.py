@@ -281,6 +281,11 @@ RETIRED = {
     # Withheld the word of a readmitted author. No run showed the need, so the
     # author's own confirmation follows the general rule again.
     "AUTHOR-051": "AUTHOR-021",
+    # Withdrawn to `ambre-spec-charts.md`: a sheet and a board share the panel
+    # over a chart.
+    "TRAME-UI-320": "CHART-063",
+    "TRAME-UI-357": "CHART-064",
+    "TRAME-UI-358": "CHART-065",
 }
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to

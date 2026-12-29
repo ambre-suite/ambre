@@ -216,5 +216,6 @@ crates/ambre-trame/src/ui/chart_commands.rs#CHART_ACTS	button	Context panel
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_BAR	button	Chart bar
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_COMMANDS	nothing	the commands the view runs on a chart
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_MENU	menu	Chart menu
+crates/ambre-trame/src/ui/chart_sections.rs#CHART_IDS	button	Context panel
 crates/ambre-trame/src/chrome/chart_bar.rs	button	Chart bar
 crates/ambre-trame/src/ui/why_off.rs#why_off	nothing	why a command cannot run

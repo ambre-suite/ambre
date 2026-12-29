@@ -580,6 +580,27 @@ impl Entity for Floating {
     type Repr = String;
 }
 
+/// A chart, named by the object of a sheet or the element of a board that
+/// holds it.
+pub enum Chart {}
+impl sealed::Sealed for Chart {}
+impl Entity for Chart {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ChartId");
+    type Repr = String;
+}
+
+impl From<&Id<Floating>> for Id<Chart> {
+    fn from(object: &Id<Floating>) -> Self {
+        Self::from_text(object.as_str().to_owned())
+    }
+}
+
+impl From<&Id<Element>> for Id<Chart> {
+    fn from(element: &Id<Element>) -> Self {
+        Self::from_text(element.as_str().to_owned())
+    }
+}
+
 /// One series of a chart, named by the line of the sheet it reads
 /// (`trame-schema`).
 pub enum ChartLine {}

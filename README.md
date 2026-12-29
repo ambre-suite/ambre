@@ -28,7 +28,7 @@ Never re-propose a rejected alternative ([Rejected Alternatives](#rejected-alter
 Find a crate by its layer ([Project Structure](#project-structure)):
 
 * Shared: `ambre-core`, `ambre-client-core`, `ambre-crypto`, `ambre-protocol`, `ambre-bus`, `ambre-crdt`.
-* Drawing and chrome: `ambre-draw`, `ambre-chart`, `ambre-canvas`, `ambre-pdf`, `ambre-chrome`, `ambre-commands`.
+* Drawing and chrome: `ambre-draw`, `ambre-chart`, `ambre-chart-panel`, `ambre-canvas`, `ambre-pdf`, `ambre-chrome`, `ambre-commands`.
 * Threads: `ambre-logic`, `ambre-sync`, `ambre-call`, and `ambre-app` for the shell alone (`ARCH-018`).
 * Conversion: `ambre-convert`, `ambre-opc`, `ambre-chart-codec`, `ambre-pptx`, `ambre-xlsx`, `ambre-docx`, `ambre-odt`, `ambre-prose-form`.
 * Applications: `ambre-trame`, `ambre-prose`, `ambre-toile`, `ambre-murmure`.
@@ -163,6 +163,7 @@ AMBRE is organized as a Cargo workspace with the following crates:
 | `ambre-crdt` | The Loro map handles typed by the keys of one schema, shared by the four applications |
 | `ambre-draw` | `DrawSurface` trait + shared primitives (kurbo, peniko, parley types) |
 | `ambre-chart` | The charts of a sheet and of a board: definition, scales, reduction on the Logic thread, and one painter for the screen and the PDF |
+| `ambre-chart-panel` | The panel over a selected chart, the same for a sheet and for a board |
 | `ambre-canvas` | Content rendering runtime for the UI thread (wgpu) |
 | `ambre-pdf` | `DrawSurface` implementation backed by krilla, for PDF export |
 | `ambre-convert` | The converter modules: one wasm instance per format family, which the Logic thread fetches on the first conversion of that family |

@@ -1,6 +1,7 @@
 //! The sections of the panel over a selected chart, and what each control sets
 //! (`features/ambre-spec-trame-sheet-charts.md` section 4).
 
+use ambre_chart_panel::ChartIds;
 use ambre_core::{PanelSections, Properties, StaticKey};
 
 /// The kind of the selected chart, which heads its panel (`TRAME-UI-332`).
@@ -48,3 +49,29 @@ pub const CHART_DAYS: StaticKey<Properties> = StaticKey::new("trame.chart.days")
 pub const CHART_ORDER: StaticKey<Properties> = StaticKey::new("trame.chart.order");
 /// The words a screen reader says in place of the ones Ambre builds.
 pub const CHART_DESCRIPTION: StaticKey<Properties> = StaticKey::new("trame.chart.description");
+
+/// The controls every chart shares, under the ids of Trame.
+pub const CHART_IDS: ChartIds = ChartIds {
+    kind_section: CHART,
+    data_section: CHART_DATA,
+    look_section: CHART_LOOK,
+    axes_section: CHART_AXES,
+    said_section: CHART_SAID,
+    kind: CHART_KIND,
+    stacking: CHART_STACKING,
+    series: CHART_SERIES,
+    empty: CHART_EMPTY,
+    title: CHART_TITLE,
+    legend: CHART_LEGEND,
+    labels: CHART_LABELS,
+    gap: CHART_GAP,
+    markers: CHART_MARKERS,
+    smooth: CHART_SMOOTH,
+    axis: CHART_AXIS,
+    axis_format: CHART_AXIS_FORMAT,
+    grid: CHART_GRID,
+    days: CHART_DAYS,
+    order: CHART_ORDER,
+    description: CHART_DESCRIPTION,
+    properties: super::panel::PROPERTIES,
+};

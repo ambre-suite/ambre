@@ -5475,14 +5475,16 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-trame-protect-line > small,
-.ambre-trame-protect-note {
+.ambre-trame-protect-note,
+.ambre-chart-note {
     margin: 0;
     color: var(--text-dim);
     font-size: var(--font-small);
     white-space: normal;
 }
 
-.ambre-btn-secondary.ambre-trame-protect-add {
+.ambre-btn-secondary.ambre-trame-protect-add,
+.ambre-btn-secondary.ambre-chart-add {
     padding: var(--space-2) var(--space-4);
     font-family: inherit;
     font-size: var(--font-small);
@@ -5664,8 +5666,10 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-trame-protect-note,
+.ambre-chart-note,
 .ambre-trame-pattern-row,
 .ambre-trame-protect-add,
+.ambre-chart-add,
 .ambre-trame-protect-who {
     grid-column: 1 / -1;
 }
@@ -5679,7 +5683,8 @@ button.ambre-code-name:focus-visible {
 
 /* One rule of a data section on one line: its text, then its actions,
    always shown: a touch screen has no hover (`TRAME-UI-240`). */
-.ambre-trame-rule {
+.ambre-trame-rule,
+.ambre-chart-line {
     grid-column: 1 / -1;
     display: flex;
     align-items: center;
@@ -5687,7 +5692,8 @@ button.ambre-code-name:focus-visible {
     min-width: 0;
 }
 
-.ambre-trame-rule > span {
+.ambre-trame-rule > span,
+.ambre-chart-line > span {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -5695,7 +5701,8 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
-.ambre-trame-rule > .ambre-color {
+.ambre-trame-rule > .ambre-color,
+.ambre-chart-line > .ambre-color {
     flex: none;
 }
 
@@ -5709,12 +5716,12 @@ button.ambre-code-name:focus-visible {
 
 
 /* The eight kinds of a chart, in two rows of four over both columns
-   (`TRAME-UI-332`). */
-.ambre-trame-kinds {
+   (`CHART-062`). */
+.ambre-chart-kinds {
     grid-column: 1 / -1;
 }
 
-.ambre-trame-kinds > .ambre-segments {
+.ambre-chart-kinds > .ambre-segments {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     width: 100%;
@@ -5735,17 +5742,17 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The commands on the whole chart, spread over the width of the section. */
-.ambre-trame-acts {
+.ambre-chart-acts {
     justify-content: space-between;
 }
 
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
-.ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {
+.ambre-chart-kinds > .ambre-segments > button:nth-child(n + 5) {
     border-top: 1px solid var(--border);
 }
 
-.ambre-trame-kinds > .ambre-segments > button:nth-child(4n + 1) {
+.ambre-chart-kinds > .ambre-segments > button:nth-child(4n + 1) {
     border-left: 0;
 }
 

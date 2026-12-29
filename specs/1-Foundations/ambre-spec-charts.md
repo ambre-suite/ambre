@@ -42,6 +42,10 @@ prefix is `CHART`.
 | `CHART-059` | `OBS` | A doughnut MUST draw one ring per series, the first inside, and a label MUST keep its colour in each ring. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_chart::paint::tests::a_doughnut_draws_a_ring_per_series`; `ambre_chart::reduce::tests::the_rings_pool_the_same_places` | none | verified |
 | `CHART-060` | `OBS` | A mark under the pointer MUST name its series, its label and its value. | this spec section 3, the painter, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_mark_says_what_it_is_worth`; `ambre_chart::paint::tests::the_pooled_slice_says_its_share`; `ambre_chart::paint::tests::the_bubble_stays_in_its_room` | none | verified |
 | `CHART-061` | `OBS` | The view MUST ask for the face of each script that a chart writes and no base face draws. | this spec section 3, the painter; `CANVAS-102` | `ambre_toile::ui::walk::chart::tests::a_chart_asks_for_the_faces_its_letters_lack`; `ambre_trame::ui::view::view_tests::floating::a_chart_asks_for_the_face_of_its_title` -- in a sheet, once, and drawn again when the face lands | none | verified |
+| `CHART-062` | `OBS` | The panel over a selected chart MUST offer its settings, and none that would change nothing on it. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_chart_panel::facts::tests::a_kind_offers_no_setting_that_would_change_nothing`; `ambre_chart_panel::facts::tests::a_series_goes_up_one_place`; `ambre_trame::ui::view::view_tests::chart_panel::each_setting_of_a_chart_goes_and_comes_back` -- in a sheet; `ambre_trame::tests::chrome_chart::a_press_on_a_choice_writes_it` -- wasm tier | none | verified |
+| `CHART-063` | `OBS` | The panel MUST write no axis whose minimum reaches its maximum, and say why. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_chart_panel::axis_form_state::tests::an_end_the_user_leaves_is_written_and_an_empty_one_is_automatic`; `ambre_chart_panel::axis_form_state::tests::a_field_that_reads_wrong_says_why_and_writes_nothing`; `ambre_chart_panel::axis_form_state::tests::a_value_of_another_user_leaves_the_field_being_filled`; `ambre_chart_panel::axis_form_state::tests::an_end_reads_and_shows_in_the_number_form_of_the_document`; `ambre_chart_panel::axis_form_state::tests::the_form_never_writes_an_axis_nobody_can_draw`; `ambre_trame::ui::view::view_tests::chart_panel::a_format_of_the_panel_reads_back`; `ambre_trame::tests::chrome_chart::the_ends_of_an_axis_are_typed_and_emptied` | none | verified |
+| `CHART-064` | `OBS` | The panel of a pie or a doughnut over several series MUST name the ones it draws. | this spec section 4; `CHART-016`, `CHART-059` | `ambre_chart_panel::facts::tests::a_round_chart_names_the_series_it_draws`; `ambre_trame::ui::view::view_tests::chart_panel::the_panel_names_the_series_of_a_round_chart`; `ambre_trame::tests::chrome_chart::the_panel_of_a_pie_says_what_it_draws` | none | verified |
+| `CHART-065` | `OBS` | The panel MUST say that a chart pools slices, or leaves out bars it has no room for. | this spec section 4; `CHART-038`, `CHART-040` | `ambre_chart_panel::facts::tests::the_panel_says_what_the_drawing_leaves_out`; `ambre_trame::ui::view::view_tests::chart_panel::the_panel_says_what_the_drawing_leaves_out` | none | verified |
 | `CHART-021` | `OBS` | The first six colours MUST be six that colour-blind readers tell apart, in light and in dark. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_six_colours_stay_apart_for_a_colour_blind_reader` | none | verified |
 | `CHART-022` | `OBS` | A series past the sixth colour MUST carry a dash the first six lack. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_repeated_colour_takes_a_dash` | none | verified |
 | `CHART-023` | `OBS` | A series MUST keep its colour when another series goes. | this spec section 3, the painter | `ambre_chart::paint::tests::a_series_keeps_its_colour_when_another_goes`; `ambre_toile::logic::state::charts::tests::a_series_keeps_its_colour_when_the_others_move`; `ambre_toile::logic::state::charts::tests::two_series_removed_at_once_leave_the_colours_of_the_others` | none | verified |
@@ -101,7 +105,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 59 `verified`, 2 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 63 `verified`, 2 `unimplemented`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -229,9 +233,14 @@ a file, and `crates/ambre-trame/src/logic/floating/files.rs` writes it in the do
 | Trigger | What happens |
 |---|---|
 | a press on a kind, in the panel or in the bar above the chart | the chart redraws as that kind and keeps every other setting |
-| Data, Look, Axes, Description, in the panel | one section opens, with the settings of section 3 |
+| Data, Look, Axes, Description, in the panel | one section opens, with the settings of section 3 that the kind draws (`CHART-062`) |
 | the pointer over a mark | its series, its label and its value, for a reader too (`CHART-060`) |
 | Copy as a picture, Save as a picture | the chart alone, in the light colours (`CHART-026`, `CHART-048`), as a PNG at twice its size, for a reader too |
+
+A sheet and a board share the panel, the crate `ambre-chart-panel`. A control sends an act, and each
+application turns it into its own command. The fields of an axis refuse a minimum past the maximum
+(`CHART-063`). The panel names the series a round chart draws (`CHART-064`) and what the drawing left out
+(`CHART-065`).
 
 The mockup the owner approved is `research/mockups/charts.html`. Making, moving, resizing and deleting
 a chart belong to each application (section 7).
