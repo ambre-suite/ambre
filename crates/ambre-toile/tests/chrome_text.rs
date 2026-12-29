@@ -146,7 +146,7 @@ impl Rig {
 
     fn sent(&self) -> Vec<TextEdit> {
         let texts = self.edits.get_untracked().into_iter().map(|e| match e {
-            PanelEdit::Text(_, edit) => edit,
+            PanelEdit::Text(_, edit) | PanelEdit::Switch(_, edit) => edit,
             other => panic!("a text control wrote {other:?}"),
         });
         texts.collect()
@@ -382,7 +382,9 @@ async fn the_levels_wait_for_a_list() {
         [
             TextEdit::Level(StepDirection::Forward),
             TextEdit::Level(StepDirection::Backward),
-            TextEdit::List(None),
+            // The text decides whether this turns the list on or off
+            // (`TOILE-UI-608`).
+            TextEdit::List(Some(ListKind::Bullet)),
         ]
     );
 }
@@ -450,7 +452,8 @@ async fn the_bar_over_a_text_under_edit_formats_the_letters() {
         rig.sent(),
         [
             TextEdit::Weight(Weight::Bold),
-            TextEdit::Underline(Underline::Plain),
+            // The text decides whether this puts the line or takes it off.
+            TextEdit::Underline(Underline::Underlined),
         ]
     );
     // The close of the editor gives the bar of the element back.

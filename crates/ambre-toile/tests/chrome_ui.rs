@@ -1795,7 +1795,7 @@ fn selection_toolbar_delete_fires_command() {
     }));
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
-    let model = RwSignal::new(None::<StyleModel>);
+    let model = RwSignal::new(Some(styled_lone()));
     let root = mount_in_container(move || {
         view! { <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     });
@@ -1881,7 +1881,7 @@ fn the_button_bars_announce_the_registry_labels() {
         mixed: Default::default(),
         lead: None,
     }));
-    let model = RwSignal::new(None::<StyleModel>);
+    let model = RwSignal::new(Some(styled_pair()));
     let toolbar = mount_in_container(move || {
         view! { <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     });
@@ -1951,7 +1951,7 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
         mixed: Default::default(),
         lead: None,
     }));
-    let model = RwSignal::new(None::<StyleModel>);
+    let model = RwSignal::new(Some(styled_pair()));
     let toolbar = mount_in_container(move || {
         view! { <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     });
@@ -3075,6 +3075,13 @@ fn styled_lone() -> StyleModel {
         text: String::new(),
     });
     model.kinds = vec![rect];
+    model
+}
+
+/// A style model of two shapes of one kind.
+fn styled_pair() -> StyleModel {
+    let mut model = styled_lone();
+    model.lone = None;
     model
 }
 
