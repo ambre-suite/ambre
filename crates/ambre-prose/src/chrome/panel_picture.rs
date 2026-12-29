@@ -2,13 +2,16 @@
 //! alternative text and its caption
 //! (`features/ambre-spec-prose-images.md section 4`).
 
+use ambre_chrome::commands::Reading;
+use ambre_chrome::{Choice, Field, Segmented};
 use ambre_commands::Reach;
 use ambre_core::{Properties, StaticKey, Validated};
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast as _;
 
 use super::ProseSignals;
-use crate::message::{SelectionValues, StyleId};
+use crate::logic::layout::run::TextBeside;
+use crate::message::{ImageWrap, SelectionValues, StyleId};
 use crate::ui::panel::{self, PictureEdit, TextValue};
 
 /// Which of the two texts of a picture a field holds.
@@ -27,7 +30,7 @@ impl Words {
     }
 }
 
-/// The three fields of the selected picture (`PROSE-UI-644`).
+/// The fields of the selected picture (`PROSE-UI-644`, `PROSE-UI-738`).
 pub(super) fn picture_section(
     signals: ProseSignals,
     editing: Memo<Option<StyleId>>,
@@ -40,10 +43,66 @@ pub(super) fn picture_section(
         {super::panel_align::alignment_field(signals, editing, values, on_write)}
         {move || {
             block.get().map(|_| view! {
+                {beside_field(signals, on_write)}
                 {words_field(signals, Words::Alt, on_write)}
                 {words_field(signals, Words::Caption, on_write)}
             })
         }}
+    }
+    .into_any()
+}
+
+/// Whether text runs beside the picture, then its distance, and why the text
+/// stands under it when no room is left (`PROSE-UI-738`).
+fn beside_field(signals: ProseSignals, on_write: Callback<TextValue>) -> AnyView {
+    let picture = signals.picture_words;
+    let beside = Memo::new(move |_| picture.with(|p| p.as_ref().map(|p| p.beside)));
+    let write = move |edit: PictureEdit| {
+        let block = picture.with_untracked(|p| p.as_ref().map(|p| p.block));
+        if let Some(block) = block {
+            on_write.run(TextValue::PictureWords(block, edit));
+        }
+    };
+    let choices = vec![
+        Choice {
+            value: ImageWrap::Alone,
+            label: ambre_commands::tr!("On its own lines"),
+            icon: None,
+        },
+        Choice {
+            value: ImageWrap::Side,
+            label: ambre_commands::tr!("Text beside it"),
+            icon: None,
+        },
+    ];
+    let distance = Signal::derive(move || picture.with(|p| p.as_ref().map(|p| p.distance)));
+    view! {
+        <Field label=ambre_commands::tr!("Text around the picture")>
+            <Segmented
+                property=super::panel::prop(panel::PICTURE_BESIDE)
+                choices=choices
+                value=Signal::derive(move || {
+                    beside.get().map_or(Reading::Mixed, |b| Reading::Uniform(panel::asked(b)))
+                })
+                on_write=Callback::new(move |wrap| write(PictureEdit::Beside(wrap)))
+            />
+        </Field>
+        {move || (beside.get() == Some(TextBeside::Runs)).then(|| {
+            // The measure of the locale is read here, where a change of it
+            // draws the field again.
+            let field = super::panel_table::measured_field(
+                signals,
+                panel::PICTURE_DISTANCE,
+                distance,
+                Callback::new(move |pt| write(PictureEdit::Distance(pt))),
+            );
+            view! { <Field label=ambre_commands::tr!("Distance")>{field}</Field> }
+        })}
+        {move || (beside.get() == Some(TextBeside::NoRoom)).then(|| view! {
+            <p class="ambre-prose-words-help" role="status">
+                {ambre_commands::tr!("Less than 4 cm is left beside this picture, so the text goes under it. Make it smaller to put the text beside it.")}
+            </p>
+        })}
     }
     .into_any()
 }

@@ -154,6 +154,10 @@ mod paint_sheet;
 mod scroll;
 pub use scroll::WINDOW_SLACK;
 
+/// A picture with text beside it, under a press and while the user types.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod beside_tests;
 /// The input handler tests, driven through the view state.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

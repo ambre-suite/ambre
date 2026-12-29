@@ -31,13 +31,13 @@ pub use super::code_block::{CODE_BLOCK, CODE_LANGUAGE, CodeAsk, CodeFocus, CodeN
 pub use super::panel_contents::{CONTENTS, ContentsEdit, ContentsFocus, EmptyContents};
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
 pub use super::panel_paper::{Paper, orientation_of, page_words, with_orientation, with_paper};
-pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords};
+pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords, asked};
 pub use crate::ui::panel_properties::{
     ALIGN, BAND_FIELD, BODY_FONT, COLOUR, CONTENTS_DEPTH, CONTENTS_NUMBERS, DROP_CAP,
     DROP_CAP_FONT, DROP_CAP_LINES, FIRST_PAGE, FONT, FOOTER_SHOWN, HEADER_SHOWN, HEADING_FONT,
     HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
     MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PICTURE_ALT,
-    PICTURE_CAPTION, PROPERTIES, SCRIPT, SIZE, property,
+    PICTURE_BESIDE, PICTURE_CAPTION, PICTURE_DISTANCE, PROPERTIES, SCRIPT, SIZE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -467,7 +467,8 @@ pub enum TextValue {
     /// One setting of a table of contents (`PROSE-UI-582`). It needs no
     /// selection.
     Contents(crate::message::BlockId, ContentsEdit),
-    /// One text of a picture (`PROSE-UI-581`). It needs no selection.
+    /// One text of a picture (`PROSE-UI-581`), or the text beside it
+    /// (`PROSE-UI-738`). It needs no selection.
     PictureWords(crate::message::BlockId, PictureEdit),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),

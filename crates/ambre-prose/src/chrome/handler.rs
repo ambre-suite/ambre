@@ -24,8 +24,8 @@ use crate::ui::commands::{
     EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED, EXPORT_PDF,
     EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML, IMPORT_MARKDOWN,
     IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, PICTURE_ALT,
-    PICTURE_CAPTION, PICTURE_DELETE, REDO, SAVE_FILE, UNDO, format_step, formats_selection,
-    heading_level, mark_key, paragraph_align,
+    PICTURE_BESIDE, PICTURE_CAPTION, PICTURE_DELETE, REDO, SAVE_FILE, UNDO, format_step,
+    formats_selection, heading_level, mark_key, paragraph_align,
 };
 use crate::ui::panel;
 use crate::ui::review::{ReviewMsg, ReviewState};
@@ -158,7 +158,10 @@ impl CommandHandler for ProseHandler {
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::commands::BAND_MENU.contains(&id)
-            || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_DELETE)
+            || matches!(
+                id,
+                CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_BESIDE | PICTURE_DELETE
+            )
             || crate::ui::commands::NOTE_MENU.contains(&id)
             || id == crate::ui::commands::FOOTNOTE
             || matches!(

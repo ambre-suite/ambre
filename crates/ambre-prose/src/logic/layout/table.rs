@@ -409,6 +409,8 @@ fn cell_blocks(
         keep: None,
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Cell,
+        beside: std::cell::Cell::new(None),
+        notes_place: outer.notes_place,
     };
     // The cell is checked once, and the walk below it reads each block in one
     // lookup (`PROSE-140`).

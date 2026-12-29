@@ -12,7 +12,7 @@ use loro::TreeID;
 
 use crate::logic::document::band::from_page;
 use crate::logic::layout::place::{BlockLayout, NOTE_SEPARATOR};
-use crate::logic::layout::run::{CellShape, RunChar, TableShape};
+use crate::logic::layout::run::{CellShape, RunChar, TableShape, TextBeside};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockId, Page};
 use crate::message::{DocChar, VAlign};
@@ -409,7 +409,21 @@ impl ProseUiState {
             ));
         }
         let mut chosen: Option<&crate::ui::provisional::Piece> = None;
-        for piece in &pieces {
+        // A picture with text beside it answers for its own box alone: the
+        // rest of its height is that text (`PROSE-UI-739`).
+        let at_x = x_in_page - layout.margin_left;
+        let taken = |piece: &&crate::ui::provisional::Piece| {
+            let Some(picture) = piece.picture.as_ref() else {
+                return true;
+            };
+            picture.beside != TextBeside::Runs
+                || (at_x >= picture.x
+                    && at_x < picture.x + picture.width
+                    && y_body >= piece.fragment.top
+                    && y_body < piece.fragment.top + piece.fragment.height)
+        };
+        let alone = pieces.len() == 1;
+        for piece in pieces.iter().filter(|piece| alone || taken(piece)) {
             let first = chosen.is_none();
             if first || y_body >= piece.fragment.top {
                 chosen = Some(piece);

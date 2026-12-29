@@ -7573,3 +7573,7 @@ ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schem
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the words of the user, the text of a comment
 ambre-trame | src/message/command/selection.rs | crate::message::command::selection | Selected::is_endless() | ret | bool	generic	predicate
 ambre-trame | src/ui/grid/selection.rs | crate::ui::grid::selection | Selection::is_endless() | ret | bool	generic	predicate
+ambre-prose | src/logic/layout/beside.rs | crate::logic::layout::beside | runs() | ret | bool	generic	predicate: whether a block of this type may stand beside a picture
+ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | word_lines(taken) | param | &dyn Fn(usize,Px<Doc>)->Px<Doc>	generic	callback that answers what a line loses, by the line index parley counts in usize
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::opens_beside() | ret | bool	generic	predicate: whether the text after a picture runs beside it
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::runs_beside() | ret | bool	generic	predicate: whether a text starts beside a picture

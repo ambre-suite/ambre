@@ -427,9 +427,25 @@ pub struct PictureShape {
     /// The alternative text, shaped to the box, which the placeholder
     /// carries (`PROSE-UI-146`). `None` when it is empty.
     pub alt: Option<ShapedRun>,
-    /// The caption, shaped to the text width, drawn under the box. `None`
-    /// when it is empty.
+    /// The caption, shaped to the text width, or to the box when text runs
+    /// beside it, drawn under the box. `None` when it is empty.
     pub caption: Option<ShapedRun>,
+    /// Whether text runs beside the box in this layout (`PROSE-FEAT-537`).
+    pub beside: TextBeside,
+    /// The distance the document asks for between the box and that text.
+    pub distance: ambre_core::PrintLength<ambre_core::Pt>,
+}
+
+/// Whether text runs beside a picture, as one layout places it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextBeside {
+    /// The picture stands alone, as the document asks.
+    #[default]
+    Alone,
+    Runs,
+    /// The document asks for text beside the picture, and the picture leaves
+    /// too little room for it (`PROSE-FEAT-538`).
+    NoRoom,
 }
 
 /// One cell drawn, or one merged region drawn as a single cell.

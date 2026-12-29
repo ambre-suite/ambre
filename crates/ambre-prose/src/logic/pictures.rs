@@ -296,20 +296,29 @@ impl ProseState {
         )
     }
 
-    /// Store where the text runs around the picture, and nothing else. Alone
-    /// is the absent key (`PROSE-186`).
+    /// Store where the text runs around the picture. Alone is the absent key
+    /// (`PROSE-186`). A centred picture leaves no side to the text, so it goes
+    /// to the left in the same step (`PROSE-FEAT-542`).
     pub(super) fn set_image_wrap(&mut self, id: &TreeID, wrap: ImageWrap) -> ProseOutcome {
-        if self.image_record(id).is_none() {
+        let Some(record) = self.image_record(id) else {
             return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));
-        }
+        };
         match wrap {
-            ImageWrap::Side => self.write_attrs(
-                id,
-                &[(
+            ImageWrap::Side => {
+                let side = (
                     AttrKey::ImageWrap,
                     ambre_core::crdt::CrdtName::as_str(document::picture::WrapWord::Side).into(),
-                )],
-            ),
+                );
+                let left = (
+                    AttrKey::ImageAlign,
+                    LoroValue::I64(i64::from(ImageAlign::Left.byte())),
+                );
+                if record.align == ImageAlign::Center {
+                    self.write_attrs(id, &[side, left])
+                } else {
+                    self.write_attrs(id, &[side])
+                }
+            }
             ImageWrap::Alone => {
                 let tree = document::blocks(&self.doc);
                 let attrs = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node));

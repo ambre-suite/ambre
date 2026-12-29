@@ -3068,6 +3068,14 @@ msgstr "Abandonner"
 msgid "Dismiss"
 msgstr "Fermer"
 
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Distance"
+msgstr "Distance"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Distance from the text"
+msgstr "Distance au texte"
+
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Distribute"
 msgstr "Répartir"
@@ -5196,6 +5204,10 @@ msgstr "Citron"
 msgid "Less than"
 msgstr "Inférieur à"
 
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Less than 4 cm is left beside this picture, so the text goes under it. Make it smaller to put the text beside it."
+msgstr "Il reste moins de 4 cm à côté de cette image : le texte va dessous. Réduisez-la pour placer le texte à côté."
+
 #: crates/ambre-prose/src/ui/signs/maths.rs
 msgctxt "sign"
 msgid "Less than or equal to"
@@ -6306,6 +6318,10 @@ msgstr "Sur une saisie non valide"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "On each page"
 msgstr "Sur chaque page"
+
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "On its own lines"
+msgstr "Seule sur ses lignes"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "On the first page alone"
@@ -9136,6 +9152,18 @@ msgstr "Texte"
 #: crates/ambre-toile/src/message/interop.rs
 msgid "text"
 msgstr "texte"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Text around the picture"
+msgstr "Texte autour de l'image"
+
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Text beside it"
+msgstr "Texte à côté"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Text beside or under"
+msgstr "Texte à côté ou dessous"
 
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Text colour"

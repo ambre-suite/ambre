@@ -46,6 +46,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-498` | `OBS` | With a picture selected, the alignment control MUST NOT offer Justify. | this spec section 4 | `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier | none | verified |
 | `PROSE-UI-497` | `OBS` | The box a drag draws MUST stand, across the page, where the release leaves the picture. | this spec section 4; `PROSE-UI-492` | `ambre_prose::ui::picture_handles::tests::a_dragged_box_stays_where_its_alignment_puts_it`; `ambre_prose::ui::input_tests::the_box_a_drag_draws_is_the_box_the_release_leaves` | none | verified |
 | `PROSE-155` | `INV` | A stored display side MUST be read inside the display bound, whatever number a peer stored. | this spec section 3; `PROSE-FEAT-059`; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::document::picture::tests::a_stored_picture_side_reads_inside_the_display_bound` -- a width of 1e300 reads at the bound, and a height below zero reads as zero | none | verified |
+| `PROSE-FEAT-539` | `INV` | A line shortened by a picture MUST stand on the page of that picture. | this spec section 3; `PROSE-014` | `ambre_prose::logic::layout::beside::tests::a_shortened_line_stays_on_the_page_of_its_picture` -- property | none | verified |
+| `PROSE-FEAT-540` | `OBS` | The caption of a picture with text beside it MUST keep to the width of that picture. | this spec section 3 | `ambre_prose::logic::layout::beside::tests::the_caption_keeps_to_the_width_of_the_picture` | none | verified |
+| `PROSE-UI-740` | `OBS` | A text typed beside a picture MUST be drawn, before the document answers, where the document lays it. | this spec section 4; `PROSE-UI-134` | `ambre_prose::ui::beside_tests::the_block_under_a_picture_moves_only_when_the_text_passes_it`; `ambre_prose::ui::beside_tests::a_text_that_grows_above_moves_the_picture_and_its_text`; `ambre_prose::ui::beside_tests::the_paragraph_enter_opens_beside_a_picture_keeps_its_place` | none | verified |
 
 ### 1.2 Insert a picture
 
@@ -192,6 +195,18 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-517` | `POST` | A press on a picture that failed for good MUST also select it. | this spec section 4; `PROSE-UI-145` | `ambre_prose::ui::input_tests::picture_keys::a_failed_picture_is_selected_and_delete_removes_it` -- the press sends the retry, then Delete removes the picture | none | verified |
 | `PROSE-FEAT-459` | `FAIL` | The removal of a picture a viewer asks for MUST be dropped before it reaches the document. | this spec section 4; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_neither_aligns_nor_removes_a_picture` | none | verified |
 
+### 1.15 Put the text beside a picture
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-FEAT-537` | `POST` | The lines of a text MUST stand beside a picture that asks for it, down to its foot plus its distance, then under it. | this spec section 3; `PROSE-186`; `PROSE-187` | `ambre_prose::logic::layout::beside::tests::the_text_runs_beside_the_picture_then_under_it` -- at each side; `ambre_prose::logic::layout::beside::tests::no_line_stands_over_the_picture` -- property, on pages and in one flow; `ambre_prose::logic::layout::beside::tests::an_edit_lays_out_as_a_full_recomputation` -- property; `ambre_prose::logic::print::tests::a_printed_text_runs_beside_its_picture` | none | verified |
+| `PROSE-FEAT-538` | `POST` | A picture that leaves less than 4 cm beside it MUST stand alone, and its text under it. | this spec section 3 | `ambre_prose::logic::layout::beside::tests::a_picture_that_leaves_too_little_room_stands_alone` | none | verified |
+| `PROSE-FEAT-541` | `POST` | A block that is no text, and a paragraph with a drop cap, MUST start under the picture. | this spec section 3 | `ambre_prose::logic::layout::beside::tests::a_block_that_is_no_text_starts_under_the_picture` | none | verified |
+| `PROSE-FEAT-542` | `POST` | Text put beside a centred picture MUST move that picture to the left, in the same step of the history. | this spec section 3 | `ambre_prose::logic::pictures::tests::the_text_beside_a_centred_picture_moves_it_to_the_left` | none | verified |
+| `PROSE-FEAT-543` | `FRAME` | Putting the text beside a picture MUST NOT change its address, its size, its texts or its distance. | this spec section 3 | `ambre_prose::logic::pictures::tests::the_text_beside_a_centred_picture_moves_it_to_the_left` | none | verified |
+| `PROSE-UI-738` | `POST` | The panel and the context menu of a picture MUST each put the text beside it and back under it. | this spec section 4 | `ambre_app::shell::prose_picture::the_panel_and_the_menu_put_the_text_beside_a_picture` -- wasm tier; `ambre_app::shell::prose_picture::the_panel_says_why_the_text_stays_under_a_wide_picture` -- wasm tier | none | verified |
+| `PROSE-UI-739` | `POST` | A press beside a picture MUST put the caret in the text there, and a press on its box MUST select it. | this spec section 4; `PROSE-UI-241` | `ambre_prose::ui::beside_tests::a_press_beside_a_picture_goes_to_the_text_there` | none | verified |
+
 * **Budget.** the PDF export with pictures and one decode are rows of
   `ambre-spec-budgets.md section 1`. The cache, the export bytes and the edges are of section 6.
 * **Boundary.** the picture blobs are Prose's only outbound flow of user content that is not the
@@ -199,9 +214,8 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 105 `verified`: on the host, pure functions, `ProseState` with
-  the Sync worker's answers driven by hand, and the recording surface. The alignment control is on
-  the wasm tier.
+* **Verification.** 115 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
+  answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
 
 ---
 
@@ -254,7 +268,7 @@ pub enum ImageAlign {
 }
 ```
 
-An alignment is a position and nothing else: no text runs beside a picture. One function,
+An alignment is a position and nothing else: it never says that a text runs beside. One function,
 `laid_left`, places the box in its column, so the page, the PDF and the handles agree. A picture as
 wide as the text, or scaled down to it, fills the text under every alignment. The caption takes the
 alignment of its picture, and nine elevenths of the size of the text (`PROSE-UI-682`).
@@ -265,8 +279,24 @@ import reads the alignment of the paragraph a picture stands in. A floating pict
 own side stands on that side instead (`PROSE-IO-190`). One placed by a distance takes the alignment
 of its paragraph. Its wrap is lost, and the report names the picture.
 
-A wrap, once built, MUST take an attribute of its own. `Left` and `Right` MUST NOT come to mean one,
-so a document aligned today never starts to wrap.
+**The text beside a picture.** It is an attribute of its own (`PROSE-186`), so a document that only
+aligns its pictures never starts to wrap. A picture stands alone or has text beside it, on the side
+its alignment leaves. There is no picture behind or over the text.
+
+* The picture keeps its place between two paragraphs, and goes with them. The paragraphs, headings
+  and list items after it run beside it, down to its foot (`PROSE-FEAT-537`). The foot counts the
+  caption and the distance.
+* A line stands under the picture as soon as its top is past the foot. No line is cut in two halves
+  around a picture.
+* A table, a code block, a rule, a table of contents or another picture starts under it. So does a
+  paragraph with a drop cap (`PROSE-FEAT-541`).
+* Under 4 cm of room, the picture stands alone (`PROSE-FEAT-538`). The document keeps the choice, so
+  a wider page or a smaller picture brings the text back. A phone laid out as one flow follows the
+  same rule.
+* The picture and every line it shortens stay on one page (`PROSE-FEAT-539`). A text that goes on
+  past the foot breaks between pages as any other.
+* The middle leaves no side to the text. A command that puts the text beside moves a centred picture
+  to the left (`PROSE-FEAT-542`). An alignment to the middle, set later, stands the picture alone.
 
 **How an address becomes pixels.** The Logic thread asks, the Sync worker fetches and opens, and
 the answer comes back as the plaintext (`ambre-spec-media.md`). The Logic thread makes no network
@@ -337,6 +367,8 @@ picture scrolled back into view is asked for again. The cap is a row of
 | `InsertImageFile { parent_id, after_id, data, alt }` | checks and decodes the file, stores it through the media flow, and writes the block once the address comes back. A command that names no place takes the block of the caret (`PROSE-FEAT-485`) |
 | `ResizeImage { block_id, size, lock_aspect }` | validates, then writes the display size |
 | `SetImageAlign { block_id, align }` | one of the four alignments |
+| `SetImageWrap { block_id, wrap }` | the text beside the picture, or the picture alone on its lines |
+| `SetImageDistance { block_id, distance }` | the distance to the text beside it, from 0 to 72 points (`PROSE-187`) |
 | `SetImageAlt { block_id, alt }` | the alternative text the screen reader announces |
 | `SetImageCaption { block_id, caption }` | the caption drawn under the picture |
 | `InsertPictures { place, files }` | the pictures of a drop, on one side of the block `place` names. With no place, or its block gone since, after the block of the caret (`PROSE-FEAT-494`) |
@@ -419,6 +451,8 @@ keeps the stored size (`PROSE-FEAT-317`).
 * `crates/ambre-prose/src/logic/document/picture.rs` -- the bounds, the sizes, the decode and the cache;
 * `crates/ambre-prose/src/logic/pictures.rs` -- the commands, the media answers, the import and
   export stages;
+* `crates/ambre-prose/src/logic/layout/beside.rs` -- the room a picture leaves, and the lines it
+  shortens;
 * `crates/ambre-prose/src/ui/walk.rs` -- the picture, the placeholder and the broken mark;
 * `crates/ambre-prose/src/ui/picture_handles.rs` -- the handles, the hit on them and the box a
   drag of one draws;
@@ -449,7 +483,9 @@ it names cites the reason the table gives.
 | a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free (`PROSE-UI-243`) |
 | an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing (`PROSE-UI-494`, `PROSE-UI-498`) |
 | the Alternative text and the Caption fields, in the Picture section of the panel | Enter writes the text on that picture, and so does leaving the field. A letter writes nothing, and Escape brings back the text the picture has (`PROSE-UI-581`, `PROSE-UI-642`, `PROSE-UI-643`, `PROSE-UI-646`) |
-| the context menu of a picture: a secondary press, a long press or the menu key | the clipboard, the two fields, then the removal (`PROSE-UI-645`, `PROSE-UI-647`, `PROSE-UI-648`) |
+| On its own lines, or Text beside it, in the Picture section of the panel | puts the text beside the picture or back under it. The Distance field shows with the text beside it. With under 4 cm of room, a line says why the text stays under (`PROSE-UI-738`) |
+| a press beside a picture | the caret goes in the text there, under its last line too (`PROSE-UI-739`) |
+| the context menu of a picture: a secondary press, a long press or the menu key | the clipboard, the text beside or under, the two fields, then the removal (`PROSE-UI-645`, `PROSE-UI-647`, `PROSE-UI-648`) |
 
 **The handles.** A handle grabs a press within 8 screen pixels at every zoom, and the whole of a
 side grabs its handle. A corner wins where it meets two sides.
@@ -501,8 +537,9 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
 | A zero dimension is refused and a large one is clamped | clamping the zero too | it invents a size the author never asked for. Zero has no correct interpretation, so refusing is the honest answer |
 | A zero dimension is refused and a large one is clamped | refusing the large one | it fails a drag rather than stopping it. A number too large has one interpretation, the largest the layout can carry, so clamping keeps the gesture working |
 | The clamped value is what is stored | storing the requested size and clamping when painting | it leaves the document holding a size nothing renders, and makes two builds with different maxima disagree about one document. Storing the clamped value makes the document say what the reader sees, so every later reader agrees with it |
-| The position is honoured and the wrap is not | shipping an approximation of the wrap | it is wrong in a way the author has to fix by hand on every page. The shaper offers no exclusion zones, so a wrap would be an approximation that puts glyphs under the picture |
-| The position is honoured and the wrap is not | drawing a right picture at the left until a wrap exists | it shows a place nobody chose. The place needs no exclusion zone, so nothing holds it back |
+| Text runs beside a picture, on one side | a picture behind or over the text, and text on both sides | a picture over the text hides words. Two halves of one line are hard to read, and a phone has no room for either |
+| The picture stays between two paragraphs | a picture at a fixed point of the page | an edit above it would part the picture from the text that speaks of it, and one flow has no page to fix it on |
+| The picture and the lines it shortens share one page | lines beside a picture that go on past the break | the next page would hold short lines beside nothing |
 | The paragraph alignment controls act on the selected picture | a bar of its own over the picture | it teaches a second control for one gesture. The chords, the palette entries and the panel control already name the three places |
 | A picture sits at the root alone | allowing it everywhere | it makes the pagination cases and the merge cases grow together. A picture inside a cell or a list item multiplies the layout cases -- a cell that must grow, an ordinal beside a box -- for a document shape the MVP does not need, and refusing it once keeps every measurement rule about text |
 | An illegal import is lifted, never dropped | dropping the node with a warning | it loses content the author still has in the source file and cannot see is gone. A file the reader opens is not a command they typed, so refusing part of it in silence loses their content; lifting keeps the picture and the report says where it went (`PROSE-FEAT-053`) |
@@ -527,9 +564,9 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
   failed until a reader asks again.
 * **An export waits on the Sync worker's answer.** A download the worker never answers holds the
   export, and a later export replaces it.
-* **Text wrapping has no design.** An alignment places the box and says nothing of a wrap.
-  An import loses the wrap of a floating picture, and a position given as a distance. The
-  `Text wrapped around a picture` Story (`ambre-roadmap.md` E5) designs it.
+* **The files do not carry the text beside a picture.** An export writes the picture alone, and an
+  import loses the wrap of a floating one.
+  The `Text wrapped around a picture` Story (`ambre-roadmap.md` E5) carries it.
 * **An alignment over a selection of text aligns its paragraphs alone.** A picture inside the
   selection keeps its place: only the picture a press selected takes the command.
 * **A Markdown export drops each picture.** The file could name no address, and the report says so.

@@ -20,6 +20,8 @@ pub const PICTURE_ALT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.p
 /// Go to the caption of the picture, in the panel.
 pub const PICTURE_CAPTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.picture.caption");
+/// Put the text beside the selected picture, or back under it.
+pub const PICTURE_BESIDE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.picture.beside");
 /// Delete the selected picture.
 pub const PICTURE_DELETE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.picture.delete");
 
@@ -113,6 +115,12 @@ pub(super) const PICTURE_CAPTION_ENTRY: Command = entry(
     ambre_commands::words!("Caption..."),
     StaticKey::<Icons>::new("picture-caption"),
 );
+/// The entry of [`PICTURE_BESIDE`].
+pub(super) const PICTURE_BESIDE_ENTRY: Command = entry(
+    PICTURE_BESIDE,
+    ambre_commands::words!("Text beside or under"),
+    StaticKey::<Icons>::new("picture-beside"),
+);
 /// The entry of [`PICTURE_DELETE`].
 ///
 /// The view answers the key itself while a picture is selected, so the shell
@@ -128,4 +136,5 @@ pub(super) const PICTURE_DELETE_ENTRY: Command = Command {
 
 /// The entries of the context menu over the selected picture, after the
 /// clipboard (`PROSE-UI-645`).
-pub const PICTURE_MENU: [StaticKey<Commands>; 3] = [PICTURE_ALT, PICTURE_CAPTION, PICTURE_DELETE];
+pub const PICTURE_MENU: [StaticKey<Commands>; 4] =
+    [PICTURE_BESIDE, PICTURE_ALT, PICTURE_CAPTION, PICTURE_DELETE];

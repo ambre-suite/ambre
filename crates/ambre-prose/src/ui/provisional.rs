@@ -30,6 +30,26 @@ use crate::ui::hit::{Fragment, fragment};
 use crate::ui::state::ProseUiState;
 use ambre_core::Flag as _;
 
+/// A picture and the text beside it, as the walk of a page meets them.
+#[derive(Clone, Copy)]
+struct BesideGroup {
+    /// The foot of the picture, as laid.
+    foot: Px<Doc>,
+    /// Where the text beside it ends so far, as laid.
+    text: Px<Doc>,
+    /// How far the text above moved the picture.
+    moved: Px<Doc>,
+}
+
+impl BesideGroup {
+    /// How far the first block under the picture moves, when the text beside
+    /// it moved by `shift`.
+    fn shift_under(self, shift: Px<Doc>) -> Px<Doc> {
+        let foot = |text: Px<Doc>| text.max(self.foot);
+        self.moved + foot(self.text + shift - self.moved) - foot(self.text)
+    }
+}
+
 /// A split sent and not yet laid out. It names the block it parts and the
 /// offset it parts at, then the block it minted once the document answers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -323,11 +343,28 @@ impl ProseUiState {
                         (format!("{held}{tail}"), ghost_marks, Some(caret))
                     }
                 };
+                // The paragraph it opens starts lower beside a picture.
+                let below = match style.beside {
+                    None => style.clone(),
+                    Some(room) => {
+                        let above = shape_block(
+                            font_cx,
+                            layout_cx,
+                            (&text, &marks),
+                            &style,
+                            style.text_width(width),
+                        );
+                        crate::logic::layout::measure::EffectiveStyle {
+                            beside: room.below(above.data().height()),
+                            ..style.clone()
+                        }
+                    }
+                };
                 let run = shape_block(
                     font_cx,
                     layout_cx,
                     (&ghost_text, &ghost_marks),
-                    &style,
+                    &below,
                     style.text_width(width),
                 );
                 if let Some(new_block) = split.new_block {
@@ -369,12 +406,42 @@ impl ProseUiState {
         let drawn = self.provisional_drawn();
         let ghost = self.provisional.ghost.as_ref().filter(|_| drawn);
         let mut shift = Px::<Doc>::ZERO;
+        // The picture text runs beside, and where that text ends as laid.
+        let mut beside: Option<BesideGroup> = None;
         let mut ghost_at = None;
         let mut pieces = Vec::new();
         for index in self.blocks_on(page) {
             let Some(block) = self.shaped.block(*index) else {
                 continue;
             };
+            // A block under the picture moves with the lower of the two: the
+            // picture, or the text beside it (`PROSE-UI-740`).
+            if let Some(group) = beside
+                && block.opened.is_none()
+            {
+                shift = group.shift_under(shift);
+            }
+            beside = block
+                .opened
+                .filter(|_| page == block.last_page())
+                .map(|opened| {
+                    let picture = self.shaped.pictures.contains_key(&block.block_id);
+                    BesideGroup {
+                        foot: opened.bottom(),
+                        text: if picture {
+                            block.y_in_page
+                        } else {
+                            block
+                                .continuation_heights
+                                .last()
+                                .map_or(block.y_in_page + block.height, |height| *height)
+                        },
+                        moved: match beside.filter(|_| !picture) {
+                            Some(group) => group.moved,
+                            None => shift,
+                        },
+                    }
+                });
             if let Some(table) = self.shaped.tables.get(&block.block_id) {
                 let Some(mut piece) = fragment(block, page, &table.break_tops) else {
                     continue;

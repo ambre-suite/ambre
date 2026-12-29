@@ -1,10 +1,10 @@
 //! What the context panel shows of the selected picture, and what its fields
 //! write (`features/ambre-spec-prose-images.md section 4`).
 
-use ambre_core::{AltText, Caption, PanelSections, StaticKey, Validated};
+use ambre_core::{AltText, Caption, PanelSections, PrintLength, Pt, StaticKey, Validated};
 
-use crate::logic::layout::run::ShapedRun;
-use crate::message::{BlockId, ProseCommand};
+use crate::logic::layout::run::{ShapedRun, TextBeside};
+use crate::message::{BlockId, ImageWrap, ProseCommand};
 use crate::ui::panel::{PageSetup, PanelKind};
 use crate::ui::picture_handles::SelectedPicture;
 use crate::ui::state::ProseUiState;
@@ -12,20 +12,26 @@ use crate::ui::state::ProseUiState;
 /// The selected picture.
 pub const PICTURE: StaticKey<PanelSections> = StaticKey::new("prose.picture");
 
-/// The two texts of the selected picture, as the layout in force holds them.
+/// The two texts of the selected picture and the text beside it, as the
+/// layout in force holds them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureWords {
     pub block: BlockId,
     pub alt: Validated<AltText>,
     pub caption: Validated<Caption>,
+    /// Whether text runs beside it (`PROSE-UI-738`).
+    pub beside: TextBeside,
+    pub distance: PrintLength<Pt>,
 }
 
-/// The one text a field of the section writes (`PROSE-UI-581`,
-/// `PROSE-UI-642`).
+/// The one value a field of the section writes (`PROSE-UI-581`,
+/// `PROSE-UI-642`, `PROSE-UI-738`).
 #[derive(Clone, Debug, PartialEq)]
 pub enum PictureEdit {
     Alt(Validated<AltText>),
     Caption(Validated<Caption>),
+    Beside(ImageWrap),
+    Distance(PrintLength<Pt>),
 }
 
 impl PictureEdit {
@@ -35,7 +41,18 @@ impl PictureEdit {
         match self {
             Self::Alt(alt) => ProseCommand::SetImageAlt { block_id, alt },
             Self::Caption(caption) => ProseCommand::SetImageCaption { block_id, caption },
+            Self::Beside(wrap) => ProseCommand::SetImageWrap { block_id, wrap },
+            Self::Distance(distance) => ProseCommand::SetImageDistance { block_id, distance },
         }
+    }
+}
+
+/// What the document asks for of a picture a layout places so.
+#[must_use]
+pub fn asked(beside: TextBeside) -> ImageWrap {
+    match beside {
+        TextBeside::Alone => ImageWrap::Alone,
+        TextBeside::Runs | TextBeside::NoRoom => ImageWrap::Side,
     }
 }
 
@@ -71,6 +88,15 @@ impl ProseUiState {
             block,
             alt: Validated::new(text(&shape.alt)),
             caption: Validated::new(text(&shape.caption)),
+            beside: shape.beside,
+            distance: shape.distance,
         })
+    }
+
+    /// What puts the text beside the selected picture, or back under it
+    /// (`PROSE-UI-738`).
+    pub(crate) fn turn_beside(&self) -> Option<ProseCommand> {
+        let picture = self.picture_words()?;
+        Some(PictureEdit::Beside(asked(picture.beside).other()).on(picture.block))
     }
 }
