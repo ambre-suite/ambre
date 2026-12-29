@@ -20,6 +20,9 @@ This wrapper runs one command in an environment the decision below sets:
   run with no gesture: a member joins a call by a press, a test by none. The
   runner appends its own arguments, such as `headless`, after these.
 * When `BELT_CHROME` names a Chrome, the file also names that binary.
+* When `WASM_TEST_WINDOW` holds a size such as `390x844`, the page is laid out
+  in a window of that size. Headless Chrome opens none under 500 px wide by
+  its own arguments.
 * A `WASM_BINDGEN_TEST_WEBDRIVER_JSON` set by hand wins: the wrapper writes no
   file and keeps the value, since the caller asked for those capabilities.
 
@@ -38,6 +41,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CAPABILITIES = ROOT / "target" / "wasm-webdriver.json"
 JSON_VAR = "WASM_BINDGEN_TEST_WEBDRIVER_JSON"
+WINDOW_VAR = "WASM_TEST_WINDOW"
 # WebGPU on a machine with no GPU: Chrome offers its software adapter only
 # under the first two. The second keeps the software path of WebGL too. The
 # third runs an audio context with no gesture, as a joined call does.
@@ -63,6 +67,11 @@ def plan(environ: dict[str, str], capabilities_path: Path) -> Plan:
     if environ.get(JSON_VAR):
         return Plan(env, None)
     options: dict[str, object] = {"args": list(CHROME_ARGS)}
+    window = environ.get(WINDOW_VAR)
+    if window:
+        width, height = map(int, window.split("x"))
+        metrics = {"width": width, "height": height, "pixelRatio": 1, "touch": False, "mobile": False}
+        options["mobileEmulation"] = {"deviceMetrics": metrics}
     chrome = environ.get("BELT_CHROME")
     if chrome:
         options["binary"] = chrome

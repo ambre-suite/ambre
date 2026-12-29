@@ -388,11 +388,13 @@ fn on_text_bar(kind: Kind) -> bool {
 async fn walk_prose(state: State, kind: Kind) {
     let panel = PanelKind::ALL.into_iter().map(Kind::of);
     let (_, head) = panel.into_iter().find(|(of, _)| *of == kind).unwrap();
-    let _styled = Styled::of(match state {
+    let width = match state {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
-    });
+    };
+    let _styled = Styled::whole(width).await;
     let visit = Visit {
+        width,
         reads: state == State::Reader,
         common: kind == Kind::Caret,
         head: (state == State::Editor).then_some(head),
@@ -404,6 +406,7 @@ async fn walk_prose(state: State, kind: Kind) {
     ))
     .await;
     settle(&report, (state, kind), &[GAPS, STANDS]);
+    super::look::settle_look("prose", width, &report);
 }
 
 /// Declare the walks of the night, each a test of its own.

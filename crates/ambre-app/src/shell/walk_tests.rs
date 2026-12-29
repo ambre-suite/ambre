@@ -28,12 +28,25 @@ pub(super) enum Width {
 pub(super) struct Styled(web_sys::Element);
 
 impl Styled {
-    pub(super) fn of(width: Width) -> Self {
+    /// The sheets of the shell, with the style of the page around it and the
+    /// faces of [`super::look`]. A measure is then the one a user gets.
+    pub(super) async fn whole(width: Width) -> Self {
+        super::look::load_faces().await;
+        let page = include_str!("../../index.html");
+        let (_, page) = page.split_once("<style>").unwrap();
+        let (page, _) = page.split_once("</style>").unwrap();
         let css = [
+            page,
             include_str!("../../../ambre-canvas/src/theme.css"),
             include_str!("../../styles.css"),
+            // What the runner writes in the body stands before the page.
+            "body > :has(~ [data-page]) { display: none; }",
         ]
         .join("\n");
+        Self::sheet(&super::look::faced(&css), width)
+    }
+
+    fn sheet(css: &str, width: Width) -> Self {
         let on_phone = |is: bool| {
             if is == (width == Width::Phone) {
                 "(grid: 0)"
@@ -44,6 +57,7 @@ impl Styled {
         let css = css
             .replace("(pointer: coarse)", on_phone(true))
             .replace("(hover: none)", on_phone(true));
+        let css = css.replace("(prefers-reduced-motion: reduce)", "(grid: 0)");
         let css = settled(&css, "(max-", on_phone(true));
         let css = settled(&css, "(min-", on_phone(false));
         let sheet = document().create_element("style").unwrap();
@@ -349,8 +363,12 @@ fn entry(el: &web_sys::HtmlElement) -> bool {
     el.matches("[role^=menuitem], [role=option]").unwrap()
 }
 
-/// Press `el` as a pointer does.
+/// Press `el` as a pointer does, once a user scrolled it into sight.
 pub(super) fn press(el: &web_sys::HtmlElement) {
+    let near = web_sys::ScrollIntoViewOptions::new();
+    near.set_block(web_sys::ScrollLogicalPosition::Nearest);
+    near.set_inline(web_sys::ScrollLogicalPosition::Nearest);
+    el.scroll_into_view_with_scroll_into_view_options(&near);
     let init = web_sys::PointerEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);
@@ -374,6 +392,8 @@ pub(super) struct Visit {
     pub(super) common: bool,
     /// The first words of the panel, when they name what is selected.
     pub(super) head: Option<&'static str>,
+    /// The width the page is laid out for.
+    pub(super) width: Width,
 }
 
 /// What a walk found and what it cost.
@@ -384,6 +404,31 @@ pub(super) struct Report {
     /// The controls a second visit did not find again.
     pub(super) lost: Vec<String>,
     pub(super) opened: usize,
+    /// What is wrong with the look of the screens, each with the first way to
+    /// a screen that shows it.
+    pub(super) flaws: BTreeMap<super::look::Flaw, String>,
+    /// How many screens were read, and the time that took in milliseconds.
+    pub(super) screens: usize,
+    pub(super) reading: f64,
+}
+
+/// Read the look of the screen that stands, once for each screen.
+fn read_look(report: &mut Report, visit: Visit, read: &mut HashSet<String>, way: &[Name]) {
+    if !super::look::reads(visit.width) || !read.insert(shot()) {
+        return;
+    }
+    let clock = web_sys::window().unwrap().performance().unwrap();
+    let began = clock.now();
+    for flaw in super::look::look() {
+        let same = |known: &super::look::Flaw| {
+            (&known.kind, &known.who, &known.text) == (&flaw.kind, &flaw.who, &flaw.text)
+        };
+        if !report.flaws.keys().any(same) {
+            report.flaws.insert(flaw, way.join(" > "));
+        }
+    }
+    report.screens += 1;
+    report.reading += clock.now() - began;
 }
 
 /// Walk the page `open` answers. `chords` lists the chords of the
@@ -406,6 +451,8 @@ pub(super) async fn walk<P: Walked>(
         );
     }
     let start = shot();
+    let mut looks = HashSet::new();
+    read_look(&mut report, visit, &mut looks, &[]);
     let caret = page.canvas();
     let mut seen: HashSet<Name> = HashSet::new();
     let mut read: HashSet<Name> = HashSet::new();
@@ -456,6 +503,7 @@ pub(super) async fn walk<P: Walked>(
         if visit.reads && shown_enabled && (refused || page.writes() != writes) {
             report.faults.push((Fault::Refused, way.join(" > ")));
         }
+        read_look(&mut report, visit, &mut looks, &way);
         let wrote = page.writes() != writes || page.canvas() != caret;
         for (name, el) in controls() {
             if shown.contains(&name) || seen.contains(&name) {

@@ -345,11 +345,13 @@ const STANDS: &[Known] = &[
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_toile(state: State, kind: Kind) {
-    let _styled = Styled::of(match state {
+    let width = match state {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
-    });
+    };
+    let _styled = Styled::whole(width).await;
     let visit = Visit {
+        width,
         reads: state == State::Reader,
         common: kind == Kind::Shape,
         head: None,
@@ -361,6 +363,7 @@ async fn walk_toile(state: State, kind: Kind) {
     ))
     .await;
     settle(&report, (state, kind), &[GAPS, STANDS]);
+    super::look::settle_look("toile", width, &report);
 }
 
 /// Declare the walks of the night, each a test of its own.

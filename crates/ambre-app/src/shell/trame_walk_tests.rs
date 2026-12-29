@@ -136,18 +136,20 @@ const STANDS: &[Known] = &[
     },
     Gap {
         cause: "the active cell is in General, and the others may not be",
-        at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Chart | Kind::Sheet),
+        at: |(state, kind)| state != State::Reader && kind != Kind::Chart,
         controls: &["ambre-btn-secondary \"General\""],
     },
 ];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_trame(state: State, kind: Kind) {
-    let _styled = Styled::of(match state {
+    let width = match state {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
-    });
+    };
+    let _styled = Styled::whole(width).await;
     let visit = Visit {
+        width,
         reads: state == State::Reader,
         common: kind == Kind::Cell,
         head: None,
@@ -159,6 +161,7 @@ async fn walk_trame(state: State, kind: Kind) {
     ))
     .await;
     settle(&report, (state, kind), &[GAPS, STANDS]);
+    super::look::settle_look("trame", width, &report);
 }
 
 /// Declare the walks of the night, each a test of its own.

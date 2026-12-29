@@ -558,14 +558,22 @@ test-wasm:
     just walk-branch
 
 # Walk over every control of the pages of `app` (`prose`, `trame` or `toile`),
-# for each state of the user and each kind of selection (`CHROME-726`). About
-# half an hour.
+# for each state of the user and each kind of selection (`CHROME-726`), and
+# read the look of each screen (`CHROME-735`). About half an hour. A line of
+# `ambre-look.tsv` that no walk meets any more fails it.
 walk app:
     {{wasm_test_env}} python3 scripts/walk.py ::{{app}}_walk::
 
-# The walks each branch runs: an editor and a reader with a caret.
+# Read the look of the screens this branch changed, and press each control of
+# them (`CHROME-735`). A filter names some (`just screens trame/chart`), and
+# `just screens --list` prints the names. CI runs `walk` at night instead.
+screens *args:
+    {{wasm_test_env}} python3 scripts/walk.py {{args}}
+
+# The walks each branch runs: an editor and a reader with a caret. They press
+# the controls, and read no look.
 walk-branch:
-    {{wasm_test_env}} python3 scripts/walk.py _walk::each_branch::
+    {{wasm_test_env}} python3 scripts/walk.py --press-only _walk::each_branch::
 
 # Host only: the wasm tier is `-Z build-std`-heavy and Chrome-bound, while
 # `cargo-llvm-cov` and proptest run far better on host.

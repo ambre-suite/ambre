@@ -71,6 +71,11 @@ class TheDriver(unittest.TestCase):
         self.assertEqual(decided.env[wasm_driver.JSON_VAR], "/mine.json")
         self.assertIsNone(decided.capabilities)
 
+    def test_a_window_asked_for_is_the_one_opened(self) -> None:
+        decided = planned(WASM_TEST_WINDOW="390x844")
+        emulated = json.loads(decided.capabilities or "")["goog:chromeOptions"]["mobileEmulation"]
+        self.assertEqual((emulated["deviceMetrics"]["width"], emulated["deviceMetrics"]["height"]), (390, 844))
+
     def test_an_empty_belt_chrome_names_no_chrome(self) -> None:
         decided = planned(BELT_CHROME="", CHROMEDRIVER="")
         options = json.loads(decided.capabilities or "")["goog:chromeOptions"]
