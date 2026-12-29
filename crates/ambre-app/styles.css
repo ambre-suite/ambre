@@ -3327,6 +3327,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The dialog that creates a channel (`MURMURE-969`). */
+.ambre-dialog.murmure-name-direct,
 .ambre-dialog.murmure-create-channel {
     width: min(92vw, 440px);
 }
@@ -10347,12 +10348,14 @@ button.ambre-code-name:focus-visible {
 
 .ambre-confirm-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-4);
 }
 
 .ambre-confirm-actions button {
     font-family: inherit;
+    white-space: nowrap;
 }
 
 /* The members who can own a place next, one per row (`SYNC-418`). */

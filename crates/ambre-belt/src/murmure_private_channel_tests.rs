@@ -3,8 +3,8 @@
 
 use super::*;
 
-/// Clicks the middle of the control `selector` with the mouse, once it shows
-/// and nothing covers it.
+/// Clicks the middle of the control `selector` with the mouse, once it shows,
+/// takes a press and nothing covers it.
 pub(super) async fn tap(page: &Page, selector: &str) {
     let named = Value::String(selector.to_owned());
     let at = page
@@ -12,7 +12,7 @@ pub(super) async fn tap(page: &Page, selector: &str) {
         .wait_for(
             &format!("the control {named} under the mouse"),
             &format!(
-                "const b = document.querySelector({named}); if (!b) return false; \
+                "const b = document.querySelector({named}); if (!b || b.disabled) return false; \
                  const r = b.getBoundingClientRect(); if (!r.width) return false; \
                  const x = r.x + r.width / 2, y = r.y + r.height / 2; \
                  return b.contains(document.elementFromPoint(x, y)) ? [x, y] : false;"
