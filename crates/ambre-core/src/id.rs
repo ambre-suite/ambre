@@ -580,6 +580,14 @@ impl Entity for Floating {
     type Repr = String;
 }
 
+/// One pivot table of a Trame sheet (`trame-schema`).
+pub enum Pivot {}
+impl sealed::Sealed for Pivot {}
+impl Entity for Pivot {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PivotId");
+    type Repr = String;
+}
+
 /// One series of a chart, named by the line of the sheet it reads
 /// (`trame-schema`).
 pub enum ChartLine {}

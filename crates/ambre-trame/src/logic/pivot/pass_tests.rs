@@ -20,8 +20,10 @@ impl Source for Rows {
             .any(|value| !matches!(value, CellValue::Empty))
     }
 
-    fn value(&self, row: Pos<SourceRow>, column: Pos<SourceCol>) -> Option<&CellValue> {
-        self.0[row.to_usize()].get(column.to_usize())
+    fn value(&self, row: Pos<SourceRow>, column: Pos<SourceCol>) -> Option<Cow<'_, CellValue>> {
+        self.0[row.to_usize()]
+            .get(column.to_usize())
+            .map(Cow::Borrowed)
     }
 }
 

@@ -12,6 +12,8 @@ pub mod functions;
 pub mod identity;
 /// The parser from formula text to a tree.
 pub mod parser;
+/// The cells a table works out, beside the stored ones.
+pub(in crate::logic) mod placed;
 /// The references a moved block carries along.
 pub mod relocate;
 /// The rewrite of a formula once a defined name takes another.

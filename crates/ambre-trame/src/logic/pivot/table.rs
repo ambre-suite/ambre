@@ -77,10 +77,7 @@ impl CellShown {
 
 impl PartialEq for CellShown {
     fn eq(&self, other: &Self) -> bool {
-        match (&self.0, &other.0) {
-            (CellValue::Number(a), CellValue::Number(b)) => a.to_bits() == b.to_bits(),
-            (a, b) => a.to_display() == b.to_display(),
-        }
+        self.0.is_same(&other.0)
     }
 }
 

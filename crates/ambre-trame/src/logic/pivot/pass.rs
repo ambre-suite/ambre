@@ -5,6 +5,8 @@
 //! around them. The caller gives the rows of each step, so a long
 //! source never holds a keystroke.
 
+use std::borrow::Cow;
+
 use ambre_core::index::{Axis, IdxVec, Len, Pos, Span};
 
 use super::label::{Label, LabelKey, Rank, filter_key};
@@ -24,7 +26,7 @@ pub(in crate::logic) trait Source {
     /// row with none is no row of it.
     fn is_filled(&self, row: Pos<SourceRow>) -> bool;
     /// The value of a cell, `None` for an empty one.
-    fn value(&self, row: Pos<SourceRow>, column: Pos<SourceCol>) -> Option<&CellValue>;
+    fn value(&self, row: Pos<SourceRow>, column: Pos<SourceCol>) -> Option<Cow<'_, CellValue>>;
 }
 
 /// Whether a step reached the end of the source.
@@ -100,7 +102,10 @@ impl Area {
         path.push(Self::ALL);
         let mut around = Self::ALL;
         for field in self.fields.iter_mut() {
-            let label = Label::of(source.value(row, field.field.column), field.field.part);
+            let label = Label::of(
+                source.value(row, field.field.column).as_deref(),
+                field.field.part,
+            );
             let named = *field
                 .known
                 .entry(label.key())
@@ -186,6 +191,11 @@ impl Pass {
         }
     }
 
+    /// The first row the next step reads.
+    pub(super) const fn next_row(&self) -> Pos<SourceRow> {
+        self.next
+    }
+
     /// Read `rows` rows more. The source must not change between two steps:
     /// a change starts a new pass.
     pub(in crate::logic) fn step(
@@ -240,7 +250,7 @@ impl Pass {
             filter.left_out.is_empty()
                 || !filter
                     .left_out
-                    .contains(&filter_key(source.value(row, filter.column)))
+                    .contains(&filter_key(source.value(row, filter.column).as_deref()))
         })
     }
 
@@ -252,7 +262,7 @@ impl Pass {
             .or_insert_with(|| measures.iter().map(|_| Total::default()).collect());
         for (measure, total) in measures.iter().zip(totals.iter_mut()) {
             if let Some(value) = source.value(row, measure.column) {
-                total.feed(value);
+                total.feed(&value);
             }
         }
     }
@@ -270,7 +280,7 @@ impl Pass {
                 .take(at)
                 .any(|before| before.column == measure.column);
             let other = source.value(row, measure.column).is_some_and(|value| {
-                !is_empty(value) && !matches!(value, CellValue::Number(_) | CellValue::Error(_))
+                !is_empty(&value) && !matches!(*value, CellValue::Number(_) | CellValue::Error(_))
             });
             if other && !seen {
                 self.left_out = Some(match self.left_out.take() {

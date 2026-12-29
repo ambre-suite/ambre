@@ -35,6 +35,7 @@ fn excel_value(value: &CellValue, report: &mut TrameReport) -> xl::Value {
             FormulaError::NumError => xl::ErrorValue::Num,
             FormulaError::NaError => xl::ErrorValue::NotAvailable,
             FormulaError::NameError | FormulaError::ParseError(_) => xl::ErrorValue::Name,
+            FormulaError::Blocked => xl::ErrorValue::Spill,
             FormulaError::CircularReference => {
                 report.record(
                     TrameConstruct::Excel(XlsxConstruct::ErrorValue),

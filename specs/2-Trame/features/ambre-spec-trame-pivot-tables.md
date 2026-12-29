@@ -18,7 +18,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PIVOT-001` | `INV` | The document MUST hold the settings of a pivot table and no figure of it. | this spec section 3; `CHART-002` | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PIVOT-002` | `INV` | A figure MUST be the one a formula over the same rows gives: the exact sum of `SUM`, its count, its average, its ends. | this spec section 3; `TRAME-199` | `ambre_trame::logic::pivot::pass::tests::properties::a_group_sums_the_rows_a_filter_finds`; `ambre_trame::logic::pivot::pass::tests::rows_group_and_sum`; `ambre_trame::logic::formula::functions::exact_sum::tests::a_sum_fed_one_by_one_is_the_sum_of_all` | none | verified |
-| `PIVOT-003` | `INV` | The groups, their order and their figures MUST depend on the source and the settings alone, never on the order of the edits or the language of the reader. | this spec section 3 | `ambre_trame::logic::pivot::pass::tests::properties::neither_the_steps_nor_the_order_of_the_rows_show` | none | verified |
+| `PIVOT-003` | `INV` | The groups, their order and their figures MUST depend on the source and the settings alone, never on the order of the edits or the language of the reader. | this spec section 3 | `ambre_trame::logic::pivot::pass::tests::properties::neither_the_steps_nor_the_order_of_the_rows_show`; `ambre_trame::logic::pivot::settle::tests::properties::the_figures_depend_on_the_document_alone` | none | verified |
 | `PIVOT-004` | `INV` | Two cells of a field MUST fall in one group when `=` answers `TRUE` for them, a case ignored and a number never equal to a text. | this spec section 3 | `ambre_trame::logic::pivot::label::tests::a_case_makes_no_group_and_a_kind_does`; `ambre_trame::logic::pivot::label::tests::numbers_compare_on_the_digits_a_cell_shows` | none | verified |
 | `PIVOT-005` | `INV` | The labels MUST stand as numbers, texts, truth values, errors, then the empty one, an accent beside its letter. | this spec section 3 | `ambre_trame::logic::pivot::label::tests::the_kinds_have_one_order_and_nothing_is_last`; `ambre_trame::logic::pivot::label::tests::an_accent_stands_beside_its_letter` | none | verified |
 | `PIVOT-006` | `INV` | A field of dates MUST group by whole value, year, quarter, month or day. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::pivot::label::tests::a_date_gives_its_parts_and_a_text_its_whole` | none | verified |
@@ -28,10 +28,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PIVOT-010` | `OBS` | A figure shown as a share MUST divide by the one of the whole source. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::pivot::pass::tests::hidden_totals_leave_the_groups_alone` | none | verified |
 | `PIVOT-011` | `INV` | A label the filter of a column names MUST keep its rows out, however the source spells it. | this spec section 3 | `ambre_trame::logic::pivot::pass::tests::a_filter_leaves_a_label_out_in_any_case` | none | verified |
 | `PIVOT-012` | `INV` | A formula, a chart, a find, a copy, a print and a file MUST read a cell of the table as they read a stored one. | this spec section 3 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PIVOT-013` | `OBS` | A filled cell or a merged block in the place of the table MUST stop it, with an error in its corner and nothing written over. | this spec section 3, ruled by the owner on 2026-12-28 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PIVOT-014` | `INV` | A table on a loop of reads MUST show the circular error in its corner, the same on every device. | this spec section 3 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PIVOT-015` | `INV` | A source that grows MUST count each row filled just under it, up to the first empty row or the first total. | this spec section 3, ruled by the owner on 2026-12-28 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PIVOT-016` | `INV` | A row under the source MUST be a total when a formula in it reads two rows of the source and nothing of its own row. | this spec section 3 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PIVOT-013` | `OBS` | A filled cell or a merged block in the place of the table MUST stop it, with an error in its corner and nothing written over. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::pivot::settle::tests::a_filled_cell_stops_the_table_and_nothing_is_lost`; `ambre_trame::logic::pivot::settle::tests::a_merged_block_stops_the_table`; `ambre_trame::logic::pivot::settle::tests::of_two_tables_that_meet_the_smaller_id_stays` | none | verified |
+| `PIVOT-014` | `INV` | A table on a loop of reads MUST show the circular error in its corner, the same on every device. | this spec section 3 | `ambre_trame::logic::pivot::settle::tests::a_table_that_reads_itself_shows_the_circular_error`; `ambre_trame::logic::pivot::settle::tests::a_column_no_setting_reads_makes_no_loop`; `ambre_trame::logic::pivot::settle::tests::a_table_left_of_its_source_stands`; `ambre_trame::logic::pivot::settle::tests::properties::the_figures_depend_on_the_document_alone` | none | verified |
+| `PIVOT-015` | `INV` | A source that grows MUST count each row filled just under it, up to the first empty row or the first total. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::pivot::settle::tests::a_row_typed_under_the_source_counts` | none | verified |
+| `PIVOT-016` | `INV` | A row under the source MUST be a total when a formula in it reads two rows of the source and nothing of its own row. | this spec section 3 | `ambre_trame::logic::pivot::settle::tests::a_total_typed_under_the_source_is_no_row`; `ambre_trame::logic::pivot::settle::tests::a_row_that_reads_its_own_cells_counts` | none | verified |
 | `PIVOT-017` | `CONC` | Two peers who change two settings of one table at once MUST both keep their change. | this spec section 3 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PIVOT-018` | `IO` | An export, a copy or a print MUST run a pass in progress to its end before it reads a figure. | this spec section 3 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
@@ -68,7 +68,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Budget.** The pass runs in slices inside the budget of a command
   (`1-Foundations/ambre-spec-budgets.md section 3`).
 * **Boundary.** none of its own: the settings and the figures are document content (`ZK-001`).
-* **Verification.** 10 `verified`, 18 `unimplemented`.
+* **Verification.** 14 `verified`, 14 `unimplemented`.
 
 ---
 
@@ -104,10 +104,33 @@ is the figure, and so is it in each total around it.
 and one of columns, and feeds the figures of each group around it. The table holds the groups. It
 works out a cell when a reader asks for it.
 
+**The cells of a table are worked out, never stored.** The engine keeps the block of each table beside
+the stored cells, by position. A read of a cell with nothing stored comes to it. A range of whole
+columns goes on over a table that stands past the last line.
+
+**A row under the source.** Only a stored cell fills a row. A table right under its source would else
+count itself. A formula in a row makes it a total by what it reads, never by its value.
+
+| The formula in row 14, under `B2:B13` | The row |
+|---|---|
+| `=SUM(B2:B13)`, `=B2+B3`, `=SUM(B:B)` in another column | a total, and the source ends |
+| `=B14*C14`, `=D13+B14`, `=B14/SUM(B:B)` | a row of the source, since it reads its own cells |
+
+**The order of the tables, and a loop.** The result depends on the document, never on the order of the
+edits.
+
+| Two tables, or one and its own source | What happens |
+|---|---|
+| one reads a cell the other could cover | it goes after it. The place of a table is known late, so it could cover any cell right of its corner and below it |
+| both stand on one sheet | the smaller id goes first |
+| each one could reach the other | they start with no figure and run in the order of their ids, until a run changes nothing |
+| a table reads its own cells, or never comes to rest | it shows the circular error, and the others settle again without it |
+
 **What a formula reads in a title.** A title shows in the language of the reader, and a formula reads
 its English words. It reads a month as its number, and the empty label as an empty cell.
 
-**Code:** `ambre_trame::logic::pivot` holds the labels, the pass and the table.
+**Code:** `ambre_trame::logic::pivot` holds the labels, the pass, the table and the order of the tables.
+`ambre_trame::logic::formula::placed` holds the cells they work out.
 
 ---
 

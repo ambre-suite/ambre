@@ -7733,3 +7733,24 @@ ambre-trame | src/logic/pivot/table.rs | crate::logic::pivot::table | PivotTable
 ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | Total.largest | field | Option<f64>	math	a term inside a formula: a number of a cell, of no unit
 ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | Total.smallest | field | Option<f64>	math	a term inside a formula: a number of a cell, of no unit
 ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | is_empty() | ret | bool	generic	predicate
+ambre-core | src/id.rs | crate::id | <Pivot as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::is_filled() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | Touched::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::meets() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::takes_every_col() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::takes_every_row() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | axis_meets() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::is_same() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | MAX_CELLS | const | usize	generic	the most cells one table covers, a product of a height and a width
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | PivotTables::is_pending() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | Worked::is_looped() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | Worked::reads_in() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | <Cells<'_> as Source>::is_filled() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Cells<'a>::titles() | ret | Vec<String>	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Range::is_blank() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Range::is_total() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Range::totals() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown.titles | field | Rc<[String]>	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::figure() | ret | String	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::same_cells() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::title() | ret | &str	free-text	the title of a column of the source, or the words a formula reads for a figure

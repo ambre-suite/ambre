@@ -9,8 +9,8 @@
 
 use crate::logic::document::{Line, SheetIndex, Uid};
 use crate::logic::formula::EngineSheet;
-use ambre_bus::{Col, Row};
-use ambre_core::index::Pos;
+use ambre_bus::{CellRect, Col, Row};
+use ambre_core::index::{Pos, Span};
 
 /// Engine-side identity of one axis (a row or a column) inside a compiled
 /// reference.
@@ -143,6 +143,23 @@ impl RangeId {
         matches!(self.row_range(index), Some((s, e)) if at.row >= s && at.row <= e)
             && matches!(self.col_range(index), Some((s, e)) if at.col >= s && at.col <= e)
     }
+
+    /// Whether the range takes whole columns, so every row.
+    pub fn takes_every_row(&self) -> bool {
+        matches!(self.row_end, RangeEndpoint::EntireAxis)
+    }
+
+    /// Whether the range takes whole rows, so every column.
+    pub fn takes_every_col(&self) -> bool {
+        matches!(self.col_end, RangeEndpoint::EntireAxis)
+    }
+
+    /// Whether the range covers a cell of `rect`. A range of whole lines goes
+    /// on past the used part of the sheet, where a table may stand.
+    pub fn meets(&self, rect: CellRect, index: &SheetIndex) -> bool {
+        axis_meets(&self.row_start, &self.row_end, rect.rows(), index)
+            && axis_meets(&self.col_start, &self.col_end, rect.cols(), index)
+    }
 }
 
 /// Resolve the two endpoints of one axis to an inclusive pair of positions. An
@@ -157,6 +174,19 @@ fn axis_range<L: Line>(
         endpoint_pos(start, Pos::ZERO, index)?,
         endpoint_pos(end, last, index)?,
     ))
+}
+
+fn axis_meets<L: Line>(
+    start: &RangeEndpoint<Pos<L>>,
+    end: &RangeEndpoint<Pos<L>>,
+    lines: Span<L>,
+    index: &SheetIndex,
+) -> bool {
+    let Some((first, last)) = axis_range(start, end, index) else {
+        return false;
+    };
+    let unbounded = matches!(end, RangeEndpoint::EntireAxis);
+    first < lines.end && (unbounded || last >= lines.start)
 }
 
 /// Resolve a single range endpoint to a grid position. `entire` is the position
