@@ -18,7 +18,7 @@
 | `broadcast` | One connection per person, carrying every document they have open. | implemented | 33 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | implemented | 17 |  |
-| `commands` | Everything the user can ask for has one name. | implemented | 21 |  |
+| `commands` | Everything the user can ask for has one name. | implemented | 23 |  |
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 25 |  |
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
 | `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 12 |  |
@@ -54,7 +54,7 @@
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 26 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 197 | 1 |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 200 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 168 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 68 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
@@ -65,10 +65,10 @@
 | `server` | The one process every client talks to. | partial | 228 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 365 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 115 |  |
-| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 22 |  |
+| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 23 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3052 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3058 contract rows, 19 loose.**

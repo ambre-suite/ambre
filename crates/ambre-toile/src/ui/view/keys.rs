@@ -193,6 +193,12 @@ impl ToileView {
             }
             // Nudge the selection by 1 world unit (10 with Shift),
             // `toile-elements`, or along the grid of a snapping board.
+            Key::ArrowLeft | Key::ArrowRight
+                if ambre_commands::text_chord(key, mods)
+                    == Some(ambre_commands::TextChord::Browser) =>
+            {
+                Consumed::No
+            }
             Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight
                 if !self.selection.is_empty() =>
             {

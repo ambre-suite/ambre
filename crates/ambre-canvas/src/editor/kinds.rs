@@ -37,6 +37,33 @@ impl Stride {
     }
 }
 
+impl EditIntent {
+    /// What a chord of a text does to an editor, `None` for one it leaves to
+    /// the browser (`UI-THREAD-096`).
+    #[must_use]
+    pub fn of_chord(chord: ambre_commands::TextChord, select: Extend) -> Option<Self> {
+        use ambre_commands::{TextChord, TextReach};
+        let word = Stride::Word;
+        Some(match chord {
+            TextChord::Move(StepDirection::Backward, TextReach::Word) => {
+                Self::Left { select, word }
+            }
+            TextChord::Move(StepDirection::Forward, TextReach::Word) => {
+                Self::Right { select, word }
+            }
+            TextChord::Move(StepDirection::Backward, TextReach::Line) => Self::LineStart { select },
+            TextChord::Move(StepDirection::Forward, TextReach::Line) => Self::LineEnd { select },
+            TextChord::Move(StepDirection::Backward, TextReach::Text) => Self::TextStart { select },
+            TextChord::Move(StepDirection::Forward, TextReach::Text) => Self::TextEnd { select },
+            TextChord::Erase(StepDirection::Backward, TextReach::Line | TextReach::Text) => {
+                Self::EraseLine
+            }
+            TextChord::Erase(direction, _) => Self::EraseWord(direction),
+            TextChord::Browser => return None,
+        })
+    }
+}
+
 /// A font-free editing action recorded at input time and applied at paint time,
 /// when the `FontContext` is available. Pointer coordinates are already mapped
 /// into the editor's local (text-top-left-relative) screen frame.
@@ -52,6 +79,9 @@ pub enum EditIntent {
     /// the paragraph. At the edge of the paragraph, what `Backspace` or
     /// `Delete` takes.
     EraseWord(StepDirection),
+    /// Delete the selection, else back to the start of the line drawn. At the
+    /// start of the line, what `Backspace` takes.
+    EraseLine,
     /// Delete the current selection (cut). No-op when the selection is collapsed.
     DeleteSelection,
     /// Horizontal caret motion; `select` extends the selection (Shift), `word`
@@ -76,6 +106,13 @@ pub enum EditIntent {
         select: Extend,
     },
     LineEnd {
+        select: Extend,
+    },
+    /// Caret to the start / end of the whole text; `select` extends.
+    TextStart {
+        select: Extend,
+    },
+    TextEnd {
         select: Extend,
     },
     SelectAll,
