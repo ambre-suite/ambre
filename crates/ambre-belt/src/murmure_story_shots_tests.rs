@@ -65,7 +65,7 @@ async fn place(page: &Page, topic: &str, category: &str) {
     page.browser
         .wait_for(
             "the topic saved",
-            "return !document.querySelector('.murmure-placing');",
+            "return !document.querySelector('dialog[open]');",
             STEP,
         )
         .await;
@@ -194,6 +194,7 @@ async fn write_the_story_shots() {
     let other = murmure(Arc::clone(&relay), &karim).await;
 
     space_with_channel(&page, "North Studio", "design", &karim, &other).await;
+    click_shown(&page, ".murmure-invite-link-close").await;
     open(&other, "design").await;
     send(
         &page,
