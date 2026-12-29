@@ -237,6 +237,38 @@ fn the_corner_follows_its_cell() {
     assert_eq!(views(&mut state).pop().expect("one").place, place(8, 1));
 }
 
+/// `CHROME-278`: Fit to window counts the objects over the cells, so a chart
+/// past the last filled cell shows whole. A chart alone on a sheet counts too.
+#[test]
+fn a_fit_counts_the_chart_past_the_cells() {
+    let last = |state: &mut TrameState| {
+        let asked = state.handle_command(TrameCommand::RequestUsedRange);
+        assert!(asked.update.is_none(), "a query writes nothing");
+        match &asked.display[..] {
+            [TrameEvent::UsedRange { range }] => range.map(|range| range.bottom_right),
+            other => panic!("one used range: {other:?}"),
+        }
+    };
+    let mut state = sales(1);
+    assert_eq!(last(&mut state), Some(at(4, 2)));
+    // From the fifth column: 5 px in, 400 px over columns of 92 px, and 3 px
+    // down, 270 px over rows of 26 px.
+    let id = add(&mut state, rect(0, 0, 4, 2));
+    let moved = FloatingWrite::Place {
+        id,
+        place: place(0, 4),
+    };
+    write(&mut state, moved);
+    assert_eq!(last(&mut state), Some(at(10, 8)));
+
+    let mut alone = TrameState::new();
+    add(&mut alone, rect(0, 0, 4, 2));
+    assert!(
+        last(&mut alone).is_some(),
+        "a chart alone is something to fit"
+    );
+}
+
 /// A cut moves the range of the chart with its cells, as it moves a formula.
 #[test]
 fn a_cut_of_the_range_takes_the_chart_along() {
