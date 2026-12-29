@@ -443,6 +443,47 @@ pub(super) struct Report {
     pub(super) reading: f64,
 }
 
+/// The sections of the panel that stand open, each with whether its head is in
+/// view.
+fn sections() -> Vec<(String, bool)> {
+    let read = run(
+        "return [...document.querySelectorAll('[data-section]:not([data-folded=true])')].map((el) => {
+           const head = (el.querySelector('.ambre-ctx-section-head') || el).getBoundingClientRect();
+           const list = el.closest('.ambre-ctx-sections')?.getBoundingClientRect() || head;
+           const seen = head.top >= Math.max(list.top, 0) - 1
+             && head.bottom <= Math.min(list.bottom, innerHeight) + 1;
+           return [el.dataset.section, seen || head.width === 0];
+         });",
+    );
+    js_sys::Array::from(&read)
+        .iter()
+        .map(|one| {
+            let one = js_sys::Array::from(&one);
+            (one.get(0).as_string().unwrap(), one.get(1).is_truthy())
+        })
+        .collect()
+}
+
+/// Report the sections the last step of `way` opened when it brings none of
+/// them into view: the press then seems dead (`CHROME-745`).
+fn read_opened(report: &mut Report, visit: Visit, before: &[(String, bool)], way: &[Name]) {
+    if !super::look::reads(visit.width) {
+        return;
+    }
+    let mut opened = sections();
+    opened.retain(|(key, _)| !before.iter().any(|(known, _)| known == key));
+    let unseen = !opened.is_empty() && opened.iter().all(|(_, seen)| !seen);
+    if let (true, Some((section, _)), Some(last)) = (unseen, opened.first(), way.last()) {
+        let flaw = super::look::Flaw {
+            kind: "unseen".to_owned(),
+            who: section.clone(),
+            text: last.clone(),
+            detail: "opened out of view".to_owned(),
+        };
+        report.flaws.entry(flaw).or_insert_with(|| way.join(" > "));
+    }
+}
+
 /// Read the look of the screen that stands, once for each screen.
 fn read_look(report: &mut Report, visit: Visit, read: &mut HashSet<String>, way: &[Name]) {
     if !super::look::reads(visit.width) || !read.insert(shot()) {
@@ -514,6 +555,7 @@ pub(super) async fn walk<P: Walked>(
             Box::pin(step_on(&mut page, step, chords)).await;
         }
         let opened = shot();
+        let stood = sections();
         let shown: HashSet<Name> = controls().into_iter().map(|(name, _)| name).collect();
         let chord = chords.iter().any(|chord| chord.name == *last);
         let closes = chord
@@ -540,6 +582,7 @@ pub(super) async fn walk<P: Walked>(
             report.faults.push((Fault::Refused, way.join(" > ")));
         }
         read_look(&mut report, visit, &mut looks, &way);
+        read_opened(&mut report, visit, &stood, &way);
         let wrote = page.writes() != writes || page.canvas() != caret;
         for (name, el) in controls() {
             if shown.contains(&name) || seen.contains(&name) {

@@ -246,3 +246,23 @@ async fn the_dialog_shows_the_last_invite_link_of_its_document() {
     }
     container.remove();
 }
+
+/// `CHROME-747`: Close of the share dialog is plain beside Invite, which is
+/// filled.
+#[wasm_bindgen_test]
+async fn close_is_plain_beside_the_action_of_a_dialog() {
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Desktop).await;
+    let mut page = crate::shell::trame_page::Page::open().await;
+    page.press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    let ground = |selector: &str| {
+        let button = page.el(selector);
+        let style = web_sys::window().unwrap().get_computed_style(&button);
+        let style = style.unwrap().unwrap();
+        style.get_property_value("background-color").unwrap()
+    };
+    let close = ground(".ambre-share-panel .ambre-dialog-actions button");
+    assert_eq!(close, "rgba(0, 0, 0, 0)");
+    assert_ne!(ground(".ambre-share-invite > button"), close);
+    page.close_dialog().await;
+}

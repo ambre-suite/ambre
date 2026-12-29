@@ -9,7 +9,7 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 use leptos_icons::Icon;
 
-use super::place::{Stretch, centred, hang, seen};
+use super::place::{Stretch, aligned, hang, seen};
 use crate::menu::{MenuKey, MenuRow, Openness, Selected, initial, menu_key};
 use crate::{ChoiceRow, ChoiceView, ControlSize};
 
@@ -51,8 +51,7 @@ fn hang_list(button: &web_sys::Element, list: &web_sys::HtmlElement) {
     };
     let tall = css(f64::from(list.offset_height()));
     let place = hang(trigger_box, tall, GAP, seen());
-    let middle = css(trigger.left() + trigger.width() / 2.0);
-    let left = centred(middle, css(f64::from(list.offset_width())));
+    let left = aligned(css(trigger.left()), css(f64::from(list.offset_width())));
     for (name, value) in [
         ("left", left),
         ("top", place.top),

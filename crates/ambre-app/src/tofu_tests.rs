@@ -279,9 +279,8 @@ async fn the_prompt_states_its_limit_and_offers_refusal_first() {
             "ambre-tofu-cancel",
             "contact: {contact:?}"
         );
-        assert_eq!(
-            last.class_name(),
-            "ambre-tofu-confirm",
+        assert!(
+            last.class_list().contains("ambre-tofu-confirm"),
             "contact: {contact:?}"
         );
         m.root.remove();

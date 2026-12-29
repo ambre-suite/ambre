@@ -61,7 +61,7 @@ pub(super) fn reads(width: Width) -> bool {
 /// One thing wrong with the look of a screen.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(super) struct Flaw {
-    /// `cut`, `font`, `out` or `pale`.
+    /// `cut`, `font`, `out`, `under`, `unseen` or `pale`.
     pub(super) kind: String,
     /// The class that styles the element, or its tag.
     pub(super) who: String,
@@ -154,7 +154,8 @@ pub(super) fn look() -> Vec<Flaw> {
 ///
 /// A text is `cut` when an ancestor hides a part of it, and neither a scroll,
 /// a title nor a tooltip gives it whole. An element is `out` when
-/// it passes the edge of the window, or of the box painted under it. A text
+/// it passes the edge of the window, or of the box painted under it. A text is
+/// `under` when a control stands over it. A text
 /// is `pale` under 4.5 to 1, or 3 to 1 when it is large.
 const LOOK: &str = r#"
 const root = document.documentElement;
@@ -253,6 +254,13 @@ const past = (box, el, itself) => {
   if (by > over.left) { over.left = by; over.by = 'window'; }
   return over;
 };
+const layer = (el) => el.closest('dialog, [popover], [role=menu], [role=listbox], [role=dialog], .ambre-ctx-panel');
+// Whether a box that hides or scrolls its content hides the point.
+const hides = (el, x, y) => holders(el, true).some(([held]) => {
+  if (style(held).overflow === 'visible') return false;
+  const edge = inner(held);
+  return x < edge.left || x > edge.right || y < edge.top || y > edge.bottom;
+});
 const said = (el, text) => {
   for (let at = el; at && !page.includes(at); at = at.parentElement) {
     if ((at.getAttribute('title') || '').includes(text)) return true;
@@ -360,6 +368,15 @@ for (const [node, el] of texts) {
   const dots = el.scrollWidth > el.clientWidth + 1 && style(el).textOverflow === 'ellipsis';
   if ((cut > 1 || dots) && !said(el, text)) add('cut', el, text, `${cut.toFixed(0)} px by ${by}`);
   if (out > 1) add('out', el, text, `${out.toFixed(0)} px past ${by}`);
+  // A layer opened over the page covers it by right: a control of its own
+  // layer does not.
+  for (const line of lines) {
+    const [x, y] = [(line.left + line.right) / 2, (line.top + line.bottom) / 2];
+    const top = document.elementFromPoint(x, y)?.closest('button, a[href], input, select, textarea');
+    if (top && !top.contains(el) && layer(top) === layer(el) && !hides(el, x, y)) {
+      add('under', el, text, `under ${who(top)}`);
+    }
+  }
 }
 const name = (el) => el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.placeholder || '';
 for (const el of fields) fonts(el, name(el));
@@ -502,6 +519,30 @@ async fn an_element_out_of_its_panel_or_its_window_is_a_flaw() {
             None,
         ),
         (&panel("", &slab("width: 190px")), None),
+    ])
+    .await;
+}
+
+/// `CHROME-735`: a text a control stands over is a flaw. A menu open over the
+/// page, and a text a scroll hides, are none.
+#[wasm_bindgen_test::wasm_bindgen_test]
+async fn a_text_under_a_control_is_a_flaw() {
+    let page = |held: &str| {
+        format!(
+            "<p class=\"a\" style=\"position: absolute; top: 40px; left: 40px; margin: 0\">Add</p>{held}"
+        )
+    };
+    let over = "<button class=\"b\" aria-label=\"New\" style=\"position: absolute; top: 20px; \
+                left: 20px; width: 90px; height: 90px\"></button>";
+    let menu = format!("<div role=\"menu\">{over}</div>");
+    let hidden = format!(
+        "<div style=\"height: 20px; overflow: auto\"><p style=\"margin: 25px 45px\">Add</p></div>{over}"
+    );
+    hold(&[
+        (&page(over), Some(("under", "a", "Add"))),
+        (&page(&menu), None),
+        (&hidden, None),
+        (&page(""), None),
     ])
     .await;
 }

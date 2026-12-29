@@ -1079,3 +1079,29 @@ async fn a_user_filters_for_their_eyes_alone() {
     assert_eq!(page.all(BAR).len(), 1, "a reader has a view");
     assert!(page.all(".ambre-trame-view-save").is_empty());
 }
+
+/// `CHROME-745`: Conditional formatting... from the palette brings its section
+/// into view, with the keyboard focus on it.
+#[wasm_bindgen_test]
+async fn a_command_that_opens_a_section_shows_it() {
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Desktop).await;
+    let mut page = Page::with(&[(0, 0, "3"), (1, 0, "4")]).await;
+    page.select_range((0, 0), (1, 0)).await;
+    page.choose_in_palette("Conditional formatting...").await;
+    page.settle_later().await;
+    let head = page.el("[data-section=\"trame.cond_formats\"] .ambre-ctx-section-head");
+    let list = page.el(".ambre-ctx-sections").get_bounding_client_rect();
+    let at = head.get_bounding_client_rect();
+    assert!(
+        at.top() >= list.top() - 1.0 && at.bottom() <= list.bottom() + 1.0,
+        "the head stands at {} in {}..{}",
+        at.top(),
+        list.top(),
+        list.bottom()
+    );
+    let focused = document().active_element();
+    assert!(
+        head.is_same_node(focused.as_deref()),
+        "the head has the focus"
+    );
+}
