@@ -45,7 +45,7 @@ async fn press_in(page: &mut Page, block: BlockId) {
         .await;
 }
 
-/// `PROSE-UI-749`: the wheel brings the page of the second part, and a press
+/// `PROSE-UI-755`: the wheel brings the page of the second part, and a press
 /// on its text puts the caret there.
 #[wasm_bindgen_test]
 async fn a_wheel_and_a_press_reach_the_page_of_the_second_part() {

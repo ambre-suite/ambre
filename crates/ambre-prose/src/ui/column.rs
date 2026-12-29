@@ -232,7 +232,7 @@ impl PageColumn {
     }
 
     /// Where the sheet of `page` starts, from the left edge of the widest
-    /// one: each sheet stands on the middle of the column (`PROSE-UI-749`).
+    /// one: each sheet stands on the middle of the column (`PROSE-UI-755`).
     #[must_use]
     pub fn page_left(&self, page: Pos<Page>) -> Px<Doc> {
         (self.width - self.page_width(page)) / 2.0
