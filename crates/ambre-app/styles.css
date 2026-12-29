@@ -7897,6 +7897,15 @@ button.ambre-code-name:focus-visible {
     box-shadow: var(--shadow-high);
 }
 
+/* A transform would hold the open list of a field to the dialog, which would
+   move it away from the field and cut it. */
+.ambre-dialog:has(.ambre-select) {
+    inset: 0;
+    height: fit-content;
+    margin: auto;
+    transform: none;
+}
+
 .ambre-dialog::backdrop {
     background: var(--scrim);
     backdrop-filter: blur(3px);

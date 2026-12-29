@@ -4871,7 +4871,10 @@ async fn a_control_beside_the_unread_count_marks_everything_read() {
                 .as_deref(),
             Some("Everything is marked read.")
         );
-        assert!(frame.query(mark).is_none(), "the control goes with the count");
+        assert!(
+            frame.query(mark).is_none(),
+            "the control goes with the count"
+        );
         host.remove();
     }
 }
@@ -6589,6 +6592,27 @@ async fn a_public_channel_gets_its_topic_and_a_new_category_from_its_menu() {
         ["Product", "No category", "New category..."]
     );
     assert!(frame.query(".murmure-placing-category").is_none());
+    // The dialog neither moves the list away from its field nor cuts it.
+    let new = frame
+        .query(".murmure-placing .ambre-select-option:last-child")
+        .unwrap();
+    let (r, field) = (
+        new.get_bounding_client_rect(),
+        frame
+            .query(".murmure-placing .ambre-select-trigger")
+            .unwrap()
+            .get_bounding_client_rect(),
+    );
+    let middle = field.x() + field.width() / 2.0;
+    assert!(r.y() > field.bottom() && r.x() < middle && middle < r.right());
+    let under = frame.inner.element_from_point(
+        (r.x() + r.width() / 2.0) as f32,
+        (r.y() + r.height() / 2.0) as f32,
+    );
+    assert!(
+        under.is_some_and(|el| new.contains(Some(&el))),
+        "a press lands on the last choice"
+    );
     frame
         .click(".murmure-placing .ambre-select-option:last-child")
         .await;
