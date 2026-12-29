@@ -599,8 +599,11 @@ async fn the_words_of_a_member_who_left_stay_under_their_name() {
     let heard = read_latest(&ada_page, CHANNEL, "Words of Bob").await;
     assert!(heard.contains(&bob), "{heard:?} names {bob}");
     send(&ada_page, CHANNEL, "Answer of Ada").await;
-    // The page says nowhere that the relay took a write.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    // No page says that its words left. A second device that reads them does.
+    let ada_again = murmure(Arc::clone(&relay), &ada).await;
+    open(&ada_again, "general").await;
+    read_latest(&ada_again, CHANNEL, "Answer of Ada").await;
+    ada_again.browser.goto("about:blank").await;
     reload(&ada_page).await;
     open(&ada_page, "general").await;
     let heard = read_latest(&ada_page, CHANNEL, "Answer of Ada").await;

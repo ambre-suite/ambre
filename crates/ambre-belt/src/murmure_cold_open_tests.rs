@@ -26,7 +26,7 @@ async fn wait_trim(relay: &Relay, before: usize) {
 async fn read_upward(page: &Page, texts: &[String]) {
     let mut before = texts.first().expect("a message");
     read_latest(page, CHANNEL, before).await;
-    for text in &texts[1..] {
+    for (at, text) in texts.iter().enumerate().skip(1) {
         press(page, &[UP]).await;
         let deadline = std::time::Instant::now() + STEP;
         let mut polls = 0_u32;
@@ -42,11 +42,20 @@ async fn read_upward(page: &Page, texts: &[String]) {
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             polls += 1;
             // A key can be lost, and the list then still reads the message
-            // below. The notice of newer messages shares the live region too,
-            // and may cover the message at once: the list then says it again.
+            // below. A key can be late too: the one sent again then passes
+            // over the message, and the way back is down. The notice of newer
+            // messages shares the live region, and may cover the message at
+            // once: the list then says it again.
             if polls.is_multiple_of(20) {
-                let lost = heard.contains(before.as_str());
-                press(page, if lost { &[UP] } else { &[DOWN, UP] }).await;
+                let passed = texts[at + 1..].iter().any(|t| heard.contains(t.as_str()));
+                let keys: &[&str] = if heard.contains(before.as_str()) {
+                    &[UP]
+                } else if passed {
+                    &[DOWN]
+                } else {
+                    &[DOWN, UP]
+                };
+                press(page, keys).await;
             }
         }
         before = text;
@@ -509,7 +518,10 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
     // Bob fetches the successor five times before he founds it.
     tokio::time::sleep(std::time::Duration::from_secs(30)).await;
     send(&bob_page, CHANNEL, "Bob two").await;
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    // No page says that its words left. A second device that reads them does.
+    let bob_again = murmure(Arc::clone(&relay), &bob).await;
+    open(&bob_again, "general").await;
+    read_latest(&bob_again, CHANNEL, "Bob two").await;
 
     open_murmure(&carol_page).await;
     open(&carol_page, "general").await;
