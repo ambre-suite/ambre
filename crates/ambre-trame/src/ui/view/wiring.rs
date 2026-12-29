@@ -41,7 +41,7 @@ pub struct TrameSignals {
     pub formula_action: RwSignal<Option<FormulaAction>>,
     /// What the open session holds: the bar colours the references of a
     /// formula, and a phone shows the bar while a cell is edited.
-    pub live_edit: RwSignal<crate::render::LiveEdit>,
+    pub live_edit: RwSignal<crate::ui::completion::LiveEdit>,
     /// The aggregates of the selection.
     pub sel_stats: RwSignal<Option<crate::chrome::SelStats>>,
     /// The scope of a right-click, read by the context menu.

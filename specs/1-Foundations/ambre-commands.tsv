@@ -12,8 +12,6 @@ MurmureCommand::Interop	story	Chat import
 MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-ProseCommand::SetImageDistance	story	Text wrapped around a picture
-ProseCommand::SetImageWrap	story	Text wrapped around a picture
 ProseCommand::SetSection	story	A document holds sections
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user

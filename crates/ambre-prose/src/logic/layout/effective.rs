@@ -57,6 +57,9 @@ pub struct EffectiveStyle {
     /// shaping of a paragraph with a drop cap sets it on the style it breaks
     /// the text in, and nothing else does (`PROSE-FEAT-387`).
     pub beside_cap: Option<super::drop_cap::CapRoom>,
+    /// The room a picture takes from the lines of this text. The walk of
+    /// pass 1 sets it, and nothing else does (`PROSE-FEAT-537`).
+    pub beside: Option<super::beside::BesideRoom>,
 }
 
 impl EffectiveStyle {
@@ -239,6 +242,7 @@ impl EffectiveStyle {
             marker_at: Default::default(),
             drop_cap: None,
             beside_cap: None,
+            beside: None,
         }
     }
 

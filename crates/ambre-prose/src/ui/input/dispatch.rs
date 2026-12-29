@@ -392,6 +392,10 @@ impl ProseUiState {
                     if let Some(picture) = self.selected_picture() {
                         self.remove_object(picture.block, send);
                     }
+                } else if *id == crate::ui::commands::PICTURE_BESIDE {
+                    if let Some(command) = self.turn_beside() {
+                        send(command);
+                    }
                 } else if *id == crate::ui::commands::INSERT_REFERENCE {
                     self.open_ref_picker(send);
                 } else if *id == crate::ui::commands::INSERT_SIGN {

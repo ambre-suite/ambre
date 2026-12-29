@@ -9,7 +9,7 @@ use super::blocks::{clip_picture, copied};
 use super::commands::Place;
 use crate::logic::ProseState;
 use crate::logic::document::{self, picture};
-use crate::logic::interop::{form_align, image_align};
+use crate::logic::interop::{form_align, form_wrap, image_align};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::pictures::Distinct;
 use crate::message::{
@@ -239,6 +239,7 @@ impl ProseState {
     /// other block.
     pub(super) fn copied_picture(&self, id: &TreeID) -> Option<ClipBlock> {
         let record = self.image_record(id)?;
+        let wrap = form_wrap(&record);
         Some(ClipBlock {
             kind: ClipKind::Picture(Box::new(ClipPicture {
                 document: self.document,
@@ -247,6 +248,7 @@ impl ProseState {
                 caption: record.caption,
                 size: Size::new(Some(record.size.width), Some(record.size.height)),
                 align: form_align(record.align),
+                wrap,
                 file: ClipFile::Missing,
             })),
             runs: Vec::new(),
@@ -552,7 +554,7 @@ impl ProseState {
             address,
             (&picture.alt, &picture.caption),
             size,
-            image_align(picture.align),
+            (image_align(picture.align), picture.wrap),
         )?;
         if previous.is_none() {
             document::blocks(&self.doc)

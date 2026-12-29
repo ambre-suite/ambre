@@ -1,6 +1,11 @@
 //! The actions of the HTML formula bar, shared by the UI thread and the
 //! Leptos chrome.
 
+use ambre_core::StepDirection;
+use ambre_core::index::Pos;
+
+use crate::ui::completion::Offer;
+
 /// Direction the active cell moves after a formula bar commit via Enter or Tab.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CommitDirection {
@@ -22,18 +27,24 @@ pub enum FormulaAction {
     /// The `$` button: turn the reference at the caret to its next anchored
     /// form (`TRAME-UI-364`).
     TurnAnchors,
+    /// Take the function at a place of the list (`TRAME-UI-372`).
+    TakeOffer(Pos<Offer>),
+    /// Choose another function of the list.
+    StepOffer(StepDirection),
+    /// Close the list, and leave the formula open.
+    DismissOffers,
     /// Give the focus back to the grid, and leave an open edit as it is.
     Leave,
 }
 
-/// What the edit session of the grid holds, as the chrome shows it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum LiveEdit {
-    /// No cell is edited.
-    #[default]
-    Closed,
-    /// A cell is edited, and its text is no formula.
-    Text,
-    /// A formula is edited: its references take their colours.
-    Formula,
+impl FormulaAction {
+    /// Whether the action is about the formula as the editor holds it. Any
+    /// other one is about the text of the bar.
+    #[must_use]
+    pub fn is_of_editor(&self) -> bool {
+        matches!(
+            self,
+            Self::TurnAnchors | Self::TakeOffer(_) | Self::StepOffer(_) | Self::DismissOffers
+        )
+    }
 }

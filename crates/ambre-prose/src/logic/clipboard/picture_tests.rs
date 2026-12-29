@@ -9,7 +9,8 @@ fn size(w: f32, h: f32) -> DisplaySize {
     Size::new(Px::new(w), Px::new(h))
 }
 
-/// A document of one paragraph, then a picture 120 by 90 on the right.
+/// A document of one paragraph, then a picture 120 by 90 on the right, with
+/// text beside it.
 fn document(peer: u64, id: Id<Document>) -> (ProseState, BlockId, BlockId) {
     let mut state =
         ProseState::with_peer(ambre_core::PeerId::new(peer)).expect("a document is built");
@@ -31,6 +32,14 @@ fn document(peer: u64, id: Id<Document>) -> (ProseState, BlockId, BlockId) {
     state.handle_command(ProseCommand::SetImageAlign {
         block_id,
         align: ImageAlign::Right,
+    });
+    state.handle_command(ProseCommand::SetImageWrap {
+        block_id,
+        wrap: crate::message::ImageWrap::Side,
+    });
+    state.handle_command(ProseCommand::SetImageDistance {
+        block_id,
+        distance: ambre_core::PrintLength::new(18.0),
     });
     state.handle_command(ProseCommand::SetImageCaption {
         block_id,
@@ -120,8 +129,8 @@ fn kinds(state: &ProseState) -> Vec<Option<BlockType>> {
 }
 
 /// `PROSE-UI-512`: the copy of a picture, pasted in its document, holds the
-/// address, the size, the alignment and both texts. The copy writes nothing,
-/// and one undo takes the paste back.
+/// address, the size, the alignment, the text beside it and both texts. The
+/// copy writes nothing, and one undo takes the paste back.
 #[test]
 fn a_picture_comes_back_whole_and_one_undo_takes_it_away() {
     let (mut state, text, picture) = document(1, Id::mint());

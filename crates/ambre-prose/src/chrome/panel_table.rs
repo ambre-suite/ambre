@@ -11,15 +11,15 @@ use ambre_chrome::cell::{
 };
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{
-    ActionButton, ActionFace, ActionFlow, Availability, Choice, Field, IconButton, LengthField,
-    Pressed, Segmented,
+    ActionButton, ActionFace, ActionFlow, Availability, Choice, Field, IconButton, Pressed,
+    Segmented,
 };
-use ambre_core::{CellHAlign, Mm, PrintLength, Pt, Rgb, StaticKey};
+use ambre_core::{CellHAlign, PrintLength, Pt, Rgb, StaticKey};
 use leptos::prelude::*;
 
 use super::ProseSignals;
 use super::panel::Pick;
-use super::panel_lengths::{Centimetres, Inches};
+use super::panel_lengths::ruler_length;
 use crate::message::{MergeMode, TablePlace};
 use crate::ui::commands as registry;
 use crate::ui::panel::property;
@@ -86,37 +86,19 @@ pub(super) fn command_button(
 }
 
 /// A length field of a table section, in the measure of the document locale
-/// (`PROSE-UI-293`).
+/// (`PROSE-UI-746`).
 fn length_field(
     signals: ProseSignals,
     id: StaticKey<ambre_core::Properties>,
     get: fn(&CellReading) -> PrintLength<Pt>,
     edit: fn(PrintLength<Pt>) -> TableEdit,
 ) -> AnyView {
-    let reading = move || signals.cell_reading.get().map(|r| get(&r));
-    let write = move |pt| signals.pick_table_write(edit(pt));
-    match signals.ruler.with(|r| r.measure) {
-        ambre_client_core::MeasureSystem::Metric => view! {
-            <LengthField
-                property=property(id)
-                value=Signal::derive(move || reading().map_or(Reading::Mixed, |pt| {
-                    Reading::Uniform(Centimetres::new(pt.in_unit::<Mm>()))
-                }))
-                on_write=Callback::new(move |cm: Centimetres| write(cm.get().in_unit::<Pt>()))
-            />
-        }
-        .into_any(),
-        ambre_client_core::MeasureSystem::UsCustomary => view! {
-            <LengthField
-                property=property(id)
-                value=Signal::derive(move || reading().map_or(Reading::Mixed, |pt| {
-                    Reading::Uniform(Inches::new(pt))
-                }))
-                on_write=Callback::new(move |inches: Inches| write(inches.get()))
-            />
-        }
-        .into_any(),
-    }
+    let value = Signal::derive(move || {
+        let held = signals.cell_reading.get();
+        held.map_or(Reading::Mixed, |held| Reading::Uniform(get(&held)))
+    });
+    let write = Callback::new(move |pt| signals.pick_table_write(edit(pt)));
+    ruler_length(signals, id, value, write).into_any()
 }
 
 /// Where a shared cell control hands its edit: one write over the cells

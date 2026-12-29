@@ -7,10 +7,12 @@
 //! Nothing here writes to the document it reads (`PROSE-079`).
 
 pub(crate) use super::band_heights::BandHeights;
+use super::beside::{self, BesideRoom, NotesPlace};
 pub use super::note_plan::NOTE_GAP;
 #[cfg(test)]
 pub(crate) use super::note_plan::NoteKey;
 pub(crate) use super::note_plan::NotePlan;
+use super::picture::{height_of, picture_shape};
 #[cfg(test)]
 pub(crate) use super::table::column_widths;
 pub(crate) use super::table::{cell_style, row_min_height, row_whole};
@@ -175,6 +177,7 @@ pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> Pa
         (
             page_box.content_width,
             &document::read_defaults(document, roots),
+            NotesPlace::Foot,
         ),
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
@@ -243,6 +246,7 @@ pub(crate) fn measure_band(
             picture: None,
             code: None,
             list: None,
+            beside: None,
         };
     };
     let defaults = document::read_defaults(document, roots);
@@ -261,8 +265,10 @@ pub(crate) fn measure_band(
         keep: None,
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Flow,
+        beside: std::cell::Cell::new(None),
+        notes_place: NotesPlace::Foot,
     };
-    measure_one(measurer, &scope, id, BlockType::Paragraph)
+    measure_one(measurer, &scope, id, BlockType::Paragraph, None)
 }
 
 /// Measure every block of the document, in flow order (`PROSE-077`).
@@ -278,7 +284,11 @@ pub fn measure_document(
     measure_document_with(
         measurer,
         (document, roots, &refs),
-        (content_width, &document::read_defaults(document, roots)),
+        (
+            content_width,
+            &document::read_defaults(document, roots),
+            NotesPlace::Foot,
+        ),
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
         &notes,
@@ -300,7 +310,7 @@ pub fn measure_document(
 pub(crate) fn measure_document_with(
     measurer: &mut Measurer,
     (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
-    (content_width, defaults): (Px<Doc>, &document::DocDefaults),
+    (content_width, defaults, notes_place): (Px<Doc>, &document::DocDefaults, NotesPlace),
     (cached, previous): (
         &HashMap<TreeID, &MeasuredBlock>,
         &HashMap<TreeID, &MeasuredBlock>,
@@ -327,6 +337,8 @@ pub(crate) fn measure_document_with(
         keep,
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Flow,
+        beside: std::cell::Cell::new(None),
+        notes_place,
     };
     for root in document::live_roots(&tree) {
         walk(measurer, &scope, root, &mut measured);
@@ -340,7 +352,8 @@ pub(crate) fn measure_document_with(
 /// Each block is measured as the walk measures it, so its run breaks, draws
 /// and places a caret as the one it replaces. A table keeps its cells and is
 /// left out, as is a block the tree no longer holds. The caller passes what
-/// the last layout was measured with, so no height moves.
+/// the last layout was measured with, the room beside a picture included, so
+/// no height moves.
 #[must_use]
 pub(crate) fn reshape(
     measurer: &mut Measurer,
@@ -348,7 +361,7 @@ pub(crate) fn reshape(
     (content_width, defaults): (Px<Doc>, &document::DocDefaults),
     toc_pages: &HashMap<TreeID, Ordinal<Page>>,
     notes: &NotePlan,
-    ids: &[TreeID],
+    ids: &[(TreeID, Option<BesideRoom>)],
 ) -> Vec<(TreeID, ShapedRun)> {
     // The blocks were measured, so the tree exists and taking it attaches
     // nothing (`PROSE-079`).
@@ -371,14 +384,19 @@ pub(crate) fn reshape(
         keep: None,
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Flow,
+        beside: std::cell::Cell::new(None),
+        notes_place: NotesPlace::Foot,
     };
     ids.iter()
-        .filter_map(|id| {
+        .filter_map(|(id, room)| {
             let block_type = document::block_type_of(&tree, id)?;
             if block_type == BlockType::Table {
                 return None;
             }
-            Some((*id, measure_one(measurer, &scope, id, block_type).run?))
+            Some((
+                *id,
+                measure_one(measurer, &scope, id, block_type, *room).run?,
+            ))
         })
         .collect()
 }
@@ -447,6 +465,21 @@ pub(super) struct Walk<'a> {
     pub(super) consumed: std::cell::Cell<Px<Doc>>,
     /// Where the blocks of this walk sit.
     pub(super) place: Place,
+    /// The room the last picture leaves to the text after it
+    /// (`PROSE-FEAT-537`).
+    pub(super) beside: std::cell::Cell<Option<beside::Running>>,
+    /// Where the notes of a text are drawn.
+    pub(super) notes_place: NotesPlace,
+}
+
+impl Walk<'_> {
+    /// The room a picture before leaves to the next block of the flow.
+    fn room_for(&self, block: &Live, block_type: BlockType) -> Option<BesideRoom> {
+        let open = self.beside.get()?;
+        let style =
+            EffectiveStyle::resolve(self.defaults, self.tree, block, ambre_core::Weight::Regular);
+        open.room_for(block_type, &style, self.content_width)
+    }
 }
 
 /// The room over a code block, which holds the name of its language
@@ -516,20 +549,24 @@ pub(super) fn walk(
         let id = block.id();
         // A block measured before keeps its type, so only an edited one is
         // looked up in the tree.
-        let block_type = match scope.cached.get(&id) {
+        let held = scope.cached.get(&id);
+        let room = held.and_then(|held| scope.room_for(&block, held.block_type));
+        let block_type = match held {
             Some(block) if shows_nothing(&id, block.block_type) => continue,
-            Some(block) => {
+            // The lines of a text move when a picture before it does.
+            Some(block) if block.opens_beside() || block.beside == room => {
                 out.push((*block).clone());
                 block.block_type
             }
-            None => {
+            _ => {
                 let Some(block_type) = document::block_type_of(scope.tree, &block) else {
                     continue;
                 };
                 if shows_nothing(&id, block_type) {
                     continue;
                 }
-                let mut measured = measure_one(measurer, scope, &block, block_type);
+                let room = scope.room_for(&block, block_type);
+                let mut measured = measure_one(measurer, scope, &block, block_type, room);
                 if let Some(keep) = scope.keep {
                     let consumed = scope.consumed.get();
                     if !keep.keeps(&id, consumed) {
@@ -543,6 +580,10 @@ pub(super) fn walk(
                 block_type
             }
         };
+        if let Some(last) = out.last() {
+            let open = beside::Running::after(scope.beside.get(), last, scope.notes_place);
+            scope.beside.set(open);
+        }
         if block_type == BlockType::Table {
             continue;
         }
@@ -555,12 +596,14 @@ pub(super) fn walk(
     }
 }
 
-/// What one block costs, measured against what its type is.
+/// What one block costs, measured against what its type is. `room` is what a
+/// picture before it leaves to its lines.
 fn measure_one(
     measurer: &mut Measurer,
     scope: &Walk<'_>,
     block: &impl document::BlockRef,
     block_type: BlockType,
+    room: Option<BesideRoom>,
 ) -> MeasuredBlock {
     let id = &document::block_id(block);
     let (document, tree, defaults) = (scope.document, scope.tree, scope.defaults);
@@ -576,6 +619,8 @@ fn measure_one(
         style.indent_left += CODE_SIDE;
         style.indent_right += CODE_SIDE;
     }
+    style.beside = room;
+    let mut room = room;
     let text_width = style.text_width(content_width);
     if block_type == BlockType::Toc {
         style.tab_stops = vec![page_stop(style.indent_left + text_width)];
@@ -589,12 +634,10 @@ fn measure_one(
         BlockType::PageBreak | BlockType::SectionBreak => (Px::<Doc>::ZERO, None),
         BlockType::HRule => (RULE_HEIGHT, None),
         BlockType::Image => {
-            let shape = picture_shape(measurer, tree, id, &style, text_width);
-            let height = shape.height
-                + shape
-                    .caption
-                    .as_ref()
-                    .map_or(Px::<Doc>::ZERO, |caption| caption.data().height());
+            let (shape, opened) =
+                picture_shape(measurer, (tree, id), &style, content_width, scope.place);
+            room = opened;
+            let height = shape.height + height_of(shape.caption.as_ref());
             picture = Some(Arc::new(shape));
             (height, None)
         }
@@ -705,69 +748,12 @@ fn measure_one(
         code,
         list: super::markers::ListMark::of(tree, &defaults.styles, id).map(|mark| {
             super::markers::ListMark {
-                at: style.marker_at,
+                // The marker follows the first line of its item.
+                at: style.marker_at + room.map_or(Px::ZERO, |room| room.inset(Px::ZERO)),
                 ..mark
             }
         }),
-    }
-}
-
-/// A picture's box, its alternative text and its caption.
-///
-/// The stored size is a display size in pixels, never the native one
-/// (`ambre-spec-prose-schema.md section 3`). A box wider than the text is
-/// scaled down to it, its ratio kept, and the document keeps the stored size
-/// (`PROSE-FEAT-317`). The alignment puts the box at the left edge of the
-/// text, in its middle or at its right edge (`PROSE-UI-492`). The caption
-/// follows it (`PROSE-UI-493`). A picture that declares no size is
-/// measured on its caption alone.
-fn picture_shape(
-    measurer: &mut Measurer,
-    tree: &LoroTree,
-    id: &TreeID,
-    style: &EffectiveStyle,
-    text_width: Px<Doc>,
-) -> crate::logic::layout::run::PictureShape {
-    let record = crate::logic::document::picture::read_image(tree, id);
-    let (address, alt, caption, stored, align) = match record {
-        Some(record) => (
-            record.address,
-            record.alt,
-            record.caption,
-            record.size,
-            record.align,
-        ),
-        None => (
-            None,
-            ambre_core::Validated::default(),
-            ambre_core::Validated::default(),
-            ambre_core::Size::new(Px::ZERO, Px::ZERO),
-            crate::message::ImageAlign::Block,
-        ),
-    };
-    let laid = crate::logic::document::picture::laid_size(stored, text_width);
-    // Indents wider than the page leave no column, and the box then stands at
-    // the left edge.
-    let x = style.indent_left
-        + crate::logic::document::picture::laid_left(align, laid.width, text_width).max(Px::ZERO);
-    let shaped = |measurer: &mut Measurer, text: &str, style: &EffectiveStyle, width: Px<Doc>| {
-        (!text.is_empty() && width > Px::ZERO).then(|| measurer.measure_run(text, style, width).1)
-    };
-    // 9 points under a text of 11 (`PROSE-UI-682`).
-    let caption_style = EffectiveStyle {
-        align: align.of_text(),
-        font_size: style.font_size * (9.0 / 11.0),
-        ..style.clone()
-    };
-    crate::logic::layout::run::PictureShape {
-        address,
-        align,
-        column: text_width,
-        x,
-        width: laid.width,
-        height: laid.height,
-        alt: shaped(measurer, alt.as_str(), style, laid.width),
-        caption: shaped(measurer, caption.as_str(), &caption_style, text_width),
+        beside: room,
     }
 }
 

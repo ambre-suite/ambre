@@ -10,6 +10,7 @@
 //! Every text a person wrote is content. So `Debug` prints its length alone,
 //! through `Redacted`, and a log carries none of it (`INTEROP-004`).
 
+use crate::floating::Beside;
 use std::fmt;
 
 use ambre_core::{
@@ -96,6 +97,14 @@ pub struct PageSetup {
     pub height: PrintLength<Pt>,
     pub margins: Margins,
     pub orientation: Orientation,
+}
+
+impl PageSetup {
+    /// The width of the text, between the margins.
+    #[must_use]
+    pub fn text_width(&self) -> PrintLength<Pt> {
+        self.width - self.margins.left - self.margins.right
+    }
 }
 
 /// The four margins of a page.
@@ -662,8 +671,10 @@ pub struct Image {
     pub bytes: Payload<ImageBytes>,
     /// The side a floating picture names for itself. `None` for a picture
     /// in the line, and for a floating one placed by a distance. A writer
-    /// writes every picture in the line, so it leaves this out.
+    /// writes the side of [`Self::beside`] alone, so it leaves this out.
     pub place: Option<Alignment>,
+    /// The text beside it. `None` for a picture on its own lines.
+    pub beside: Option<Beside>,
 }
 
 impl fmt::Debug for Image {
@@ -675,6 +686,7 @@ impl fmt::Debug for Image {
             .field("format", &self.format)
             .field("bytes", &self.bytes)
             .field("place", &self.place)
+            .field("beside", &self.beside)
             .finish()
     }
 }

@@ -12,7 +12,7 @@ use ambre_core::{AltText, Caption, ContentHash, Count, Doc, MediaBytes, Octets, 
 use ambre_core::{Size, Validated};
 use serde::{Deserialize, Serialize};
 
-use crate::{CodeLang, HeadingLevel, IrImageAlign, MarkKey, OrderedStyle, TodoMark};
+use crate::{CodeLang, HeadingLevel, IrImageAlign, IrImageWrap, MarkKey, OrderedStyle, TodoMark};
 
 /// One block of a selection: its type and the runs of text it covered.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -50,6 +50,7 @@ pub struct ClipPicture {
     /// The display size. A side the page does not state follows the file.
     pub size: Size<Option<Px<Doc>>>,
     pub align: IrImageAlign,
+    pub wrap: IrImageWrap,
     pub file: ClipFile,
 }
 

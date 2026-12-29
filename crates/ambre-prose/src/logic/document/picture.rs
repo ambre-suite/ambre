@@ -528,6 +528,15 @@ pub(crate) fn admits_distance(distance: PrintLength<Pt>) -> bool {
     distance.is_finite() && distance >= PrintLength::<Pt>::ZERO && distance <= MAX_DISTANCE
 }
 
+/// The distance a file states, held to what a picture may store.
+pub(crate) fn held_distance(distance: PrintLength<Pt>) -> PrintLength<Pt> {
+    if distance.is_finite() {
+        distance.max(PrintLength::<Pt>::ZERO).min(MAX_DISTANCE)
+    } else {
+        DISTANCE
+    }
+}
+
 /// The record of the live image block `id`, or `None` for any other block.
 pub(crate) fn read_image(tree: &loro::LoroTree, id: &loro::TreeID) -> Option<ImageRecord> {
     use crate::logic::document::AttrKey;

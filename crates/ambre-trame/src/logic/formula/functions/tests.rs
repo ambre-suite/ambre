@@ -1150,3 +1150,16 @@ fn an_approximate_lookup_over_falling_keys_answers_na() {
     );
     assert_eq!(vlookup(&[num(10.0), padded, num(2.0)]).to_display(), "b");
 }
+
+/// `TRAME-UI-057`: the list of a typed name offers the functions the engine
+/// answers, each once, and no other.
+#[test]
+fn the_offered_functions_are_the_dispatched_ones() {
+    let offered: Vec<String> = crate::ui::functions::FUNCTIONS
+        .iter()
+        .map(|f| f.name.to_owned())
+        .collect();
+    let once: std::collections::BTreeSet<String> = offered.iter().cloned().collect();
+    assert_eq!(offered.len(), once.len(), "a function is listed twice");
+    assert_eq!(once, dispatched_names());
+}

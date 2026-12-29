@@ -97,6 +97,10 @@ pub const CONTENTS_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.conten
 pub const PICTURE_ALT: StaticKey<Properties> = StaticKey::new("prose.picture.alt");
 /// The caption under a picture (`PROSE-UI-642`).
 pub const PICTURE_CAPTION: StaticKey<Properties> = StaticKey::new("prose.picture.caption");
+/// Whether text runs beside a picture (`PROSE-UI-743`).
+pub const PICTURE_BESIDE: StaticKey<Properties> = StaticKey::new("prose.picture.beside");
+/// The distance between a picture and the text beside it.
+pub const PICTURE_DISTANCE: StaticKey<Properties> = StaticKey::new("prose.picture.distance");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -125,6 +129,8 @@ properties! {
     CODE_LANGUAGE: super::code_block::CODE_LANGUAGE, words!(ctxt = "code", "Language");
     PICTURE_ALT: PICTURE_ALT, words!("Alternative text");
     PICTURE_CAPTION: PICTURE_CAPTION, words!("Caption");
+    PICTURE_BESIDE: PICTURE_BESIDE, words!("Text around the picture");
+    PICTURE_DISTANCE: PICTURE_DISTANCE, words!("Distance from the text");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Font size");
     SCRIPT: SCRIPT, words!("Position");

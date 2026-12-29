@@ -175,6 +175,7 @@ pub(super) fn shape_with_cap(
         indent_first: Px::<Doc>::ZERO,
         drop_cap: None,
         beside_cap: None,
+        beside: None,
         ..style.clone()
     };
     let whole = shape_paragraph(font_cx, layout_cx, (rest, &rest_marks), &plain, width);

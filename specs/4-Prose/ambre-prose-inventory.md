@@ -27,7 +27,7 @@
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 54 |  |
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
-| `prose-images` | A picture in the document. | implemented | 105 |  |
+| `prose-images` | A picture in the document. | implemented | 121 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 153 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 56 |  |
 | `prose-letter-case` | A text typed in the wrong case is not typed again. | implemented | 9 |  |
@@ -39,7 +39,7 @@
 | `prose-special-characters` | A sign the keyboard lacks is found by its name, and one press puts it in the text. | implemented | 12 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
-| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 85 |  |
+| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 86 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 23 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 66 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
@@ -54,4 +54,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 50 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**38 features: 33 implemented, 4 partial, 1 design-only. 1685 contract rows, 0 loose.**
+**38 features: 33 implemented, 4 partial, 1 design-only. 1702 contract rows, 0 loose.**

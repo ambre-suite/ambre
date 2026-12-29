@@ -46,8 +46,9 @@ type ShapeFn<'a> = dyn FnMut(&str, &[MarkedSpan], &EffectiveStyle) -> Layout<Par
 /// text, shaped once.
 ///
 /// `None` when the shortcut does not hold. A new width, style or mark ahead
-/// of the edit breaks it. So do a floor on the line height, justified or
-/// right-to-left text, and too many segments already. A mark changed after
+/// of the edit breaks it. So do a floor on the line height, a picture
+/// beside the text, justified or right-to-left text, and too many segments
+/// already. A mark changed after
 /// the edit only keeps the window from stopping early.
 pub(super) fn reshape_window(
     previous: &ParleyRunData,
@@ -61,6 +62,7 @@ pub(super) fn reshape_window(
         && style.at_least_floor.is_none()
         && style.align != Align::Justify
         && style.drop_cap.is_none()
+        && style.beside.is_none()
         && previous.segment_count() < MAX_SEGMENTS;
     if !alike || text.chars().any(right_to_left) {
         return None;

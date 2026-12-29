@@ -15,6 +15,7 @@
 use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::document::toc;
+use crate::logic::layout::beside::NotesPlace;
 use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::{Block, Measurer, ShapedRuns};
 use crate::logic::layout::pass::{self, PageLayout};
@@ -56,6 +57,16 @@ pub enum Sheet {
     /// One continuous sheet this wide, the view of a canvas narrower than
     /// the page (`PROSE-UI-354`). It feeds no page number (`PROSE-UI-357`).
     Flow(Px<Doc>),
+}
+
+impl Sheet {
+    /// Where this layout draws the notes a text calls.
+    fn notes_place(self) -> NotesPlace {
+        match self {
+            Self::Paged => NotesPlace::Foot,
+            Self::Flow(_) => NotesPlace::UnderText,
+        }
+    }
 }
 
 ambre_core::define_flag! {
@@ -308,7 +319,11 @@ impl Paginator {
         let measured = pass::measure_document_with(
             &mut self.measurer,
             (document, roots, &self.refs),
-            (page_box.content_width, &self.defaults),
+            (
+                page_box.content_width,
+                &self.defaults,
+                self.sheet.notes_place(),
+            ),
             (&HashMap::new(), &HashMap::new()),
             &self.toc_pages,
             &self.notes,
@@ -510,7 +525,11 @@ impl Paginator {
         pass::measure_document_with(
             &mut self.measurer,
             (document, roots, &self.refs),
-            (page_box.content_width, &self.defaults),
+            (
+                page_box.content_width,
+                &self.defaults,
+                self.sheet.notes_place(),
+            ),
             (&cached, &previous),
             &self.toc_pages,
             &self.notes,
@@ -532,7 +551,16 @@ impl Paginator {
         from: Pos<Block>,
     ) -> Placement {
         let body_height = self.bands.body_height(&page_box);
-        let from = from.prev().unwrap_or(from);
+        let mut from = from.prev().unwrap_or(from);
+        // A picture goes to the page that holds the lines beside it, so an edit
+        // of one of them may move it (`PROSE-FEAT-539`).
+        while let Some(before) = from.prev()
+            && measured
+                .get(from.to_usize())
+                .is_some_and(|block| block.beside.is_some())
+        {
+            from = before;
+        }
         // A flow is arithmetic over the heights alone, a few microseconds a
         // thousand blocks, so it is placed whole rather than resumed.
         if matches!(self.sheet, Sheet::Flow(_)) {
