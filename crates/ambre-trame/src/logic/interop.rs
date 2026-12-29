@@ -13,6 +13,7 @@
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::text::CellText;
+use crate::logic::pivot::Face;
 use crate::message::{TrameConstruct, TrameReport};
 use crate::message::{TrameExport, TrameImport};
 use crate::{CsvDelimiter, TOTAL_COLS, TOTAL_ROWS};
@@ -630,7 +631,14 @@ impl TrameState {
         // An export writes the workbook's forms, whoever runs it
         // (`LOCALE-020`).
         let style = self.stored_style(sheet_id, index, at).unwrap_or_default();
-        self.format_display(at, text, &style, &self.export_forms())
+        let forms = self.export_forms();
+        match self.pivot_face(idx, at, &style, self.file_language()) {
+            Some(Face {
+                word: Some(word), ..
+            }) => word,
+            Some(face) => self.format_display(at, text, &face.style, &forms),
+            None => self.format_display(at, text, &style, &forms),
+        }
     }
 }
 

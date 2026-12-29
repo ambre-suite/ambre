@@ -4,11 +4,11 @@ use super::super::line::Line;
 use super::super::sheet_index::{LineRead, Uid};
 use super::element::{Element, ElementId, HidingKey, Register, Slot};
 use super::element::{parse_register, spell_register};
-use super::generation::Growth;
 use super::generation::LineGeneration;
 use super::generation::{
     Before, GrowthStep, derive_uid, generation_key, line_of_generation_key, parse_generation_key,
 };
+use super::generation::{ComingLine, Growth};
 use super::index::SheetIndex;
 use super::view::AxisView;
 use crate::logic::hash::{HashMap, HashSet};
@@ -529,36 +529,55 @@ impl<'a> Axes<'a> {
         index: &SheetIndex,
         ids: &[ElementId],
     ) -> Option<Growth<L>> {
+        let lines = self.coming::<L>(index, Len::of(ids.len()))?;
+        let steps = lines.into_iter().zip(ids);
+        Some(Growth {
+            steps: steps
+                .map(|(line, id)| GrowthStep {
+                    before: line.before,
+                    generation: line.generation,
+                    element: Element::derived(line.uid, *id),
+                })
+                .collect(),
+            axis: std::marker::PhantomData,
+        })
+    }
+
+    /// The first `count` lines past the used range of axis `L`, each as the
+    /// next write would add it. A reader names a line by it before any write
+    /// adds it. `None` as [`Self::plan`] answers it.
+    pub(crate) fn coming<L: AxisOrder>(
+        &self,
+        index: &SheetIndex,
+        count: Len<L>,
+    ) -> Option<Vec<ComingLine>> {
         let view = L::view(index);
         let mut before = view
             .len()
             .last()
             .and_then(|last| view.uid(last))
             .map_or(Before::Root, Before::Line);
-        let highest = if ids.is_empty() {
+        let highest = if count == Len::ZERO {
             HashMap::default()
         } else {
             self.highest::<L>()
         };
-        let mut steps = Vec::with_capacity(ids.len());
-        for id in ids {
+        let mut lines = Vec::with_capacity(count.to_usize());
+        for _ in 0..count.get() {
             let generation = match highest.get(&before) {
                 Some(seen) if seen.get() == u32::MAX => return None,
                 Some(seen) => seen.next(),
                 None => Version::new(0),
             };
             let uid = derive_uid::<L>(self.sheet, before, generation)?;
-            steps.push(GrowthStep {
+            lines.push(ComingLine {
                 before,
                 generation,
-                element: Element::derived(uid, *id),
+                uid,
             });
             before = Before::Line(uid);
         }
-        Some(Growth {
-            steps,
-            axis: std::marker::PhantomData,
-        })
+        Some(lines)
     }
 
     /// Write a planned growth: each derivation records its generation, drops

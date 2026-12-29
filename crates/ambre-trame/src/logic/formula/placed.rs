@@ -51,6 +51,17 @@ impl Placed {
         )
     }
 
+    /// The cells each table of `sheet` gives a value.
+    pub(in crate::logic) fn rects(
+        &self,
+        sheet: Pos<EngineSheet>,
+    ) -> impl Iterator<Item = CellRect> {
+        let blocks = self.blocks.values();
+        blocks
+            .filter(move |block| block.sheet == sheet)
+            .map(|block| block.rect)
+    }
+
     /// `last`, or the last cell a table covers past it. A range of whole
     /// lines reads the used part of a sheet, and a table is part of it.
     pub(super) fn reach(&self, sheet: Pos<EngineSheet>, last: CellPos) -> CellPos {

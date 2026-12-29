@@ -391,6 +391,11 @@ pub(super) struct PrintJob {
     total: Count<Steps>,
 }
 
+/// The ground of a title on a page or in a file, which are always light.
+pub(in crate::logic) fn light_header() -> ambre_core::Rgb {
+    ambre_draw::list::rgba_of(Theme::Light.palette().header_bg).rgb()
+}
+
 impl TrameState {
     /// Whether a PDF export runs (`TRAME-IO-076`).
     #[must_use]

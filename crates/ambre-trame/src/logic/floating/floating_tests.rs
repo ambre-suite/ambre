@@ -849,3 +849,38 @@ fn each_kind_draws_or_says_why_over_each_range() {
     }
     assert!(silent.is_empty(), "{silent:#?}");
 }
+
+/// `PIVOT-012`: a chart over a pivot table draws its figures and follows them.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_chart_reads_the_figures_of_a_pivot_table() {
+    let mut state = crate::logic::pivot::orders(1);
+    crate::logic::pivot::by_region(&mut state, at(0, 4));
+    add(&mut state, rect(0, 4, 2, 5));
+    assert_eq!(values(&chart(&mut state)), [[15.0, 21.0]]);
+    state.enter_text(Pos::new(1), Pos::new(2), "100");
+    assert_eq!(values(&chart(&mut state)), [[105.0, 21.0]]);
+}
+
+/// `PIVOT-012`: a series over a table no cell stands under keeps its settings
+/// once a cell is written there.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_series_past_the_stored_cells_keeps_its_settings() {
+    let mut state = crate::logic::pivot::orders(1);
+    crate::logic::pivot::by_region(&mut state, at(0, 4));
+    let id = add(&mut state, rect(0, 4, 2, 5));
+    let series = line(&chart(&mut state), 0);
+    write(
+        &mut state,
+        FloatingWrite::Series {
+            id,
+            series: series.clone(),
+            change: SeriesChange::Shown(SeriesShown::Hidden),
+        },
+    );
+    state.enter_text(Pos::new(8), Pos::new(6), "a note");
+    let drawn = chart(&mut state);
+    assert_eq!(line(&drawn, 0), series);
+    assert_eq!(drawn.series[0].shown, SeriesShown::Hidden);
+}

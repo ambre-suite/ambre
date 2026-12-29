@@ -118,7 +118,7 @@ fn export(state: &mut TrameState) -> (xl::Workbook, TrameOutcome) {
 }
 
 /// The content the exported `sheet` holds at `at`.
-fn content_at<'a>(workbook: &'a xl::Workbook, sheet: &str, at: &str) -> &'a xl::Content {
+pub(super) fn content_at<'a>(workbook: &'a xl::Workbook, sheet: &str, at: &str) -> &'a xl::Content {
     let at = cell_ref(at);
     &workbook
         .sheets
@@ -939,7 +939,10 @@ fn import_ods(
 
 /// Export the workbook as `as_ods` names, and read the file back through
 /// the codec of its format.
-fn export_as(state: &mut TrameState, export: TrameExport) -> (xl::Workbook, TrameOutcome) {
+pub(super) fn export_as(
+    state: &mut TrameState,
+    export: TrameExport,
+) -> (xl::Workbook, TrameOutcome) {
     let ods = matches!(export, TrameExport::Ods);
     let out = state.convert_in_place(
         TrameCommand::Interop(InteropRequest::Export(export)),

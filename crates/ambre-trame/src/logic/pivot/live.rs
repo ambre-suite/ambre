@@ -397,4 +397,4 @@ fn settings_of(record: &PivotRecord, rect: CellRect, index: &SheetIndex) -> Sett
 /// The unit tests of the tables of a workbook, from the command to the cells.
 #[cfg(test)]
 #[path = "live_tests.rs"]
-pub(super) mod tests;
+pub(in crate::logic) mod tests;

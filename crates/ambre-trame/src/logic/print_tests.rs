@@ -1265,3 +1265,17 @@ fn a_printed_chart_speaks_the_language_of_the_user() {
         assert!(words.iter().any(|held| held == word), "{word}: {words:?}");
     }
 }
+
+/// `PIVOT-012`: a print covers a pivot table and draws its words and figures.
+#[test]
+fn a_print_draws_a_pivot_table_past_the_stored_cells() {
+    let mut state = crate::logic::pivot::orders(1);
+    crate::logic::pivot::by_region(&mut state, CellPos::new(row(0), col(4)));
+    let asked = options(PrintFit::Width, TitleRow::Off);
+    let (_, file) = export(&mut state, &mut shipped_font_context(), asked);
+    let pages = page_words(&file);
+    let words = pages.concat();
+    for word in ["Sum", "15", "21", "Total", "36"] {
+        assert!(words.iter().any(|held| held == word), "{word} in {words:?}");
+    }
+}

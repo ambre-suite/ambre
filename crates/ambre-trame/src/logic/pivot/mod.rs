@@ -13,6 +13,8 @@ mod commands;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod convergence_tests;
+/// The cells of a table as a file holds them.
+mod files;
 /// What a cell of a table refuses.
 mod gate;
 /// Which cells of a source make one group, and the order of the groups.
@@ -44,6 +46,10 @@ mod words;
 /// The writes of a table, uncommitted.
 mod write;
 
+/// The orders and the table the tests of the other modules read.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+pub(in crate::logic) use live::tests::{by_region, orders};
 pub(in crate::logic) use live::{After, LivePivots};
 #[cfg(test)]
 pub(in crate::logic) use record::{Corner, FieldRecord, ValueRecord};
