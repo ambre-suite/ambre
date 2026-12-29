@@ -13,6 +13,7 @@ use super::run::Flow;
 use crate::logic::Roots;
 use crate::logic::document::{self, xref};
 use crate::message::{CrossRefKind, CrossRefTarget, Page};
+use ambre_core::Rank;
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::Pos;
 use loro::{LoroDoc, TreeID, TreeParentId};
@@ -29,12 +30,12 @@ pub(crate) const BROKEN: &str = "[?]";
 /// target.
 const WAITING: &str = "\u{2026}";
 
-/// The page every block and every note stood on in one layout.
+/// The number of the page every block and every note stood on in one layout.
 #[derive(Debug, Default)]
 pub(crate) struct RefPages {
     order: Arc<HashMap<TreeID, Pos<Flow>>>,
-    starts: Vec<Pos<Page>>,
-    notes: HashMap<Id<Footnote>, Pos<Page>>,
+    starts: Vec<Rank<Page>>,
+    notes: HashMap<Id<Footnote>, Rank<Page>>,
 }
 
 impl RefPages {
@@ -42,19 +43,23 @@ impl RefPages {
     pub(super) fn of(layout: &PageLayout, order: &Arc<HashMap<TreeID, Pos<Flow>>>) -> Self {
         Self {
             order: Arc::clone(order),
-            starts: layout.blocks.iter().map(|block| block.page_start).collect(),
+            starts: layout
+                .blocks
+                .iter()
+                .map(|block| layout.number_of(block.page_start))
+                .collect(),
             notes: layout
                 .blocks
                 .iter()
                 .flat_map(|block| &block.notes)
-                .map(|note| (note.footnote_id, note.page))
+                .map(|note| (note.footnote_id, layout.number_of(note.page)))
                 .collect(),
         }
     }
 
     /// The page `target` starts on. A block in a table starts on the page of
     /// its table.
-    fn page(&self, document: &LoroDoc, target: CrossRefTarget) -> Option<Pos<Page>> {
+    fn page(&self, document: &LoroDoc, target: CrossRefTarget) -> Option<Rank<Page>> {
         let block = match target {
             CrossRefTarget::Note(note) => return self.notes.get(&note).copied(),
             CrossRefTarget::Block(block) => crate::logic::outcome::tree_id(block),

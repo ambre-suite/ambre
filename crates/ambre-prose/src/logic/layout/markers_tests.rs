@@ -1,7 +1,7 @@
 use super::*;
 use crate::logic::ProseState;
 use crate::logic::outcome::tree_id;
-use crate::message::{BlockInit, ProseCommand};
+use crate::message::{BlockInit, ProseCommand, TodoMark};
 use crate::ui::tests::append;
 use ambre_core::OrderedStyle;
 

@@ -397,10 +397,10 @@ impl Writer {
         if run.bold == Some(Weight::Bold) {
             wanted.push(Delimiter::Bold);
         }
-        if run.italic == Slant::Italic {
+        if run.italic == Some(Slant::Italic) {
             wanted.push(Delimiter::Italic);
         }
-        if run.strikethrough == Strikethrough::Struck {
+        if run.strikethrough == Some(Strikethrough::Struck) {
             wanted.push(Delimiter::Strike);
         }
         wanted
@@ -408,7 +408,10 @@ impl Writer {
 
     fn lost_marks(&mut self, run: &IrRun) {
         let lost: [(bool, UnsupportedFeature); 7] = [
-            (run.underline.as_bool(), UnsupportedFeature::Underline),
+            (
+                run.underline == Some(ambre_core::Underline::Underlined),
+                UnsupportedFeature::Underline,
+            ),
             (run.superscript.as_bool(), UnsupportedFeature::Superscript),
             (run.subscript.as_bool(), UnsupportedFeature::Subscript),
             (run.carries_look(), UnsupportedFeature::Styling),

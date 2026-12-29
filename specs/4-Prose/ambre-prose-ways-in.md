@@ -191,6 +191,7 @@ The palette lists none of these values.
 | Left margin | Context panel |
 | Levels | Context panel |
 | Line spacing | Context panel |
+| No space between paragraphs of the same style | Context panel |
 | Orientation | Context panel |
 | Padding | Context panel |
 | Paper | Context panel |

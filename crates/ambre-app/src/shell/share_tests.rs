@@ -20,6 +20,25 @@ async fn the_share_dialog_closes_when_its_document_goes_to_the_trash() {
     assert_eq!(open, 0, "the dialog covers the card of the trash");
 }
 
+/// `CHROME-755`: on the page of a document this build does not read, a key
+/// that writes changes nothing. One notice says the words of the card, and the
+/// role that falls with the refusal says none.
+#[wasm_bindgen_test]
+async fn the_page_of_a_document_not_read_answers_a_key_with_its_card() {
+    use ambre_chrome::commands::ModifierKeys;
+    let mut page = crate::shell::trame_page::Page::open().await;
+    page.sent.clear();
+    page.refuse_document(ambre_core::SchemaRefusal::Newer).await;
+    assert!(page.texts(".ambre-toast").is_empty(), "the card says it");
+    for _ in 0..2 {
+        page.press_key("b", ModifierKeys::PRIMARY).await;
+    }
+    let told = page.texts(".ambre-toast");
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0].contains("needs a newer Ambre"), "{told:?}");
+    assert!(page.sent.is_empty(), "{:?}", page.sent);
+}
+
 /// `SYNC-245`: the dialog shows the link of the last invite of the
 /// document it is on, with a copy button, and none for another document.
 #[wasm_bindgen_test]

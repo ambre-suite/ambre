@@ -278,7 +278,6 @@ impl ProseUiState {
         if self.provisional.key.as_ref() == Some(&key) {
             return;
         }
-        let width = self.shaped.layout.content_width;
         let mut blocks = self.draft.blocks();
         if let Some(split) = self.splitting
             && !blocks.contains(&split.block)
@@ -288,6 +287,7 @@ impl ProseUiState {
         let mut runs = HashMap::new();
         let mut ghost = None;
         for block in blocks {
+            let width = self.text_width(block);
             // A block of the flow, a band or a note, at the width of the
             // text; a cell's, at its column's inside the padding.
             let (laid, width) = if self.shaped.carries(&tree_id(block)) || self.is_band(block) {
@@ -402,7 +402,7 @@ impl ProseUiState {
     /// move by what it grew, and by the paragraph a split opens below it. A
     /// block pushed past the foot of the body is cut there.
     pub(crate) fn pieces(&self, page: Pos<Page>) -> (Vec<Piece>, Option<Fragment>) {
-        let body = self.shaped.layout.body_height();
+        let body = self.part(page).body_height();
         let drawn = self.provisional_drawn();
         let ghost = self.provisional.ghost.as_ref().filter(|_| drawn);
         let mut shift = Px::<Doc>::ZERO;

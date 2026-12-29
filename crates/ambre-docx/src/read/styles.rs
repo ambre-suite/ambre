@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::model::{
-    KeepLines, KeepNext, LineSpacing, ListKind, NumberFormat, ParagraphFormat, RunFormat,
-    WidowControl, WordStyle, WordStyleKind,
+    ContextualSpacing, KeepLines, KeepNext, LineSpacing, ListKind, NumberFormat, ParagraphFormat,
+    RunFormat, WidowControl, WordStyle, WordStyleKind,
 };
 use crate::read::state::{Exactness, ListLevel, RunProps, StyleDef};
 use crate::read::values::{alignment, on_off, twips};
@@ -68,7 +68,6 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .and_then(|jc| jc.w_attr("val"))
                     .and_then(alignment),
                 tabs: crate::read::tabs::read_tabs(paragraph),
-                contextual: contextual(paragraph),
                 kind,
                 linked: style
                     .child(Ns::W, "link")
@@ -87,14 +86,6 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
             Some((id, def))
         })
         .collect()
-}
-
-/// Whether a `w:pPr` turns contextual spacing on or off, `None` when it
-/// says nothing (`ambre-spec-prose-import-export.md section 3`).
-pub(super) fn contextual(properties: Option<&Element>) -> Option<bool> {
-    properties
-        .and_then(|p| p.child(Ns::W, "contextualSpacing"))
-        .map(|e| on_off(e.w_attr("val")))
 }
 
 /// The paragraph properties a `w:pPr` sets: each one read, or left unset.
@@ -128,6 +119,7 @@ pub(super) fn paragraph_format(properties: Option<&Element>) -> ParagraphFormat 
         space_after: spacing.and_then(|s| twips(s.w_attr("after"))),
         keep_next: toggle("keepNext").map(KeepNext::from_bool),
         keep_lines: toggle("keepLines").map(KeepLines::from_bool),
+        contextual: toggle("contextualSpacing").map(ContextualSpacing::from_bool),
         widow_control: toggle("widowControl").map(WidowControl::from_bool),
         line: spacing.and_then(line_spacing),
     }

@@ -24,27 +24,27 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id).map(|d| &mut d.state) else {
             return false;
         };
-        let mut opened = true;
+        let mut refused = None;
         // A snapshot import is the same operation whichever engine owns the
         // document, and it is a full-state read. The schema gate runs inside
         // `DocState::import_snapshot` before any container is used
         // (`SCHEMA-006`). A refused document leaves the state alone
-        // (`SCHEMA-012`) and reaches the user as the owning app's own refusal
-        // event. A restore that silently does nothing is indistinguishable from
+        // (`SCHEMA-012`), and the page says so unless the relay serves one this
+        // build reads. A restore that silently does nothing is indistinguishable from
         // a document that never existed.
         let mut events: Vec<AppEvent> = match snapshot.map(|s| doc.import_snapshot(&s)) {
             Some(Ok(events)) => events,
             Some(Err(e)) => {
                 tracing::warn!("Logic: doc {document_id} refused its snapshot: {e}");
-                opened = false;
-                vec![doc.refusal_event(&e)]
+                refused = Some(e.refusal());
+                Vec::new()
             }
             None => Vec::new(),
         };
         // The deltas logged since the snapshot, imported the way a relay's
         // replay is. The log is folded into a snapshot at once, so the next
         // restore reads one row.
-        if opened && !deltas.is_empty() {
+        if refused.is_none() && !deltas.is_empty() {
             events.extend(doc.apply_remote_batch(&deltas));
             if restore != Restore::Shown {
                 self.owe_snapshot(document_id);
@@ -61,11 +61,11 @@ impl LogicState {
             }
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
-        if !opened {
-            self.copy_refused(document_id);
+        if let Some(refusal) = refused {
+            self.copy_refused(document_id, refusal);
         }
         self.owe_layout(document_id);
-        opened
+        refused.is_none()
     }
 
     /// Hold the reader's personal dictionary, and hand it to every open

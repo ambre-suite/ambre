@@ -265,18 +265,22 @@ pub(crate) struct PicturePaint {
 /// One page as the walk draws it.
 #[derive(Clone, Debug)]
 pub(crate) struct PagePaint {
-    /// The top of the page down the column.
-    pub top: Px<Surface>,
+    /// The sheet of the page on the column.
+    pub sheet: Rect,
     /// What it shows, in the order it is drawn.
     pub items: Vec<PageItem>,
+}
+
+impl PagePaint {
+    /// From the page to the column.
+    pub(crate) fn onto(&self) -> Affine {
+        Affine::translate(self.sheet.origin().to_vec2())
+    }
 }
 
 /// The pages as the walk reads them.
 pub struct PageView<'v> {
     pub(crate) palette: &'v PagePalette,
-    /// The size of a page.
-    pub(crate) width: Px<Surface>,
-    pub(crate) height: Px<Surface>,
     pub(crate) pages: &'v [PagePaint],
     /// What each picture address shows now.
     pub(crate) pictures: &'v PictureStore,
@@ -387,17 +391,11 @@ impl PageWalk<'_> {
         self.highlights_walked = Count::<Highlights>::ZERO;
         surface.push_clip(region);
         for page in view.pages {
-            let bounds = Rect::new(
-                0.0,
-                page.top.get(),
-                view.width.get(),
-                (page.top + view.height).get(),
-            );
-            let hit = bounds.intersect(region);
+            let hit = page.sheet.intersect(region);
             if hit.width() <= 0.0 || hit.height() <= 0.0 {
                 continue;
             }
-            surface.push_transform(Affine::translate((0.0, page.top.get())));
+            surface.push_transform(page.onto());
             for item in &page.items {
                 self.item(surface, view, item);
             }

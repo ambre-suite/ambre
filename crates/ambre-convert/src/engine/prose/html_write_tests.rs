@@ -222,9 +222,9 @@ proptest! {
 fn a_written_form_reads_back_as_itself() {
     let marked = IrRun {
         bold: Some(Weight::Bold),
-        italic: Slant::Italic,
-        underline: Underline::Underlined,
-        strikethrough: Strikethrough::Struck,
+        italic: Some(Slant::Italic),
+        underline: Some(Underline::Underlined),
+        strikethrough: Some(Strikethrough::Struck),
         link: Some(LinkUrl::new("https://example.com/?a=1&b=2".to_owned())),
         look: IrLook {
             color: Some(Rgba::from_bits(0xff00_00ff)),

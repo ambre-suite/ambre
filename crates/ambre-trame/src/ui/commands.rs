@@ -474,8 +474,10 @@ pub fn context_layout(
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
             group(&mut rows, &[filter_command(filter), merge_command(merged)]);
-            // The data tools, after the merge, as the mockup draws them.
+            // The data tools, after the merge, as the mockup draws them. The
+            // chart of the selection opens them (`TRAME-UI-378`).
             rows.push(MenuRow::Separator);
+            group(&mut rows, &[INSERT_CHART]);
             group(&mut rows, DATA_GROUP);
             // The comment closes the menu, under its own rule (`TRAME-UI-225`).
             rows.push(MenuRow::Separator);
@@ -501,7 +503,11 @@ pub fn context_layout(
             rows.push(MenuRow::Separator);
             group(&mut rows, &[FREEZE_ROWS, UNFREEZE]);
         }
-        CtxScope::Chart => group(&mut rows, super::chart_commands::CHART_MENU),
+        CtxScope::Chart => {
+            group(&mut rows, &[CUT, COPY, PASTE]);
+            rows.push(MenuRow::Separator);
+            group(&mut rows, super::chart_commands::CHART_MENU);
+        }
         CtxScope::Corner => {
             // The corner selects the whole sheet: only whole-sheet ops apply.
             group(&mut rows, CORNER_SORT_GROUP);

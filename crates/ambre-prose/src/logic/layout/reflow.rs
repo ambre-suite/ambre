@@ -16,8 +16,8 @@ use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::document::toc;
 use crate::logic::layout::beside::NotesPlace;
-use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::{Block, Measurer, ShapedRuns};
+use crate::logic::layout::part::Parts;
 use crate::logic::layout::pass::{self, PageLayout};
 use crate::logic::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
 use crate::logic::layout::ref_texts::{RefPages, RefTexts};
@@ -25,7 +25,7 @@ use crate::logic::layout::run::LayoutVersion;
 use crate::logic::layout::run::{Flow, ShapedLayout, TextEnds, text_ends};
 use crate::message::{BlockType, Page};
 use ambre_core::Flag as _;
-use ambre_core::Ordinal;
+use ambre_core::Rank;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Count, Doc, Px};
 use loro::{LoroDoc, TreeID};
@@ -94,7 +94,9 @@ impl ambre_core::NarrowCount for Passes {
 pub struct Paginator {
     pub(super) measurer: Measurer,
     sheet: Sheet,
-    pub(super) page_box: PageBox,
+    /// The parts the last layout was placed on, each with its bands
+    /// (`PROSE-076`).
+    pub(super) parts: Parts,
     /// What the last layout inherited from the document. A change to any of
     /// it re-styles every block, so no tail can be reused (`PROSE-082`).
     pub(super) defaults: document::DocDefaults,
@@ -102,11 +104,9 @@ pub struct Paginator {
     pub(super) layout: PageLayout,
     /// The page each heading started on when the tables of contents were
     /// last measured. Only [`Paginator::settle_toc`] moves it.
-    pub(super) toc_pages: HashMap<TreeID, Ordinal<Page>>,
+    pub(super) toc_pages: HashMap<TreeID, Rank<Page>>,
     /// What each cross reference the layout met is drawn as.
     pub(super) refs: RefTexts,
-    /// The bands the last layout was placed under (`PROSE-076`).
-    pub(super) bands: pass::BandHeights,
     /// The footnotes the last layout was placed with (`PROSE-117`).
     pub(super) notes: pass::NotePlan,
     /// Stamped on each layout this paginator hands over, so the view can
@@ -141,13 +141,12 @@ impl Paginator {
         Self {
             measurer,
             sheet: Sheet::Paged,
-            page_box: PageBox::default(),
+            parts: Parts::default(),
             defaults: document::DocDefaults::default(),
             measured: Vec::new(),
             layout: PageLayout::default(),
             toc_pages: HashMap::new(),
             refs: RefTexts::default(),
-            bands: pass::BandHeights::default(),
             notes: pass::NotePlan::default(),
             version: ambre_core::Seq::ZERO,
             order: Arc::default(),
@@ -173,39 +172,20 @@ impl Paginator {
         self.sheet
     }
 
-    /// The box the next layout is placed in: the page `meta/page`
-    /// describes, or the flow the view asked for.
-    fn box_of(&self, document: &LoroDoc, roots: &Roots) -> PageBox {
-        match self.sheet {
-            Sheet::Paged => PageBox::read(document, roots),
-            Sheet::Flow(width) => PageBox::flow(width, document::read_page_format(document, roots)),
-        }
-    }
-
-    /// The bands the next layout is placed under. A flow draws none, so it
-    /// measures none.
-    fn bands_of(
-        &mut self,
-        document: &LoroDoc,
-        roots: &Roots,
-        page_box: PageBox,
-    ) -> pass::BandHeights {
-        match self.sheet {
-            Sheet::Paged => pass::BandHeights::measure(
-                &mut self.measurer,
-                document,
-                roots,
-                &self.refs,
-                page_box.content_width,
-            ),
-            Sheet::Flow(_) => pass::BandHeights::default(),
-        }
+    /// The parts the next layout is placed on: the ones of the document, or
+    /// the flow the view asked for.
+    fn read_parts(&mut self, document: &LoroDoc, roots: &Roots) -> Parts {
+        Parts::read(
+            &mut self.measurer,
+            (document, roots, &self.refs),
+            self.sheet,
+        )
     }
 
     /// Place every block, on pages or down the flow.
-    fn place_all(&self, measured: &[MeasuredBlock], body_height: Px<Doc>) -> Placement {
+    fn place_all(&self, measured: &[MeasuredBlock], parts: &Parts) -> Placement {
         match self.sheet {
-            Sheet::Paged => place::place(measured, body_height),
+            Sheet::Paged => place::place(measured, parts.first.body_height()),
             Sheet::Flow(_) => place::flow(
                 measured,
                 crate::logic::layout::geometry::FLOW_SLICE,
@@ -216,7 +196,7 @@ impl Paginator {
 
     /// The pages the tables of contents list, which a flow takes from the
     /// paged layout: its slices are no page (`PROSE-UI-357`).
-    pub fn take_toc_pages(&mut self, pages: &HashMap<TreeID, Ordinal<Page>>) {
+    pub fn take_toc_pages(&mut self, pages: &HashMap<TreeID, Rank<Page>>) {
         if &self.toc_pages != pages {
             self.toc_pages.clone_from(pages);
         }
@@ -289,24 +269,18 @@ impl Paginator {
     /// The path a page-box change, a band change, a default change, a snapshot
     /// import and a footnote edit all take (`PROSE-082`, `PROSE-035`).
     pub fn full(&mut self, document: &LoroDoc, roots: &Roots) -> &PageLayout {
-        let page_box = self.box_of(document, roots);
         self.defaults = document::read_defaults(document, roots);
         // Every block is about to be shaped again, so what an earlier run was
         // missing says nothing about this one (`PROSE-110`).
         self.measurer.forget_missing();
         self.refs.clear();
-        // The bands first: they decide the height every page leaves the body
-        // (`PROSE-076`).
-        self.bands = self.bands_of(document, roots, page_box);
+        // The parts first, their bands included: they decide the height every
+        // page leaves the body (`PROSE-076`).
+        let parts = self.read_parts(document, roots);
         // Every note numbered before the first block is placed (`PROSE-117`).
-        self.notes = pass::NotePlan::read(
-            &mut self.measurer,
-            document,
-            roots,
-            &self.refs,
-            page_box.content_width,
-        );
-        let body_height = self.bands.body_height(&page_box);
+        self.notes =
+            pass::NotePlan::read(&mut self.measurer, (document, roots, &self.refs), &parts);
+        let body_height = parts.tallest_body();
         let near = widened(self.near);
         let near_last = near.last().unwrap_or(near.start);
         let keep = pass::Keep {
@@ -319,18 +293,14 @@ impl Paginator {
         let measured = pass::measure_document_with(
             &mut self.measurer,
             (document, roots, &self.refs),
-            (
-                page_box.content_width,
-                &self.defaults,
-                self.sheet.notes_place(),
-            ),
+            (&parts, &self.defaults, self.sheet.notes_place()),
             (&HashMap::new(), &HashMap::new()),
             &self.toc_pages,
             &self.notes,
             Some(&keep),
         );
-        let placement = self.place_all(&measured, body_height);
-        self.commit(page_box, measured, placement, Pos::<Page>::ZERO);
+        let placement = self.place_all(&measured, &parts);
+        self.commit(parts, measured, placement, Pos::<Page>::ZERO);
         &self.layout
     }
 
@@ -344,13 +314,11 @@ impl Paginator {
         let mut dirty = dirty.to_vec();
         dirty.extend(self.refresh_refs(document, roots));
         let dirty = dirty.as_slice();
-        let page_box = self.box_of(document, roots);
         // A band is out of the flow, so no dirty set names it. Measuring the
         // four again is a few short paragraphs, and a band that moved changes
         // every page's body height: that is a full recomputation.
-        let bands = self.bands_of(document, roots, page_box);
-        if page_box != self.page_box
-            || bands != self.bands
+        let parts = self.read_parts(document, roots);
+        if parts != self.parts
             || document::read_defaults(document, roots) != self.defaults
             || self.measured.is_empty()
             || self.measurer.coverage_grew(self.layout.missing_scripts)
@@ -360,7 +328,7 @@ impl Paginator {
             // (`PROSE-111`).
             return self.full(document, roots);
         }
-        let (key, calls) = pass::NotePlan::key_of(document, roots, &self.refs);
+        let (key, calls) = pass::NotePlan::key_of(document, roots, &self.refs, &parts);
         if key != self.notes.key {
             // A call added or removed renumbers every later note, and a note
             // edited changes its reservation: no cached block answers for
@@ -369,9 +337,9 @@ impl Paginator {
         }
         // Same heights, and perhaps new text: the view draws the runs just
         // shaped.
-        self.bands = bands;
+        self.parts = parts;
         self.notes.follow_calls(calls);
-        let measured = self.remeasure(document, roots, page_box, dirty);
+        let measured = self.remeasure(document, roots, dirty);
         let from = first_difference(&self.measured, &measured);
         let Some(from) = from else {
             // Nothing moved: the layout already on hand is the answer. A
@@ -382,9 +350,9 @@ impl Paginator {
             self.layout.first_dirty_page = None;
             return &self.layout;
         };
-        let placement = self.replace_tail(&measured, page_box, from);
+        let placement = self.replace_tail(&measured, from);
         let first_dirty = first_dirty_page(&self.layout.blocks, &placement.blocks);
-        self.commit(page_box, measured, placement, first_dirty);
+        self.commit(self.parts.clone(), measured, placement, first_dirty);
         &self.layout
     }
 
@@ -405,21 +373,20 @@ impl Paginator {
             && !self.measurer.coverage_grew(self.layout.missing_scripts)
             && !dirty
                 .iter()
-                .any(|block| self.notes.touches(block) || self.bands.bands.holds(block));
+                .any(|block| self.notes.touches(block) || self.parts.draws_band(block));
         if !still {
             return self.reflow(document, roots, dirty);
         }
-        let page_box = self.page_box;
-        let measured = self.remeasure(document, roots, page_box, dirty);
+        let measured = self.remeasure(document, roots, dirty);
         let Some(from) = first_difference(&self.measured, &measured) else {
             self.measured = measured;
             self.version = self.version.next();
             self.layout.first_dirty_page = None;
             return &self.layout;
         };
-        let placement = self.replace_tail(&measured, page_box, from);
+        let placement = self.replace_tail(&measured, from);
         let first_dirty = first_dirty_page(&self.layout.blocks, &placement.blocks);
-        self.commit(page_box, measured, placement, first_dirty);
+        self.commit(self.parts.clone(), measured, placement, first_dirty);
         &self.layout
     }
 
@@ -440,7 +407,7 @@ impl Paginator {
         }
         let mut passes = Count::<Passes>::ZERO;
         while passes < TOC_SETTLE_PASSES {
-            let pages = toc::heading_pages(&tree, &self.layout.blocks);
+            let pages = toc::heading_pages(&tree, &self.layout);
             let referring = self.refresh_refs(document, roots);
             if pages == self.toc_pages && referring.is_empty() {
                 break;
@@ -494,7 +461,7 @@ impl Paginator {
     }
 
     /// The heading pages the tables of contents were last measured on.
-    pub(crate) fn toc_pages(&self) -> &HashMap<TreeID, Ordinal<Page>> {
+    pub(crate) fn toc_pages(&self) -> &HashMap<TreeID, Rank<Page>> {
         &self.toc_pages
     }
 
@@ -506,7 +473,6 @@ impl Paginator {
         &mut self,
         document: &LoroDoc,
         roots: &Roots,
-        page_box: PageBox,
         dirty: &[TreeID],
     ) -> Vec<MeasuredBlock> {
         let cached: HashMap<TreeID, &MeasuredBlock> = self
@@ -525,11 +491,7 @@ impl Paginator {
         pass::measure_document_with(
             &mut self.measurer,
             (document, roots, &self.refs),
-            (
-                page_box.content_width,
-                &self.defaults,
-                self.sheet.notes_place(),
-            ),
+            (&self.parts, &self.defaults, self.sheet.notes_place()),
             (&cached, &previous),
             &self.toc_pages,
             &self.notes,
@@ -544,13 +506,7 @@ impl Paginator {
     ///
     /// It starts one block early. A heading goes to the next page with the
     /// block after it, so a change of that block may move it (`PROSE-074`).
-    fn replace_tail(
-        &self,
-        measured: &[MeasuredBlock],
-        page_box: PageBox,
-        from: Pos<Block>,
-    ) -> Placement {
-        let body_height = self.bands.body_height(&page_box);
+    fn replace_tail(&self, measured: &[MeasuredBlock], from: Pos<Block>) -> Placement {
         let mut from = from.prev().unwrap_or(from);
         // A picture goes to the page that holds the lines beside it, so an edit
         // of one of them may move it (`PROSE-FEAT-539`).
@@ -564,15 +520,15 @@ impl Paginator {
         // A flow is arithmetic over the heights alone, a few microseconds a
         // thousand blocks, so it is placed whole rather than resumed.
         if matches!(self.sheet, Sheet::Flow(_)) {
-            return self.place_all(measured, body_height);
+            return self.place_all(measured, &self.parts);
         }
-        let Some(resume) = self.cursor_before(from, body_height) else {
-            return place::place(measured, body_height);
+        let Some(resume) = self.cursor_before(from) else {
+            return self.place_all(measured, &self.parts);
         };
         let mut cursor = resume;
         let mut placed: Vec<BlockLayout> = match self.layout.blocks.get(..from.to_usize()) {
             Some(head) => head.to_vec(),
-            None => return place::place(measured, body_height),
+            None => return self.place_all(measured, &self.parts),
         };
         // The tail can only be reused when the sequence still has the same
         // shape. An inserted or deleted block shifts every index after it, so
@@ -583,9 +539,7 @@ impl Paginator {
         let settled = past_last_difference(&self.measured, measured);
         let stopped =
             place::place_tail_until(measured, from, &mut cursor, &mut placed, |index, live| {
-                same_shape
-                    && index >= settled
-                    && self.cursor_before(index, body_height) == Some(*live)
+                same_shape && index >= settled && self.cursor_before(index) == Some(*live)
             });
         let Some(stop) = stopped else {
             return Placement {
@@ -606,21 +560,22 @@ impl Paginator {
 
     /// The cursor the block before `from` left, or `None` when `from` is the
     /// first block or the old layout is too short to answer.
-    fn cursor_before(&self, from: Pos<Block>, body_height: Px<Doc>) -> Option<place::Cursor> {
+    fn cursor_before(&self, from: Pos<Block>) -> Option<place::Cursor> {
         let index = from.prev()?.to_usize();
         let entry = self.layout.blocks.get(index)?;
         let block = self.measured.get(index)?;
-        Some(place::cursor_after(entry, block, body_height))
+        let part = self.parts.of(self.layout.part_on(entry.page_start));
+        Some(place::cursor_after(entry, block, part.body_height()))
     }
 
     fn commit(
         &mut self,
-        page_box: PageBox,
+        parts: Parts,
         measured: Vec<MeasuredBlock>,
         placement: Placement,
         first_dirty: Pos<Page>,
     ) {
-        self.page_box = page_box;
+        self.parts = parts;
         let same_blocks = self.order.len() == measured.len()
             && measured.iter().enumerate().all(|(index, block)| {
                 self.order.get(&block.block_id) == Some(&Pos::<Flow>::from_usize(index))
@@ -641,12 +596,11 @@ impl Paginator {
         );
         self.measured = measured;
         self.version = self.version.next();
-        self.layout = pass::layout_of(page_box, &placement);
+        self.layout = pass::layout_of(&self.parts, &placement);
         self.layout.fonts = crate::logic::document::DocFonts::of(&self.defaults);
-        self.bands.stamp(&mut self.layout);
         if matches!(self.sheet, Sheet::Flow(_)) {
             self.layout.flow = Some(pass::Flowed {
-                sheet_width: PageBox::from_mm(page_box.format).page_width,
+                sheet_width: self.parts.printed_width,
             });
         }
         self.layout.first_dirty_page = Some(first_dirty);

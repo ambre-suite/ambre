@@ -56,6 +56,40 @@ fn the_canvas_grounds_are_the_warm_chrome_surfaces_and_their_text_passes_aa() {
     }
 }
 
+/// `UI-THREAD-098`: each ink of a text of the chrome passes the AA ratio for
+/// body text on the three grounds, in both themes. The muted ink and the
+/// faint one stay two steps a user tells apart.
+#[test]
+fn each_ink_of_the_chrome_passes_aa_and_the_two_greys_stay_apart() {
+    for theme in [Theme::Light, Theme::Dark] {
+        let c = theme.chrome_palette();
+        let inks = [
+            ("text", c.text),
+            ("muted", c.text_dim),
+            ("faint", c.text_faint),
+        ];
+        let grounds = [
+            ("page", c.bg),
+            ("surface", c.surface),
+            ("sunken", c.surface_2),
+        ];
+        for (what, ink) in inks {
+            for (on, ground) in grounds {
+                let ratio = contrast(ink, ground);
+                assert!(
+                    ratio >= 4.5,
+                    "{theme:?}: {what} text on the {on} at {ratio:.2}:1"
+                );
+            }
+        }
+        let apart = contrast(c.text_dim, c.text_faint);
+        assert!(
+            apart >= 1.3,
+            "{theme:?}: the two greys at {apart:.2}:1 of each other"
+        );
+    }
+}
+
 /// `CHROME-556`: each ink of a text of the faces before the home passes
 /// the AA ratio for body text on its ground, in both themes. The card and the phone screen are the surface; the account
 /// row and the list of the words are the sunken surface. The faint ink

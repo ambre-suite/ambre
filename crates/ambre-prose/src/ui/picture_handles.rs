@@ -276,8 +276,8 @@ pub struct PicturePlace {
 }
 
 impl ProseUiState {
-    /// A canvas point on the column: document pixels from the page's left
-    /// edge and from the top of the column.
+    /// A canvas point on the column: document pixels from the left edge of
+    /// the widest page and from the top of the column.
     pub(crate) fn column_point(&self, at: Point<Px<View>>) -> Point<Px<Doc>> {
         let scale = self.viewport.scale();
         Point::new(
@@ -292,20 +292,16 @@ impl ProseUiState {
         let Some(pages) = self.column.built_pages(&self.viewport) else {
             return Vec::new();
         };
-        let layout = &self.shaped.layout;
         pages
             .into_iter()
             .flat_map(|page| {
-                let top = self.column.page_top_y(page) + layout.body_top();
+                let corner = self.text_corner(page);
                 let (pieces, _) = self.pieces(page);
                 pieces.into_iter().filter_map(move |piece| {
                     let picture = piece.picture.as_ref()?;
                     let block = self.shaped.block(piece.index)?;
                     let frame = PictureBox {
-                        origin: Point::new(
-                            layout.margin_left + picture.x,
-                            top + piece.fragment.top,
-                        ),
+                        origin: Point::new(corner.x + picture.x, corner.y + piece.fragment.top),
                         size: Size::new(picture.width, picture.height),
                     };
                     Some((block_id(block.block_id), frame, picture.address.clone()))

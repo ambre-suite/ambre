@@ -378,7 +378,7 @@ fn record_png_of(
         PngExportError::NoFrame => ambre_core::StopCause::SourceGone,
     })?;
     Ok(ambre_convert::Conversion::WritePng {
-        document: request.document,
+        document: Box::new(request.document),
         size: request.size,
     })
 }
@@ -408,7 +408,7 @@ fn record_slide_of(
         .record_slide_png(frame, size, theme, fonts)
         .map_err(|_| ambre_core::StopCause::SourceGone)?;
     Ok(ambre_convert::Conversion::WritePng {
-        document: request.document,
+        document: Box::new(request.document),
         size: request.size,
     })
 }

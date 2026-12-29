@@ -13,11 +13,11 @@ mod support;
 
 use std::fmt::Write as _;
 
-use ambre_core::Flag as _;
 use ambre_core::Payload;
 use ambre_docx::model::{
-    Block, CommentState, Inline, LinkTarget, ListKind, NoteKind, NumberFormat, Paragraph,
-    ParagraphRole, Revision, RevisionKind, Run, VerticalPosition, WordDate, WordDocument,
+    Block, CommentState, ContextualSpacing, Inline, LinkTarget, ListKind, NoteKind, NumberFormat,
+    Paragraph, ParagraphRole, Revision, RevisionKind, Run, VerticalPosition, WordDate,
+    WordDocument,
 };
 use ambre_docx::opc::{OpcError, PackageWriter, PartName, RelKind, RelTarget};
 use ambre_docx::{DocxError, Outcome, WordConstruct, WordReport, XmlError, read, rel, write};
@@ -237,9 +237,9 @@ fn dump_run(out: &mut String, run: &Run) {
     let mut marks = String::new();
     for (on, mark) in [
         (format.bold == Some(ambre_core::Weight::Bold), 'b'),
-        (format.italic.as_bool(), 'i'),
-        (format.underline.as_bool(), 'u'),
-        (format.strike.as_bool(), 's'),
+        (format.italic.is_some_and(ambre_core::Flag::as_bool), 'i'),
+        (format.underline.is_some_and(ambre_core::Flag::as_bool), 'u'),
+        (format.strike.is_some_and(ambre_core::Flag::as_bool), 's'),
         (format.position == VerticalPosition::Superscript, '^'),
         (format.position == VerticalPosition::Subscript, '_'),
     ] {
@@ -487,7 +487,12 @@ fn a_libreoffice_file_reads_every_construct_it_states() {
         matches!(&link.target, LinkTarget::External(url) if url.as_str() == "https://example.org/page")
     );
     // The link style draws the link and stays off its runs.
-    assert!(!link.runs[0].format.underline.as_bool());
+    assert!(
+        !link.runs[0]
+            .format
+            .underline
+            .is_some_and(ambre_core::Flag::as_bool)
+    );
     let [comment] = document.comments.as_slice() else {
         panic!("one comment");
     };
@@ -636,13 +641,15 @@ fn word_formatting_headings_tables_and_pictures_read() {
         .collect();
     assert!(
         all.iter()
-            .any(|r| r.text == "italics" && r.format.italic.as_bool())
+            .any(|r| r.text == "italics" && r.format.italic.is_some_and(ambre_core::Flag::as_bool))
     );
+    assert!(all.iter().any(
+        |r| r.text == "strikethrough" && r.format.strike.is_some_and(ambre_core::Flag::as_bool)
+    ));
     assert!(
         all.iter()
-            .any(|r| r.text == "strikethrough" && r.format.strike.as_bool())
+            .any(|r| r.format.underline.is_some_and(ambre_core::Flag::as_bool))
     );
-    assert!(all.iter().any(|r| r.format.underline.as_bool()));
     assert!(
         all.iter()
             .any(|r| r.format.position == VerticalPosition::Superscript)
@@ -1161,17 +1168,23 @@ fn a_band_taller_than_its_margin_pushes_the_body() {
     assert!((bare.bottom.get() - 42.55).abs() < 0.01);
 }
 
-/// `PROSE-IO-160`: a paragraph whose style asks for contextual spacing
-/// takes no space from a neighbour of the same style, as Word lays it out.
-/// The lines of a poem in one style stand at their line spacing alone. The
-/// last of them keeps the space its style gives it.
+/// `PROSE-IO-160`: contextual spacing reads as a setting of the style, or of
+/// the paragraph that asks for it itself. No space of a paragraph changes, so
+/// a paragraph moved elsewhere takes its space back.
 #[test]
-fn contextual_spacing_drops_the_space_between_paragraphs_of_one_style() {
+fn contextual_spacing_reads_as_a_setting_of_the_style_or_the_paragraph() {
     let styles = r#"<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Verse"><w:name w:val="Verse"/><w:pPr><w:spacing w:before="100" w:after="200"/><w:contextualSpacing/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Prose"><w:name w:val="Prose"/></w:style></w:styles>"#;
     let line = |style: &str| {
         format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr><w:r><w:t>a</w:t></w:r></w:p>")
     };
-    let body = [line("Verse"), line("Verse"), line("Verse"), line("Prose")].concat();
+    let alone = r#"<w:p><w:pPr><w:pStyle w:val="Verse"/><w:contextualSpacing w:val="0"/></w:pPr><w:r><w:t>a</w:t></w:r></w:p>"#;
+    let body = [
+        line("Verse"),
+        line("Verse"),
+        alone.to_owned(),
+        line("Prose"),
+    ]
+    .concat();
     let bytes = package_with(&body, |writer| {
         writer.relate(
             &part("word/document.xml"),
@@ -1185,25 +1198,30 @@ fn contextual_spacing_drops_the_space_between_paragraphs_of_one_style() {
         );
     });
     let decoded = read(&bytes).expect("reads");
-    let spacing: Vec<(Option<f32>, Option<f32>)> = decoded
+    let verse = decoded.document.styles.iter().find(|s| s.id == "Verse");
+    assert_eq!(
+        verse.and_then(|style| style.paragraph.contextual),
+        Some(ContextualSpacing::On)
+    );
+    let own: Vec<_> = decoded
         .document
         .body
         .iter()
         .map(|block| match block {
-            Block::Paragraph(paragraph) => (
-                paragraph.format.space_before.map(|s| s.get()),
-                paragraph.format.space_after.map(|s| s.get()),
-            ),
+            Block::Paragraph(paragraph) => {
+                let format = paragraph.format;
+                (format.contextual, format.space_before, format.space_after)
+            }
             other => panic!("a paragraph, not {other:?}"),
         })
         .collect();
     assert_eq!(
-        spacing,
+        own,
         [
-            (None, Some(0.0)),
-            (Some(0.0), Some(0.0)),
-            (Some(0.0), None),
-            (None, None),
+            (None, None, None),
+            (None, None, None),
+            (Some(ContextualSpacing::Off), None, None),
+            (None, None, None),
         ]
     );
 }

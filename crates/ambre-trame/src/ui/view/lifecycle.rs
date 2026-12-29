@@ -160,6 +160,7 @@ impl TrameView {
             drag_point: None,
             pointer: None,
             cut_pending: None,
+            chart_held: None,
             copies: ambre_bus::KeptCopy::default(),
             picture_steps: Vec::new(),
         }

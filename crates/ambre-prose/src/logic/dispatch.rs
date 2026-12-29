@@ -451,14 +451,8 @@ impl ProseState {
             ProseCommand::SetSelectionList {
                 anchor,
                 focus,
-                style,
-                marker,
-            } => self.set_selection_list(
-                anchor,
-                focus,
-                crate::message::ParagraphKind::List(style),
-                Some(marker),
-            ),
+                edit,
+            } => self.set_selection_list(anchor, focus, edit),
             ProseCommand::SetSelectionStyle {
                 anchor,
                 focus,

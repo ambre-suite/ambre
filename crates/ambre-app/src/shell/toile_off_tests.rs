@@ -56,3 +56,26 @@ async fn shapes_that_do_not_overlap_say_so() {
     assert_eq!(page.told, ["The shapes do not overlap"]);
     assert_eq!(page.elements().len(), before);
 }
+
+/// `TOILE-UI-599`: over a locked shape, each chord of the panel says why
+/// nothing happens. It writes nothing.
+#[wasm_bindgen_test]
+async fn a_chord_over_a_locked_shape_says_why() {
+    let mut page = Page::open().await;
+    page.select_shapes(&[1]).await;
+    page.choose_in_palette("Lock").await;
+    let _ = page.acts();
+    let shifted = ModifierKeys::PRIMARY.with(ModifierKeys::SHIFT);
+    for (key, mods) in [
+        ("L", shifted),
+        ("[", shifted),
+        ("]", shifted),
+        ("[", ModifierKeys::PRIMARY),
+        ("]", ModifierKeys::PRIMARY),
+    ] {
+        page.told.clear();
+        page.press_key(key, mods).await;
+        assert_eq!(page.told, ["The selection is locked"], "{key}");
+        assert!(page.acts().is_empty(), "{key}");
+    }
+}

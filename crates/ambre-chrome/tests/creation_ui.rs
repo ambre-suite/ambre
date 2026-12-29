@@ -105,6 +105,38 @@ async fn a_command_that_is_off_says_why_and_runs_nothing() {
     assert_eq!(ran.get_untracked(), [TABLE[3].id]);
 }
 
+/// `CHROME-752`: a selection that changes no answer leaves the icon under a
+/// press in the page. A browser sends no click for an icon that left.
+#[wasm_bindgen_test]
+async fn the_bar_stays_while_its_answers_stand() {
+    body().set_inner_html("");
+    let selection = RwSignal::new(0);
+    let _mount = leptos::mount::mount_to(body(), move || {
+        let off = move |id: StaticKey<Commands>| {
+            (selection.get() > 1 && id.as_str() == "t.table").then_some(NO_TABLE)
+        };
+        provide_context(ambre_chrome::PageAccess::new(&[]).with_off(Callback::new(off)));
+        view! {
+            <CreationBar
+                table=&TABLE
+                resolve=picture
+                on_command=Callback::new(|_| ())
+                cover=RwSignal::new(Default::default())
+            />
+        }
+    });
+    let icon = body()
+        .query_selector("[aria-label='Entry'] svg")
+        .unwrap()
+        .unwrap();
+    selection.set(1);
+    leptos::task::tick().await;
+    assert!(icon.is_connected(), "the bar was drawn again");
+    selection.set(2);
+    leptos::task::tick().await;
+    assert!(el("[aria-label='No table here']").has_attribute("disabled"));
+}
+
 /// `CHROME-707`: a menu of the bar opens on a press with its focus on the
 /// first row. A row closes it and runs its command, and Escape closes it
 /// alone.

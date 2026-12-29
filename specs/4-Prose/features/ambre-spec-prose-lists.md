@@ -84,7 +84,15 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-457` | `POST` | A marker an input method composes MUST start a list once the composition commits it, and never before. | `PROSE-UI-142`; `PROSE-UI-029` | `ambre_prose::ui::input_tests::typed_list::a_composed_marker_starts_a_list_once_it_is_committed` | none | verified |
 | `PROSE-UI-504` | `POST` | Text typed or pasted right after a marker MUST land in the item, in the order it came. | `PROSE-UI-502` | `ambre_prose::ui::input_tests::typed_list::text_typed_right_after_a_marker_lands_in_the_item`; `::a_paste_right_after_a_marker_lands_in_the_item`; `::a_marker_typed_before_the_layout_of_its_paragraph_starts_a_list`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier: the marker and the text in one batch of keys | none | verified |
 
-### 1.8 Tick an item
+### 1.8 End a list with Enter
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-FEAT-551` | `POST` | Enter in an empty nested item MUST raise it one level, at its place on the page. | this spec section 3, the empty item | `ambre_prose::ui::input_tests::entries::enter_in_an_empty_nested_item_goes_up_one_level` -- the real key, twice, then two undos | none | verified |
+| `PROSE-FEAT-552` | `POST` | Enter in an empty item of the first level MUST make it a body paragraph, add no block, and be taken back by one undo. | this spec section 3, the empty item | `ambre_prose::ui::input_tests::entries::enter_in_an_empty_item_ends_the_list` -- the real key on a bullet, a number and a box; `::text_typed_right_after_the_list_ends_lands_in_the_paragraph` | none | verified |
+| `PROSE-FEAT-553` | `FRAME` | Raising an empty item with Enter MUST NOT change the level or the place of an item after it. | this spec section 3, the empty item | `ambre_prose::ui::input_tests::entries::enter_in_an_empty_nested_item_goes_up_one_level` -- the item after it keeps both | none | verified |
+
+### 1.9 Tick an item
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -97,7 +105,7 @@ status values are normative in `ambre-spec-template.md`.
   pagination pays for them once per layout.
 * **Boundary.** none of its own: a list item is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 40 `verified`, nothing else. A test reads the depth and the ordinal of the two
+* **Verification.** 43 `verified`, nothing else. A test reads the depth and the ordinal of the two
   `INV` rows of the state from the tree, and the schema freeze names neither. Every other row is one
   gesture, one drawing or one import of one document. `PROSE-FEAT-137` is the row the four commands
   were designed to earn. Two peers appending at once hold it, and it fails the moment any command
@@ -179,8 +187,17 @@ initializer its type needs. Four commands of its own follow:
 **The two edges of nesting.** Indenting the first item of a run has no previous neighbour to
 become its parent. The command is refused and reported rather than silently ignored
 (`PROSE-FEAT-028`). Outdenting a top-level item has no grandparent to rise to, so it becomes an
-ordinary paragraph and loses its style (`PROSE-FEAT-027`). That is the gesture by which a user
-leaves a list from the keyboard.
+ordinary paragraph (`PROSE-FEAT-027`). It keeps a style its writer picked (`PROSE-STYLE-087`).
+
+**The empty item.** Enter in an empty item ends the list, as Word and Google Docs do. An empty
+nested item goes up one level at each press (`PROSE-FEAT-551`). At the first level it becomes a
+paragraph of Body (`PROSE-FEAT-552`), and the place of its marker goes with it.
+
+The items after it under the same parent become its children. Each one then keeps its level and its
+place (`PROSE-FEAT-553`). Shift with Tab moves an item that holds text, so there the item goes after
+the subtree it leaves (`PROSE-FEAT-145`).
+
+Suggestion mode refuses a split of any paragraph, and it refuses this one alike.
 
 **The typed marker.** `- `, `* ` and `1. ` start a list at the start of a paragraph (`PROSE-FEAT-450`).
 Word and Google Docs do the same; `research/ambre-prose-choices-study.md` section 8 cites them.
@@ -229,6 +246,7 @@ holds the marker text, the count the layout draws and the indent of each level.
 | `- `, `* ` or `1. ` typed at the start of a plain paragraph | makes it a bulleted or a numbered item; one undo gives the characters back (`PROSE-FEAT-450`, `PROSE-FEAT-453`) |
 | Tab in an item | indents it, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in an item | outdents it, leaving the list at the top level (`PROSE-UI-369`) |
+| Enter in an empty item | goes up one level; at the first level it ends the list (`PROSE-FEAT-551`, `PROSE-FEAT-552`) |
 | Enter on an item | a new sibling item of the same style, through the ordinary paragraph split (`PROSE-FEAT-488`) |
 | a press on the box of a checklist item | ticks or clears that item, and moves no caret (`PROSE-UI-570`) |
 
@@ -239,9 +257,6 @@ next one.
 The view reads the state from the layout, never from the glyph. A bullet may be
 drawn as a box too, and it is not one. A checklist item in a table cell draws no marker, so it has no
 box to press.
-
-Whether Enter on an empty item outdents rather than adding another empty one is not ruled on:
-see section 6.
 
 ---
 
@@ -255,6 +270,7 @@ see section 6.
 | A run breaks on any different neighbour | continuing the numbering across an interruption | it needs a stored intent per item to be predictable, because there is no correct answer for what a list "is" across the paragraph between two of its parts: the same document reads as one interrupted list to one author and as two lists to another |
 | A resumed run restarts at one | inferring a continuation from the surrounding blocks | it guesses, and guesses differently on either side of an edit. Continuing needs to know it is a continuation, which is an explicit per-item override; restarting is what the popular editors do, and it explains itself in one sentence |
 | Outdenting at the top level leaves the list | ignoring the command at the top level | it leaves a user pressing Shift and Tab with no way out of the list, at the one place they press it most: the end of a list they want to stop writing |
+| Enter in an empty nested item keeps the items after it where they are | the move of Shift with Tab, after the subtree of the parent | the empty item would jump under the items after it, away from the caret. Word keeps the line where it is |
 | Indenting the first item is refused, not ignored | reparenting to the item above the list | it moves the item out of the list it was in. The first item has no previous neighbour, so there is no correct target, and reporting the refusal lets the chrome answer instead of leaving a silent no-op that reads as a lost keystroke |
 | One command converts after the marker is typed | converting inside the text insertion | a paste of one line takes the same insertion, so its hyphen would start a list. One step would also undo the marker with the list, and the person could never keep the characters |
 | The Logic thread checks the paragraph again | the view decides alone | the view may show a text a collaborator has changed. A deletion of two characters it guessed would then take the text of somebody else |
@@ -268,8 +284,6 @@ see section 6.
   (`features/ambre-spec-prose-engine.md section 3`), and the refusal now travels. No view shows
   one: the chrome that answers a refused keystroke lands with its own Story
   (`ambre-roadmap.md` E5).
-* **Nothing rules on Enter in an empty item.** Every editor of this kind ends a list that way. No
-  rule here says whether it outdents, leaves the list, or adds another empty item.
 * **Continuing a previous numbering has no design.** It is named as a future per-item override and
   nothing carries it, so a document imported with a continued list loses that intent.
 * **The checkbox state is a style, not a property.** Ticking an item rewrites its style value,

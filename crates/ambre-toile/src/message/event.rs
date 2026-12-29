@@ -224,12 +224,6 @@ pub enum ToileEvent {
     /// (`TOILE-IO-025`). A conversion that produced nothing leaves the board as
     /// it was and says why.
     Interop(ambre_bus::interop::InteropAnswer<ToileConstruct>),
-    /// A newer client wrote the board, and the gate refused it whole
-    /// (`SCHEMA-008`). Nothing reached the state, and the board on screen is the
-    /// one the user already had open. Carries the refusal, whose words the
-    /// view makes. A refusal nobody explains looks exactly like a board that
-    /// simply failed to load.
-    DocumentRefused(ambre_core::SchemaRefusal),
     /// The reader could not decode at least one record in the board, and it drew
     /// that record with its default style instead (`SCHEMA-003`). A fact rather
     /// than a count: every later read meets the same unreadable register again.
@@ -343,7 +337,6 @@ impl fmt::Debug for ToileEvent {
                 .field("png", png)
                 .finish(),
             Self::Interop(event) => tuple!("Interop", event),
-            Self::DocumentRefused(refusal) => tuple!("DocumentRefused", refusal),
             Self::UndecodableRecords => f.write_str("UndecodableRecords"),
             Self::Error(error) => tuple!("Error", error),
         }

@@ -4162,7 +4162,8 @@ async fn an_opened_section_outlives_the_size_of_a_row() {
 /// `TRAME-UI-233`, `TRAME-UI-234`, `TRAME-UI-239`, `CHROME-436`: over a
 /// selection that holds a rule, the validation section shows the rule and
 /// its save writes the form. The "+" row opens the comments the selection
-/// does not show, before Sheet.
+/// does not show, before Sheet. It also charts the selection
+/// (`TRAME-UI-378`).
 #[wasm_bindgen_test]
 async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     use ambre_bus::{CellPos, CellRect};
@@ -4174,11 +4175,12 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
     let data = chrome::DataSignals::new();
     let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let ran = RwSignal::new(Vec::new());
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
             style: StyleState::new(),
             theme: RwSignal::new(ambre_canvas::Theme::Light),
-            on_command: Callback::new(|_| {}),
+            on_command: Callback::new(move |id| ran.update(|all| all.push(id))),
             on_style: Callback::new(|_| {}),
             on_link: Callback::new(|_| {}),
             selection: RwSignal::new(panel::PanelSelection::default()),
@@ -4284,8 +4286,14 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
             .query_selector_all(".ambre-ctx-bare button")
             .unwrap()
             .length(),
-        3,
-        "conditional formatting, the protection and the names are left to open"
+        4,
+        "the chart, then the conditional formatting, the protection and the names"
+    );
+    // The first entry charts the selection, and opens no section.
+    button(&container, ".ambre-ctx-bare button").click();
+    assert_eq!(
+        ran.get_untracked(),
+        [ambre_trame::ui::commands::INSERT_CHART]
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());

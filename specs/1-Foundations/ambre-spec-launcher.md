@@ -125,6 +125,8 @@ other six documents of the DOM side.
 | `CHROME-662` | `OBS` | The page of a document in the trash MUST say so in place of its content. | this spec section 2, the trash; `ambre-spec-residency.md`, `RESID-046`; `ambre-spec-server.md`, `SRV-455` | `ambre_app::switchboard::tests::the_page_follows_its_document_into_the_trash_and_out` -- the state of the page after a delete, a restore and an erasure; `ambre_app::shell::app_root::root::tests::the_page_of_a_deleted_document_shows_its_card` -- wasm tier, the card of each state; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back`; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two pages of one document | none | verified |
 | `CHROME-668` | `OBS` | The page of a document in the trash MUST offer Restore to an owner alone. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-457` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member`; `ambre_app::shell::app_root::root::tests::the_page_of_a_deleted_document_shows_its_card` -- wasm tier, the card of an owner restores, the card of a member and of an erased document offer nothing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier | none | verified |
 | `CHROME-686` | `OBS` | The page of a document in the trash MUST show neither Share nor the insertion bar. | this spec section 2, the trash; `CHROME-662` | `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, both leave with the card, and both come back with the restore | none | verified |
+| `CHROME-756` | `OBS` | The page of a document this build does not read MUST say so in place of its content. | this spec section 2, the document this build does not read; `ambre-spec-residency.md`, `RESID-053`; `ambre-spec-message-bus.md`, `BUS-069` | `ambre_app::switchboard::tests::the_page_of_a_document_this_build_does_not_read_says_so` -- the state of the page, no notice and no loading screen; `ambre_app::shell::app_root::root::tests::the_page_of_a_document_not_read_shows_its_card` -- wasm tier, the card of a newer document and of an unreadable one | none | verified |
+| `CHROME-754` | `OBS` | The card of a document this build does not read MUST offer Reload unless the server serves this very build. | this spec section 2, the document this build does not read; `CHROME-756` | `ambre_app::platform::offered::tests::a_reload_is_offered_unless_the_server_serves_this_build`; `ambre_app::shell::app_root::root::tests::the_page_of_a_document_not_read_shows_its_card` -- wasm tier, the card with Reload, and the one that says whom to ask | none | verified |
 | `CHROME-663` | `OBS` | The menu of a row and the Ambre menu of an open document MUST offer Duplicate to every member. | this spec section 2, the copy; `ambre-spec-duplicate.md`, `DUP-001` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows`; `ambre_app::home::screen::tests::the_row_menu_offers_what_the_role_allows` -- wasm tier, the entry at each role; `ambre_app::home::screen::tests::trash::duplicate_asks_for_a_named_copy_and_keeps_the_page` -- wasm tier, the press sends one copy; `ambre_belt::trash::tests::a_copy_opens_from_its_toast_and_lives_apart` -- browser tier, from both menus | none | verified |
 
 ### 1.2 Resolve a path
@@ -155,6 +157,8 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-675` | `FRAME` | Until the loading screen leaves, a press, a key or a text MUST NOT reach a document that existed before the open. | this spec section 2, the loading screen | `ambre_app::input_gate::tests::an_open_document_drops_what_is_typed_under_its_loading_screen`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier; `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` -- the open is held slow, and the document reads as before | none | verified |
 | `CHROME-676` | `POST` | Letters typed while a document just created here opens in place MUST land at its start, in order. | this spec section 2, the loading screen; `CHROME-675` | `ambre_app::input_gate::tests::a_new_document_keeps_its_first_letters_in_order`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens` -- the open is held until the last letter | none | verified |
 | `CHROME-677` | `FAIL` | Given a new document that fails to open, or that the user leaves before it opens, the letters typed for it MUST be dropped, and a notice MUST say so. | this spec section 2, the loading screen; `CHROME-104` | `ambre_app::input_gate::tests::a_failed_open_tells_of_the_letters_it_drops`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier, the notice | none | verified |
+| `CHROME-750` | `POST` | Letters typed on the page the browser loads for a document just created here MUST land at its start, in order. | this spec section 2, the loading screen; `CHROME-676`; `CHROME-083` | `ambre_app::creating::tests::the_page_loaded_for_a_new_document_keeps_its_first_letters` -- a reload, and the page of another document, drop them; `ambre_app::creating::tests::a_page_that_leaves_for_an_existing_document_records_nothing`; `ambre_belt::opening::tests::a_new_document_of_another_kind_keeps_the_letters_typed_while_it_opens` -- browser tier, a page created from the home, its open held until the last letter | none | verified |
+| `CHROME-751` | `FAIL` | Given letters typed on a page that leaves for a new document of another kind, they MUST NOT reach any storage, and the next page MUST say that they are lost. | this spec section 2, the loading screen; `CHROME-677` | `ambre_app::creating::tests::a_letter_typed_on_the_page_that_leaves_is_told_lost` -- the record names the document alone; `ambre_belt::opening::tests::a_new_document_of_another_kind_keeps_the_letters_typed_while_it_opens` -- browser tier, a letter typed as the page goes; `ambre_app::input_gate::tests::a_gate_holds_letters_alone` | none | verified |
 | `CHROME-655` | `POST` | A removal of this user from the open document MUST be said on its page at once. | this spec section 2; `ambre-spec-residency.md`, `RESID-050` | `ambre_app::switchboard::tests::a_member_removed_from_the_open_document_is_told` -- the removal raises an error notice and reads the list again, and a document the page does not show reads the list alone | none | verified |
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
 | `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | `ambre_app::shell::app_root::tests::the_header_and_a_failed_open_name_the_expiry` -- wasm tier, a failed open of a document listed with a past expiry shows the card that names the expiry and its date in place of the warning; `ambre_app::switchboard::tests::an_open_of_an_erased_document_is_a_failed_open` -- the word of an erased document reaches the notice as a failed open | none | verified |
@@ -185,7 +189,9 @@ user reads the name back first.
 | `CHROME-710` | `FAIL` | Given a listing sent before a press on a row of the trash, its answer MUST NOT bring that row back. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::a_listing_sent_before_a_press_brings_no_row_back` -- the answer of the press reads the trash again, in both orders | none | verified |
 | `CHROME-670` | `FRAME` | A delete MUST NOT take another document off the list. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::one_press_deletes_and_the_row_leaves_at_once` -- wasm tier, the two other rows stay | none | verified |
 | `CHROME-684` | `POST` | A restore, an erasure or an emptying asked in the trash MUST end at once the toast that undoes the delete of that document. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::the_toasts_undo_a_delete_and_open_a_copy` -- wasm tier, each act ends its own toast and no other; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back` -- browser tier, the press on Restore | none | verified |
+| `CHROME-749` | `POST` | A document that goes to the trash MUST close the share dialog open on it. | this spec section 2, the trash; `CHROME-662`; `CHROME-686` | `ambre_app::shell::share::tests::the_share_dialog_closes_when_its_document_goes_to_the_trash` -- wasm tier, a press on Share, then the trash from another device | none | verified |
 | `CHROME-685` | `FAIL` | Given a document in the trash, its page MUST take no key of it, and refuse a command with the words of the card. | this spec section 2, the trash; `CHROME-662`; `ambre-spec-residency.md`, `RESID-046` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member` -- the words, before and after the listing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two chords and the letters between them, then the restored text | none | verified |
+| `CHROME-755` | `FAIL` | Given a document this build does not read, its page MUST take no key of it, and refuse a command with the words of the card. | this spec section 2, the document this build does not read; `CHROME-756`; `CHROME-685` | `ambre_app::shell::share::tests::the_page_of_a_document_not_read_answers_a_key_with_its_card` -- wasm tier, a key pressed twice raises one notice and sends nothing | none | verified |
 | `CHROME-661` | `FAIL` | The emptying of the trash MUST dispatch nothing before the user confirms it in a dialog that states the count of the documents. | this spec section 2, the trash; `CHROME-041` | `ambre_app::home::screen::tests::trash::the_final_erasure_waits_for_the_confirmation_on_the_name` -- wasm tier, the modal states the count, and only its confirm dispatches | none | verified |
 
 ### 1.5.1 Copy a document
@@ -295,7 +301,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 195 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 201 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -565,8 +571,9 @@ relay answers a member with the state alone, so the card of a member holds no da
 erasure, the card offers nothing.
 
 Nothing on that page edits or shares the document. Share and the insertion bar leave it
-(`CHROME-686`). A chord, a menu entry or a row of the palette says why it does nothing, in the words
-of the card (`CHROME-685`). The palette still opens, since it lists the rows of the shell too.
+(`CHROME-686`), and a share dialog already open closes (`CHROME-749`). A chord, a menu entry or a
+row of the palette says why it does nothing, in the words of the card (`CHROME-685`). The palette
+still opens, since it lists the rows of the shell too.
 
 A restore or an erasure asked in the trash takes the toast of that delete away (`CHROME-684`). Its
 Undo would act on a document that already left.
@@ -574,6 +581,15 @@ Undo would act on a document that already left.
 Two requests can cross on the way. The relay can read the trash before an erasure and answer after
 it, so its list still holds the document. The page drops such a list, and reads the trash again once
 the erasure answered (`CHROME-710`).
+
+**The document this build does not read.** A member can open a document with a newer Ambre while
+this page still runs an older one. The page then shows nothing of the document, and a card says why
+in its place (`CHROME-756`). A notice would leave, and an empty page would look like a loss.
+
+The card compares the build that runs with the one the server serves. It offers Reload as long as
+the two differ, or as long as the server does not answer (`CHROME-754`). Where they are the same, a
+reload changes nothing, so the card says to ask the person who runs the server. A key and a command
+answer as they do for a document in the trash (`CHROME-755`).
 
 **The copy.** Duplicate makes a document of the user alone, from any document the user can read
 (`CHROME-663`). The page stays where it is, since a copy of large pictures takes a while, and the toast
@@ -693,9 +709,14 @@ start (`CHROME-676`).
 A board gives a letter no place, so it keeps none. If the open fails, a notice
 says the letters are gone (`CHROME-677`).
 
-**Known limit.** A creation of another kind loads the page again (`CHROME-083`). The letters typed
-between the press and the start of the new page are lost, with no notice. They cannot cross the load
-in the session storage, which would hold them in clear text.
+**A creation of another kind** loads the page again (`CHROME-083`). It is the common case, since the
+home shows the view of a sheet. The page that leaves records the document it created in the session
+storage. The next one reads the record once, and holds the letters from its first text field on
+(`CHROME-750`). The letters typed on the page that leaves cannot cross the load. The record would hold
+them in clear text, so it says that some are lost, and the next page tells the user (`CHROME-751`).
+
+**Known limit.** What is typed between the two pages reaches no text field, and no notice tells it.
+That lasts until the wasm of the new page runs.
 
 **An open that fails.** The loading screen comes down, and a notice says the document could not
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,

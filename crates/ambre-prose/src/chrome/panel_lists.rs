@@ -8,7 +8,7 @@ use leptos::prelude::*;
 use super::panel::label_of;
 use super::panel_markers::{MarkerMenu, marker_menu};
 use crate::logic::layout::measure::TextKind;
-use crate::message::{IndentStep, ParagraphKind, SelectionValues};
+use crate::message::{IndentStep, ListEdit, ParagraphKind, SelectionValues};
 use crate::ui::panel::{self, TextValue};
 
 /// The row of the lists and of the indent steps. Each control writes through
@@ -66,14 +66,14 @@ pub(super) fn lists_row(
                 pressed=Some(pressed)
                 reach=Some(Reach::Property(panel::KIND))
                 // A press on the list the selection already is takes
-                // the list off, back to a body paragraph.
+                // the list off, and leaves the paragraphs their style.
                 on_press=Callback::new(move |()| {
-                    let kind = if pressed.get_untracked() == Pressed::On {
-                        ParagraphKind::Body
+                    let edit = if pressed.get_untracked() == Pressed::On {
+                        ListEdit::Off
                     } else {
-                        ParagraphKind::List(style)
+                        ListEdit::On { style, marker: None }
                     };
-                    on_write.run(TextValue::Kind(kind));
+                    on_write.run(TextValue::List(edit));
                 })
             />
         }

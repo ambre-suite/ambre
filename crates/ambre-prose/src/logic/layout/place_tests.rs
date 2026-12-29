@@ -32,6 +32,8 @@ pub(in crate::logic::layout) fn text(n: i32, lines: u32) -> MeasuredBlock {
         keep_together: KeepTogether::Splittable,
         keep_with_next: KeepWithNext::Free,
         lone_lines: crate::message::LoneLines::Guarded,
+        same_style_gap: Default::default(),
+        same_style: Default::default(),
         overhang: Px::<Doc>::ZERO,
         metrics: Some(metrics(lines)),
         notes: Vec::new(),
@@ -42,6 +44,8 @@ pub(in crate::logic::layout) fn text(n: i32, lines: u32) -> MeasuredBlock {
         code: None,
         list: None,
         beside: None,
+        column: Px::<Doc>::ZERO,
+        next_body: None,
     }
 }
 
@@ -55,6 +59,8 @@ pub(in crate::logic::layout) fn of_type(n: i32, kind: BlockType, height_px: f32)
         keep_together: KeepTogether::Splittable,
         keep_with_next: KeepWithNext::Free,
         lone_lines: crate::message::LoneLines::Guarded,
+        same_style_gap: Default::default(),
+        same_style: Default::default(),
         overhang: Px::<Doc>::ZERO,
         metrics: None,
         notes: Vec::new(),
@@ -65,6 +71,8 @@ pub(in crate::logic::layout) fn of_type(n: i32, kind: BlockType, height_px: f32)
         code: None,
         list: None,
         beside: None,
+        column: Px::<Doc>::ZERO,
+        next_body: None,
     }
 }
 

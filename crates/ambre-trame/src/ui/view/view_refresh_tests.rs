@@ -1056,6 +1056,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::RequestUsedRange
         | C::RequestColumnContent { .. }
         | C::CopyRange(_)
+        | C::CopyChart(..)
         | C::CutRange(_)
         | C::FindNext { .. }
         | C::ActivateSheet { .. }

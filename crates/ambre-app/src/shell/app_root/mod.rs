@@ -20,11 +20,12 @@ use ambre_murmure::chrome::{
     MessageSearch, MurmureRelay, NewChannelDialog, PhoneTabs, PinList, PlacingDialog, SpaceList,
     SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
 };
+pub(crate) use gone::refused_head;
 pub(crate) use shell_header::{AccountMenu, AccountWiring};
 use shell_reach::{sign_out, toggle_theme};
 pub(crate) use tables::{file_menu, page_access, palette_command, palette_icon, palette_table};
 
-/// The cards that take the place of a document that is gone.
+/// The cards that take the place of a document that is gone, or not read.
 mod gone;
 /// The shell of a Murmure page.
 mod murmure_shell;

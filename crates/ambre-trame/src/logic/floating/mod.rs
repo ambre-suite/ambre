@@ -7,6 +7,8 @@
 
 /// The walk that carries the corners and the ranges across an edit.
 mod carry;
+/// A chart cut or copied, until a paste.
+mod clip;
 /// What a user does to an object.
 mod commands;
 /// The charts of a file, both ways.

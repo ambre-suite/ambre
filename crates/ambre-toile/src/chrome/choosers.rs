@@ -81,7 +81,9 @@ pub fn ToileChoosers(
             <div class="ambre-embed-panel">
                 <h2>{ambre_commands::tr!("Embed a web page")}</h2>
                 <input
+                    class="ambre-kit-text"
                     type="url"
+                    aria-invalid=move || embed_web_error.get().map(|_| "true")
                     aria-label=ambre_commands::tr!("Web address")
                     placeholder="example.com"
                     prop:value=move || embed_web_text.get()
@@ -111,6 +113,9 @@ pub fn ToileChoosers(
         <Dialog open=embed_doc_open class={StaticKey::<CssClasses>::new("ambre-embed-doc")}>
             <div class="ambre-embed-panel">
                 <h2>{ambre_commands::tr!("Embed a document")}</h2>
+                <Show when=move || others().is_empty()>
+                    <p>{ambre_commands::tr!("There is no other document yet.")}</p>
+                </Show>
                 <ul class="ambre-embed-docs">
                     <For each=others key=|d| d.document_id let:doc>
                         {
@@ -142,7 +147,9 @@ pub fn ToileChoosers(
                 <h2>{ambre_commands::tr!("Link this element")}</h2>
                 <h3>{ambre_commands::tr!("To a web page")}</h3>
                 <input
+                    class="ambre-kit-text"
                     type="url"
+                    aria-invalid=move || link_error.get().map(|_| "true")
                     aria-label=ambre_commands::tr!("Web address")
                     placeholder="example.com"
                     prop:value=move || link_text.get()

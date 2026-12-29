@@ -2,7 +2,7 @@
 
 use super::walk::PagePalette;
 use ambre_core::{Px, Surface};
-use ambre_draw::{Affine, DrawSurface, Line, Point, Rect};
+use ambre_draw::{DrawSurface, Line, Point, Rect};
 
 /// The length of one dash of the margin box, and of the gap after it.
 const MARGIN_DASH: Px<Surface> = Px::<Surface>::new(4.0);
@@ -10,14 +10,14 @@ const MARGIN_GAP: Px<Surface> = Px::<Surface>::new(3.0);
 
 /// The content box of a sheet, from its top-left corner: what the four
 /// margins leave.
-pub(super) fn margin_box(layout: &crate::logic::layout::pass::PageLayout) -> Rect {
-    let x0 = f64::from(layout.margin_left.get());
-    let y0 = f64::from(layout.margin_top.get());
+pub(super) fn margin_box(sheet: &crate::logic::layout::geometry::PageBox) -> Rect {
+    let x0 = f64::from(sheet.margin_left.get());
+    let y0 = f64::from(sheet.margin_top.get());
     Rect::new(
         x0,
         y0,
-        x0 + f64::from(layout.content_width.get()),
-        y0 + f64::from(layout.content_height.get()),
+        x0 + f64::from(sheet.content_width.get()),
+        y0 + f64::from(sheet.content_height.get()),
     )
 }
 
@@ -26,22 +26,16 @@ pub(crate) fn margin_ink(palette: &PagePalette) -> ambre_draw::Color {
     palette.accent.multiply_alpha(0.33)
 }
 
-/// The dashed outline of the margins on a sheet, at `top` down the column
+/// The dashed outline of the margins on a sheet, from the corner of that sheet
 /// (`PROSE-UI-288`). The screen draws it while the ruler shows, so a bare
 /// page reads clean. A print walks no sheet of this pass, so the paper never
 /// carries it.
-pub(super) fn paint_margins<S: DrawSurface>(
-    surface: &mut S,
-    palette: &PagePalette,
-    top: Px<Surface>,
-    margins: Rect,
-) {
+pub(super) fn paint_margins<S: DrawSurface>(surface: &mut S, palette: &PagePalette, margins: Rect) {
     if margins.width() <= 0.0 || margins.height() <= 0.0 {
         return;
     }
     let ink = margin_ink(palette);
     let hair = Px::<Surface>::new(1.0);
-    surface.push_transform(Affine::translate((0.0, top.get())));
     let edges = [
         (margins.origin(), (1.0, 0.0), margins.width()),
         (
@@ -71,5 +65,4 @@ pub(super) fn paint_margins<S: DrawSurface>(
             at = end + MARGIN_GAP.get();
         }
     }
-    surface.pop_transform();
 }

@@ -39,13 +39,14 @@ const SOURCE_MARKS: [MarkRoot; 8] = [
 ];
 
 /// The paragraph properties the format source names, in its order.
-const SOURCE_FIELDS: [ParagraphField; 10] = [
+const SOURCE_FIELDS: [ParagraphField; 11] = [
     ParagraphField::Align,
     ParagraphField::IndentLeft,
     ParagraphField::IndentFirst,
     ParagraphField::IndentRight,
     ParagraphField::SpaceBefore,
     ParagraphField::SpaceAfter,
+    ParagraphField::SameStyleGap,
     ParagraphField::LineHeight,
     ParagraphField::KeepWithNext,
     ParagraphField::KeepTogether,
@@ -56,11 +57,7 @@ const SOURCE_FIELDS: [ParagraphField; 10] = [
 /// carries no value.
 fn mark_value(root: MarkRoot, stored: &Opaque<StoredMarkValues>) -> SourceValue {
     match root {
-        MarkRoot::Bold
-        | MarkRoot::Regular
-        | MarkRoot::Italic
-        | MarkRoot::Underline
-        | MarkRoot::Strike => SourceValue::Mark(None),
+        root if root.opposite().is_some() => SourceValue::Mark(None),
         _ => SourceValue::Mark(mark::validate_value(&root.key(), Some(stored.as_str())).ok()),
     }
 }
@@ -79,6 +76,7 @@ fn only(field: ParagraphField, from: &ParagraphStyle) -> Option<ParagraphStyle> 
         ParagraphField::KeepTogether => from.keep_together.map(|v| out.keep_together = Some(v)),
         ParagraphField::KeepWithNext => from.keep_with_next.map(|v| out.keep_with_next = Some(v)),
         ParagraphField::LoneLines => from.lone_lines.map(|v| out.lone_lines = Some(v)),
+        ParagraphField::SameStyleGap => from.same_style_gap.map(|v| out.same_style_gap = Some(v)),
     };
     set.map(|()| out)
 }
@@ -140,15 +138,12 @@ impl Cascade<'_> {
     fn rows(&self) -> Vec<SourceRow> {
         let mut rows = Vec::new();
         for root in SOURCE_MARKS {
-            // The weight goes by two marks, and the nearest of them counts
-            // (`PROSE-FEAT-544`).
-            let roots: &[MarkRoot] = match root {
-                MarkRoot::Bold => &[MarkRoot::Bold, MarkRoot::Regular],
-                _ => std::slice::from_ref(&root),
-            };
+            // Bold, italic and the two lines go by two marks each, on and
+            // off, and the nearest of the two counts (`PROSE-FEAT-544`).
+            let roots = [Some(root), root.off()];
             let of = |marks: &StyleMarks| {
-                let mut roots = roots.iter();
-                roots.find_map(|root| Some((*root, marks.get(&root.key())?.clone())))
+                let mut roots = roots.into_iter().flatten();
+                roots.find_map(|root| Some((root, marks.get(&root.key())?.clone())))
             };
             let found = |style: &document::sheet::NamedStyle| of(&style.marks);
             let mut root = root;

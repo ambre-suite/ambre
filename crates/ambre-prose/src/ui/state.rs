@@ -683,7 +683,6 @@ impl ProseUiState {
             // none of them touches what is being typed (`PROSE-UI-027`). The
             // history's availability is the chrome's.
             ProseEvent::MergeConflictDetected { .. }
-            | ProseEvent::DocumentRefused { .. }
             | ProseEvent::Interop(_)
             | ProseEvent::FileTitled { .. }
             | ProseEvent::UndoState { .. }

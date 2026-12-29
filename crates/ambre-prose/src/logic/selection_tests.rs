@@ -1095,3 +1095,46 @@ fn suggestion_mode_refuses_a_heading_command_as_it_does_the_style_list() {
         assert_eq!(state.paragraph_kind_of(block), Some(ParagraphKind::Body));
     }
 }
+
+/// `PROSE-STYLE-087`: a list put on a paragraph and taken off keeps the style
+/// its writer picked. A paragraph of Body reads List in the list, and Body
+/// again out of it, with no style stored on the way.
+#[test]
+fn a_list_keeps_the_style_its_writer_picked() {
+    use crate::message::{ListEdit, ListStyle, OrderedStyle, TodoMark};
+    let mut state = ProseState::new().expect("a document is built");
+    let (first, second, anchor, focus) = two_paragraphs(&mut state);
+    let lead = crate::logic::styles::tests::made_style(&mut state, anchor, anchor, "Lead");
+    for style in [
+        ListStyle::Bullet,
+        ListStyle::Ordered(OrderedStyle::Decimal),
+        ListStyle::Todo(TodoMark::Open),
+    ] {
+        for edit in [
+            ListEdit::On {
+                style,
+                marker: None,
+            },
+            ListEdit::Off,
+        ] {
+            state.handle_command(ProseCommand::SetSelectionList {
+                anchor,
+                focus,
+                edit,
+            });
+            let list = matches!(edit, ListEdit::On { .. }).then_some(style);
+            for block in [first, second] {
+                assert_eq!(state.list_style_of(&block), list);
+            }
+            assert_eq!(state.style_of(&first), Some(lead.clone()), "{edit:?}");
+            assert_eq!(state.style_of(&second), None, "{edit:?}");
+        }
+    }
+    // The style list, on the other hand, exchanges the style itself.
+    state.handle_command(ProseCommand::SetSelectionKind {
+        anchor,
+        focus: anchor,
+        kind: ParagraphKind::List(ListStyle::Bullet),
+    });
+    assert_eq!(state.style_of(&first), None);
+}

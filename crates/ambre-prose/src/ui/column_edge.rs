@@ -148,11 +148,12 @@ impl ProseUiState {
             return None;
         }
         let page = self.page_under(at)?;
-        let layout = &self.shaped.layout;
         let reach = Px::<Doc>::new(EDGE_REACH.get() / self.viewport.scale());
-        let body = self.column.page_top_y(page) + layout.body_top();
+        let corner = self.text_corner(page);
+        let body = corner.y;
+        let wide = self.part(page).sheet.content_width;
         let at = self.column_point(at);
-        let x = at.x - layout.margin_left;
+        let x = at.x - corner.x;
         self.pieces(page).0.into_iter().find_map(|piece| {
             let shape = piece.table.as_ref()?;
             let fragment = piece.fragment;
@@ -173,11 +174,11 @@ impl ProseUiState {
                 above && below && (cell.x + cell.width - x).abs() <= reach
             })?;
             let col = cell.cols.end.prev()?;
-            let bounds = bounds(shape, col, layout.content_width)?;
+            let bounds = bounds(shape, col, wide)?;
             Some(ColumnEdge {
                 table: block_id(self.shaped.block(piece.index)?.block_id),
                 col,
-                x: layout.margin_left + cell.x + cell.width,
+                x: corner.x + cell.x + cell.width,
                 top: body + fragment.top,
                 bottom: body + fragment.top + fragment.height,
                 bounds,
@@ -241,9 +242,9 @@ impl ProseUiState {
     /// A layout was taken. A drag ends when its column is gone, or when a
     /// peer gave it another width: its bounds no longer hold.
     pub(crate) fn settle_column_edge(&mut self) {
-        let text = self.shaped.layout.content_width;
         let tables = &self.shaped.tables;
         self.pulled.column = self.pulled.column.filter(|ColumnDrag { edge, .. }| {
+            let text = self.text_width(edge.table);
             let shape = tables.get(&tree_id(edge.table));
             shape.and_then(|shape| bounds(shape, edge.col, text)) == Some(edge.bounds)
         });

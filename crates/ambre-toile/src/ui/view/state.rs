@@ -13,6 +13,17 @@ ambre_core::define_flag! {
     }
 }
 
+#[cfg(any(test, target_arch = "wasm32"))]
+ambre_core::define_flag! {
+    /// How much of the data of the selection the view holds (`TOILE-UI-603`).
+    pub(super) enum SelectionHeld {
+        /// The data of an element is still on its way.
+        Part,
+        /// Each selected element has its data, or nothing is selected.
+        Whole,
+    }
+}
+
 /// A drag of one end of an arrow, which writes on its release
 /// (`toile-connectors`).
 pub(super) struct ReAim {

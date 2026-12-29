@@ -25,8 +25,8 @@ use ambre_core::StoredAsI64;
 use ambre_core::crdt::CrdtName;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{
-    Authored, Bounded, Bounds, Instant, LangTag, Month, Ms, Name, Refusal, TimeSpan, Validated,
-    Year, primary_subtag,
+    Authored, Bounded, Bounds, Instant, LangTag, Month, Ms, Name, Rank, Refusal, TimeSpan,
+    Validated, Year, primary_subtag,
 };
 use loro::{LoroDoc, LoroTree, LoroValue, TextDelta, TreeID};
 
@@ -36,8 +36,8 @@ const DAY: TimeSpan<Ms> = TimeSpan::<Ms>::new(86_400_000);
 /// Where a band is drawn, and what the document does not hold for its fields.
 #[derive(Clone, Copy, Debug)]
 pub struct BandPage<'a> {
-    /// The page the band is drawn on.
-    pub page: Pos<Page>,
+    /// The number of the page the band is drawn on.
+    pub page: Rank<Page>,
     /// The pages of the document.
     pub count: Len<Page>,
     /// The name of the document, a state of the session (`PROSE-FEAT-487`).
@@ -224,7 +224,7 @@ pub fn field_of(key: &str, value: &LoroValue) -> Option<HeaderField> {
 /// What one field shows on one page.
 fn field_value(document: &LoroDoc, roots: &Roots, field: HeaderField, on: BandPage) -> String {
     match field {
-        HeaderField::PageNumber => on.page.number().to_string(),
+        HeaderField::PageNumber => on.page.to_string(),
         HeaderField::PageCount => on.count.to_string(),
         HeaderField::Title => on
             .name
@@ -513,7 +513,8 @@ impl Bands {
         .find(|band| band.block.as_ref() == Some(block))
     }
 
-    /// The header and the footer drawn on one zero-based page. The first
+    /// The header and the footer drawn on one page, counted from the first of
+    /// its part. The first
     /// page's own pair while the setting is on, the regular pair otherwise
     /// (`PROSE-FEAT-169`, `PROSE-UI-133`). A hidden side draws nothing.
     #[must_use]
@@ -722,7 +723,7 @@ pub fn ir_band(
                     roots,
                     field,
                     BandPage {
-                        page: Pos::<Page>::ZERO,
+                        page: Rank::<Page>::FIRST.next(),
                         count: Len::<Page>::ONE,
                         name,
                     },

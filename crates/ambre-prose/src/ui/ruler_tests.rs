@@ -83,9 +83,13 @@ fn the_scale_follows_the_column_at_any_zoom() {
             ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(f64::from(zoom));
         let ruler = ui.ruler();
         let layout = &ui.shaped.layout;
-        let left = ui.column.left(&ui.viewport).get() + layout.margin_left.get() * zoom;
+        let left =
+            ui.column.left(&ui.viewport).get() + layout.first_part.sheet.margin_left.get() * zoom;
         assert!((ruler.page_left.get() - left).abs() < 1e-3);
-        assert!((ruler.content_width.get() - layout.content_width.get() * zoom).abs() < 1e-3);
+        assert!(
+            (ruler.content_width.get() - layout.first_part.sheet.content_width.get() * zoom).abs()
+                < 1e-3
+        );
         // A handle placed at its value reads back the same value.
         for handle in [
             RulerHandle::IndentFirst,
@@ -664,7 +668,7 @@ fn the_vertical_ruler_follows_the_page_in_view() {
     let ruler = ui.ruler();
     assert!((ruler.sheet_top - top_of(&ui, second)).abs().get() < 1e-3);
     assert!((ruler.sheet_top.get() - 300.0).abs() < 1e-3);
-    let margin = ui.shaped.layout.margin_top.get();
+    let margin = ui.shaped.layout.first_part.sheet.margin_top.get();
     assert!((ruler.body_top - ruler.sheet_top).get() - margin < 1e-3);
     // Two thirds on the first sheet: it fills most, and the ruler follows it
     // up, above the canvas.
@@ -736,7 +740,7 @@ fn a_margin_edge_writes_its_margin_once() {
         let (mut state, ui, _) = ruler_on_quoted();
         let ruler = ui.ruler();
         let before = state.export_snapshot();
-        let page = ui.shaped.layout.format;
+        let page = ui.shaped.layout.first_part.sheet.format;
         let mut drag = RulerDrag::press(handle, ruler.handle_at(handle));
         for step in 0..300 {
             drag.move_to(ruler.handle_at(handle) + Px::<View>::new(step as f32 / 3.0));
@@ -760,7 +764,10 @@ fn a_margin_edge_writes_its_margin_once() {
         assert_eq!((format.width, format.height), (page.width, page.height));
         state.handle_command(ProseCommand::SetPageFormat { format });
         assert!(
-            (margin_of(&state.shaped_layout().layout.format, handle) - dropped)
+            (margin_of(
+                &state.shaped_layout().layout.first_part.sheet.format,
+                handle
+            ) - dropped)
                 .abs()
                 .get()
                 < 1e-3
@@ -774,7 +781,7 @@ fn a_margin_edge_writes_its_margin_once() {
 fn a_margin_stays_on_the_sheet_and_leaves_a_column() {
     let (_, ui, _) = ruler_on_quoted();
     let ruler = ui.ruler();
-    let format = ui.shaped.layout.format;
+    let format = ui.shaped.layout.first_part.sheet.format;
     for handle in MARGINS {
         let far_out = edge_for(&ruler, handle, -500.0);
         assert_eq!(
@@ -811,7 +818,10 @@ fn a_margin_snaps_from_the_edge_of_the_sheet() {
     let ruler = ui.ruler();
     assert_eq!(ruler.measure, MeasureSystem::UsCustomary);
     // 20 mm sits between two quarter inches.
-    let held = margin_of(&ui.shaped.layout.format, RulerHandle::MarginLeft);
+    let held = margin_of(
+        &ui.shaped.layout.first_part.sheet.format,
+        RulerHandle::MarginLeft,
+    );
     assert_ne!(snapped(held, ruler.measure), held);
     let click = RulerDrag::press(
         RulerHandle::MarginLeft,

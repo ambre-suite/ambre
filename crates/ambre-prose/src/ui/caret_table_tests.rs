@@ -739,8 +739,10 @@ fn tab_in_a_list_item_of_a_cell_indents_it() {
         page.logic.handle_command(ProseCommand::SetSelectionList {
             anchor: (block, Pos::<DocChar>::ZERO),
             focus: (block, Pos::<DocChar>::ZERO),
-            style: crate::message::ListStyle::Bullet,
-            marker: ambre_prose_form::MarkerText::default(),
+            edit: crate::message::ListEdit::On {
+                style: crate::message::ListStyle::Bullet,
+                marker: Some(ambre_prose_form::MarkerText::default()),
+            },
         });
     }
     page.lay();

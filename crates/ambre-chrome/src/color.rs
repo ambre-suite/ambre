@@ -498,11 +498,28 @@ pub fn place_popover(root: &web_sys::Element, popover: &web_sys::HtmlElement) {
     } else {
         above
     };
+    // A bar that a transform moves holds its fixed descendants, so the two
+    // lengths count from that bar.
+    let origin = crate::controls::fixed_origin(root);
+    let (left, top) = (
+        left - f64::from(origin.x.get()),
+        top - f64::from(origin.y.get()),
+    );
     let style = popover.style();
     let _ = style.set_property("position", "fixed");
     let _ = style.set_property("left", &format!("{left}px"));
     let _ = style.set_property("top", &format!("{top}px"));
+    let _ = style.set_property("right", "auto");
     let _ = style.set_property("margin-top", "0");
+}
+
+/// Place the popover under its trigger each time it opens.
+pub fn place_on_open(root: NodeRef<html::Span>, popover: NodeRef<html::Div>) {
+    Effect::new(move |_| {
+        if let (Some(root), Some(popover)) = (root.get(), popover.get()) {
+            place_popover(&root, &popover);
+        }
+    });
 }
 
 /// Keep a popover under its trigger: close it on a pointer-down outside
@@ -526,11 +543,7 @@ pub fn popover_behaviour(
         }
     });
     on_cleanup(move || handle.remove());
-    Effect::new(move |_| {
-        if let (Some(root), Some(popover)) = (root_ref.get(), popover_ref.get()) {
-            place_popover(&root, &popover);
-        }
-    });
+    place_on_open(root_ref, popover_ref);
 }
 
 /// The popover of [`ColorPopover`], over the four channels of an [`Rgba`].

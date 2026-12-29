@@ -90,3 +90,31 @@ fn a_delta_waiting_on_one_not_yet_held_is_not_reported() {
         "seq 1 carried what seq 2 waited on"
     );
 }
+
+/// A document this build does not read says whether a newer build wrote it. A
+/// lost delta of a session is told apart from the scaffolding of a build.
+#[test]
+fn a_lost_delta_is_told_from_the_scaffold_of_a_newer_build() {
+    let member = ambre_core::PeerId::new(1);
+    let base = scaffold(ambre_core::PeerId::new(7));
+    let (first, _) = on_top(&base, member, "a");
+    let (_, second) = on_top(&first, member, "b");
+    let (_, foreign) = on_top(&base, member, "a");
+    for (reader, delta, lacks) in [
+        (scaffold(ambre_core::PeerId::new(7)), second, Lacks::Delta),
+        (
+            scaffold(ambre_core::PeerId::new(8)),
+            foreign,
+            Lacks::NewerBuild,
+        ),
+    ] {
+        reader.import(&delta).expect("import");
+        let mut waiting = Waiting::default();
+        waiting.note(
+            ambre_core::Seq::<ambre_core::Relay>::new(1),
+            &delta.into(),
+            &reader,
+        );
+        assert_eq!(waiting.lacks(), lacks);
+    }
+}

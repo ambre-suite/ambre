@@ -382,6 +382,8 @@ pub fn main() {
     let booted = route::booted_kind(&boot_route);
     // The page before this one may have created the document (`CHROME-750`).
     creating::arrive(boot_route.doc().map(|(_, id)| id));
+    // The one read of the keyboard, for the chords of a text (`UI-THREAD-097`).
+    let _ = ambre_chrome::commands::set_keyboard(platform::keyboard());
     let boot_is_murmure = booted == ambre_bus::DocType::Murmure;
     // The status bar slot the Prose view fills with its five figures.
     let prose_figures = RwSignal::new(None::<ambre_prose::ui::state::StatusFigures>);

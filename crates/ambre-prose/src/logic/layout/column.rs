@@ -4,6 +4,7 @@
 //! view asks for (`PROSE-125`).
 
 use super::beside::Opened;
+use super::gap::Spaces;
 use crate::logic::layout::measure::BlockLine;
 use crate::logic::layout::place::{BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::message::Page;
@@ -28,7 +29,7 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
     let slice = slice.max(Px::<Doc>::new(1.0));
     let mut placed: Vec<BlockLayout> = Vec::with_capacity(blocks.len());
     let mut y = pad;
-    let mut pending: Option<Px<Doc>> = None;
+    let mut pending: Option<Spaces> = None;
     let mut opened: Option<Opened> = None;
     for block in blocks {
         let height = if block.block_type.ends_page() {
@@ -39,8 +40,8 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
             block.height
         };
         let top = y + match opened {
-            Some(opened) => opened.gap(y, pending.unwrap_or(Px::<Doc>::ZERO), block),
-            None => pending.map_or(Px::<Doc>::ZERO, |after| after.max(block.space_before)),
+            Some(opened) => opened.gap(y, pending.unwrap_or_default(), block),
+            None => pending.map_or(Px::<Doc>::ZERO, |before| before.gap(Spaces::of(block))),
         };
         let notes = flowed_notes(block, top + height, slice);
         let foot = if notes.is_empty() {
@@ -64,7 +65,7 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
         }
         y = top + height + foot;
         if !block.block_type.ends_page() {
-            pending = Some(block.space_after);
+            pending = Some(Spaces::of(block));
         }
     }
     let end = opened.map_or(y, |opened| y.max(opened.bottom())) + pad;

@@ -56,6 +56,9 @@ fn drawn(state: &ProseState, block: BlockId) -> Vec<Option<Weight>> {
     spans.into_iter().map(|span| span.bold).collect()
 }
 
+/// The two marks of the weight.
+const WEIGHTS: [MarkRoot; 2] = [MarkRoot::Bold, MarkRoot::Regular];
+
 const H1: ParagraphKind = ParagraphKind::Heading(HeadingLevel::H1);
 
 /// `PROSE-UI-747`: a heading reads the font, the size and the bold it draws
@@ -119,7 +122,7 @@ fn a_paragraph_reads_the_colour_and_the_line_of_its_style() {
         .collect();
     let line = ambre_core::Underline::Underlined;
     let blue = Some(ambre_core::Rgba::from_bits(0x0000_ffff));
-    assert_eq!(drawn, [(blue, line), (ink, line)]);
+    assert_eq!(drawn, [(blue, Some(line)), (ink, Some(line))]);
 }
 
 /// `PROSE-FEAT-544`: bold off over two letters of a heading draws them
@@ -199,5 +202,151 @@ fn a_style_holds_one_weight() {
             WEIGHTS.map(|r| held.contains_key(&r.key())),
             WEIGHTS.map(|r| r == root)
         );
+    }
+}
+
+/// The three properties a style gives besides the weight, each with its mark.
+const LOOKS: [MarkRoot; 3] = [MarkRoot::Italic, MarkRoot::Underline, MarkRoot::Strike];
+
+/// A quote that reads "Title", whose style draws both lines too.
+fn quoted() -> (ProseState, BlockId) {
+    let (mut state, block) = titled(ParagraphKind::Quote);
+    for root in [MarkRoot::Underline, MarkRoot::Strike] {
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+            style: StyleId::new("quote".to_owned()),
+            edit: StyleEdit::SetMark {
+                key: root.key(),
+                value: None,
+            },
+        }));
+    }
+    (state, block)
+}
+
+fn turn(
+    state: &mut ProseState,
+    (anchor, focus): (Spot, Spot),
+    root: MarkRoot,
+    action: MarkAction,
+) -> crate::logic::outcome::ProseOutcome {
+    state.handle_command(ProseCommand::FormatSelection {
+        anchor,
+        focus,
+        key: root.key(),
+        action,
+    })
+}
+
+/// What the buttons of the three properties show over a selection.
+fn shown(state: &mut ProseState, over: (Spot, Spot)) -> [TriState; 3] {
+    let marks = read(state, over);
+    [marks.italic, marks.underline, marks.strikethrough]
+}
+
+/// Whether each run of `block` draws italic, underlined and struck, as the
+/// page lays it out over the slant of the block.
+fn looks(state: &ProseState, block: BlockId) -> Vec<[bool; 3]> {
+    let id = crate::logic::outcome::tree_id(block);
+    let tree = document::blocks(&state.doc);
+    let defaults = document::read_defaults(&state.doc, &state.roots);
+    let style = crate::logic::layout::effective::EffectiveStyle::resolve(
+        &defaults,
+        &tree,
+        &id,
+        Weight::Regular,
+    );
+    let text = document::get_block_text(&state.doc, &id);
+    let named = document::sheet::style_of_block(&tree, &id);
+    let (_, spans) = marked_text(&text, &state.sheet(), named.as_ref(), &|_| None);
+    let looks = spans.into_iter().map(|span| {
+        [
+            span.italic.unwrap_or(style.slant).as_bool(),
+            span.underline.is_some_and(|line| line.as_bool()),
+            span.strike.is_some_and(|line| line.as_bool()),
+        ]
+    });
+    looks.collect()
+}
+
+/// `PROSE-FEAT-544`: italic, underline and strike-through off over part of a
+/// quote whose style gives the three draw it plain. Back on, they leave no
+/// mark behind them.
+#[test]
+fn a_text_turns_off_what_its_style_gives() {
+    let (mut state, block) = quoted();
+    let (two, all) = (spots(block, 0, 2), spots(block, 0, 5));
+    assert_eq!(shown(&mut state, all), [TriState::On; 3]);
+    for root in LOOKS {
+        let out = turn(&mut state, two, root, MarkAction::Remove);
+        assert!(out.update.is_some(), "{root:?} off writes");
+    }
+    assert_eq!(shown(&mut state, two), [TriState::Off; 3]);
+    assert_eq!(shown(&mut state, all), [TriState::Mixed; 3]);
+    assert_eq!(looks(&state, block), [[false; 3], [true; 3]]);
+    for root in LOOKS {
+        turn(&mut state, all, root, MarkAction::Apply);
+    }
+    assert_eq!(looks(&state, block), [[true; 3]]);
+    let body = state.body_of(&crate::logic::outcome::tree_id(block));
+    let runs = crate::logic::text::marked_runs(
+        &body.expect("the quote"),
+        Span::<DocChar>::from_usize_range(0..5),
+    );
+    assert!(runs.iter().all(|run| run.marks.is_empty()), "{runs:?}");
+}
+
+/// `PROSE-FEAT-544`: a style turns off what its parent or its built-in
+/// gives, and holds one of the two marks of each property.
+#[test]
+fn a_style_turns_off_what_it_would_take() {
+    let (mut state, block) = quoted();
+    let style = StyleId::new("quote".to_owned());
+    for root in LOOKS {
+        let off = root.off().expect("a mark that turns it off");
+        for (key, wanted) in [(off, false), (root, true), (off, false)] {
+            state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+                style: style.clone(),
+                edit: StyleEdit::SetMark {
+                    key: key.key(),
+                    value: None,
+                },
+            }));
+            let held = state.sheet().marks_of(&style);
+            let both = [root, off].map(|root| held.contains_key(&root.key()));
+            assert_eq!(both, [wanted, !wanted], "{root:?}");
+        }
+    }
+    assert_eq!(shown(&mut state, spots(block, 0, 5)), [TriState::Off; 3]);
+    assert!(
+        looks(&state, block)
+            .into_iter()
+            .all(|look| look == [false; 3])
+    );
+}
+
+/// `PROSE-FEAT-544`: one member takes the look of a quote off while another
+/// gives it back over other letters. Both read one text, and each letter shows
+/// each property on or off, as the buttons say.
+#[test]
+fn two_members_take_a_look_off_and_give_it_back_at_once() {
+    for root in LOOKS {
+        let (mut ours, block) = quoted();
+        turn(&mut ours, spots(block, 0, 4), root, MarkAction::Remove);
+        let mut theirs = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
+        theirs
+            .import_snapshot(&ours.export_snapshot())
+            .expect("the document imports");
+        let given = turn(&mut ours, spots(block, 0, 2), root, MarkAction::Apply);
+        let taken = turn(&mut theirs, spots(block, 1, 5), root, MarkAction::Remove);
+        theirs.apply_remote(&given.update.expect("our operations"));
+        ours.apply_remote(&taken.update.expect("their operations"));
+        assert_eq!(looks(&ours, block), looks(&theirs, block), "{root:?}");
+        for at in 0..5 {
+            let letter = spots(block, at, at + 1);
+            let read = shown(&mut ours, letter);
+            assert_eq!(read, shown(&mut theirs, letter), "{root:?} at {at}");
+            assert!(!read.contains(&TriState::Mixed), "one letter, one look");
+        }
+        assert_eq!(shown(&mut ours, spots(block, 0, 1)), [TriState::On; 3]);
     }
 }

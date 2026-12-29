@@ -164,7 +164,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Charts in a sheet | MVP | the sheet holds no chart. A user charts a range as columns, bars, lines, an area, a pie, a doughnut or a scatter, stacked or combined with a second axis. The title, axes, legend, labels and series are set in the panel. The chart follows its cells, stands in the PDF, copies as a picture, and goes through Excel and OpenDocument. An imported 3D chart is drawn flat and reported, and leaves as the 3D chart it was. The home then names charts again. Done when `TRAME-UI-021`, `TRAME-UI-140` and a row binding each read `verified` |
 | `[ ]` Grid surface | MVP | function autocompletion, live peer cursors, and a mark on every row and column header the selection spans. Done when `TRAME-UI-019`, `TRAME-UI-057`, `TRAME-UI-170`, `TRAME-UI-187` and `PRESENCE-016` read `verified` |
 | `[ ]` Media in a sheet | MVP | Trame declares images and resolves none. Wire it to the shared media flow |
 | `[ ]` Trame's creation bar offers a chart, a picture and a comment | MVP | the creation bar of Trame offers a function alone, because the sheet holds no chart, no picture and no comment to insert. Insert a chart is one command in two places: the creation bar, and the Actions section of the context panel, where it charts the selected range. As the owner ruled on 2026-12-02, `research/mockups/shared-chrome.html` draws no separate command for a chart of the selection. Needs `Cell comments` and `Media in a sheet` first. Done when `CHROME-181` reads `verified`, and a row states the panel place of Insert a chart and reads `verified` |
@@ -178,7 +177,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Charts on the board | MVP | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) builds, from values of its own or from a sheet. Done when a row binding each reads `verified` |
+| `[ ]` Charts on the board | MVP | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts a sheet draws, from values of its own or from a sheet. Done when a row binding each reads `verified` |
 | `[ ]` A group resizes | MVP | the resize refuses a group (`TOILE-155`), so a drawing of ten elements is resized one by one. A drag on a corner scales the members, their places and their strokes by one rule, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A table on the board | MVP | a grid of texts is drawn as loose rectangles. A table holds rows and columns that resize, take a text per cell and move as one element, and a pasted range of a sheet can land as one. Done when a row binding each reads `verified` |
 | `[ ]` A board keeps named versions | MVP | the undo stack dies with the session, and nothing brings back a board a member damaged. The `A document keeps named versions` Story (`ambre-roadmap.md` MVP) builds the same for Prose. Done when a row binding each reads `verified` |

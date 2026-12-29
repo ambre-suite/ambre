@@ -104,6 +104,15 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         role: Role,
     },
 
+    /// This build shows nothing of an open document, whether the bytes came
+    /// from the device or from the relay (`BUS-069`). Told once its reading is
+    /// settled: a refused copy of the device alone says nothing, since the
+    /// relay may serve one this build reads.
+    DocumentRefused {
+        document_id: Id<Document>,
+        refusal: ambre_core::SchemaRefusal,
+    },
+
     /// Non-fatal sync warning (quarantine overflow, decrypt failure, ...).
     SyncWarning {
         document_id: Id<Document>,
@@ -323,6 +332,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             | UiEvent::ConnectionStatus { document_id, .. }
             | UiEvent::DocumentReady { document_id, .. }
             | UiEvent::DocumentOpenFailed { document_id, .. }
+            | UiEvent::DocumentRefused { document_id, .. }
             | UiEvent::SyncWarning { document_id, .. }
             | UiEvent::MemberRevoked { document_id, .. } => Some(*document_id),
             _ => None,
@@ -405,6 +415,13 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 UiEvent::DocumentReady { document_id, role }
             }
             Self::DocumentRole { document_id, role } => UiEvent::DocumentRole { document_id, role },
+            Self::DocumentRefused {
+                document_id,
+                refusal,
+            } => UiEvent::DocumentRefused {
+                document_id,
+                refusal,
+            },
             Self::SyncWarning { document_id, code } => UiEvent::SyncWarning { document_id, code },
             Self::DocumentTrash { document_id, state } => {
                 UiEvent::DocumentTrash { document_id, state }

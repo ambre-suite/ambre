@@ -138,9 +138,9 @@ fn ir_run(run: &ClipRun) -> IrRun {
         };
         match key.as_str() {
             "b" => out.bold = Some(Weight::Bold),
-            "i" => out.italic = Slant::Italic,
-            "u" => out.underline = Underline::Underlined,
-            "s" => out.strikethrough = Strikethrough::Struck,
+            "i" => out.italic = Some(Slant::Italic),
+            "u" => out.underline = Some(Underline::Underlined),
+            "s" => out.strikethrough = Some(Strikethrough::Struck),
             "sup" => out.superscript = Superscript::Raised,
             "sub" => out.subscript = Subscript::Lowered,
             "c" => out.code = InlineCode::Code,

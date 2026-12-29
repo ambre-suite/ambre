@@ -1,5 +1,6 @@
 use super::super::super::test_mount::mount_owned;
 use super::super::file_menu;
+use super::super::gone::{refused_card, refused_view};
 use super::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -2551,4 +2552,73 @@ fn TakeNavigate(held: RouterNavigate) -> impl IntoView {
     held.set_value(Some(Box::new(move |to: &str| {
         navigate(to, leptos_router::NavigateOptions::default());
     })));
+}
+
+/// `CHROME-756`, `CHROME-754`: the page of a document this build does not read
+/// shows a card. It offers a reload while one may bring a newer build, and else
+/// says whom to ask. A document of the trash keeps the card of the trash.
+#[wasm_bindgen_test]
+async fn the_page_of_a_document_not_read_shows_its_card() {
+    use crate::platform::Offered;
+    use ambre_core::SchemaRefusal::{Newer, Unreadable};
+    let id = Id::<Document>::mint();
+    let docs = RwSignal::new(vec![crate::landing::DocItem {
+        document_id: id,
+        doc_type: DocType::Prose,
+        name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").unwrap()),
+        updated_at: None,
+        member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        role: ambre_core::Role::Owner,
+        owner: None,
+        expires_at: None,
+    }]);
+    let status = RwSignal::new(ChromeStatus::default());
+    let current = RwSignal::new(Some(id));
+    let container = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&container).unwrap();
+    let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+    let _mounted = mount_owned(target, move || refused_card(docs, status, current));
+    let shown = |selector: &str| {
+        container
+            .query_selector(selector)
+            .unwrap()
+            .and_then(|found| found.text_content())
+    };
+    assert_eq!(shown(".ambre-gone-card"), None, "the document is read");
+
+    for (refusal, head, says) in [
+        (Newer, "This document needs a newer Ambre", "than this page"),
+        (
+            Unreadable,
+            "This document cannot be opened",
+            "could not read",
+        ),
+    ] {
+        status.update(|s| s.refused = Some(refusal));
+        settle().await;
+        let text = shown(".ambre-gone-card").unwrap();
+        assert!(text.starts_with(head) && text.contains(says), "{text}");
+        assert!(text.contains("Plan"), "{text}");
+        let button = shown(".ambre-btn-primary").unwrap_or_default();
+        assert_eq!(button.trim(), "Reload");
+        assert!(shown(".ambre-gone-home").is_some());
+    }
+
+    status.update(|s| s.gone = Some(ambre_bus::TrashState::InTrash));
+    settle().await;
+    assert_eq!(shown(".ambre-gone-card"), None, "the trash has its card");
+    container.remove();
+
+    let last = document().create_element("div").unwrap();
+    let target: web_sys::HtmlElement = last.clone().dyn_into().unwrap();
+    let name = ambre_chrome::ComposedName::or_placeholder(None);
+    let _view = mount_owned(target, move || {
+        refused_view(Newer, Offered::Same, name.clone())
+    });
+    let text = last.text_content().unwrap();
+    assert!(
+        text.contains("Ask the person who runs your server"),
+        "{text}"
+    );
+    assert!(last.query_selector(".ambre-btn-primary").unwrap().is_none());
 }
