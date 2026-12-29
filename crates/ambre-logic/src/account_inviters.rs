@@ -6,6 +6,7 @@
 //! of it: the settings are sealed (`ZK-054`).
 
 use super::*;
+use crate::settings::inviter_entries::{Listed, Room};
 use ambre_core::InviterPin;
 use std::collections::HashSet;
 
@@ -15,6 +16,10 @@ use std::collections::HashSet;
 pub(crate) struct AccountInviters {
     /// The pins proved while no write could land in the settings document.
     proved: HashMap<Id<Document>, FixedBytes<InviterPin>>,
+    /// The kept pins of the listed documents. They take a free place alone.
+    /// Otherwise two devices with full stores would each drop what the other
+    /// wrote.
+    claimed: HashMap<Id<Document>, FixedBytes<InviterPin>>,
     /// The documents whose pin the Main thread received.
     told: HashSet<Id<Document>>,
     handed: Handed,
@@ -22,7 +27,7 @@ pub(crate) struct AccountInviters {
     /// their documents (`SYNC-429`).
     kept: HashMap<Id<Document>, FixedBytes<InviterPin>>,
     /// The latest listing of the documents of the user, `None` before one.
-    listed: Option<HashMap<Id<Document>, DocType>>,
+    listed: Option<HashMap<Id<Document>, Listed>>,
     /// The entries the latest listing did not name.
     missing: HashSet<Id<Document>>,
 }
@@ -70,7 +75,13 @@ impl LogicState {
         let known = &mut self.account_inviters;
         let listed: HashMap<_, _> = documents
             .iter()
-            .map(|d| (d.document_id, d.doc_type))
+            .map(|d| {
+                let listed = Listed {
+                    doc_type: d.doc_type,
+                    updated_at: d.updated_at,
+                };
+                (d.document_id, listed)
+            })
             .collect();
         let now = self.clock.now();
         if let Some(session) = &mut self.settings
@@ -104,10 +115,10 @@ impl LogicState {
         for (document_id, pin) in &known.kept {
             if listed
                 .get(document_id)
-                .is_some_and(|kind| *kind != DocType::Murmure)
+                .is_some_and(|l| l.doc_type != DocType::Murmure)
             {
                 known.told.insert(*document_id);
-                known.proved.entry(*document_id).or_insert(*pin);
+                known.claimed.insert(*document_id, *pin);
             }
         }
     }
@@ -125,9 +136,13 @@ impl LogicState {
     /// whether one was written.
     fn land_inviters(&mut self) -> bool {
         let now = self.clock.now();
-        self.settings
-            .as_mut()
-            .is_some_and(|session| session.keep_inviters(&mut self.account_inviters.proved, now))
+        let known = &mut self.account_inviters;
+        let Some(session) = &mut self.settings else {
+            return false;
+        };
+        let room = known.listed.as_ref().map_or(Room::Wait, Room::Make);
+        let proved = session.keep_inviters(&mut known.proved, room, now);
+        session.keep_inviters(&mut known.claimed, Room::Fill, now) || proved
     }
 
     /// Lands what was proved, then hands the Main thread each pin of the

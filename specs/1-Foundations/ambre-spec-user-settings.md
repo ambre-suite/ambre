@@ -356,7 +356,7 @@ The settings dialog lists the words in alphabetical order, each with a remove bu
 | Value | Figure | Reason |
 | :--- | :--- | :--- |
 | the most words of the personal dictionary | 1 000 | a reader adds names and terms of a trade, tens or hundreds of words. 1 000 words of 64 code points stay well under the budget of `SETTINGS-006`. Proposed on 2026-12-22, for the owner to confirm |
-| the most inviter pins | 500 | measured: 500 pins weigh 83 KB, and a thousand muted and hidden channels 58 KB. Both stay under the budget of `SETTINGS-006` with a full dictionary. Proposed on 2026-12-29, for the owner to confirm |
+| the most inviter pins | 500 | measured: 500 pins weigh 83 KB, and a thousand muted and hidden channels 58 KB. Both stay under the budget of `SETTINGS-006` with a full dictionary. Past them, `SYNC-426` says which one goes |
 
 **The width stays on the device.** A width in CSS pixels takes another share of each screen. So
 300 px is a quarter of a laptop and a tenth of a large monitor. The width lives in the local store of the

@@ -791,7 +791,7 @@ mod dictionary_entries;
 
 /// The inviter pins in the settings document.
 #[path = "settings_inviters.rs"]
-mod inviter_entries;
+pub mod inviter_entries;
 
 /// The unit tests of this module.
 #[cfg(test)]
