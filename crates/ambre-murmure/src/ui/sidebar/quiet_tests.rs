@@ -335,3 +335,94 @@ fn a_channel_with_no_level_notifies_at_the_default_its_members_give() {
         Some(NoticeReason::Mention)
     );
 }
+
+/// `MURMURE-1014`: a channel at the level Nothing notifies of no message, even one that names
+/// the user. A direct message at that level notifies of none either. `MURMURE-298`: the mention
+/// still counts in the sidebar.
+#[test]
+fn a_channel_at_nothing_notifies_of_no_message_and_still_counts_a_mention() {
+    use ambre_bus::MentionState;
+    let mut busy = Busy::new();
+    let direct = Id::<Channel>::mint();
+    let member = |channel_id, place| MemberChannel {
+        channel_id,
+        place,
+        members: None,
+    };
+    busy.sidebar.set_member_channels(
+        vec![
+            member(busy.busy, ChannelPlace::Public(busy.space)),
+            member(direct, ChannelPlace::Direct),
+        ],
+        &[busy.space],
+    );
+    let mut prefs = ChannelPrefs::default();
+    prefs.set_level(busy.busy, NotifyLevel::Nothing);
+    prefs.set_level(direct, NotifyLevel::Nothing);
+    busy.sidebar.set_prefs(prefs);
+    for channel in [busy.busy, direct] {
+        for mention in [MentionState::Mentioned, MentionState::Unmentioned] {
+            assert_eq!(busy.sidebar.notice_reason(channel, mention), None);
+        }
+        assert_eq!(busy.sidebar.muting(channel), Muting::Muted);
+    }
+    let entry = busy.drawn(busy.busy).expect("the channel stays listed");
+    assert!(
+        matches!(entry.activity, Activity::Count { mentions, .. } if mentions.get() == 1),
+        "{:?}",
+        entry.activity
+    );
+}
+
+/// `MURMURE-1016`: each message of a direct message is written to the user, so it offers two
+/// levels, and a quiet one still counts its messages. A direct message an earlier build muted at
+/// the mentions level reads as every message, and it is not dimmed.
+#[test]
+fn a_direct_message_offers_two_levels_and_counts_while_quiet() {
+    let mut sidebar = Sidebar::default();
+    let [direct, channel] = [(); 2].map(|()| Id::<Channel>::mint());
+    let space = Id::<Space>::mint();
+    let member = |channel_id, place| MemberChannel {
+        channel_id,
+        place,
+        members: None,
+    };
+    sidebar.set_member_channels(
+        vec![
+            member(direct, ChannelPlace::Direct),
+            member(channel, ChannelPlace::Private(space)),
+        ],
+        &[space],
+    );
+    sidebar.set_activity(&[ChannelActivity {
+        channel_id: direct,
+        active: ambre_bus::Activity::Active,
+        unread: Some(ambre_core::Count::<Unread>::new(3)),
+        mentions: Some(ambre_core::Count::<Mentions>::ZERO),
+    }]);
+    let (all, mentions, nothing) = (
+        NotifyLevel::All,
+        NotifyLevel::Mentions,
+        NotifyLevel::Nothing,
+    );
+    assert_eq!(sidebar.levels_offered(direct), [all, nothing]);
+    assert_eq!(sidebar.levels_offered(channel), [all, mentions, nothing]);
+    for (level, read, muting) in [
+        (mentions, all, Muting::Heard),
+        (nothing, nothing, Muting::Muted),
+        (all, all, Muting::Heard),
+    ] {
+        let mut prefs = ChannelPrefs::default();
+        prefs.set_level(direct, level);
+        sidebar.set_prefs(prefs);
+        assert_eq!(sidebar.level_read(direct), Some(read), "{level:?}");
+        assert_eq!(sidebar.muting(direct), muting, "{level:?}");
+        assert!(
+            matches!(
+                sidebar.activity_of(direct),
+                Activity::Count { messages, .. } if messages.get() == 3
+            ),
+            "{level:?} still counts"
+        );
+    }
+}

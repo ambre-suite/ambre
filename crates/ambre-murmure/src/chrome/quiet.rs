@@ -1,4 +1,4 @@
-//! The mute, the hide and the show of the channel the header names (the
+//! The bell, the hide and the show of the channel the header names (the
 //! Murmure sidebar spec, mute and hide). Each writes one entry of the user
 //! settings, and none touches the membership of the channel.
 
@@ -6,16 +6,15 @@ use super::MurmureRelay;
 use crate::message::LogicCommand;
 use ambre_bus::ChannelPlace;
 use ambre_chrome::Show;
-use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel, SettingChange};
+use ambre_client_core::{ChannelVisibility, NotifyLevel, SettingChange};
 use ambre_core::Flag as _;
 use ambre_core::StaticKey;
 use ambre_core::id::{Channel, Id};
 use leptos::prelude::*;
 
-/// The mute toggle and the hide control of the channel shown, beside the
-/// other tools of its header. A press of the mute sends the level of the
-/// channel at once: mentions, or all once muted (`MURMURE-278`,
-/// `MURMURE-918`). The hide opens a dialog first (`MURMURE-282`), and the show
+/// The bell and the hide control of the channel shown, beside the other tools
+/// of its header. The bell names the level in force, and a press opens the
+/// choice of another (`MURMURE-1015`). The hide opens a dialog first (`MURMURE-282`), and the show
 /// of a hidden channel sends at once (`MURMURE-919`). `on_setting` carries
 /// each change to the account; `send` carries the leave the dialog offers.
 #[component]
@@ -25,11 +24,10 @@ pub fn ChannelQuiet(
     on_setting: Callback<SettingChange>,
 ) -> impl IntoView {
     let shown = Memo::new(move |_| relay.pane.get().shown_channel());
-    let muting = Signal::derive(move || {
+    let level = Signal::derive(move || {
         shown
             .get()
-            .map(|channel| relay.sidebar.with(|s| s.prefs().muting(channel)))
-            .unwrap_or_default()
+            .and_then(|channel| relay.sidebar.with(|s| s.level_read(channel)))
     });
     let visibility = Signal::derive(move || {
         shown
@@ -38,16 +36,6 @@ pub fn ChannelQuiet(
             .unwrap_or_default()
     });
     let asking = relay.hiding;
-    let mute = move |()| {
-        let Some(channel) = shown.get_untracked() else {
-            return;
-        };
-        let level = match muting.get_untracked() {
-            Muting::Heard => NotifyLevel::Mentions,
-            Muting::Muted => NotifyLevel::All,
-        };
-        on_setting.run(SettingChange::ChannelLevel(channel, level));
-    };
     let hide = move |()| {
         let Some(channel) = shown.get_untracked() else {
             return;
@@ -60,12 +48,12 @@ pub fn ChannelQuiet(
             )),
         }
     };
-    let mute_label = Signal::derive(move || {
-        match muting.get() {
-            Muting::Heard => ambre_commands::tr!("Mute the channel"),
-            Muting::Muted => ambre_commands::tr!("Unmute the channel"),
-        }
-        .to_owned()
+    let bell_label = Signal::derive(move || match level.get() {
+        Some(level) => ambre_commands::trf!(
+            "Notifications: {level}",
+            level = super::levels::title_of(level)
+        ),
+        None => ambre_commands::tr!("Notifications").to_owned(),
     });
     let hide_label = Signal::derive(move || {
         match visibility.get() {
@@ -81,18 +69,16 @@ pub fn ChannelQuiet(
     view! {
         <Show when=move || shown.with(Option::is_some)>
             <ambre_chrome::IconButton
-                icon=Signal::derive(move || match muting.get() {
-                    Muting::Heard => icondata::LuBell,
-                    Muting::Muted => icondata::LuBellOff,
+                icon=Signal::derive(move || match level.get() {
+                    Some(NotifyLevel::All) | None => icondata::LuBell,
+                    Some(NotifyLevel::Mentions) => icondata::LuBellMinus,
+                    Some(NotifyLevel::Nothing) => icondata::LuBellOff,
                 })
-                label=mute_label
+                label=bell_label
                 look=ambre_chrome::IconLook::Ghost
                 size=ambre_chrome::ControlSize::Large
-                class="murmure-mute-toggle"
-                pressed=Some(Signal::derive(move || {
-                    ambre_chrome::Pressed::from_bool(muting.get() == Muting::Muted)
-                }))
-                on_press=Callback::new(mute)
+                class="murmure-notify-toggle"
+                on_press=Callback::new(move |()| relay.levelling.set(shown.get_untracked()))
             />
             <ambre_chrome::IconButton
                 icon=Signal::derive(move || match visibility.get() {
@@ -106,6 +92,7 @@ pub fn ChannelQuiet(
                 on_press=Callback::new(hide)
             />
         </Show>
+        <super::levels::ChannelLevels relay=relay on_setting=on_setting />
         <HideConfirm relay=relay send=send on_setting=on_setting asking=asking />
     }
 }

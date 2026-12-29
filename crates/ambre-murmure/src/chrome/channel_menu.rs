@@ -7,7 +7,7 @@ use crate::message::LogicCommand;
 use crate::ui::channel_menu::{ChannelAct, Gone, Parting};
 use ambre_bus::ChannelPlace;
 use ambre_chrome::Show;
-use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel, SettingChange};
+use ambre_client_core::{ChannelVisibility, SettingChange};
 use ambre_core::id::{Channel, Id};
 use ambre_core::{Css, Px, Visibility};
 use leptos::prelude::*;
@@ -122,7 +122,7 @@ impl MurmureRelay {
 
 /// The menu of a channel (`MURMURE-979`). The name in the header opens it, and
 /// so does a right click or the menu key on a row of the sidebar. `on_setting`
-/// carries a mute and a show to the account.
+/// carries a show to the account.
 #[component]
 pub fn ChannelMenu(
     relay: MurmureRelay,
@@ -139,9 +139,9 @@ pub fn ChannelMenu(
     });
     let close = move || at.set(None);
     let run = move |channel: Id<Channel>, act: ChannelAct| {
-        let (muting, visibility) = relay
+        let visibility = relay
             .sidebar
-            .with_untracked(|s| (s.prefs().muting(channel), s.prefs().visibility(channel)));
+            .with_untracked(|s| s.prefs().visibility(channel));
         let command = match act {
             ChannelAct::Members => {
                 let command = relay.select(channel);
@@ -151,12 +151,8 @@ pub fn ChannelMenu(
             ChannelAct::Pins => relay.show_pins(channel),
             ChannelAct::Name => relay.ask_name(channel),
             ChannelAct::Place => relay.ask_placing(channel),
-            ChannelAct::Mute => {
-                let level = match muting {
-                    Muting::Heard => NotifyLevel::Mentions,
-                    Muting::Muted => NotifyLevel::All,
-                };
-                on_setting.run(SettingChange::ChannelLevel(channel, level));
+            ChannelAct::Notify => {
+                relay.levelling.set(Some(channel));
                 None
             }
             ChannelAct::Hide => {
@@ -181,9 +177,9 @@ pub fn ChannelMenu(
     };
     let rows = move || {
         let channel = at.get()?.channel;
-        let (muting, visibility) = relay
+        let (level, visibility) = relay
             .sidebar
-            .with(|s| (s.prefs().muting(channel), s.prefs().visibility(channel)));
+            .with(|s| (s.level_read(channel), s.prefs().visibility(channel)));
         let place = relay.sidebar.with(|s| s.place_of(channel));
         let rows = relay
             .channel_acts(channel)
@@ -192,10 +188,9 @@ pub fn ChannelMenu(
                 let (icon, label) = match act {
                     ChannelAct::Members => ("murmure-i-users", ambre_commands::tr!("Members")),
                     ChannelAct::Pins => ("murmure-i-pin", ambre_commands::tr!("Pinned messages")),
-                    ChannelAct::Mute => match muting {
-                        Muting::Heard => ("murmure-i-bell", ambre_commands::tr!("Mute")),
-                        Muting::Muted => ("murmure-i-bell", ambre_commands::tr!("Unmute")),
-                    },
+                    ChannelAct::Notify => {
+                        ("murmure-i-bell", ambre_commands::tr!("Notifications..."))
+                    }
                     ChannelAct::Hide => match visibility {
                         ChannelVisibility::Shown => {
                             ("murmure-i-eye-off", ambre_commands::tr!("Hide"))
@@ -234,12 +229,15 @@ pub fn ChannelMenu(
                 let count = (act == ChannelAct::Pins)
                     .then(|| relay.pins.with(|p| p.count(channel)))
                     .filter(|count| !count.is_zero());
+                let level = level
+                    .filter(|_| act == ChannelAct::Notify)
+                    .map(super::levels::title_of);
                 let word = match act {
                     ChannelAct::Members => "members",
                     ChannelAct::Pins => "pins",
                     ChannelAct::Name => "name",
                     ChannelAct::Place => "place",
-                    ChannelAct::Mute => "mute",
+                    ChannelAct::Notify => "notify",
                     ChannelAct::Hide => "hide",
                     ChannelAct::Leave => "leave",
                     ChannelAct::Delete => "delete",
@@ -256,6 +254,7 @@ pub fn ChannelMenu(
                         <span class=icon aria-hidden="true"></span>
                         {label}
                         {count.map(|count| view! { <small>{count.get()}</small> })}
+                        {level.map(|level| view! { <small>{level}</small> })}
                     </button>
                 }
             })

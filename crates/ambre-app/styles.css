@@ -4659,10 +4659,10 @@ button.ambre-code-name:focus-visible {
     display: none;
 }
 
-/* The menu of the name holds the mute, the hide and the pins, so a phone
+/* The menu of the name holds the notifications, the hide and the pins, so a phone
    leaves the width to the name (`MURMURE-785`). A direct message has no pins
    in its menu, and an open list keeps its control: both keep it. */
-.murmure-channel-header :is(.murmure-mute-toggle, .murmure-hide-toggle),
+.murmure-channel-header :is(.murmure-notify-toggle, .murmure-hide-toggle),
 .murmure-channel-header:has(.murmure-channel-title > .murmure-entry-icon)
     .murmure-pins-control:not(:has([aria-pressed="true"])) {
     display: none;
@@ -4720,7 +4720,7 @@ button.ambre-code-name:focus-visible {
         display: flex;
     }
 
-    .murmure-channel-header :is(.murmure-search-toggle, .murmure-mute-toggle, .murmure-hide-toggle) {
+    .murmure-channel-header :is(.murmure-search-toggle, .murmure-notify-toggle, .murmure-hide-toggle) {
         display: inline-grid;
     }
 
@@ -11421,6 +11421,21 @@ button.ambre-code-name:focus-visible {
     flex: none;
     margin: 0;
     accent-color: var(--accent);
+}
+
+/* The three levels of the notifications of a channel (`MURMURE-1015`). */
+.murmure-level-words {
+    display: grid;
+    flex: 1;
+}
+
+.murmure-level-words b {
+    font-weight: 600;
+}
+
+.murmure-level-words small {
+    color: var(--text-dim);
+    font-size: var(--font-small);
 }
 
 .ambre-heir-name {

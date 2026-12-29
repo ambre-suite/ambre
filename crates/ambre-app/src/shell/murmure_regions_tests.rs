@@ -4711,7 +4711,7 @@ async fn a_live_call_offers_a_join_that_counts_its_members() {
             for gone in [
                 ".murmure-channel-topic",
                 ".murmure-search-toggle",
-                ".murmure-mute-toggle",
+                ".murmure-notify-toggle",
                 ".murmure-hide-toggle",
                 ".murmure-pins-control",
             ] {
@@ -5793,12 +5793,12 @@ async fn answer_settings(frame: &Frame) {
     leptos::task::tick().await;
 }
 
-/// A press of the mute sends the level mentions of the channel shown
-/// (`MURMURE-278`). The answer of the account dims its entry and drops its
-/// count (`MURMURE-917`). A second press sends the level all (`MURMURE-918`).
-/// Neither sends a command to the channel or the space (`MURMURE-279`).
+/// The bell names the level in force, and opens the three levels (`MURMURE-1015`). Mentions sends
+/// that level at once, and the dialog stays (`MURMURE-278`). The answer of the account dims the
+/// entry and drops its count (`MURMURE-917`). Every message sends the level all (`MURMURE-918`).
+/// None sends a command to the channel or the space (`MURMURE-279`).
 #[wasm_bindgen_test]
-async fn the_mute_control_dims_the_channel_and_sends_its_level() {
+async fn the_bell_opens_the_levels_and_a_choice_applies_at_once() {
     use ambre_client_core::{NotifyLevel, SettingChange};
     let acme = Acme::new();
     let frame = acme.frame().await;
@@ -5810,45 +5810,107 @@ async fn the_mute_control_dims_the_channel_and_sends_its_level() {
             Some((4, 0)),
         ))
         .await;
-    assert_eq!(
-        frame.entry("sales").get_attribute("data-muted").as_deref(),
-        Some("false")
-    );
+    let bell = || attribute(&frame, ".murmure-notify-toggle", "aria-label");
+    let checked = || -> Vec<bool> {
+        let rows = frame
+            .inner
+            .query_selector_all(".murmure-level input")
+            .unwrap();
+        (0..rows.length())
+            .filter_map(|at| rows.item(at)?.dyn_into::<web_sys::HtmlInputElement>().ok())
+            .map(|input| input.checked())
+            .collect()
+    };
     let before = frame.sent.get_untracked().len();
-    frame.click(".murmure-mute-toggle").await;
-    assert_eq!(
-        frame.settings.get_untracked(),
-        [SettingChange::ChannelLevel(
-            acme.sales,
-            NotifyLevel::Mentions
-        )]
-    );
-    answer_settings(&frame).await;
-    frame.relay.pane.set(MurmurePane::channel(acme.general));
-    leptos::task::tick().await;
-    let sales = frame.entry("sales");
-    assert_eq!(sales.get_attribute("data-muted").as_deref(), Some("true"));
-    assert!(
-        sales.query_selector(".murmure-count").unwrap().is_none(),
-        "a muted channel counts nothing"
-    );
-    frame.relay.pane.set(MurmurePane::channel(acme.sales));
-    leptos::task::tick().await;
-    assert_eq!(
-        attribute(&frame, ".murmure-mute-toggle", "aria-pressed").as_deref(),
-        Some("true")
-    );
-    frame.settings.set(Vec::new());
-    frame.click(".murmure-mute-toggle").await;
-    assert_eq!(
-        frame.settings.get_untracked(),
-        [SettingChange::ChannelLevel(acme.sales, NotifyLevel::All)]
-    );
+    for (word, level, picked, muted, words) in [
+        (
+            "mentions",
+            NotifyLevel::Mentions,
+            [false, true, false],
+            "true",
+            "Notifications: Mentions",
+        ),
+        (
+            "none",
+            NotifyLevel::Nothing,
+            [false, false, true],
+            "true",
+            "Notifications: Nothing",
+        ),
+        (
+            "all",
+            NotifyLevel::All,
+            [true, false, false],
+            "false",
+            "Notifications: Every message",
+        ),
+    ] {
+        frame.settings.set(Vec::new());
+        if frame.query("dialog.murmure-levels[open]").is_none() {
+            frame.click(".murmure-notify-toggle").await;
+        }
+        let title = frame.query("dialog.murmure-levels h2").unwrap();
+        assert_eq!(
+            title.text_content().as_deref(),
+            Some("Notifications of #sales")
+        );
+        frame
+            .click(&format!(".murmure-level[data-level={word}] input"))
+            .await;
+        assert_eq!(
+            frame.settings.get_untracked(),
+            [SettingChange::ChannelLevel(acme.sales, level)]
+        );
+        answer_settings(&frame).await;
+        assert_eq!(checked(), picked, "{word}: the dialog stays and reads it");
+        assert_eq!(bell().as_deref(), Some(words));
+        frame.relay.pane.set(MurmurePane::channel(acme.general));
+        leptos::task::tick().await;
+        let sales = frame.entry("sales");
+        assert_eq!(sales.get_attribute("data-muted").as_deref(), Some(muted));
+        assert_eq!(
+            sales.query_selector(".murmure-count").unwrap().is_none(),
+            muted == "true",
+            "a muted channel counts nothing"
+        );
+        frame.relay.pane.set(MurmurePane::channel(acme.sales));
+        leptos::task::tick().await;
+    }
+    frame.click(".murmure-levels-close").await;
+    assert!(frame.query("dialog.murmure-levels[open]").is_none());
     assert_eq!(
         frame.sent.get_untracked().len(),
         before,
-        "a mute sends nothing to the channel or the space"
+        "a level sends nothing to the channel or the space"
     );
+}
+
+/// The menu of a direct message names the level in force, and its dialog offers two
+/// (`MURMURE-1016`). A direct message at Nothing rings nothing (`MURMURE-1017`).
+#[wasm_bindgen_test]
+async fn a_direct_message_offers_two_levels_and_rings_nothing_at_nothing() {
+    use ambre_murmure::ui::call_ring::Ring;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let _page = Rung::mount(&frame, crate::call_ring::Answers::Here);
+    frame.relay.pane.set(MurmurePane::channel(acme.direct));
+    leptos::task::tick().await;
+    frame.click(".murmure-channel-menu-toggle").await;
+    let row = ".murmure-channel-act[data-act=notify]";
+    assert_eq!(frame.texts(&format!("{row} small")), ["Every message"]);
+    frame.click(row).await;
+    assert_eq!(
+        frame.texts(".murmure-level b"),
+        ["Every message", "Nothing"]
+    );
+    frame.click(".murmure-level[data-level=none] input").await;
+    answer_settings(&frame).await;
+    crate::call_ring::heard(
+        &frame.relay,
+        acme.direct,
+        Rung::cue(ambre_bus::CueKind::Ring),
+    );
+    assert_eq!(crate::call_ring::ring().get_untracked(), Ring::Quiet);
 }
 
 /// A press of the hide opens a dialog that says the user stays a member,

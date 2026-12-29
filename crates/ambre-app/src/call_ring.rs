@@ -132,6 +132,11 @@ pub(crate) fn heard(relay: &MurmureRelay, channel: Id<Channel>, cue: CallCue) {
     if cue.kind == CueKind::Ring && mine.is_some_and(|(at, _)| at == channel) {
         return;
     }
+    // A conversation at the level Nothing rings nothing, as it notifies nothing.
+    let level = relay.sidebar.with_untracked(|s| s.level_read(channel));
+    if cue.kind == CueKind::Ring && level == Some(ambre_core::NotifyLevel::Nothing) {
+        return;
+    }
     let (conversation, caller) = relay.sidebar.with_untracked(|sidebar| {
         let conversation = if sidebar.is_direct(channel) {
             Conversation::Direct

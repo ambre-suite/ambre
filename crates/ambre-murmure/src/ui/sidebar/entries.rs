@@ -468,7 +468,7 @@ impl Sidebar {
             channel,
             name: self.name_of(channel),
             activity: self.activity_of(channel),
-            muting: self.prefs.muting(channel),
+            muting: self.muting(channel),
             company: self.company(channel),
         }
     }

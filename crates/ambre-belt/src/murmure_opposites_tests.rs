@@ -16,14 +16,22 @@ async fn come_back(page: &Page) {
         .await;
 }
 
-/// Waits until the mute control of the header says it is `pressed`.
-async fn muted(page: &Page, pressed: bool) {
+/// Picks `level` in the notifications of the open channel, from the bell of its header.
+async fn choose_level(page: &Page, level: &str) {
+    press_header(page, ".murmure-notify-toggle").await;
+    let row = format!("dialog[open] .murmure-level[data-level={level}]");
+    private_channel::tap(page, &row).await;
+    private_channel::tap(page, ".murmure-levels-close").await;
+}
+
+/// Waits until the bell of the header names the level `words`.
+async fn level_reads(page: &Page, words: &str) {
     page.browser
         .wait_for(
-            &format!("the mute of the channel pressed: {pressed}"),
+            &format!("the bell that says {words}"),
             &format!(
-                "const b = document.querySelector('.murmure-channel-header .murmure-mute-toggle'); \
-                 return !!b && b.getAttribute('aria-pressed') === '{pressed}';"
+                "const b = document.querySelector('.murmure-channel-header .murmure-notify-toggle'); \
+                 return b?.getAttribute('aria-label') === 'Notifications: {words}';"
             ),
             STEP,
         )
@@ -47,7 +55,7 @@ async fn unread(page: &Page, name: &str, unread: bool) {
         .await;
 }
 
-/// `MURMURE-943`: a member mutes a channel and marks a message unread. Each
+/// `MURMURE-943`: a member silences a channel and marks a message unread. Each
 /// act holds after the page is loaded again, and the opposite one ends it.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
@@ -63,14 +71,14 @@ async fn a_mute_and_an_unread_mark_are_taken_back_after_a_reload() {
     send(&ada_page, CHANNEL, "First words").await;
     open(&page, "general").await;
 
-    muted(&page, false).await;
-    press_header(&page, ".murmure-mute-toggle").await;
-    muted(&page, true).await;
+    level_reads(&page, "Every message").await;
+    choose_level(&page, "none").await;
+    level_reads(&page, "Nothing").await;
     come_back(&page).await;
     open(&page, "general").await;
-    muted(&page, true).await;
-    press_header(&page, ".murmure-mute-toggle").await;
-    muted(&page, false).await;
+    level_reads(&page, "Nothing").await;
+    choose_level(&page, "all").await;
+    level_reads(&page, "Every message").await;
 
     read_latest(&page, CHANNEL, "First words").await;
     menu_action(&page, "Mark unread").await;

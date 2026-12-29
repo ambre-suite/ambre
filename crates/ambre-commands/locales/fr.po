@@ -13859,3 +13859,30 @@ msgstr "Vous avez manqué un appel pendant celui-ci."
 
 msgid "Write back"
 msgstr "Lui écrire"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Notifications: {level}"
+msgstr "Notifications : {level}"
+
+msgid "Notifications of {channel}"
+msgstr "Notifications de {channel}"
+
+msgid "Notifications..."
+msgstr "Notifications..."
+
+msgid "Every message"
+msgstr "Tous les messages"
+
+msgid "Nothing"
+msgstr "Rien"
+
+msgid "Each new message notifies."
+msgstr "Chaque nouveau message vous prévient."
+
+msgid "When someone writes your name, or to everyone."
+msgstr "Quand quelqu'un écrit votre nom, ou à tout le monde."
+
+msgid "Never, even for your name. The sidebar still counts."
+msgstr "Jamais, même pour votre nom. La barre latérale compte toujours."
