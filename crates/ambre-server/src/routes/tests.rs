@@ -489,8 +489,8 @@ pub(super) mod handler_tests {
         assert_ne!(status, StatusCode::OK, "{replayed}");
     }
 
-    // `SRV-093`: a sign-in request counts against the sign-in tier through the
-    // nested router. The eleventh request from one peer inside the window is
+    // `SRV-093`, `SRV-509`: a sign-in request counts against the sign-in tier through the
+    // nested router. The 61st request from one peer inside the window is
     // refused, where the ordinary tier would allow three hundred. `SRV-287`:
     // the provider configuration counts in the ordinary tier, so the same
     // peer still reads it after the sign-in tier is spent.
@@ -510,26 +510,101 @@ pub(super) mod handler_tests {
                 app.oneshot(req).await.unwrap().status()
             }
         };
-        let mut statuses = Vec::new();
-        for _ in 0..11 {
+        // A renewal with no token names nobody, so it counts here too.
+        for at in 0..61 {
             let req = Request::post("/api/auth/refresh")
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
                 .unwrap();
-            statuses.push(send(req).await);
+            let refused = send(req).await == StatusCode::TOO_MANY_REQUESTS;
+            assert_eq!(refused, at == 60, "request {at}");
         }
-        assert!(
-            statuses[..10]
-                .iter()
-                .all(|s| *s != StatusCode::TOO_MANY_REQUESTS),
-            "{statuses:?}"
-        );
-        assert_eq!(statuses[10], StatusCode::TOO_MANY_REQUESTS);
         for _ in 0..11 {
             let req = Request::get("/api/auth/config")
                 .body(Body::empty())
                 .unwrap();
             assert_eq!(send(req).await, StatusCode::OK);
+        }
+    }
+
+    /// Sends `req` from `peer`, and answers its status.
+    async fn status_from(
+        app: &Router,
+        peer: std::net::SocketAddr,
+        mut req: Request<Body>,
+    ) -> StatusCode {
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(peer));
+        app.clone().oneshot(req).await.unwrap().status()
+    }
+
+    /// A peer address of its own, so no other test shares its window.
+    fn fresh_peer() -> std::net::SocketAddr {
+        let salt = uuid::Uuid::new_v4().into_bytes();
+        std::net::SocketAddr::from(([10, salt[0], salt[1], salt[2]], 0))
+    }
+
+    /// `SRV-507`: the eleventh renewal of one account in a minute is refused,
+    /// from whatever address each came. Another account behind the same
+    /// address still renews.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_renewal_counts_against_its_account_and_not_its_address(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = shipped_router(Arc::clone(&state));
+        let renewal = |user: Id<ambre_core::id::User>| {
+            let state = Arc::clone(&state);
+            async move {
+                // Its session has no row, so the relay refuses the renewal
+                // past the limiter, and no account is needed.
+                let token = ambre_core::Credential::<ambre_core::RefreshToken>::new(
+                    uuid::Uuid::new_v4().to_string(),
+                );
+                let data = crate::redis_ops::RefreshData {
+                    user_id: user,
+                    signing_pubkey: None,
+                    session: Some(Id::mint()),
+                };
+                let ttl = ambre_core::TimeSpan::<ambre_core::Sec>::new(60);
+                crate::redis_ops::refresh_create(&state.redis, &token, &data, ttl)
+                    .await
+                    .unwrap();
+                let body = serde_json::json!({ "refresh_token": token.secret().expose() });
+                Request::post("/api/auth/refresh")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap()
+            }
+        };
+        let (ada, bob) = (Id::mint(), Id::mint());
+        for at in 0..11 {
+            let status = status_from(&app, fresh_peer(), renewal(ada).await).await;
+            let refused = status == StatusCode::TOO_MANY_REQUESTS;
+            assert_eq!(refused, at == 10, "renewal {at}: {status}");
+        }
+        let office = fresh_peer();
+        assert_eq!(
+            status_from(&app, office, renewal(ada).await).await,
+            StatusCode::TOO_MANY_REQUESTS
+        );
+        assert_ne!(
+            status_from(&app, office, renewal(bob).await).await,
+            StatusCode::TOO_MANY_REQUESTS
+        );
+    }
+
+    /// `SRV-508`: eleven members behind one address each open their
+    /// connection in one minute. A browser sends no token on that request, so
+    /// they share the window of the address.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn an_office_behind_one_address_opens_its_connections(pool: sqlx::PgPool) {
+        let app = shipped_router(test_app_state(pool).await);
+        let office = fresh_peer();
+        for member in 0..11 {
+            let req = Request::get("/api/ws").body(Body::empty()).unwrap();
+            let status = status_from(&app, office, req).await;
+            assert_ne!(status, StatusCode::TOO_MANY_REQUESTS, "member {member}");
         }
     }
 
@@ -624,7 +699,9 @@ pub(super) mod handler_tests {
             .await
             .unwrap();
 
-        crate::db::trash_document(&state.db, &doc, None).await.unwrap();
+        crate::db::trash_document(&state.db, &doc, None)
+            .await
+            .unwrap();
         let resp = app
             .oneshot(
                 Request::delete(format!("/api/trash/{doc_id}"))
@@ -805,7 +882,9 @@ pub(super) mod handler_tests {
         insert(other, 1).await;
         assert_eq!(rows(doc).await, 3);
 
-        crate::db::trash_document(&state.db, &doc, None).await.unwrap();
+        crate::db::trash_document(&state.db, &doc, None)
+            .await
+            .unwrap();
         let resp = app
             .oneshot(
                 Request::delete(format!("/api/trash/{doc_id}"))
@@ -861,7 +940,9 @@ pub(super) mod handler_tests {
         let keys = crate::redis_keys::DocumentStateKeys::of(&doc);
         let [seq, ..] = keys.texts();
         down.redis.set(seq, 7).await.unwrap();
-        crate::db::trash_document(&down.db, &doc, None).await.unwrap();
+        crate::db::trash_document(&down.db, &doc, None)
+            .await
+            .unwrap();
         let resp = build_test_router(down.clone())
             .oneshot(
                 Request::delete(format!("/api/trash/{doc_id}"))
