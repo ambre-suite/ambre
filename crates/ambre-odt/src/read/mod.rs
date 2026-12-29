@@ -12,6 +12,8 @@
 mod blocks;
 /// The edges of a table cell.
 mod borders;
+/// How a frame lets the text run around it.
+mod floating;
 /// The frames, tables and master pages.
 mod frames;
 /// The runs of a paragraph.

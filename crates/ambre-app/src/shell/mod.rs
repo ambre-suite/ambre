@@ -104,6 +104,10 @@ mod prose_headings;
 #[cfg(test)]
 #[path = "prose_held_tests.rs"]
 mod prose_held;
+/// The browser-tier tests of what the panel reads of a style.
+#[cfg(test)]
+#[path = "prose_look_tests.rs"]
+mod prose_look;
 /// The browser-tier tests of the blocks a user moves.
 #[cfg(test)]
 #[path = "prose_move_tests.rs"]
@@ -140,6 +144,10 @@ mod prose_ref;
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]
 mod prose_review;
+/// The browser-tier tests of the parts of a text document.
+#[cfg(test)]
+#[path = "prose_section_tests.rs"]
+mod prose_section;
 /// The browser-tier tests of the picker of a special character.
 #[cfg(test)]
 #[path = "prose_sign_tests.rs"]
@@ -167,6 +175,14 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// The chords of a text on the two keyboards.
+#[cfg(test)]
+#[path = "text_chord_tests.rs"]
+mod text_chord;
+/// What a board lays out stays inside its canvas, its group or its window.
+#[cfg(test)]
+#[path = "toile_edges_tests.rs"]
+mod toile_edges;
 /// The browser-tier tests of each entry of a board, from its press.
 #[cfg(test)]
 #[path = "toile_entries_tests.rs"]

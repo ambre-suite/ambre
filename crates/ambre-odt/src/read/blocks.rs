@@ -210,6 +210,7 @@ impl Reader {
             marker: ambre_docx::model::MarkerText::own(
                 defined.and_then(|level| level.marker),
                 kind,
+                level,
             ),
         })
     }
@@ -237,10 +238,7 @@ impl Reader {
         else {
             return (None, None);
         };
-        let depth = f32::from(list.level.get());
-        let written = level.indent_left == Some(PrintLength::new(36.0 * (depth + 1.0)))
-            && level.indent_first == Some(PrintLength::new(-18.0));
-        if written {
+        if ambre_docx::model::is_stepped(list.level, level.indent_left, level.indent_first) {
             (None, None)
         } else {
             (level.indent_left, level.indent_first)
@@ -306,6 +304,7 @@ impl Reader {
             format.keep_next = format.keep_next.or(set.keep_next);
             format.keep_lines = format.keep_lines.or(set.keep_lines);
             format.widow_control = format.widow_control.or(set.widow_control);
+            format.contextual = format.contextual.or(set.contextual);
             format.line = format.line.or(set.line);
         }
         // A style that declares its stops replaces its parent's.

@@ -9,12 +9,11 @@ use proptest::prelude::*;
 fn a_view(pages: u32, width: f32) -> ProseUiState {
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(width), Px::<View>::new(900.0));
-    ui.column = PageColumn::of(&PageLayout {
-        page_width: Px::<Doc>::new(816.0),
-        page_height: Px::<Doc>::new(1056.0),
-        page_count: Len::<Page>::new(pages),
-        ..PageLayout::default()
-    });
+    ui.column = PageColumn::of(&PageLayout::blank(
+        Px::<Doc>::new(816.0),
+        Px::<Doc>::new(1056.0),
+        Len::<Page>::new(pages),
+    ));
     ui
 }
 
@@ -53,7 +52,7 @@ proptest! {
         let mut ui = a_view(3, width);
         let _ = ui.zoom_to(Scale::<Doc, View>::positive(asked));
         let left = ui.column.left(&ui.viewport).get();
-        let page = ui.column.page_width.get() * ui.viewport.scale();
+        let page = ui.column.width.get() * ui.viewport.scale();
         if page <= width {
             prop_assert!(left >= 0.0);
             prop_assert!((left * 2.0 + page - width).abs() < 1e-2, "{left} {page} {width}");
@@ -123,7 +122,7 @@ proptest! {
         let _ = ui.zoom_to(Scale::<Doc, View>::positive(zoom));
         ui.scroll_across(Px::<View>::new(dx));
         let left = ui.column.left(&ui.viewport).get();
-        let page = ui.column.page_width.get() * ui.viewport.scale();
+        let page = ui.column.width.get() * ui.viewport.scale();
         if page > width {
             prop_assert!(left <= 0.0 && left + page >= width - 1e-2, "{left} {page} {width}");
             ui.scroll_across(Px::<View>::new(1.0e7));
@@ -202,12 +201,11 @@ fn fit_to_window_fills_the_width_less_the_ground() {
 #[test]
 fn hidden_page_breaks_close_the_gutter_between_the_sheets() {
     use crate::ui::column::{GUTTER, PageBreaks};
-    let layout = PageLayout {
-        page_width: Px::<Doc>::new(816.0),
-        page_height: Px::<Doc>::new(1056.0),
-        page_count: Len::<Page>::new(3),
-        ..PageLayout::default()
-    };
+    let layout = PageLayout::blank(
+        Px::<Doc>::new(816.0),
+        Px::<Doc>::new(1056.0),
+        Len::<Page>::new(3),
+    );
     let shown = PageColumn::with_breaks(&layout, PageBreaks::Shown);
     let hidden = PageColumn::with_breaks(&layout, PageBreaks::Hidden);
     assert_eq!(shown, PageColumn::of(&layout));

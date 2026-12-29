@@ -157,6 +157,23 @@ impl BlockType {
     }
 }
 
+/// What a list control does to the paragraphs of a selection.
+///
+/// A list and a named style are two settings of a paragraph. So neither edit
+/// touches the style a person picked. Body alone turns into List, and List
+/// back into Body (`PROSE-STYLE-087`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListEdit {
+    /// Make each one an item of `style`. `marker` is the text it draws, and
+    /// `None` leaves the one it stores.
+    On {
+        style: ListStyle,
+        marker: Option<super::ListMarker>,
+    },
+    /// Make each item a paragraph again.
+    Off,
+}
+
 /// How a list item is marked (`features/ambre-spec-prose-lists.md section 3`).
 ///
 /// There is no list container: nesting is the block tree's own parent chain,

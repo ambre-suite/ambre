@@ -25,6 +25,8 @@ pub mod operations;
 pub mod replant;
 /// Whether the session that hid a part of a document still runs.
 pub mod session;
+/// The schema version register, and the last version a build wrote in it.
+pub mod version;
 
 pub use fields::{FieldValues, Fields};
 

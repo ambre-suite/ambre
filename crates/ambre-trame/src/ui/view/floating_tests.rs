@@ -172,10 +172,10 @@ fn a_key_over_a_chart_reaches_no_cell() {
     assert!(wired.rig.type_text("7"));
     assert!(wired.rig.key(Key::Enter));
     assert!(wired.rig.key(Key::F(FunctionKey::F2)));
-    let cut = wired.rig.view.clipboard_write(ClipboardWrite::Cut);
-    assert!(matches!(cut, ambre_bus::CopyOutcome::Nothing));
     assert!(!wired.pump(), "nothing is written");
     assert!(!wired.rig.view.is_editing());
+    wired.clip(ClipboardWrite::Cut);
+    assert!(wired.charts().is_empty(), "the cut takes the chart");
     assert_eq!(cells(&wired), before);
 }
 
@@ -195,10 +195,10 @@ fn the_menu_of_a_chart_acts_on_it() {
         crate::ui::grid::MenuLink::None,
         crate::message::Merge::Single,
     );
-    let ids: Vec<_> = crate::ui::chart_commands::CHART_MENU
-        .iter()
-        .map(|&id| cmd::MenuRow::Command(id))
-        .collect();
+    let row = |&id| cmd::MenuRow::Command(id);
+    let mut ids: Vec<_> = [cmd::CUT, cmd::COPY, cmd::PASTE].iter().map(row).collect();
+    ids.push(cmd::MenuRow::Separator);
+    ids.extend(crate::ui::chart_commands::CHART_MENU.iter().map(row));
     assert_eq!(menu, ids);
     wired.run(cmd::DUPLICATE_CHART);
     let copy = wired.selected().expect("the copy is selected").id;
@@ -611,4 +611,215 @@ fn a_chart_is_spoken_and_the_user_may_say_it_better() {
     });
     let chart = wired.selected().expect("a chart");
     assert_eq!(crate::ui::floating::spoken(&chart), "The sales fall.");
+}
+
+/// `CANVAS-119`, `CANVAS-058`: an answer that lands behind a modal, such as
+/// the palette, turns on the command that waited for it. Nothing else moves:
+/// the caret of an open editor blinks again after the close alone.
+#[test]
+fn an_answer_behind_a_modal_turns_a_command_on() {
+    let mut wired = Wired::charted();
+    wired.run(cmd::DELETE_CHART);
+    let off = |wired: &Wired| wired.rig.view.place().why_off(cmd::NEXT_CHART).is_some();
+    assert!(off(&wired), "the sheet holds no chart");
+    assert!(wired.rig.type_text("a"), "an editor opens");
+    wired.rig.frame();
+    let caret = wired.rig.view.caret_on;
+
+    let control = ambre_canvas::RafControl::new();
+    control.hold();
+    let undone = wired.state.act(TrameCommand::Undo);
+    for ev in undone.display {
+        wired.rig.land(ev);
+    }
+    let later = wired.rig.clock.now().get() + BLINK_PERIOD.get();
+    wired.rig.clock.set(later);
+    let tick = |wired: &mut Wired| {
+        let view = std::cell::RefCell::new(&mut wired.rig.view);
+        ambre_canvas::drive_frame(
+            &control,
+            || {},
+            || view.borrow_mut().hear(),
+            || view.borrow_mut().update(),
+        );
+    };
+    assert!(off(&wired), "nothing read the answer yet");
+    tick(&mut wired);
+    assert!(!off(&wired), "the chart is back");
+    assert_eq!(wired.rig.view.caret_on, caret, "the caret stays still");
+    control.release();
+    tick(&mut wired);
+    assert_ne!(wired.rig.view.caret_on, caret);
+}
+
+impl Wired {
+    /// Rest the pointer on the first mark a scan of the selected chart meets,
+    /// and answer where.
+    fn rest_on_a_mark(&mut self) -> (f64, f64) {
+        self.painted();
+        let rect = self.stand();
+        let (left, top) = self.on(Grip::BODY);
+        let (left, top) = (left - rect.2 * ZOOMED / 2.0, top - rect.3 * ZOOMED / 2.0);
+        for down in 1..40 {
+            for along in 1..40 {
+                let share = |step: i32| f64::from(step) / 40.0;
+                let at = (
+                    left + rect.2 * ZOOMED * share(along),
+                    top + rect.3 * ZOOMED * share(down),
+                );
+                self.hover(at);
+                if self.said().is_some() {
+                    return at;
+                }
+            }
+        }
+        panic!("no mark under the pointer");
+    }
+
+    /// What a frame draws over the cells.
+    fn painted(&mut self) -> Vec<DrawOp> {
+        let rig = &mut self.rig;
+        let mut surface = RecordingSurface::new();
+        rig.view
+            .paint_content(&mut surface, &mut rig.font_cx, &mut rig.cache, None);
+        let mut overlay = RecordingSurface::new();
+        let stats = FrameStats::default();
+        rig.view
+            .paint_overlay(&mut overlay, &mut rig.font_cx, &mut rig.cache, &stats);
+        assert!(overlay.clips_balanced() && overlay.transforms_balanced());
+        overlay.ops().to_vec()
+    }
+
+    fn hover(&mut self, (x, y): (f64, f64)) {
+        let _ = self
+            .rig
+            .view
+            .handle_input(&InputEvent::PointerMove { at: pointer(x, y) });
+    }
+
+    /// What the bubble says.
+    fn said(&self) -> Option<&str> {
+        let pointed = self.rig.view.state.floating.pointed()?;
+        Some(&pointed.text)
+    }
+}
+
+/// `TRAME-UI-379`: the pointer over a mark opens the bubble of its value, and
+/// each thing that leaves the mark closes it.
+#[test]
+fn the_pointer_over_a_mark_says_its_value() {
+    let mut wired = Wired::charted();
+    let at = wired.rest_on_a_mark();
+    let said = wired.said().expect("a bubble").to_owned();
+    assert!(said.contains(": "), "{said}");
+    assert!(wired.rig.view.edit_dirty, "the overlay is drawn again");
+    let drawn = wired.painted();
+    use ambre_chart::ChartInks;
+    let papers = [ChartInks::LIGHT.text, ChartInks::DARK.text];
+    let bubble = |ops: &[DrawOp]| {
+        ops.iter().any(
+            |op| matches!(op, DrawOp::FillPath { color: Some(color) } if papers.contains(color)),
+        )
+    };
+    assert!(bubble(&drawn), "the bubble is drawn");
+
+    let leave = [
+        InputEvent::PointerLeave,
+        InputEvent::PointerMove {
+            at: pointer(5.0, 5.0),
+        },
+        InputEvent::Wheel {
+            delta: ambre_canvas::WheelDelta::pixels(ambre_core::Vector::new(
+                ambre_canvas::WheelAmount::new(0.0),
+                ambre_canvas::WheelAmount::new(1.0),
+            )),
+            mods: ModifierKeys::NONE,
+        },
+        InputEvent::Key {
+            key: Key::Escape,
+            mods: ModifierKeys::NONE,
+        },
+        InputEvent::PointerDown {
+            at: pointer(at.0, at.1),
+            button: PointerButton::Primary,
+            mods: ModifierKeys::NONE,
+        },
+    ];
+    for (step, ev) in leave.into_iter().enumerate() {
+        wired.hover(at);
+        assert!(wired.said().is_some());
+        let _ = wired.rig.view.handle_input(&ev);
+        assert_eq!(wired.said(), None, "after event {step}");
+    }
+    assert!(!bubble(&wired.painted()));
+}
+
+impl Wired {
+    /// Cut or copy as the key and the menu do, and let the answer come.
+    fn clip(&mut self, write: ClipboardWrite) -> ambre_bus::ClipboardBlob {
+        let asked = self.rig.view.clipboard_write(write);
+        assert_eq!(asked, ambre_bus::CopyOutcome::Deferred);
+        self.pump();
+        let blob = self.rig.view.poll_clipboard();
+        blob.expect("the copy reaches the clipboard")
+    }
+
+    fn paste(&mut self, blob: &ambre_bus::ClipboardBlob, from: PasteSource) {
+        self.rig.view.paste_clipboard(blob.clone(), from);
+        self.pump();
+    }
+}
+
+/// `TRAME-UI-380`, `TRAME-UI-381`: a chart copied comes back beside the one selected, and a
+/// chart cut comes back with its corner on the active cell. The clipboard
+/// holds the cells it reads.
+#[test]
+fn a_chart_is_cut_copied_and_pasted() {
+    let mut wired = Wired::charted();
+    let first = wired.selected().expect("selected");
+    let blob = wired.clip(ClipboardWrite::Copy);
+    assert_eq!(blob.text, "5\t4\n2\t1");
+    wired.paste(&blob, PasteSource::Own);
+    let copy = wired.selected().expect("the copy is selected");
+    assert_ne!(copy.id, first.id);
+    assert_eq!(copy.place.size, first.place.size);
+    assert_ne!(copy.place.cell, first.place.cell);
+    assert_eq!(wired.charts().len(), 2);
+
+    let blob = wired.clip(ClipboardWrite::Cut);
+    assert_eq!(wired.charts().len(), 1);
+    assert_eq!(wired.selected(), None);
+    let cell = wired.rig.view.state.active_cell();
+    wired.paste(&blob, PasteSource::Own);
+    let back = wired.selected().expect("the chart is back");
+    assert_eq!((back.place.cell, back.place.size), (cell, copy.place.size));
+    assert_eq!(wired.charts().len(), 2);
+}
+
+/// `TRAME-UI-381`: a paste from elsewhere, and a paste as plain text, write
+/// the cells and leave the chart, so the user sees what changed.
+#[test]
+fn a_paste_that_is_no_chart_goes_to_the_cells() {
+    for form in [ambre_core::PasteForm::Rich, ambre_core::PasteForm::Plain] {
+        let mut wired = Wired::charted();
+        let blob = ambre_bus::ClipboardBlob {
+            form,
+            ..wired.clip(ClipboardWrite::Copy)
+        };
+        let from = match form {
+            ambre_core::PasteForm::Rich => PasteSource::Foreign,
+            ambre_core::PasteForm::Plain => PasteSource::Own,
+        };
+        wired.paste(&blob, from);
+        assert_eq!(wired.charts().len(), 1);
+        assert_eq!(wired.selected(), None);
+    }
+
+    // Cells copied after the chart take the clipboard from it.
+    let mut wired = Wired::charted();
+    wired.clip(ClipboardWrite::Copy);
+    wired.rig.key(Key::Escape);
+    let blob = wired.clip(ClipboardWrite::Copy);
+    wired.paste(&blob, PasteSource::Own);
+    assert_eq!(wired.charts().len(), 1);
 }

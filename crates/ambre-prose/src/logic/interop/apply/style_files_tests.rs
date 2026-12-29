@@ -411,7 +411,7 @@ fn a_new_document_reads_back_with_its_space_in_body() {
     let row = |text: &str, own, shown| (text.to_owned(), own, shown);
     let wanted = [
         row("", None, Some(9.0)),
-        row("title", Some(10.5), Some(10.5)),
+        row("title", None, Some(10.5)),
         row("body", None, Some(9.0)),
         row("", Some(0.0), Some(0.0)),
         row("", Some(0.0), Some(0.0)),
@@ -469,4 +469,108 @@ fn a_word_file_of_a_new_document_gives_its_size() {
             .map(ambre_core::FontSize::points),
         Some(11.0)
     );
+}
+
+/// The gap setting of the style of each item of `state`, with the name the
+/// item stores.
+fn items(state: &ProseState) -> Vec<(Option<String>, bool)> {
+    let sheet = state.sheet();
+    let tree = crate::logic::document::blocks(&state.doc);
+    state
+        .root_blocks()
+        .iter()
+        .filter(|block| state.block_type_of(block) == Some(crate::message::BlockType::ListItem))
+        .map(|block| {
+            let id = crate::logic::outcome::tree_id(*block);
+            let gap = crate::logic::document::sheet::style_of_block(&tree, &id)
+                .and_then(|style| sheet.paragraph_of(&style).same_style_gap)
+                .is_some_and(|gap| gap == crate::message::SameStyleGap::Closed);
+            (state.style_of(block).map(|s| s.as_str().to_owned()), gap)
+        })
+        .collect()
+}
+
+/// `PROSE-IO-208`, `PROSE-IO-160`: the items of a new document leave under the
+/// list style of the format, and read back under List with its setting.
+#[test]
+fn the_items_of_a_new_document_leave_under_the_list_style() {
+    for (export_as, import_as) in formats() {
+        let mut state = new_document_of_each_kind();
+        assert_eq!(items(&state), [(None, true)]);
+        let bytes = export(&mut state, export_as);
+        if import_as == ImportFormat::Word {
+            let read = ambre_docx::read(&bytes).expect("the file reads").document;
+            let list = read.styles.iter().find(|style| style.id == "ListParagraph");
+            let list = list.expect("Word's own list style");
+            assert_eq!(list.name, "List Paragraph");
+            assert_eq!(
+                list.paragraph.contextual,
+                Some(ambre_docx::model::ContextualSpacing::On)
+            );
+        }
+        assert_eq!(items(&imported(bytes, import_as)), [(None, true)]);
+    }
+}
+
+/// `PROSE-IO-210`: an item leaves where the page sets it. One item names its
+/// own left indent, and the style of the other names one. A file would take
+/// the hanging of its list level beside the first, and its step over the
+/// second, so each item writes both indents.
+#[test]
+fn an_item_placed_by_its_indents_leaves_where_the_page_sets_it() {
+    use crate::message::{ListEdit, ListStyle, ParagraphStyle, StyleEdit};
+    use ambre_core::PrintLength;
+    let left = |points: f32| ParagraphStyle {
+        indent_left: Some(PrintLength::new(points)),
+        ..ParagraphStyle::default()
+    };
+    for (export_as, import_as) in formats() {
+        let (mut state, first, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let lead = made_style(&mut state, focus, focus, "Lead");
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+            style: lead,
+            edit: StyleEdit::SetParagraph(left(30.0)),
+        }));
+        state.handle_command(ProseCommand::SetSelectionList {
+            anchor,
+            focus,
+            edit: ListEdit::On {
+                style: ListStyle::Bullet,
+                marker: None,
+            },
+        });
+        state.handle_command(ProseCommand::SetParagraphStyle {
+            block_id: first,
+            style: left(50.0),
+        });
+        let bytes = export(&mut state, export_as);
+        if import_as == ImportFormat::Word {
+            let read = ambre_docx::read(&bytes).expect("reads").document;
+            let placed: Vec<_> = read
+                .body
+                .iter()
+                .filter_map(|block| match block {
+                    ambre_docx::model::Block::Paragraph(p) if p.list.is_some() => Some((
+                        p.format.indent_left.map(|l| l.get()),
+                        p.format.indent_first.map(|l| l.get()),
+                    )),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(placed, [(Some(50.0), Some(0.0)), (Some(30.0), Some(0.0))]);
+        }
+        let again = imported(bytes, import_as);
+        let own: Vec<_> = again
+            .root_blocks()
+            .iter()
+            .filter(|b| again.block_type_of(b) == Some(crate::message::BlockType::ListItem))
+            .map(|b| again.paragraph_style_of(b).indent_left.map(|l| l.get()))
+            .collect();
+        assert_eq!(
+            own,
+            [Some(50.0), None],
+            "{import_as:?}: the style gives the second"
+        );
+    }
 }

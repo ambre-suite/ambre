@@ -11,7 +11,7 @@
 // ============================================================================
 
 use crate::logic::document::sheet::StyleKind;
-use crate::message::{ParagraphKind, StyleChoice, StyleId};
+use crate::message::{ListEdit, ParagraphKind, StyleChoice, StyleId};
 
 /// What a row of the style list applies.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,7 +85,7 @@ pub fn row_look<'a>(
     looks.iter().find(|look| look.style == id)
 }
 
-/// The built-in a paragraph kind reads as, or `None` for a list item.
+/// The built-in a paragraph kind reads as.
 fn built_in_of(
     kind: crate::message::ParagraphKind,
 ) -> Option<crate::logic::document::BuiltInStyle> {
@@ -95,7 +95,7 @@ fn built_in_of(
         ParagraphKind::Body => Some(BuiltInStyle::Body),
         ParagraphKind::Heading(level) => Some(BuiltInStyle::Heading(level)),
         ParagraphKind::Quote => Some(BuiltInStyle::Quote),
-        ParagraphKind::List(_) => None,
+        ParagraphKind::List(_) => Some(BuiltInStyle::List),
     }
 }
 
@@ -297,26 +297,33 @@ pub fn style_edit_of(value: crate::ui::panel::TextValue) -> Option<crate::messag
         TextValue::Colour(rgb) => set(MarkRoot::Ink, rgb.map(mark::canonical_color)),
         TextValue::Highlight(rgb) => set(MarkRoot::Highlight, rgb.map(mark::canonical_color)),
         TextValue::Paragraph(style) => Some(StyleEdit::SetParagraph(style)),
-        TextValue::List(style, _) => Some(StyleEdit::SetNumbering(Some(style))),
+        TextValue::List(ListEdit::On { style, .. }) => Some(StyleEdit::SetNumbering(Some(style))),
+        TextValue::List(ListEdit::Off) => Some(StyleEdit::SetNumbering(None)),
         _ => None,
     }
 }
 
 /// The edit an on-or-off mark control makes in the edit view. A mark the
-/// style shows on goes back to the parent, and any other is set.
+/// style shows on goes back to the parent, and any other is set. Bold off is
+/// set too, since a parent or a heading may give the bold. So are italic,
+/// underline and strike-through off (`PROSE-FEAT-544`).
 #[must_use]
 pub fn mark_toggle_of(
     root: crate::logic::document::mark::MarkRoot,
     shown: crate::message::TriState,
 ) -> crate::message::StyleEdit {
-    if shown == crate::message::TriState::On {
-        crate::message::StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(root.key())])
-    } else {
-        crate::message::StyleEdit::SetMark {
-            key: root.key(),
-            value: None,
-        }
+    use crate::message::StyleEdit;
+    let set = |root: crate::logic::document::mark::MarkRoot| StyleEdit::SetMark {
+        key: root.key(),
+        value: None,
+    };
+    if shown != crate::message::TriState::On {
+        return set(root);
     }
+    root.off().map_or_else(
+        || StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(root.key())]),
+        set,
+    )
 }
 
 /// The kind a new style takes first: a character style for a range inside

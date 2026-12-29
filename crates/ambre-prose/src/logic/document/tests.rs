@@ -305,10 +305,11 @@ fn a_non_finite_stored_column_width_reads_as_the_default() {
 }
 
 #[test]
-fn the_nine_built_in_style_names_are_not_user_styles() {
+fn the_built_in_style_names_are_not_user_styles() {
     let style = |name: &str| crate::message::StyleId::new(name.to_owned());
     assert!(is_built_in_style(&style("quote")));
     assert!(is_built_in_style(&style("heading-6")));
+    assert!(is_built_in_style(&style("list")));
     assert!(!is_built_in_style(&style("my-style")));
 }
 

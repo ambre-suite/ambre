@@ -1,7 +1,7 @@
 //! The references of a formula a person is typing: where each one stands, and
 //! where a new one may stand.
 
-use ambre_core::index::Span;
+use ambre_core::index::{Axis, Pos, Span};
 use ambre_core::text_offset::Byte;
 
 use crate::formula::{Kind, Token, reference_parts, tokenize_start};
@@ -95,4 +95,45 @@ fn may_come_before(token: &Token<'_>) -> bool {
         Kind::Op => !matches!(token.text, "#" | "%" | "!" | ")"),
         _ => false,
     }
+}
+
+/// The arguments of a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Argument {}
+
+impl Axis for Argument {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("Argument");
+}
+
+/// The call the caret at `caret` stands in, or `None` outside every call: the
+/// name of its function, and the argument at the caret. A parenthesis with no
+/// name before it belongs to the call around it.
+#[must_use]
+pub fn open_call(formula: &str, caret: Pos<Byte>) -> Option<(&str, Pos<Argument>)> {
+    let before = formula.get(..caret.to_usize())?.strip_prefix('=')?;
+    let (tokens, _) = tokenize_start(before);
+    let mut open: Vec<(&str, Pos<Argument>)> = Vec::new();
+    let mut last = None;
+    for token in &tokens {
+        match token.kind {
+            Kind::Open => {
+                let name = last
+                    .filter(|t: &&Token<'_>| t.kind == Kind::Word)
+                    .map_or("", |t| t.text);
+                open.push((name, Pos::ZERO));
+            }
+            Kind::Close => {
+                open.pop();
+            }
+            Kind::Comma => {
+                if let Some((_, argument)) = open.last_mut() {
+                    *argument = argument.next();
+                }
+            }
+            _ => {}
+        }
+        last = Some(token);
+    }
+    open.into_iter().rfind(|(name, _)| !name.is_empty())
 }

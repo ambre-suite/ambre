@@ -520,6 +520,7 @@ fn axes_section(wires: Wires) -> AnyView {
     let second = move || parts.get().is_some_and(ChartParts::mixes);
     let days = wires.read(ChartPanel::day_places);
     let dated = move || days.get().flatten().is_some();
+    let ordered = move || parts.get().is_some_and(ChartParts::orders_bars);
     view! {
         {axis_title(wires, AxisRole::Across, ambre_commands::tr!("Across"))}
         <Show when=across>{axis_ends(wires, AxisRole::Across)}</Show>
@@ -529,6 +530,9 @@ fn axes_section(wires: Wires) -> AnyView {
                 move || days.get().flatten() == Some(FileAcross::Dates),
                 move |on| wires.set(ChartSetting::Places(Some(if on { FileAcross::Dates } else { FileAcross::Labels }))),
             )}
+        </Show>
+        <Show when=ordered>
+            {choices(wires, ids::CHART_ORDER, |chart| chart.choices.look.order, ChartSetting::Order)}
         </Show>
         {axis_title(wires, AxisRole::Main, ambre_commands::tr!("Values"))}
         {axis_ends(wires, AxisRole::Main)}

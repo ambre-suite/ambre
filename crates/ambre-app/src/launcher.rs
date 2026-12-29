@@ -167,7 +167,7 @@ pub fn main() {
     let sheet_setup = RwSignal::new(None);
     let formula_text = RwSignal::new(String::new());
     let formula_action = RwSignal::new(None::<FormulaAction>);
-    let live_edit = RwSignal::new(ambre_trame::render::LiveEdit::Closed);
+    let live_edit = RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed);
 
     // TOFU share-dialog signals (`ambre-spec-key-verification.md`), created here in the
     // launcher owner and shared with both `AppRoot` (dialog) and the switchboard (trust decision + phase-2 dispatch).
@@ -380,6 +380,10 @@ pub fn main() {
     // and gates both the render view (below) and the app-specific chrome (Find
     // panel, keymap). Toile binds its own, smaller chord set.
     let booted = route::booted_kind(&boot_route);
+    // The page before this one may have created the document (`CHROME-750`).
+    creating::arrive(boot_route.doc().map(|(_, id)| id));
+    // The one read of the keyboard, for the chords of a text (`UI-THREAD-097`).
+    let _ = ambre_chrome::commands::set_keyboard(platform::keyboard());
     let boot_is_murmure = booted == ambre_bus::DocType::Murmure;
     // The status bar slot the Prose view fills with its five figures.
     let prose_figures = RwSignal::new(None::<ambre_prose::ui::state::StatusFigures>);
@@ -1360,7 +1364,7 @@ pub fn main() {
                         sheet_setup: RwSignal::new(None),
                         formula_text: ch_formula_text,
                         formula_action: ch_formula_action,
-                        live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
+                        live_edit: RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed),
                         sel_stats: ch_tr_sel_stats,
                         ctx_scope: ch_tr_ctx_scope,
                         zoom: ch_tr_zoom,

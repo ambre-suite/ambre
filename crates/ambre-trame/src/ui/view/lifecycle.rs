@@ -129,6 +129,7 @@ impl TrameView {
             editor_text_drag: false,
             edit_mode: EditMode::Edit,
             pick: None,
+            offering: None,
             editor_field: None,
             selecting_drag: false,
             axis_drag: None,
@@ -159,6 +160,7 @@ impl TrameView {
             drag_point: None,
             pointer: None,
             cut_pending: None,
+            chart_held: None,
             copies: ambre_bus::KeptCopy::default(),
             picture_steps: Vec::new(),
         }
@@ -341,7 +343,7 @@ impl TrameView {
     }
 
     /// What the commands of the sheet depend on now (`CHROME-727`).
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn place(&self) -> crate::ui::why_off::Place {
         let selection = &self.state.selection;
         let live = selection.selected().every_cell();

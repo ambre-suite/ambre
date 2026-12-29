@@ -407,6 +407,11 @@ impl ProseState {
         let Some(block_type) = document::block_type_of(&tree, id) else {
             return Self::err_no_block(id);
         };
+        // Enter in an empty item ends the list, as Word and Google Docs do
+        // (`PROSE-FEAT-551`, `PROSE-FEAT-552`).
+        if block_type == BlockType::ListItem && len == Pos::<DocChar>::ZERO {
+            return self.end_list(id);
+        }
         let parent = match tree.parent(*id) {
             Some(TreeParentId::Node(parent)) => Some(parent),
             Some(TreeParentId::Root) => None,
@@ -528,6 +533,22 @@ pub(super) fn body_span(body: &LoroText) -> Span<DocChar> {
 pub(super) struct MarkedRun {
     pub(super) text: String,
     pub(super) marks: Vec<(MarkKey, loro::LoroValue)>,
+}
+
+impl MarkedRun {
+    /// The marks of the run, as the cascade reads them. A presence mark
+    /// stores an empty string, which reads as on.
+    pub(super) fn stored_marks(self) -> document::sheet::StyleMarks {
+        let mut out = document::sheet::StyleMarks::new();
+        for (key, value) in self.marks {
+            let text = match value {
+                loro::LoroValue::String(text) => text.to_string(),
+                _ => String::new(),
+            };
+            out.insert(key, ambre_core::Opaque::new(text));
+        }
+        out
+    }
 }
 
 impl std::fmt::Debug for MarkedRun {

@@ -17,12 +17,11 @@
 use ambre_core::Version;
 use std::borrow::Cow;
 
-use loro::{ExportMode, LoroDoc, LoroValue};
+use loro::{ExportMode, LoroDoc};
 
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::schema::{
-    SCHEMA_VERSION_ABSENT, Schema, SchemaError, SchemaMigration, SchemaVerdict, migrate_schema,
-    migration_peer, verdict,
+    Schema, SchemaError, SchemaMigration, SchemaVerdict, migrate_schema, verdict,
 };
 use ambre_core::{Payload, SnapshotBytes};
 
@@ -32,7 +31,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(10);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(11);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -48,38 +47,7 @@ pub(crate) fn stamp(doc: &LoroDoc) {
         );
 }
 
-/// The schema version a document carries, or the refusal when the register is
-/// present and unreadable.
-///
-/// An **absent** register is [`SCHEMA_VERSION_ABSENT`] (`SCHEMA-005`). A present
-/// register holding something other than a `u32` earns a refusal instead.
-/// Reading it as 0 would send a document this build cannot understand down the
-/// migration path, and open it.
-///
-/// # Errors
-/// [`SchemaError::VersionUnreadable`] for a register holding a non-integer, a
-/// container, or an integer outside `u32`.
-pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
-    let Some(value) = doc
-        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-        .get(ambre_core::schema::MetaKey::SchemaVersion.as_str())
-    else {
-        return Ok(SCHEMA_VERSION_ABSENT);
-    };
-    match value.into_value() {
-        Ok(LoroValue::I64(n)) => u32::try_from(n).map(Version::<Schema>::new).map_err(|_| {
-            SchemaError::VersionUnreadable {
-                found: format!("the integer {n}"),
-            }
-        }),
-        Ok(other) => Err(SchemaError::VersionUnreadable {
-            found: format!("{other:?}"),
-        }),
-        Err(_) => Err(SchemaError::VersionUnreadable {
-            found: "a container".to_owned(),
-        }),
-    }
-}
+pub use ambre_crdt::version::read as read_version;
 
 /// Prose's registry: one row per version bump, appended never rewritten.
 ///
@@ -130,6 +98,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(9),
         to: Version::new(10),
         apply: references_v10,
+    },
+    SchemaMigration {
+        from: Version::new(10),
+        to: Version::new(11),
+        apply: marks_off_v11,
     },
 ];
 
@@ -250,6 +223,17 @@ fn references_v10(doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 
+/// Version 10 to 11: a text or a style turns off the italic, the underline and
+/// the strike-through its style gives (`PROSE-FEAT-544`).
+///
+/// The step rewrites nothing but the register. A version 10 document holds no
+/// such mark, so each text shows what its styles give, the version 10 rule.
+fn marks_off_v11(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
 /// The full-state read rule, applied before the caller touches a single
 /// container (`SCHEMA-006`, `PROSE-097`).
 ///
@@ -285,7 +269,7 @@ fn gate_through<'a>(
         tracing::warn!("Prose: the snapshot was rejected by the CRDT engine: {e:?}");
         SchemaError::PayloadRejected
     })?;
-    let found = read_version(&scratch)?;
+    let found = ambre_crdt::version::written(&scratch)?;
     match verdict(found, SCHEMA_VERSION) {
         SchemaVerdict::Current => Ok(Cow::Borrowed(payload)),
         SchemaVerdict::Newer => Err(SchemaError::DocumentTooNew {
@@ -296,13 +280,7 @@ fn gate_through<'a>(
             // Every peer migrating this history writes as one peer, so their
             // steps write the same operations, not rivals (`SCHEMA-020`). The
             // live document keeps its own identity: only the scratch takes it.
-            let heads = scratch.oplog_frontiers();
-            let peer = migration_peer(heads.iter().map(|id| {
-                (
-                    ambre_core::PeerId::new(id.peer),
-                    ambre_core::OpCounter::new(id.counter),
-                )
-            }));
+            let peer = ambre_crdt::version::migration_identity(&scratch);
             scratch
                 .set_peer_id(peer.get())
                 .map_err(|e| SchemaError::MigrationFailed {

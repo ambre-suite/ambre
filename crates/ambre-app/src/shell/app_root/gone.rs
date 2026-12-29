@@ -1,5 +1,5 @@
-//! The cards that take the place of a document: one the relay no longer
-//! holds, and one that waits in the trash.
+//! The cards that take the place of a document. One is gone from the relay,
+//! one waits in the trash, and one this build does not read.
 
 use super::*;
 
@@ -51,24 +51,50 @@ pub(super) fn gone_card(
                 .into_any(),
             ),
         };
-        Some(card_view(head, body, None))
+        Some(card_view(head, body, Way::Home))
     }
 }
 
-/// A card in place of the content: what became of the document, the restore
-/// if the user can ask one, and the way home.
-fn card_view(head: &'static str, body: AnyView, restore: Option<Callback<()>>) -> AnyView {
+/// What a card offers beside the way home.
+enum Way {
+    /// Nothing more.
+    Home,
+    /// The restore of a document in the trash.
+    Restore(Callback<()>),
+    /// The reload of the page.
+    Reload,
+}
+
+/// A card in place of the content: what became of the document, what the user
+/// can do, and the way home.
+fn card_view(head: &'static str, body: AnyView, way: Way) -> AnyView {
+    let first = match way {
+        Way::Home => None,
+        Way::Restore(restore) => Some(
+            view! {
+                <button class="ambre-btn-primary" on:click=move |_| restore.run(())>
+                    {crate::home::restore_words()}
+                </button>
+            }
+            .into_any(),
+        ),
+        Way::Reload => Some(
+            view! {
+                <button class="ambre-btn-primary" on:click=move |_| crate::platform::reload()>
+                    <Icon icon=icondata::LuRotateCw />
+                    {ambre_chrome::commands::tr!("Reload")}
+                </button>
+            }
+            .into_any(),
+        ),
+    };
     view! {
         <div class="ambre-doc-gone">
             <div class="ambre-gone-card" role="alert">
                 <h3>{head}</h3>
                 <p>{body}</p>
                 <div class="ambre-gone-actions">
-                    {restore.map(|restore| view! {
-                        <button class="ambre-btn-primary" on:click=move |_| restore.run(())>
-                            {crate::home::restore_words()}
-                        </button>
-                    })}
+                    {first}
                     <a class="ambre-gone-home" href="/" rel="external">
                         <Icon icon=icondata::LuHouse />
                         {ambre_chrome::commands::tr!("Ambre home")}
@@ -78,6 +104,93 @@ fn card_view(head: &'static str, body: AnyView, restore: Option<Callback<()>>) -
         </div>
     }
     .into_any()
+}
+
+/// The head of the card of a document this build does not read.
+pub(crate) fn refused_head(refusal: ambre_core::SchemaRefusal) -> &'static str {
+    match refusal {
+        ambre_core::SchemaRefusal::Newer => {
+            ambre_chrome::commands::tr!("This document needs a newer Ambre")
+        }
+        ambre_core::SchemaRefusal::Unreadable => {
+            ambre_chrome::commands::tr!("This document cannot be opened")
+        }
+    }
+}
+
+/// The card of a document this build does not read, in place of its page
+/// (`CHROME-756`). It offers a reload, unless the server offers no newer build:
+/// it then says whom to ask (`CHROME-754`).
+pub(super) fn refused_card(
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    chrome_status: RwSignal<ChromeStatus>,
+    current_doc: RwSignal<Option<Id<Document>>>,
+) -> impl IntoView {
+    use crate::platform::Offered;
+    let offered = RwSignal::new(Offered::default());
+    let refusal = Memo::new(move |_| {
+        chrome_status.with(|status| status.refused.filter(|_| status.gone.is_none()))
+    });
+    Effect::new(move |_| {
+        offered.set(Offered::default());
+        if refusal.get() == Some(ambre_core::SchemaRefusal::Newer) {
+            leptos::task::spawn_local(async move {
+                offered.set(crate::platform::offered_build().await);
+            });
+        }
+    });
+    move || {
+        let refusal = refusal.get()?;
+        let id = current_doc.get()?;
+        let name = docs.with(|list| {
+            let listed = list.iter().find(|doc| doc.document_id == id);
+            ambre_chrome::ComposedName::or_placeholder(listed.and_then(|doc| doc.name.as_ref()))
+        });
+        Some(refused_view(refusal, offered.get(), name))
+    }
+}
+
+/// The card of `refusal`, for what a reload would bring.
+pub(super) fn refused_view(
+    refusal: ambre_core::SchemaRefusal,
+    offered: crate::platform::Offered,
+    name: ambre_chrome::ComposedName,
+) -> AnyView {
+    use ambre_core::SchemaRefusal;
+    let ((before, after), way) = match (refusal, offered) {
+        (SchemaRefusal::Newer, crate::platform::Offered::Maybe) => (
+            (
+                "",
+                ambre_chrome::commands::tr!(
+                    " was edited with a newer version of Ambre than this page. Nothing is lost. Reload the page to get that version."
+                ),
+            ),
+            Way::Reload,
+        ),
+        (SchemaRefusal::Newer, crate::platform::Offered::Same) => (
+            (
+                ambre_chrome::commands::tr!(
+                    "This page is the latest version your server offers, and "
+                ),
+                ambre_chrome::commands::tr!(
+                    " was edited with a newer one. Nothing is lost. Ask the person who runs your server to update Ambre."
+                ),
+            ),
+            Way::Home,
+        ),
+        (SchemaRefusal::Unreadable, _) => (
+            (
+                ambre_chrome::commands::tr!("This version of Ambre could not read the copy of "),
+                ambre_chrome::commands::tr!(
+                    " it received. Reload the page. If this message comes back, tell the person who runs your server."
+                ),
+            ),
+            Way::Reload,
+        ),
+    };
+    let body = view! { {before}<b>{name.into_view()}</b>{after} }.into_any();
+    let card = card_view(refused_head(refusal), body, way);
+    view! { <div class="ambre-doc-refused">{card}</div> }.into_any()
 }
 
 /// The card over a document the relay moved to the trash, or erased since
@@ -92,12 +205,14 @@ pub(super) fn trash_card(
         let id = current_doc.get()?;
         let state = chrome_status.get().gone?;
         let card = home.trash.with(|t| t.card(id, state))?;
-        let restore = matches!(card, crate::trash::Card::Mine(_)).then(|| {
-            Callback::new(move |()| {
+        let way = if matches!(card, crate::trash::Card::Mine(_)) {
+            Way::Restore(Callback::new(move |()| {
                 let back = crate::trash::Ask::Trash(ambre_bus::TrashAct::Restore(id));
                 let _ = to_logic.with_value(|outbox| crate::home::send(home.trash, outbox, back));
-            })
-        });
-        Some(card_view(card.head(), card.body().into_any(), restore))
+            }))
+        } else {
+            Way::Home
+        };
+        Some(card_view(card.head(), card.body().into_any(), way))
     }
 }

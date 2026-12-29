@@ -12,6 +12,13 @@ async fn page() -> (Page, Vec<BlockId>) {
     (page, blocks)
 }
 
+/// How many commands the page sent that change the document. The count of the
+/// words is a read, which a timer sends when it falls due.
+fn writes(page: &Page) -> usize {
+    let writes = |c: &&ProseCommand| !matches!(c, ProseCommand::CountWords);
+    page.sent.iter().filter(writes).count()
+}
+
 /// Whether the page shows the line of a dragged picture.
 fn line(page: &Page) -> bool {
     page.view(|view| view.state().dragged_place().is_some())
@@ -98,7 +105,12 @@ async fn a_drop_the_page_cannot_take_says_why() {
         let (mut page, _) = page().await;
         assert!(drag_at("drop", 100.0, &files(&dropped)));
         page.settle_later().await;
-        assert_eq!(page.sent.len(), pictures, "{:?}", page.sent);
+        let landed = |c: &&ProseCommand| matches!(c, ProseCommand::InsertPictures { .. });
+        assert_eq!(page.sent.iter().filter(landed).count(), pictures);
+        // What follows a picture that landed is no answer to the other files.
+        if pictures == 0 {
+            assert_eq!(writes(&page), 0, "{:?}", page.sent);
+        }
         let told = page.texts(".ambre-toast");
         assert_eq!(told.len(), 1, "one message: {told:?}");
         assert!(told[0].contains("at a time"), "{told:?}");
@@ -115,7 +127,7 @@ async fn a_drop_the_page_cannot_take_says_why() {
     assert!(!line(&page));
     assert!(drag_at("drop", 100.0, &data));
     page.settle_later().await;
-    assert!(page.sent.is_empty(), "{:?}", page.sent);
+    assert_eq!(writes(&page), 0, "{:?}", page.sent);
     let told = page.texts(".ambre-toast");
     assert!(
         told.iter().any(|told| told.contains("not change it")),

@@ -5,7 +5,9 @@ use crate::{
     IrFootnote, IrMeta, IrReply, IrSuggestion, IrTableCell, IrTableRow, Merging, Referencing,
     StoredLevel,
 };
-use ambre_core::{Authored, DisplayName, Instant, LinkUrl, Ordinal, Validated};
+use ambre_core::{
+    Authored, DisplayName, Instant, LinkUrl, Ordinal, Slant, Strikethrough, Underline, Validated,
+};
 
 fn name(text: &str) -> Option<Validated<DisplayName>> {
     Some(Validated::<DisplayName>::parse(text).expect("a display name"))
@@ -65,12 +67,12 @@ fn representable() -> ProseIr {
                 IrRun::plain("plain "),
                 IrRun {
                     bold: Some(ambre_core::Weight::Bold),
-                    italic: Slant::Italic,
+                    italic: Some(Slant::Italic),
                     ..IrRun::plain("strong")
                 },
                 IrRun {
-                    underline: Underline::Underlined,
-                    strikethrough: Strikethrough::Struck,
+                    underline: Some(Underline::Underlined),
+                    strikethrough: Some(Strikethrough::Struck),
                     ..IrRun::plain("marked")
                 },
                 IrRun {
@@ -343,6 +345,133 @@ fn what_word_lacks_is_reported_once_each() {
     assert_eq!(report.entries().len(), 8);
 }
 
+/// `PROSE-IO-211`: a to-do item leaves under a bullet that is its box, and a
+/// bullet that is a box comes back as a to-do item. The boxes stand in lists
+/// of their own, so the numbers around them count on, and nothing nests
+/// elsewhere. An item keeps the format it names.
+#[test]
+fn a_box_travels_as_the_bullet_of_its_item() {
+    let item = |style, text: &str, children| IrBlock::ListItem {
+        style,
+        runs: vec![IrRun::plain(text)],
+        children,
+        format: Default::default(),
+        marker: None,
+        paragraph_style: None,
+    };
+    let number = IrListStyle::Ordered(IrOrderedStyle::Decimal);
+    let (open, done) = (
+        IrListStyle::Todo(crate::TodoMark::Open),
+        IrListStyle::Todo(crate::TodoMark::Done),
+    );
+    let mut placed = item(IrListStyle::Bullet, "placed", Vec::new());
+    if let IrBlock::ListItem { format, .. } = &mut placed {
+        format.indent_left = Some(PrintLength::new(50.0));
+        format.indent_first = Some(PrintLength::new(-12.0));
+        format.space_after = Some(PrintLength::new(3.0));
+    }
+    let ir = ProseIr {
+        blocks: vec![
+            item(
+                number,
+                "one",
+                vec![
+                    item(open, "to do", Vec::new()),
+                    item(
+                        done,
+                        "done",
+                        vec![item(IrListStyle::Bullet, "under", Vec::new())],
+                    ),
+                ],
+            ),
+            item(number, "two", vec![item(done, "done too", Vec::new())]),
+            placed,
+        ],
+        ..ProseIr::default()
+    };
+    let (document, _) = write(&ir, &Zone::utc());
+    let lists: Vec<_> = document
+        .body
+        .iter()
+        .filter_map(|block| match block {
+            Block::Paragraph(paragraph) => paragraph.list,
+            Block::Table(_) => None,
+        })
+        .map(|list| (list.list, list.marker.and_then(|marker| marker.before)))
+        .collect();
+    assert_eq!(lists[0].0, lists[4].0, "the numbers count on");
+    assert_eq!(lists[1].1, Some('\u{2610}'));
+    assert_eq!(lists[2].1, Some('\u{2611}'));
+    assert_ne!(lists[1].0, lists[2].0, "a level draws one bullet");
+    assert_eq!(
+        lists[2].0, lists[5].0,
+        "one list holds the ticked boxes of a level"
+    );
+    let (back, _) = round_trip(&ir);
+    assert_eq!(back.blocks, ir.blocks);
+}
+
+/// `PROSE-IO-212`: a number leaves in the list that counts it as the page
+/// does. A second item under a child of another kind counts on. A run that a
+/// bullet cuts starts again, and so does a run under another parent.
+#[test]
+fn a_number_leaves_in_the_list_that_counts_it() {
+    let item = |style, children| IrBlock::ListItem {
+        style,
+        runs: vec![IrRun::plain("item")],
+        children,
+        format: Default::default(),
+        marker: None,
+        paragraph_style: None,
+    };
+    let number = IrListStyle::Ordered(IrOrderedStyle::Decimal);
+    let bullet = IrListStyle::Bullet;
+    let open = IrListStyle::Todo(crate::TodoMark::Open);
+    let blocks = vec![
+        item(
+            number,
+            vec![item(number, Vec::new()), item(number, Vec::new())],
+        ),
+        item(
+            number,
+            vec![item(bullet, Vec::new()), item(number, Vec::new())],
+        ),
+        item(number, vec![item(number, Vec::new())]),
+        item(bullet, Vec::new()),
+        item(number, Vec::new()),
+        item(open, vec![item(number, Vec::new())]),
+        item(open, vec![item(number, Vec::new())]),
+    ];
+    let ir = ProseIr {
+        blocks,
+        ..ProseIr::default()
+    };
+    let (document, _) = write(&ir, &Zone::utc());
+    // Count as Word counts: a level of a list starts again after a paragraph
+    // of the same list at a shallower level.
+    let mut counts: std::collections::BTreeMap<_, [u32; 9]> = Default::default();
+    let mut kinds = std::collections::BTreeMap::new();
+    let mut numbers = Vec::new();
+    for block in &document.body {
+        let Block::Paragraph(paragraph) = block else {
+            panic!("an item is a paragraph");
+        };
+        let list = paragraph.list.expect("an item is in a list");
+        let level = usize::from(list.level.get());
+        let held = *kinds.entry((list.list, level)).or_insert(list.kind);
+        assert_eq!(held, list.kind, "a level of a list draws one kind");
+        let count = counts.entry(list.list).or_default();
+        count[level + 1..].fill(0);
+        count[level] += 1;
+        numbers.push(match list.kind {
+            ListKind::Numbered(_) => count[level],
+            ListKind::Bullet => 0,
+        });
+    }
+    assert_eq!(numbers, [1, 1, 2, 2, 0, 1, 3, 1, 0, 1, 0, 1, 0, 1]);
+    assert_eq!(round_trip(&ir).0.blocks, ir.blocks);
+}
+
 /// `PROSE-IO-006`: a construct the writer emits as the nearest thing Word
 /// holds is recorded as approximated. A to-do item is a bullet, inline
 /// code a monospace run, and merged cells single cells. An item nested
@@ -539,7 +668,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
         name: format!("{id} name"),
         kind,
         run: RunFormat {
-            italic: Slant::Italic,
+            italic: Some(Slant::Italic),
             ..RunFormat::default()
         },
         ..WordStyle::default()
@@ -558,7 +687,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
                 tabs: Vec::new(),
                 runs: vec![IrRun {
                     style: named("Aside"),
-                    italic: Slant::Italic,
+                    italic: Some(Slant::Italic),
                     ..IrRun::plain("aside")
                 }],
                 format: Default::default(),
@@ -725,4 +854,83 @@ fn a_drop_cap_leaves_as_a_framed_letter() {
         panic!("the rest is a run");
     };
     assert_eq!(run.text, "nce upon a time");
+}
+
+/// A picture on the side `align` names, with text beside it.
+fn beside(align: crate::IrImageAlign) -> crate::IrImage {
+    crate::IrImage {
+        alt: Validated::new("a cat"),
+        align,
+        wrap: crate::IrImageWrap::Beside(ambre_core::PrintLength::new(12.0)),
+        width: ambre_core::PrintLength::new(90.0),
+        height: ambre_core::PrintLength::new(60.0),
+        bytes: Some(crate::IrImageBytes {
+            format: ambre_docx::model::ImageFormat::Png,
+            data: ambre_core::Payload::new(vec![0]),
+        }),
+        ..crate::IrImage::default()
+    }
+}
+
+/// How often `report` says a picture lost the text beside it.
+fn alone(report: &FormReport) -> u32 {
+    let feature = ProseConstruct::Feature(UnsupportedFeature::TextBeside);
+    report.count(feature, Outcome::Approximated).get()
+}
+
+/// `PROSE-IO-203`: a picture with text beside it comes back before the text
+/// it stands beside, on its side, with its distance, and nothing is lost.
+#[test]
+fn a_picture_comes_back_before_the_text_beside_it() {
+    for align in [crate::IrImageAlign::Block, crate::IrImageAlign::Right] {
+        let ir = ProseIr {
+            blocks: vec![
+                para(vec![IrRun::plain("before")]),
+                IrBlock::Image(Box::new(beside(align))),
+                para(vec![IrRun::plain("the text beside")]),
+                para(vec![IrRun::plain("after")]),
+            ],
+            ..ProseIr::default()
+        };
+        let (back, report) = round_trip(&ir);
+        assert_eq!(back.blocks, ir.blocks, "{align:?}");
+        assert_eq!(report.entries().len(), 0, "{report:?}");
+    }
+}
+
+/// `PROSE-IO-205`: a picture whose frame cannot say what the document holds
+/// stands alone in the file, and the report says so.
+#[test]
+fn a_picture_a_frame_cannot_hold_stands_alone() {
+    let text = || Some(para(vec![IrRun::plain("text")]));
+    let left = beside(crate::IrImageAlign::Left);
+    let captioned = crate::IrImage {
+        caption: Validated::new("under it"),
+        ..left.clone()
+    };
+    let unknown = crate::IrImage {
+        wrap: crate::IrImageWrap::Unknown,
+        ..left.clone()
+    };
+    for (image, next) in [
+        (left.clone(), None),
+        (left, Some(IrBlock::HRule)),
+        (captioned, text()),
+        (unknown, text()),
+    ] {
+        let case = format!("{image:?} before {next:?}");
+        let ir = ProseIr {
+            blocks: [Some(IrBlock::Image(Box::new(image))), next]
+                .into_iter()
+                .flatten()
+                .collect(),
+            ..ProseIr::default()
+        };
+        let (back, report) = round_trip(&ir);
+        assert_eq!(alone(&report), 1, "{case}");
+        let Some(IrBlock::Image(image)) = back.blocks.first() else {
+            panic!("the picture comes first: {case}");
+        };
+        assert_eq!(image.wrap, crate::IrImageWrap::Alone, "{case}");
+    }
 }

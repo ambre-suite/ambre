@@ -7,7 +7,7 @@ use ambre_core::{FontSize, Mm, PrintLength, Pt};
 
 use crate::message::{
     KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, LoneLines, MAX_TAB_STOPS,
-    SelectionValues, TabAlignment, TabLeader, TabStop,
+    SameStyleGap, SelectionValues, TabAlignment, TabLeader, TabStop,
 };
 use ambre_client_core::MeasureSystem;
 
@@ -117,6 +117,9 @@ pub fn hidden_words(values: &SelectionValues, stops: &[TabStop]) -> String {
     }
     if values.lone_lines == Reading::Uniform(LoneLines::Allowed) {
         out.push(tr!("Lone lines allowed").to_owned());
+    }
+    if values.same_style_gap == Reading::Uniform(SameStyleGap::Closed) {
+        out.push(tr!("Close in the same style").to_owned());
     }
     if !stops.is_empty() {
         out.push(ambre_commands::trn!(

@@ -25,6 +25,7 @@ impl TrameView {
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
         self.pick = None;
+        self.offering = None;
         self.editor_field = None;
         self.seed = None;
         self.lost_edits.clear();
@@ -41,6 +42,7 @@ impl TrameView {
         self.prev_top_row = Pos::<Row>::ZERO;
         self.prev_left_col = Pos::<Col>::ZERO;
         self.cut_pending = None;
+        self.chart_held = None;
         // Retract any floating-toolbar anchor from the previous document.
         self.last_anchor = None;
         self.anchor.publish(None);
@@ -60,7 +62,11 @@ impl TrameView {
         self.initial_viewport_sent = false;
     }
 
-    pub fn update(&mut self) {
+    /// Take the answers of the Logic thread, and publish what the reasons of a
+    /// command read. A frame begins with it, and behind a modal nothing else runs
+    /// (`CANVAS-119`). So no gesture moves on, no caret blinks and no editor
+    /// opens before the modal closes.
+    pub fn hear(&mut self) {
         // Offer the held commands to the queue first: the Logic thread drained
         // while the frame was out. The grid stays busy for as long as one
         // command waits (`BUS-011`, `BUS-016`).
@@ -88,7 +94,22 @@ impl TrameView {
                 }
             }
         }
+        self.publish_place();
+    }
 
+    /// Publish what the reasons of a command read, on a change alone.
+    fn publish_place(&self) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let place = self.place();
+            if self.place.get_untracked() != place {
+                self.place.set(place);
+            }
+        }
+    }
+
+    pub fn update(&mut self) {
+        self.hear();
         self.reopen_lost_edit();
 
         // Apply the latest grid zoom selected in the status-bar menu
@@ -198,10 +219,7 @@ impl TrameView {
             if self.selection_ref.get_untracked() != selection {
                 self.selection_ref.set(selection);
             }
-            let place = self.place();
-            if self.place.get_untracked() != place {
-                self.place.set(place);
-            }
+            self.publish_place();
             let bar = self.range_bar_anchor();
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
@@ -401,6 +419,8 @@ impl TrameView {
             self.theme.palette(),
             self.theme.chrome_palette(),
         );
+        self.state
+            .draw_mark_tip(surface, &renderer::chart_inks(self.theme), font_cx);
 
         // Publish the per-frame perf snapshot to the DOM status bar (the HUD no
         // longer paints on the wgpu overlay). Merge the driver timings (`stats`)
@@ -646,6 +666,7 @@ impl TrameView {
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
         }
+        self.follow_mark(ev);
         // The outbox holds a command the Logic thread has not taken, so the grid
         // stops accepting input until the queue drains (`BUS-016`). Consuming
         // the event is what makes the refusal visible: a key that fell through
@@ -690,7 +711,7 @@ impl TrameView {
         }
         // An open edit session owns text, IME and the editing keys.
         if self.editor.is_some() {
-            if let Some(consumed) = self.handle_pick(ev) {
+            if let Some(consumed) = self.handle_offers(ev).or_else(|| self.handle_pick(ev)) {
                 return consumed;
             }
             return self.handle_input_editing(ev);

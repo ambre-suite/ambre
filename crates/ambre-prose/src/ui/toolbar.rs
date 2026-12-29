@@ -560,11 +560,10 @@ impl ProseUiState {
                 focus,
                 kind,
             }),
-            TextValue::List(style, marker) => Some(ProseCommand::SetSelectionList {
+            TextValue::List(edit) => Some(ProseCommand::SetSelectionList {
                 anchor,
                 focus,
-                style,
-                marker,
+                edit,
             }),
             TextValue::Named(style) => Some(ProseCommand::SetSelectionStyle {
                 anchor,

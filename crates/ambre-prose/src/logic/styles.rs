@@ -63,6 +63,7 @@ fn over(own: ParagraphStyle, base: ParagraphStyle) -> ParagraphStyle {
         keep_together: keep(own.keep_together, base.keep_together),
         keep_with_next: keep(own.keep_with_next, base.keep_with_next),
         lone_lines: keep(own.lone_lines, base.lone_lines),
+        same_style_gap: keep(own.same_style_gap, base.same_style_gap),
         // A list item's marker is the item's, never a field of a style.
         list_marker: None,
     }
@@ -83,6 +84,7 @@ pub(super) fn fields_set(style: &ParagraphStyle) -> Vec<ParagraphField> {
             ParagraphField::KeepTogether => style.keep_together.is_some(),
             ParagraphField::KeepWithNext => style.keep_with_next.is_some(),
             ParagraphField::LoneLines => style.lone_lines.is_some(),
+            ParagraphField::SameStyleGap => style.same_style_gap.is_some(),
         })
         .collect()
 }
@@ -640,7 +642,8 @@ impl ProseState {
             None,
             Some(style.clone()),
         );
-        fold.take(&sheet.marks_of(style));
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        fold.take(&super::shown::marks_of_style(style, &sheet, &defaults));
         let marks = fold.finish();
         let mut outcome = ProseOutcome::nothing();
         outcome

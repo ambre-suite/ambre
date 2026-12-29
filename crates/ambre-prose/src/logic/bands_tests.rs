@@ -29,6 +29,8 @@ fn a_page_write_sets_the_whole_format_and_one_undo_takes_it_back() {
         .get::<crate::logic::layout::run::ShapedLayout>()
         .expect("a shaped layout")
         .layout
+        .first_part
+        .sheet
         .format;
     assert_eq!(laid, wide, "the layout is measured on the new page");
     state.handle_command(ProseCommand::Undo);
@@ -91,6 +93,7 @@ fn marks_of(state: &ProseState, id: &BlockId) -> Vec<(String, String)> {
 /// The text `block` shows on `page` of `count`.
 fn drawn(state: &ProseState, block: &loro::TreeID, page: Pos<Page>, count: Len<Page>) -> String {
     let name = state.document_name.as_ref();
+    let page = crate::logic::layout::pass::PageLayout::default().number_of(page);
     let on = document::band::BandPage { page, count, name };
     document::band::resolve(
         state.document(),
@@ -627,7 +630,7 @@ fn a_shown_band_is_measured_before_the_body_is_placed() {
     let mut state = ProseState::new().expect("a fresh document");
     state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let bare = state.paginate(&[]).clone();
-    assert_eq!(bare.header_height, Px::<Doc>::new(0.0));
+    assert_eq!(bare.first_part.header_height, Px::<Doc>::new(0.0));
     state.handle_command(ProseCommand::SetHeaderEnabled {
         shown: crate::message::BandState::On,
     });
@@ -638,8 +641,8 @@ fn a_shown_band_is_measured_before_the_body_is_placed() {
         text: "A header".to_owned(),
     });
     let banded = state.paginate(&[]).clone();
-    assert!(banded.header_height > Px::<Doc>::new(0.0));
-    assert!(banded.body_height() < bare.body_height());
+    assert!(banded.first_part.header_height > Px::<Doc>::new(0.0));
+    assert!(banded.first_part.body_height() < bare.first_part.body_height());
 }
 
 #[test]
@@ -652,9 +655,9 @@ fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
         text: "a very long header line ".repeat(400),
     });
     let layout = state.paginate(&[]).clone();
-    let cap = layout.content_height * crate::logic::layout::geometry::BAND_SHARE;
-    assert!((layout.header_height - cap).abs() < Px::<Doc>::new(0.01));
-    assert!(layout.body_height() >= layout.content_height * 0.5);
+    let cap = layout.first_part.sheet.content_height * crate::logic::layout::geometry::BAND_SHARE;
+    assert!((layout.first_part.header_height - cap).abs() < Px::<Doc>::new(0.01));
+    assert!(layout.first_part.body_height() >= layout.first_part.sheet.content_height * 0.5);
     assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));
 }
 

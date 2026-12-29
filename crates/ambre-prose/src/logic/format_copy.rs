@@ -10,49 +10,24 @@ use crate::logic::document;
 use crate::logic::document::BuiltInStyle;
 use crate::logic::document::mark::{self, MarkRoot};
 use crate::logic::document::sheet::{StyleKind, StyleMarks, StyleSheet};
-use crate::logic::document::style::{BlockContext, StoredMarkValues, resolve};
+use crate::logic::document::style::{BlockContext, StoredMarkValues};
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{
     BlockId, BlockType, DocChar, FormatStep, ListStyle, ParagraphField, ParagraphKind,
     ParagraphStyle, StyleId, TabStop, TodoMark,
 };
+use ambre_core::Opaque;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Pos;
-use ambre_core::{Opaque, Weight};
 
 use super::ProseState;
 use super::selection::type_of;
 use super::styles::{fields_set, kind_of};
 
-/// What a run shows, each default of its block made a mark.
-struct Look {
-    /// Every mark but the weight, whose two keys the reader skips.
-    marks: StyleMarks,
-    /// Apart, since the block can give it with no mark.
-    weight: Weight,
-}
-
-impl Look {
-    /// The value of `root` in the run, or `None` when it lacks it. `on` is
-    /// the value of a mark that takes none.
-    fn value<'a>(
-        &'a self,
-        root: MarkRoot,
-        on: &'a Opaque<StoredMarkValues>,
-    ) -> Option<&'a Opaque<StoredMarkValues>> {
-        let weight = match root {
-            MarkRoot::Bold => Weight::Bold,
-            MarkRoot::Regular => Weight::Regular,
-            _ => return self.marks.get(root.as_str()),
-        };
-        (self.weight == weight).then_some(on)
-    }
-}
-
 /// The format a take read, with no reference to the text it came from.
 pub(super) struct CopiedFormat {
     /// What the first character shows.
-    look: Look,
+    look: StyleMarks,
     /// The character style the first character names.
     character: Option<StyleId>,
     /// The paragraph half, when the selection held a whole paragraph
@@ -149,15 +124,16 @@ impl ProseState {
     }
 
     /// What a run that carries `direct` shows in block `id`, as marks. The
-    /// size, the font and the weight of the block are named, so the look
-    /// reads the same in a block of another kind.
+    /// size and the font of the block are named, and so is each property a
+    /// style may turn on, as on or as off. The look then reads the same in a
+    /// block of another kind.
     fn look_of(
         &self,
         direct: &StyleMarks,
         tree: &LoroTree,
         id: &TreeID,
         sheet: &StyleSheet,
-    ) -> Look {
+    ) -> StyleMarks {
         let named = document::sheet::style_of_block(tree, id);
         let mut look = document::sheet::styled_marks(direct, named.as_ref(), sheet);
         let mut block_type = document::block_type_of(tree, id).unwrap_or(BlockType::Paragraph);
@@ -170,29 +146,18 @@ impl ProseState {
             block_type,
             heading_level: document::heading_level_of(tree, id).map(document::StoredLevel::clamped),
         };
+        let built_in = document::style_of(tree, id).and_then(|style| BuiltInStyle::of(&style));
         let defaults = document::read_defaults(&self.doc, &self.roots);
-        let shown = resolve(&look, context, &defaults);
-        // A bold mark wins over a regular one, and a regular one over the
-        // weight of the block (`PROSE-IO-161`).
-        let regular = look.contains_key(MarkRoot::Regular.as_str())
-            && !look.contains_key(MarkRoot::Bold.as_str());
-        let weight = if regular { Weight::Regular } else { shown.bold };
-        put(
-            &mut look,
-            MarkRoot::FontSize,
-            Opaque::new(mark::canonical_number(shown.font_size)),
-        );
-        if let Some(family) = &shown.font_family {
-            put(
-                &mut look,
-                MarkRoot::FontFamily,
-                Opaque::new(family.label().to_owned()),
-            );
+        let mut look = super::shown::completed(look, context, built_in, &defaults);
+        for on in mark::FORMATTING_KEYS {
+            let Some(off) = on.off() else { continue };
+            if look.contains_key(on.as_str()) {
+                look.remove(off.as_str());
+            } else {
+                put(&mut look, off, Opaque::default());
+            }
         }
-        Look {
-            marks: look,
-            weight,
-        }
+        look
     }
 
     /// Write `copied` over each paragraph, heading and list item a selection
@@ -239,7 +204,6 @@ impl ProseState {
         if let Some(style) = &character {
             put(&mut styled, MarkRoot::CharStyle, style.clone());
         }
-        let on = Opaque::new(String::new());
         for (id, span) in targets {
             if span.is_empty() {
                 continue;
@@ -254,8 +218,8 @@ impl ProseState {
                     let value = if root == MarkRoot::CharStyle {
                         character.as_ref()
                     } else {
-                        let wanted = copied.look.value(root, &on);
-                        wanted.filter(|_| wanted != base.value(root, &on))
+                        let wanted = copied.look.get(root.as_str());
+                        wanted.filter(|_| wanted != base.get(root.as_str()))
                     };
                     (root, value)
                 })

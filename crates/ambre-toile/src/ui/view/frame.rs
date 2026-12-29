@@ -12,7 +12,18 @@ impl ToileView {
         self.initial_viewport_sent = false;
     }
 
-    pub fn update(&mut self) {
+    /// Take the answers of the Logic thread, and publish what the reasons of a
+    /// command read. It is all that runs behind a modal
+    /// (`CANVAS-119`). So no gesture moves on, no caret blinks and no editor
+    /// opens before the modal closes.
+    pub fn hear(&mut self) {
+        self.take_answers();
+        self.reread_selection();
+        self.publish_panel_models();
+    }
+
+    /// Drain the inbound queue into the view.
+    fn take_answers(&mut self) {
         // Offer the held edits to the queue first: the Logic thread drained
         // while the frame was out. The board stays busy for as long as one
         // command waits (`BUS-011`, `BUS-016`).
@@ -33,6 +44,27 @@ impl ToileView {
                 }
             }
         }
+    }
+
+    /// Ask the data of the same selection again after a board change. The menu
+    /// and the panels then read the lock, the box and the frame it has now
+    /// (`TOILE-UI-384`). The band shows the box too, off its own reply
+    /// (`TOILE-UI-106`).
+    fn reread_selection(&mut self) {
+        if !std::mem::take(&mut self.selection_stale) || self.selection.is_empty() {
+            return;
+        }
+        self.send_edit(ToileCommand::RequestSelectionStats {
+            ids: self.selection.clone(),
+            kind: StatsRequestKind::Band,
+        });
+        self.send_edit(ToileCommand::RequestSelectionData {
+            ids: self.selection.clone(),
+        });
+    }
+
+    pub fn update(&mut self) {
+        self.take_answers();
 
         // The input a landed creation held goes to the board now, which
         // holds the new element (`TOILE-UI-465`).
@@ -227,18 +259,8 @@ impl ToileView {
             // The board changed while nothing is selected: its count may have
             // moved (`TOILE-UI-435`).
             self.ask_board_count();
-        } else if std::mem::take(&mut self.selection_stale) && !self.selection.is_empty() {
-            // The same selection after a board change: fetch its data again.
-            // The menu and the panels then read the lock, the box and the
-            // frame it has now (`TOILE-UI-384`). The band shows the box too,
-            // off its own reply (`TOILE-UI-106`).
-            self.send_edit(ToileCommand::RequestSelectionStats {
-                ids: self.selection.clone(),
-                kind: StatsRequestKind::Band,
-            });
-            self.send_edit(ToileCommand::RequestSelectionData {
-                ids: self.selection.clone(),
-            });
+        } else {
+            self.reread_selection();
         }
 
         // However many threads changed, the list is read once a frame
@@ -575,6 +597,7 @@ impl ToileView {
             InputEvent::Key { key, mods } => self.handle_key(*key, *mods),
             InputEvent::KeyUp { key } => self.handle_key_up(*key),
             InputEvent::DoubleClick { at } => self.handle_double_click(on_screen(*at)),
+            InputEvent::PointerLeave => Consumed::No,
             InputEvent::Text { .. }
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => Consumed::No,

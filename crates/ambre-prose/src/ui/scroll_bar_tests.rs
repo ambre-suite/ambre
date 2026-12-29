@@ -14,12 +14,11 @@ use std::sync::Arc;
 fn pages(pages: u32) -> ShapedLayout {
     ShapedLayout::new(
         ambre_core::Seq::nth(1),
-        Arc::new(PageLayout {
-            page_width: Px::<Doc>::new(800.0),
-            page_height: Px::<Doc>::new(1000.0),
-            page_count: Len::<Page>::new(pages),
-            ..PageLayout::default()
-        }),
+        Arc::new(PageLayout::blank(
+            Px::<Doc>::new(800.0),
+            Px::<Doc>::new(1000.0),
+            Len::<Page>::new(pages),
+        )),
         HashMap::new(),
         HashMap::new(),
         HashMap::new(),
@@ -104,7 +103,7 @@ proptest! {
     ) {
         let mut ui = a_view(count, height, zoom);
         prop_assume!(ui.scroll_bar().is_some());
-        let (column, zoom, scroll_x) = (ui.column, ui.viewport.zoom, ui.viewport.scroll_x);
+        let (column, zoom, scroll_x) = (ui.column.clone(), ui.viewport.zoom, ui.viewport.scroll_x);
         ui.scroll_bar_jump(BarJump::Thumb(Px::<View>::new(top)));
         let moved = bar(&ui);
         let want = top.clamp(0.0, moved.travel().get());

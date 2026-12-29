@@ -169,11 +169,27 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
         Some(ProseCommand::Style(StyleCommand::ReadStyle { style }))
     );
     assert_eq!(
-        super::mark_toggle_of(MarkRoot::Bold, crate::message::TriState::On),
+        super::mark_toggle_of(MarkRoot::Superscript, crate::message::TriState::On),
         StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(
-            MarkRoot::Bold.key()
+            MarkRoot::Superscript.key()
         )])
     );
+    // A heading gives the bold itself, and a parent may give the other three,
+    // so off is set (`PROSE-FEAT-544`).
+    for (on, off) in [
+        (MarkRoot::Bold, MarkRoot::Regular),
+        (MarkRoot::Italic, MarkRoot::Upright),
+        (MarkRoot::Underline, MarkRoot::NoUnderline),
+        (MarkRoot::Strike, MarkRoot::NoStrike),
+    ] {
+        assert_eq!(
+            super::mark_toggle_of(on, crate::message::TriState::On),
+            StyleEdit::SetMark {
+                key: off.key(),
+                value: None,
+            }
+        );
+    }
 }
 
 /// `PROSE-STYLE-049`: the name field refuses an empty name and the name of

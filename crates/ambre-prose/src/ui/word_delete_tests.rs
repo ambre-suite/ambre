@@ -4,7 +4,7 @@
 use super::*;
 use crate::message::HeaderField;
 use crate::ui::band::BandPick;
-use ambre_commands::ModifierKeys;
+use ambre_commands::{Keyboard, ModifierKeys, set_keyboard};
 
 const PRIMARY: ambre_core::Flags<ModifierKeys> = ModifierKeys::PRIMARY;
 
@@ -20,7 +20,7 @@ impl Rig {
 }
 
 /// `PROSE-UI-740`: from each place of a text, the key takes what Ctrl with an
-/// arrow passes, and leaves the caret there. Option does the same.
+/// arrow passes, and leaves the caret there. Option does the same on a Mac.
 #[test]
 fn a_word_goes_up_to_the_stop_of_the_arrow() {
     const TEXT: &str = "One, two  l'\u{e9}t\u{e9} -- 3.5 e\u{301}t (ok).";
@@ -31,7 +31,11 @@ fn a_word_goes_up_to_the_stop_of_the_arrow() {
         (ProseKey::Delete, ProseKey::Right),
     ] {
         for at in 0..=len {
-            for mods in [PRIMARY, ModifierKeys::ALT] {
+            for (keyboard, mods) in [
+                (Keyboard::Other, PRIMARY),
+                (Keyboard::Mac, ModifierKeys::ALT),
+            ] {
+                set_keyboard(keyboard);
                 let mut rig = Rig::new(&[TEXT]);
                 let block = rig.blocks()[0];
                 // The first paragraph is the empty one of the document, and
@@ -42,7 +46,8 @@ fn a_word_goes_up_to_the_stop_of_the_arrow() {
                     continue;
                 }
                 caret_at(&mut rig, block, at as u32);
-                rig.key(arrow, false, true);
+                rig.input(ProseInput::Key { key: arrow, mods });
+                rig.settle();
                 let stop = rig.caret().offset.to_usize();
                 assert_ne!(stop, at);
                 caret_at(&mut rig, block, at as u32);
@@ -203,4 +208,39 @@ fn a_word_of_the_slash_menu_goes_and_the_menu_closes() {
     rig.settle();
     assert!(!rig.ui.slash_menu().visible());
     assert_eq!(rig.read(block), "/");
+}
+
+/// `PROSE-UI-749`: Command with Backspace on a Mac takes the line drawn, up to
+/// its start. At that start it takes the letter before, on the line above.
+#[test]
+fn command_with_backspace_takes_the_line_drawn() {
+    let text = "word ".repeat(60);
+    let mut rig = Rig::new(&[&text]);
+    let block = rig.blocks()[0];
+    let len = text.chars().count();
+    caret_at(&mut rig, block, len as u32 - 3);
+    rig.key(ProseKey::Home, false, false);
+    let start = rig.caret().offset.to_usize();
+    assert!(start > 0 && start < len - 3, "the text wraps");
+    caret_at(&mut rig, block, len as u32 - 3);
+    set_keyboard(Keyboard::Mac);
+    rig.erase(ProseKey::Backspace);
+    rig.settle();
+    let kept: String = text.chars().take(start).chain("rd ".chars()).collect();
+    assert_eq!(rig.read(block), kept);
+    assert_eq!(rig.caret().offset.to_usize(), start);
+}
+
+/// `PROSE-UI-749`: at the start of a paragraph, Command with Backspace joins
+/// it to the one before, as the key alone does. A selection goes whole.
+#[test]
+fn command_with_backspace_joins_at_the_start_of_a_paragraph() {
+    set_keyboard(Keyboard::Mac);
+    let mut rig = Rig::new(&["one", "two"]);
+    let block = rig.blocks()[1];
+    caret_at(&mut rig, block, 0);
+    rig.erase(ProseKey::Backspace);
+    rig.settle();
+    assert_eq!(rig.blocks().len(), 1);
+    assert_eq!(rig.read(rig.blocks()[0]), "onetwo");
 }

@@ -14,7 +14,7 @@ use crate::logic::document;
 use crate::logic::document::mark::{self, MarkRoot};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{BlockId, BlockType, ParagraphStyle, ProseRefusal};
-use crate::message::{DocChar, IndentStep, MarkKey, MarkValue, ParagraphKind};
+use crate::message::{DocChar, IndentStep, ListEdit, MarkKey, MarkValue, ParagraphKind};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -146,18 +146,13 @@ impl ProseState {
         typed: Span<DocChar>,
         held: crate::message::HeldMarks,
     ) -> Result<(), ProseOutcome> {
-        let on = ambre_core::Opaque::default();
-        let writes: Vec<_> = held
-            .iter()
-            .map(|(root, action)| {
-                let applied = action == crate::message::MarkAction::Apply;
-                (root, applied.then_some(&on))
-            })
-            .collect();
-        if writes.is_empty() || typed.is_empty() {
+        if typed.is_empty() {
             return Ok(());
         }
-        self.write_span(id, typed, &writes)
+        for (root, action) in held.iter() {
+            self.write_flag(id, typed, root, action)?;
+        }
+        Ok(())
     }
 
     /// Write each mark of `writes` over one span of one block, or take it off
@@ -252,7 +247,33 @@ impl ProseState {
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
     ) -> ProseOutcome {
-        self.set_selection_list(anchor, focus, kind, None)
+        let tree = document::blocks(&self.doc);
+        // The paragraph style control turns these three into one another.
+        let targets = self.styled_blocks(anchor, focus);
+        if targets.is_empty() {
+            return Self::err_bad_range();
+        }
+        if let Err(refused) = Self::check_nesting(&tree, &targets, type_of(kind)) {
+            return refused;
+        }
+        let sheet = self.sheet();
+        for (id, _) in &targets {
+            // The style List says nothing of the marker, so an item keeps
+            // its own (`PROSE-STYLE-087`).
+            let kind = match kind {
+                ParagraphKind::List(_) => document::sheet::list_style_resolved(&tree, &sheet, id)
+                    .map_or(kind, ParagraphKind::List),
+                kind => kind,
+            };
+            let was = self.space_before_change(id, &sheet);
+            let written = Self::release_children(&tree, id, kind)
+                .and_then(|()| Self::write_kind(&tree, id, kind))
+                .and_then(|()| self.settle_space(id, &sheet, was));
+            if let Err(e) = written {
+                return Self::err_write(e);
+            }
+        }
+        self.commit_with(Vec::new())
     }
 
     /// Make every block a selection covers a heading of `level`, or a body
@@ -277,43 +298,45 @@ impl ProseState {
         self.set_selection_kind(anchor, focus, kind)
     }
 
-    /// Make every block a selection covers the kind `kind`, and give each
-    /// the list marker `marker` when it names one, in one commit.
+    /// Put every block a selection covers in a list, or take its items out,
+    /// in one commit. The style a person picked for a block stays
+    /// (`PROSE-STYLE-087`).
     pub(super) fn set_selection_list(
         &mut self,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
-        kind: ParagraphKind,
-        marker: Option<crate::message::ListMarker>,
+        edit: ListEdit,
     ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
-        // The paragraph style control turns these three into one another.
-        let targets = self.styled_blocks(anchor, focus);
+        let mut targets = self.styled_blocks(anchor, focus);
         if targets.is_empty() {
             return Self::err_bad_range();
         }
-        if let Err(refused) = Self::check_nesting(&tree, &targets, type_of(kind)) {
-            return refused;
+        match edit {
+            ListEdit::On { .. } => {
+                if let Err(refused) = Self::check_nesting(&tree, &targets, BlockType::ListItem) {
+                    return refused;
+                }
+            }
+            ListEdit::Off => {
+                targets.retain(|(id, _)| {
+                    document::block_type_of(&tree, id) == Some(BlockType::ListItem)
+                });
+                if targets.is_empty() {
+                    return ProseOutcome::nothing();
+                }
+            }
         }
         let sheet = self.sheet();
         for (id, _) in &targets {
             let was = self.space_before_change(id, &sheet);
-            let written = Self::release_children(&tree, id, kind)
-                .and_then(|()| Self::write_kind(&tree, id, kind))
-                .and_then(|()| self.settle_space(id, &sheet, was));
-            if let Err(e) = written {
-                return Self::err_write(e);
-            }
-            if let Some(marker) = marker
-                && let Some(node) = document::node_of(&tree, id)
-                && let Err(e) = document::write_paragraph_style(
-                    &node,
-                    &ParagraphStyle {
-                        list_marker: Some(marker),
-                        ..ParagraphStyle::default()
-                    },
-                )
-            {
+            let written = match edit {
+                ListEdit::On { style, marker } => {
+                    Self::enter_list(&tree, id, &sheet, style, marker)
+                }
+                ListEdit::Off => Self::leave_list(&tree, id, &sheet),
+            };
+            if let Err(e) = written.and_then(|()| self.settle_space(id, &sheet, was)) {
                 return Self::err_write(e);
             }
         }
@@ -526,7 +549,8 @@ impl ProseState {
     }
 
     /// One step out, last block first, so items raised past one parent keep
-    /// their order. A top-level item leaves its list, as a body paragraph.
+    /// their order. A top-level item leaves its list, and keeps a style its
+    /// writer picked.
     fn indent_out(&self, blocks: &[TreeID]) -> Result<Changed, document::WriteError> {
         let tree = document::blocks(&self.doc);
         blocks
@@ -540,10 +564,7 @@ impl ProseState {
                     document::block_type_of(&tree, parent) == Some(BlockType::ListItem)
                 }) {
                     Some(parent) => tree.mov_after(*id, parent)?,
-                    None => {
-                        Self::release_children(&tree, id, ParagraphKind::Body)?;
-                        Self::write_kind(&tree, id, ParagraphKind::Body)?;
-                    }
+                    None => Self::leave_list(&tree, id, &self.sheet())?,
                 }
                 Ok(Changed::Written)
             })
@@ -656,7 +677,7 @@ impl ProseState {
         if !document::write_whole_page_format(&self.doc, format) {
             return ProseOutcome::refused(ProseRefusal::PageWithoutContent);
         }
-        if let Err(e) = self.write_body_space(super::spacing::NEW_SPACE_AFTER) {
+        if let Err(e) = self.write_style_spaces(super::spacing::new_style_spaces()) {
             return Self::err_write(e);
         }
         self.doc

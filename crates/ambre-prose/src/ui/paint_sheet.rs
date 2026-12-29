@@ -5,7 +5,7 @@ use super::walk::PagePalette;
 use crate::message::Page;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Px, Surface};
-use ambre_draw::{Affine, DrawSurface, Rect};
+use ambre_draw::{DrawSurface, Rect};
 
 /// Which edges of a sheet meet the ground, and so take the line
 /// (`PROSE-UI-426`).
@@ -45,19 +45,18 @@ pub(super) enum Touching {
     Touch,
 }
 
-/// A sheet and the line around it, at `top` down the column. The page
+/// A sheet and the line around it, from the corner of that sheet. The page
 /// itself is the sheet, so the walk never draws one. The line lies outside
 /// the sheet, `hair` wide: one pixel of the canvas at the zoom in force
 /// (`PROSE-UI-425`). No shadow falls on the ground or on the next sheet.
 pub(super) fn paint_sheet<S: DrawSurface>(
     surface: &mut S,
     palette: &PagePalette,
-    (top, width, height): (Px<Surface>, Px<Surface>, Px<Surface>),
+    size: ambre_draw::Size,
     outline: Outline,
     hair: Px<Surface>,
 ) {
-    let (w, h, hair) = (width.get(), height.get(), hair.get());
-    surface.push_transform(Affine::translate((0.0, top.get())));
+    let (w, h, hair) = (size.width, size.height, hair.get());
     surface.fill_rect(Rect::new(0.0, 0.0, w, h), palette.sheet);
     let line = palette.sheet_border;
     surface.fill_rect(Rect::new(-hair, 0.0, 0.0, h), line);
@@ -68,5 +67,4 @@ pub(super) fn paint_sheet<S: DrawSurface>(
     if matches!(outline, Outline::Round | Outline::OpenAbove) {
         surface.fill_rect(Rect::new(-hair, h, w + hair, h + hair), line);
     }
-    surface.pop_transform();
 }

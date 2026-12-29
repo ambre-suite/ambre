@@ -50,7 +50,7 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.web_frames_empty 
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) | param | String	free-text	dropped text
-ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
+ambre-app | src/host/opening.rs | crate::host::opening | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
 ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
@@ -83,7 +83,6 @@ ambre-app | src/host/view.rs | crate::host::view | DocSwitcher::open_input() | r
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
 ambre-app | src/input_gate.rs | crate::input_gate | HELD | const | usize	generic	bound of a list, compared with its length
-ambre-app | src/input_gate.rs | crate::input_gate | InputGate::give_up() | ret | bool	generic	whether anything waited
 ambre-app | src/input_gate.rs | crate::input_gate | InputGate::is_closed() | ret | bool	generic	predicate result
 ambre-app | src/push.rs | crate::push | WORKER_PATH | const | &str	foreign-api	the address of the service worker script, which one register call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
@@ -145,6 +144,7 @@ ambre-app | src/route.rs | crate::route | parse(path) | param | &str	generic	gen
 ambre-app | src/route.rs | crate::route | slug_to_type(slug) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/route.rs | crate::route | type_slug() | ret | &'static str	generic	generic codec/parser/bytes API
 ambre-app | src/shell/app_root/gone.rs | crate::shell::app_root::gone | card_view(head) | param | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/shell/app_root/gone.rs | crate::shell::app_root::gone | refused_head() | ret | &'static str	free-text	the head of the card of a document this build does not read, which a person reads and no code matches back
 ambre-app | src/shell/app_root/root.rs | crate::shell::app_root::root | follow_shell_nav(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::key() | ret | bool	generic	predicate result
 ambre-app | src/shell/mount.rs | crate::shell::mount | ShellWiring.presenter_notes | field | RwSignal<String>	free-text	presenter notes text
@@ -254,6 +254,13 @@ ambre-client-core | src/locale/forms.rs | crate::locale::forms | US_MEASURE_REGI
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/marker.rs | crate::marker | MarkerText.after | field | Option<char>	free-text	the character a list level draws after its number, which a person picks
+ambre-docx | src/marker.rs | crate::marker | MarkerText.before | field | Option<char>	free-text	the character a list level draws before its number, or its bullet, which a person picks
+ambre-docx | src/marker.rs | crate::marker | MarkerText::level_text() | ret | String	generic	the codec of a struct that is no newtype: the w:lvlText a writer spells and of_numbered reads back
+ambre-docx | src/marker.rs | crate::marker | MarkerText::of_bullet(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a bullet level, as the file spells it
+ambre-docx | src/marker.rs | crate::marker | MarkerText::of_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
+ambre-docx | src/marker.rs | crate::marker | MarkerText::spelled_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
+ambre-docx | src/marker.rs | crate::marker | is_stepped() | ret | bool	generic	predicate result: whether the indents of a level name none of its own
 ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
@@ -283,12 +290,6 @@ ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<S
 ambre-docx | src/model.rs | crate::model | Field.shown | field | String	free-text	the value a field showed when the file was written, which a reader that cannot resolve it draws
 ambre-docx | src/model.rs | crate::model | FieldKind::instruction() | ret | &'static str	newtype-inner	the instruction word a fieldless enum spells, its own representation in the package
 ambre-docx | src/model.rs | crate::model | FieldKind::of_instruction(instruction) | param | &str	newtype-inner	the instruction word a fieldless enum spells, its own representation in the package
-ambre-docx | src/model.rs | crate::model | MarkerText.after | field | Option<char>	free-text	the character a list level draws after its number, which a person picks
-ambre-docx | src/model.rs | crate::model | MarkerText.before | field | Option<char>	free-text	the character a list level draws before its number, or its bullet, which a person picks
-ambre-docx | src/model.rs | crate::model | MarkerText::level_text() | ret | String	generic	the codec of a struct that is no newtype: the w:lvlText a writer spells and of_numbered reads back
-ambre-docx | src/model.rs | crate::model | MarkerText::of_bullet(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a bullet level, as the file spells it
-ambre-docx | src/model.rs | crate::model | MarkerText::of_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
-ambre-docx | src/model.rs | crate::model | MarkerText::spelled_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
@@ -306,7 +307,6 @@ ambre-docx | src/read/blocks.rs | crate::read::blocks | Reader::style_alignment(
 ambre-docx | src/read/blocks.rs | crate::read::blocks | Reader::style_chain(style) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/blocks.rs | crate::read::blocks | Reader::style_numbering() | ret | Option<(Option<String>,Option<String>)>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/blocks.rs | crate::read::blocks | Reader::style_numbering(style) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
-ambre-docx | src/read/blocks.rs | crate::read::blocks | Reader::spacing_of() | ret | (String,bool)	foreign-api	the style id a paragraph names, as the file spells it, and whether Word's w:contextualSpacing holds for it
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.font | field | Option<String>	free-text	the font family name the file spells, kept as written
 ambre-docx | src/read/state.rs | crate::read::state | StyleDef.based_on | field | Option<String>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/state.rs | crate::read::state | StyleDef.name | field | String	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
@@ -331,7 +331,6 @@ ambre-docx | src/read/package.rs | crate::read::package | renamed_role() | ret |
 ambre-docx | src/read/styles.rs | crate::read::styles | read_numbering() | ret | BTreeMap<String,[Option<ListLevel>;9]>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | read_styles() | ret | BTreeMap<String,StyleDef>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/styles.rs | crate::read::styles | word_styles(styles) | param | &BTreeMap<String,StyleDef>	foreign-api	the styles of the part keyed by the style id the file spells
-ambre-docx | src/read/styles.rs | crate::read::styles | contextual() | ret | Option<bool>	foreign-api	whether a w:pPr carries Word's w:contextualSpacing, an on-off property, None when it says nothing
 ambre-docx | src/read/values.rs | crate::read::values | twips(value) | param | Option<&str>	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/values.rs | crate::read::values | unwrap_content(name) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-docx | src/read/state.rs | crate::read::state | RunProps.caps | field | Option<bool>	foreign-api	whether a run carries Word's w:caps, an on-off property the model has no form for
@@ -348,7 +347,6 @@ ambre-docx | src/read/state.rs | crate::read::state | Fields::shown(text) | para
 ambre-docx | src/read/state.rs | crate::read::state | MAX_NAMED_FIELDS | const | usize	generic	a bound of the reader, compared against the count of the open fields that keep their instruction
 ambre-docx | src/read/state.rs | crate::read::state | OpenField.instruction | field | String	foreign-api	the instruction of an open field as far as it is read, as the file spells it in w:instrText
 ambre-docx | src/read/state.rs | crate::read::state | OpenField.shown | field | String	free-text	the value an open field showed last, as far as it is read, which a person reads
-ambre-docx | src/read/state.rs | crate::read::state | StyleDef.contextual | field | Option<bool>	foreign-api	whether a style carries Word's w:contextualSpacing, an on-off property read once per paragraph
 ambre-docx | src/time.rs | crate::time | MS_PER_SECOND | const | i64	math	a scalar multiplier of the calendar arithmetic: milliseconds in one second
 ambre-docx | src/time.rs | crate::time | SECONDS_PER_DAY | const | i64	math	a scalar multiplier of the calendar arithmetic: seconds in one day
 ambre-docx | src/time.rs | crate::time | format() | ret | String	foreign-api	the text of an ST_DateTime attribute, around its parse into an authored instant
@@ -401,6 +399,7 @@ ambre-docx | src/write/values.rs | crate::write::values | distance() | ret | Str
 ambre-docx | src/write/package.rs | crate::write::package | NS_W16DU | const | &str	foreign-api	the namespace URI of Word's w16du part, which carries a date's UTC instant
 ambre-docx | src/write/inlines.rs | crate::write::inlines | date_attrs() | ret | Vec<(&'static str,String)>	foreign-api	the date attributes of an annotation, by qualified name, in the text Word reads
 ambre-docx | src/write/inlines.rs | crate::write::inlines | run_properties(style) | param | Option<&str>	foreign-api	the character style id the run names, written as the file spelled it
+ambre-docx | src/write/inlines.rs | crate::write::inlines | anchor() | ret | &'static str	foreign-api	the qualified name of the element it opened
 ambre-docx | src/write/package.rs | crate::write::package | namespaces() | ret | [(&'static str,&'static str);10]	foreign-api	the prefix and URI of each namespace the document part declares
 ambre-docx | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-docx | src/xml.rs | crate::xml | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -861,7 +860,6 @@ ambre-canvas | src/fatal.rs | crate::fatal | signal_fatal(message) | param | &st
 ambre-canvas | src/fonts.rs | crate::fonts | LazyFontLoader::observe(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/fonts.rs | crate::fonts | <ArmedFetches as CountKind>::Repr | assoc | u64	newtype-inner	the number a count of this kind holds, the inside of Count
 ambre-canvas | src/frame.rs | crate::frame | Phases::any_build() | ret | bool	generic	predicate result
-ambre-canvas | src/frame.rs | crate::frame | RafControl::is_running() | ret | bool	generic	predicate result
 ambre-canvas | src/frame.rs | crate::frame | draw_centered(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/frame.rs | crate::frame | drive_hidden(hidden) | param | bool	generic	named state or style flag, local
 ambre-canvas | src/frame.rs | crate::frame | paint_fatal(message) | param | &str	free-text	text, label or message
@@ -4174,6 +4172,8 @@ ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZoneName as Refuses>::Raw 
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone.0 | field | std::borrow::Cow<'static,str>	newtype-inner	the IANA name the newtype holds, borrowed for the const UTC
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone::name() | ret | &str	foreign-api	the IANA name the time-zone database is queried by
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone::named(name) | param | impl Into<String>	foreign-api	an IANA zone name, as the browser's Intl resolves it
+ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::glyph() | ret | char	newtype-inner	the box a fieldless enum draws, which of_glyph reads back
+ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::of_glyph(glyph) | param | char	newtype-inner	the bullet of a file, read as the box a fieldless enum draws
 ambre-prose | src/message/mark.rs | crate::message::mark | <MarkRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | <LeaseClock as sqlx::Type>::compatible() | ret | bool	trait	the sqlx Type signature that define_flag! writes for the BOOLEAN column
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | REQUEST_NONCE | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
@@ -4533,6 +4533,7 @@ ambre-prose-form | src/word_read.rs | crate::word_read | display_name(author) | 
 ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_has_page_break() | ret | bool	generic	predicate
 ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_text() | ret | String	free-text	the text of a comment paragraph, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | Reader.style_formats | field | BTreeMap<String,ambre_docx::model::ParagraphFormat>	foreign-api	the style ids the file spells, as WordStyle.id holds them, each with the format its chain gives
+ambre-prose-form | src/word_read.rs | crate::word_read | floats() | ret | bool	generic	predicate
 ambre-prose-form | src/word_write.rs | crate::word_write | CODE_FONT | const | &str	foreign-api	the family name Word reads in the run fonts element
 ambre-prose-form | src/word_write.rs | crate::word_write | author_name() | ret | String	foreign-api	the author text a Word annotation carries, which the model holds as text
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
@@ -5940,7 +5941,6 @@ ambre-commands | src/failure.rs | crate::failure | auth() | ret | String	free-te
 ambre-commands | src/failure.rs | crate::failure | fatal() | ret | &'static str	free-text	the words a user reads for a fatal stop, in the interface language
 ambre-commands | src/failure.rs | crate::failure | local() | ret | String	free-text	the words a user reads for a failed local store, in the interface language
 ambre-commands | src/failure.rs | crate::failure | open() | ret | String	free-text	the words a user reads for a document that did not open, in the interface language
-ambre-commands | src/failure.rs | crate::failure | schema() | ret | String	free-text	the words a user reads for a refused document, in the interface language
 ambre-commands | src/failure.rs | crate::failure | stop() | ret | String	free-text	the words a user reads for a stopped conversion, in the interface language
 ambre-commands | src/failure.rs | crate::failure | weakness() | ret | &'static str	free-text	the words a user reads for a weak passphrase, in the interface language
 ambre-commands | src/interop.rs | crate::interop | NAMED_PER_OUTCOME | const | usize	foreign-api	the bound Iterator::take reads, its one call
@@ -6331,6 +6331,10 @@ ambre-docx | src/read/table_look.rs | crate::read::table_look | line_of(val) | p
 ambre-docx | src/write/context.rs | crate::write::context | edge_element(name) | param | &str	foreign-api	the name of a border element, w:top and its twins, as the writer spells it into the part
 ambre-odt | src/read/borders.rs | crate::read::borders | edge_of(value) | param | &str	foreign-api	the fo:border value of a cell, as the file spells it, around its parse into an edge
 ambre-odt | src/write/styles.rs | crate::write::styles | edge_value() | ret | String	foreign-api	the fo:border value of one edge of a cell, as the writer spells it into the package
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::frame() | ret | String	foreign-api	the style:name of a graphic style, as the writer spells it into a part
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::frame_name() | ret | String	foreign-api	the style:name of a graphic style, as the writer spells it into a part
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::frame_name(at) | param | usize	generic	the index of a frame style in its list
+ambre-odt | src/write/styles.rs | crate::write::styles | frame_style(name) | param | &str	foreign-api	the style:name of a graphic style, as the writer spells it into a part
 ambre-chrome | src/cell/actions.rs | crate::cell::actions | CellFill(reset_label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/cell/actions.rs | crate::cell::actions | cell_parts() | ret | Vec<String>	foreign-api	the data-cell-part names the DOM holds, which a test compares
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | data_tools_v15() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -6461,6 +6465,7 @@ ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap 
 ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap | write_drop_cap() | ret | Result<bool,WriteError>	generic	whether the write changed a key, so the caller commits once
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | drop_cap_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | no_title_v9() | ret | Result<(),String>	free-text	what the store refused, as the migration chain reports it
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | marks_off_v11() | ret | Result<(),String>	free-text	what the store refused, as the migration chain reports it
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | references_v10() | ret | Result<(),String>	free-text	what the store refused, as the migration chain reports it
 ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CAP_RATIO | const | f32	math	a cap height over a font size, a ratio of two lengths
 ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapRoom.lines | field | usize	local	how many lines of the shaper a letter spans, compared with the index of the line the breaker commits
@@ -7307,6 +7312,12 @@ ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label(shown) | para
 ambre-trame | src/ui/names.rs | crate::ui::names | NameList::meets() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/names.rs | crate::ui::names | typed_name(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
 ambre-chart | src/paint/laid.rs | crate::paint::laid | NOTICE_PAD | const | f64	local	the space around a notice, in pixels, read once by its layout
+ambre-chart | src/paint/tip.rs | crate::paint::tip | AWAY | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/tip.rs | crate::paint::tip | PAD | const | (f64,f64)	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/tip.rs | crate::paint::tip | ROUND | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/tip.rs | crate::paint::tip | joined() | ret | String	free-text	the name of a series and a label, joined for a reader
+ambre-chart | src/paint/tip.rs | crate::paint::tip | joined(label) | param | &str	free-text	the name of a series and a label, joined for a reader
+ambre-chart | src/paint/tip.rs | crate::paint::tip | joined(series) | param | &str	free-text	the name of a series and a label, joined for a reader
 ambre-chart | src/setting/chart.rs | crate::setting::chart | <ChartKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-chart | src/setting/series.rs | crate::setting::series | <SeriesKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-chart | src/setting/stored.rs | crate::setting::stored | Stored::Number.0 | field | f64	foreign-api	the number a Loro value holds
@@ -7330,6 +7341,7 @@ ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floa
 ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | <FloatingWord as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | HIDDEN_SERIES | const | &str	generic	the word the document stores for a hidden series, beside its one writer and reader
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | floating_v19() | ret | Result<(),String>	foreign-api	the error text of a schema step, the signature every step shares
+ambre-trame | src/logic/floating/clip.rs | crate::logic::floating::clip | TrameState::holds_chart() | ret | bool	generic	predicate
 ambre-trame | src/logic/floating/commands.rs | crate::logic::floating::commands | TrameState::stack_end() | ret | f64	foreign-api	a rank between two objects, as the double Loro stores
 ambre-trame | src/logic/floating/lines.rs | crate::logic::floating::lines | ReadSheet<'a>::hides() | ret | bool	generic	predicate
 ambre-trame | src/logic/floating/lines.rs | crate::logic::floating::lines | SERIES_MAX | const | usize	local	the most series a chart draws, read once by its take
@@ -7364,6 +7376,7 @@ ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | kind_nam
 ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | spoken() | ret | String	free-text	the text a screen reader hears
 ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | NEW_CHART_GAP | const | f64	local	the space beside a new chart, in document pixels, read by its one placement
 ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | doc(length) | param | f64	math	a side of a kurbo rectangle, on its way to a typed length
+ambre-trame | src/ui/floating/tip.rs | crate::ui::floating::tip | Pointed.text | field | String	free-text	the words of the bubble, which a person reads
 ambre-trame | src/ui/renderer/cells.rs | crate::ui::renderer::cells | Pane::shows() | ret | bool	generic	predicate
 ambre-trame | src/ui/renderer/floating.rs | crate::ui::renderer::floating | tint(strength) | param | f32	math	the opacity of a tint, from zero to one
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE | const | f64	local	how far one arrow moves an object, in document pixels, read once
@@ -7408,6 +7421,7 @@ ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::notes() | ret | Vec<String>	free-text	sentences of the interface, translated
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <BarOrder as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <LegendPlace as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <SeriesShape as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
@@ -7424,6 +7438,7 @@ ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_b
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_lines() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::measures_across() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::mixes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::orders_bars() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::stacks() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::tints_series() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | Named::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
@@ -7691,3 +7706,37 @@ ambre-xlsx | src/formula/tokens.rs | crate::formula::tokens | tokenize_start(tex
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | may_come_before() | ret | bool	generic	predicate or did-it-change return
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | reference_place(formula) | param | &str	free-text	the text of a formula as the user typed it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | typed_references(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-prose | src/logic/layout/beside.rs | crate::logic::layout::beside | runs() | ret | bool	generic	predicate: whether a block of this type may stand beside a picture
+ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | word_lines(taken) | param | &dyn Fn(usize,Px<Doc>)->Px<Doc>	generic	callback that answers what a line loses, by the line index parley counts in usize
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::opens_beside() | ret | bool	generic	predicate: whether the text after a picture runs beside it
+ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::runs_beside() | ret | bool	generic	predicate: whether a text starts beside a picture
+ambre-trame | src/chrome/formula_help.rs | crate::chrome::formula_help | LIST_ID | const | &str	foreign-api	the id of an element of the page
+ambre-trame | src/chrome/formula_help.rs | crate::chrome::formula_help | option_id() | ret | String	foreign-api	the id of an element of the page
+ambre-trame | src/render/formula_bar.rs | crate::render::formula_bar | FormulaAction::is_of_editor() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/completion.rs | crate::ui::completion | LiveEdit::is_formula() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/completion.rs | crate::ui::completion | OFFERS_MAX | const | usize	generic	the length of a fixed array
+ambre-trame | src/ui/completion.rs | crate::ui::completion | arguments() | ret | Vec<(String,AtCaret)>	free-text	the arguments of a function, as a reader sees them
+ambre-trame | src/ui/completion.rs | crate::ui::completion | arguments(args) | param | &str	free-text	the arguments of a function, as a reader sees them
+ambre-trame | src/ui/completion.rs | crate::ui::completion | call_at(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | offers_at(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | taking() | ret | Option<(Span<Byte>,String)>	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | taking(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | typed_name(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/functions.rs | crate::ui::functions | <Function as PartialEq>::eq() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/functions.rs | crate::ui::functions | Function.name | field | &'static str	free-text	the name of a function, as a formula spells it
+ambre-trame | src/ui/functions.rs | crate::ui::functions | function_named(name) | param | &str	free-text	the name of a function, as a formula spells it
+ambre-trame | src/ui/view/offering.rs | crate::ui::view::offering | Offering.name | field | String	free-text	the text of a formula as the user typed it
+ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call() | ret | Option<(&str,Pos<Argument>)>	free-text	the name of a function, as a formula spells it
+ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-prose | src/logic/layout/part.rs | crate::logic::layout::part | PartLayout::draws_first() | ret | bool	generic	predicate result: whether a page is the first of its part and has bands of its own
+ambre-prose | src/logic/layout/part.rs | crate::logic::layout::part | Parts::draws_band() | ret | bool	generic	predicate result: whether a block is the text of a band a part draws
+ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | PageLayout::holds_band() | ret | bool	generic	predicate result: whether a block is the text of a band of the document
+ambre-prose | src/message/axes.rs | crate::message::axes | <Page as RankKind>::Repr | assoc | u32	newtype-inner	the number a page shows, the inside of Rank, zero included
+ambre-prose | src/ui/column.rs | crate::ui::column | PageColumn::sheets_before(starts) | param | impl Fn(&Sheets)->bool	generic	the predicate over the sheets of a part: which ones start before a page or a height
+ambre-odt | src/write/styles.rs | crate::write::styles | with_spaces(parent) | param | Option<&str>	foreign-api	a style name of ODF, as the file spells it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::item(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
+ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | list_by_name(name) | param | &str	foreign-api	the name of a style of a file, as the file spells it
+ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 | field | Option<u64>	newtype-inner	the hash of a style id, read for equality alone
+ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle::joins() | ret | bool	generic	predicate
+ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | ret | bool	generic	predicate
+ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate

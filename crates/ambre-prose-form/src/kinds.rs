@@ -31,6 +31,25 @@ pub enum TodoMark {
 }
 
 impl TodoMark {
+    /// The box an item of this mark draws before its text.
+    #[must_use]
+    pub const fn glyph(self) -> char {
+        match self {
+            Self::Open => '\u{2610}',
+            Self::Done => '\u{2611}',
+        }
+    }
+
+    /// The mark `glyph` draws, `None` for a bullet that is no box.
+    #[must_use]
+    pub const fn of_glyph(glyph: char) -> Option<Self> {
+        match glyph {
+            '\u{2610}' => Some(Self::Open),
+            '\u{2611}' | '\u{2612}' => Some(Self::Done),
+            _ => None,
+        }
+    }
+
     /// [`TodoMark::Done`] when the stored or read checkbox is ticked.
     #[must_use]
     pub fn done_if(ticked: bool) -> Self {
@@ -282,6 +301,9 @@ pub enum UnsupportedFeature {
     PictureMissing,
     /// A picture's caption, written as the paragraph under it.
     PictureCaption,
+    /// The text beside a picture. The file stands the picture alone on its
+    /// lines (`PROSE-IO-205`).
+    TextBeside,
     /// The date of a tracked change: a suggestion holds its author and no
     /// date.
     SuggestionDate,
@@ -330,6 +352,7 @@ impl UnsupportedFeature {
             Self::Endnote => "endnote",
             Self::PictureMissing => "picture not available",
             Self::PictureCaption => "picture caption",
+            Self::TextBeside => "text beside a picture",
             Self::SuggestionDate => "date of a suggestion",
             Self::StyleLink => "link between a paragraph style and a character style",
             Self::FontFamily => "font family not shipped",

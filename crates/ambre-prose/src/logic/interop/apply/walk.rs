@@ -101,6 +101,7 @@ fn ir_image(
         alt: record.alt.clone(),
         caption: record.caption.clone(),
         align: form_align(record.align),
+        wrap: form_wrap(record),
         width: pt(record.size.width),
         height: pt(record.size.height),
         address: record.address.clone(),
@@ -108,6 +109,19 @@ fn ir_image(
         indent: paragraph.indent_left.unwrap_or_default(),
         // The room above the picture, which its line set (`PROSE-IO-163`).
         room: paragraph.space_before.unwrap_or_default(),
+    }
+}
+
+/// The text beside a picture, as the form carries it.
+pub(in crate::logic) fn form_wrap(
+    record: &crate::logic::document::picture::ImageRecord,
+) -> ambre_prose_form::IrImageWrap {
+    match record.wrap {
+        Some(crate::message::ImageWrap::Alone) => ambre_prose_form::IrImageWrap::Alone,
+        Some(crate::message::ImageWrap::Side) => {
+            ambre_prose_form::IrImageWrap::Beside(record.distance)
+        }
+        None => ambre_prose_form::IrImageWrap::Unknown,
     }
 }
 
@@ -208,6 +222,30 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
     }
 }
 
+/// The format an item leaves with: its own, and the indents that place it.
+///
+/// A file puts the step of the level over the indents of a named style. It
+/// also takes the indent an item does not name from its level. So the item
+/// writes both as soon as it or its style names one (`PROSE-IO-210`).
+fn item_format(
+    tree: &loro::LoroTree,
+    sheet: &document::sheet::StyleSheet,
+    id: &TreeID,
+) -> ambre_prose_form::style_model::ParagraphFormat {
+    let own = document::read_paragraph_style(tree, id);
+    let styled = document::sheet::style_of_block(tree, id)
+        .map(|style| sheet.paragraph_of(&style))
+        .unwrap_or_default();
+    let left = own.indent_left.or(styled.indent_left);
+    let first = own.indent_first.or(styled.indent_first);
+    let mut format = super::styles::format_of(&own);
+    if left.is_some() || first.is_some() {
+        format.indent_left = Some(left.unwrap_or_default());
+        format.indent_first = Some(first.unwrap_or_default());
+    }
+    format
+}
+
 /// The stored style the block `id` names, as the form names it. A deleted
 /// style leaves as the live style it resolves to (`PROSE-STYLE-077`,
 /// `PROSE-STYLE-078`). An entry in the place of a built-in leaves under
@@ -220,7 +258,21 @@ fn named_style(
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
     let named = document::style_of(tree, id);
-    let of_body = named.is_none()
+    // An item stores no name, and leaves under List when the document sets
+    // it (`PROSE-IO-208`).
+    if named.is_none()
+        && document::block_type_of(tree, id) == Some(BlockType::ListItem)
+        && maps.sheet.override_of(BuiltInStyle::List).is_some()
+    {
+        return super::export_styles::file_id(
+            &maps.sheet,
+            &crate::message::StyleId::new(BuiltInStyle::List.name().to_owned()),
+        )
+        .map(ambre_core::Redacted::new);
+    }
+    let of_body = named
+        .as_ref()
+        .is_none_or(|style| BuiltInStyle::of(style) == Some(BuiltInStyle::Body))
         && document::block_type_of(tree, id) != Some(BlockType::Heading)
         && maps.sheet.override_of(BuiltInStyle::Body).is_some();
     if of_body {
@@ -269,16 +321,27 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
     if let Some(id) = character.and_then(|id| maps.sheet.live_of(&id)) {
         let flags = [
             MarkRoot::Bold,
+            MarkRoot::Regular,
             MarkRoot::Italic,
             MarkRoot::Underline,
             MarkRoot::Strike,
+            MarkRoot::Upright,
+            MarkRoot::NoUnderline,
+            MarkRoot::NoStrike,
             MarkRoot::Caps,
             MarkRoot::Superscript,
             MarkRoot::Subscript,
         ];
+        // A mark of the run hides its opposite in the style
+        // (`PROSE-FEAT-544`).
+        let own: Vec<_> = marks.iter().map(|(key, _)| key.clone()).collect();
         for (key, value) in maps.sheet.marks_of(&id) {
             let flag = flags.iter().any(|root| key.as_str() == root.as_str());
-            if flag && !marks.iter().any(|(held, _)| *held == key) {
+            let other = MarkRoot::exactly(&key).and_then(MarkRoot::opposite);
+            let held = own
+                .iter()
+                .any(|held| *held == key || other.is_some_and(|other| *held == other.key()));
+            if flag && !held {
                 marks.push((key, LoroValue::from(value.as_str())));
             }
         }
@@ -298,14 +361,18 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             continue;
         }
         match key.root() {
+            // The mark that turns a property on wins over the one that turns it
+            // off, on the same text (`PROSE-IO-161`).
             "b" => out.bold = Some(ambre_core::Weight::Bold),
-            // A bold mark on the same text wins (`PROSE-IO-161`).
-            "rg" => {
-                out.bold = out.bold.or(Some(ambre_core::Weight::Regular));
+            "rg" => out.bold = out.bold.or(Some(ambre_core::Weight::Regular)),
+            "i" => out.italic = Some(ambre_core::Slant::Italic),
+            "ni" => out.italic = out.italic.or(Some(ambre_core::Slant::Upright)),
+            "u" => out.underline = Some(ambre_core::Underline::Underlined),
+            "nu" => out.underline = out.underline.or(Some(ambre_core::Underline::Plain)),
+            "s" => out.strikethrough = Some(ambre_core::Strikethrough::Struck),
+            "ns" => {
+                out.strikethrough = out.strikethrough.or(Some(ambre_core::Strikethrough::Plain));
             }
-            "i" => out.italic = ambre_core::Slant::Italic,
-            "u" => out.underline = ambre_core::Underline::Underlined,
-            "s" => out.strikethrough = ambre_core::Strikethrough::Struck,
             "cp" => out.casing = ambre_core::Casing::Capitals,
             "sup" => out.superscript = crate::logic::document::mark::Superscript::Raised,
             "sub" => out.subscript = crate::logic::document::mark::Subscript::Lowered,
@@ -579,7 +646,7 @@ impl ProseState {
                 ),
                 runs: runs(),
                 children: self.walk_children(tree, Some(id), maps, depth),
-                format: Default::default(),
+                format: item_format(tree, &maps.sheet, &id),
                 marker: document::read_paragraph_style(tree, &id).list_marker,
                 // A stored style leaves named, as a paragraph's does
                 // (`PROSE-STYLE-082`).

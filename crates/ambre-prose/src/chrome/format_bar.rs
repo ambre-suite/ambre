@@ -415,6 +415,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "table-header" => icondata::LuHeading,
         "picture-alt" => icondata::LuText,
         "picture-caption" => icondata::LuCaptions,
+        "picture-beside" => icondata::LuWrapText,
         "block-up" => icondata::LuArrowUp,
         "block-down" => icondata::LuArrowDown,
         "contents" => icondata::LuTableOfContents,

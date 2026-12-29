@@ -17,6 +17,10 @@
 pub mod construct;
 /// The drop cap of a paragraph, its letter and the paragraphs Word holds it in.
 pub mod drop_cap;
+/// The text beside a floating picture.
+pub mod floating;
+/// The marker and the step of a list level, which the model re-exports.
+mod marker;
 /// The document the reader builds and the writer walks.
 pub mod model;
 #[cfg(feature = "codec")]

@@ -2593,7 +2593,7 @@ async fn the_formula_bar_takes_the_row_of_the_mockup() {
                         content=RwSignal::new("2400".to_owned())
                         on_action=Callback::new(|_| {})
                         locale=RwSignal::new(None)
-                        live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
+                        live=RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed)
                     />
                 </FormulaBar>
             </AppShell>
@@ -2830,13 +2830,13 @@ async fn a_phone_shows_the_formula_bar_while_a_cell_is_edited() {
     /// The shell and token sheets, as the page loads them.
     const STYLES: &str = include_str!("../../ambre-app/styles.css");
     const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
-    use ambre_trame::render::LiveEdit;
+    use ambre_trame::ui::completion::{FormulaHelp, LiveEdit};
     for (width, live, shown) in [
         (400, LiveEdit::Closed, false),
         (400, LiveEdit::Text, true),
-        (400, LiveEdit::Formula, true),
+        (400, LiveEdit::Formula(FormulaHelp::Nothing), true),
         (1280, LiveEdit::Closed, true),
-        (1280, LiveEdit::Formula, true),
+        (1280, LiveEdit::Formula(FormulaHelp::Nothing), true),
     ] {
         let frame: web_sys::HtmlIFrameElement = document()
             .create_element("iframe")
@@ -4162,7 +4162,8 @@ async fn an_opened_section_outlives_the_size_of_a_row() {
 /// `TRAME-UI-233`, `TRAME-UI-234`, `TRAME-UI-239`, `CHROME-436`: over a
 /// selection that holds a rule, the validation section shows the rule and
 /// its save writes the form. The "+" row opens the comments the selection
-/// does not show, before Sheet.
+/// does not show, before Sheet. It also charts the selection
+/// (`TRAME-UI-378`).
 #[wasm_bindgen_test]
 async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     use ambre_bus::{CellPos, CellRect};
@@ -4174,11 +4175,12 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
     let data = chrome::DataSignals::new();
     let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let ran = RwSignal::new(Vec::new());
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
             style: StyleState::new(),
             theme: RwSignal::new(ambre_canvas::Theme::Light),
-            on_command: Callback::new(|_| {}),
+            on_command: Callback::new(move |id| ran.update(|all| all.push(id))),
             on_style: Callback::new(|_| {}),
             on_link: Callback::new(|_| {}),
             selection: RwSignal::new(panel::PanelSelection::default()),
@@ -4284,8 +4286,14 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
             .query_selector_all(".ambre-ctx-bare button")
             .unwrap()
             .length(),
-        3,
-        "conditional formatting, the protection and the names are left to open"
+        4,
+        "the chart, then the conditional formatting, the protection and the names"
+    );
+    // The first entry charts the selection, and opens no section.
+    button(&container, ".ambre-ctx-bare button").click();
+    assert_eq!(
+        ran.get_untracked(),
+        [ambre_trame::ui::commands::INSERT_CHART]
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());
@@ -4529,7 +4537,7 @@ impl Grid {
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,
-                    live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
+                    live_edit: RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed),
                     sel_stats: RwSignal::new(None),
                     ctx_scope: RwSignal::new(ambre_trame::ui::grid::MenuScope::default()),
                     zoom: RwSignal::new(ambre_core::Scale::ONE),
@@ -4673,7 +4681,7 @@ async fn a_composition_in_the_bar_keeps_its_keys() {
                 content=RwSignal::new(String::new())
                 on_action=Callback::new(move |a| action.set(Some(a)))
                 locale=RwSignal::new(None)
-                live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
+                live=RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed)
             />
         }
     });
@@ -4715,7 +4723,7 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
                     content=content
                     on_action=Callback::new(move |a| action.set(Some(a)))
                     locale=RwSignal::new(None)
-                    live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
+                    live=RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed)
                 />
             }
         });
@@ -4768,7 +4776,9 @@ async fn formula_bar_over(
                 content=content
                 on_action=Callback::new(move |a| action.set(Some(a)))
                 locale=RwSignal::new(None)
-                live=RwSignal::new(ambre_trame::render::LiveEdit::Formula)
+                live=RwSignal::new(ambre_trame::ui::completion::LiveEdit::Formula(
+                    ambre_trame::ui::completion::FormulaHelp::Nothing
+                ))
             />
         }
     });
@@ -4835,6 +4845,113 @@ async fn the_anchor_button_turns_the_reference_in_the_bar() {
         Some(input.as_ref()),
         "the bar lost the focus"
     );
+    container.remove();
+}
+
+/// `TRAME-UI-372`: in the bar, `Tab` takes the function the list offers, with
+/// the caret after its parenthesis. `Enter` commits, and a list closed by
+/// `Escape` leaves `Tab` its commit.
+#[wasm_bindgen_test]
+async fn the_bar_takes_a_function_by_tab_alone() {
+    use ambre_trame::render::FormulaAction;
+    use ambre_trame::ui::completion::{FormulaHelp, LiveEdit, offers_at};
+    let caret = ambre_core::index::Pos::<ambre_core::text_offset::Byte>::new(3);
+    let offers = offers_at("=su", caret).expect("functions");
+    let action = RwSignal::new(None);
+    let live = RwSignal::new(LiveEdit::Formula(FormulaHelp::Offers {
+        offers,
+        chosen: ambre_core::index::Pos::new(1),
+    }));
+    let content = RwSignal::new("=su".to_owned());
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::FormulaBar
+                content=content
+                on_action=Callback::new(move |a| action.set(Some(a)))
+                locale=RwSignal::new(None)
+                live=live
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let input: web_sys::HtmlInputElement = container
+        .query_selector("input")
+        .unwrap()
+        .expect("the content field")
+        .dyn_into()
+        .unwrap();
+    let rows = container.query_selector_all("[role=option]").unwrap();
+    assert_eq!(rows.length(), 6, "SUM, SUMIF, SUMIFS and the others");
+    let on = container.query_selector("[aria-selected=true]").unwrap();
+    let on = on.expect("one is chosen");
+    assert_eq!(input.get_attribute("aria-activedescendant"), Some(on.id()));
+
+    let press = |key: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(key);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+        input.dispatch_event(&ev.unwrap()).unwrap();
+    };
+    input.focus().unwrap();
+    input.set_selection_range(3, 3).unwrap();
+    press("ArrowDown");
+    let asked = action.get_untracked();
+    assert!(
+        matches!(asked, Some(FormulaAction::StepOffer(_))),
+        "{asked:?}"
+    );
+    press("Enter");
+    let asked = action.get_untracked();
+    assert!(matches!(asked, Some(FormulaAction::Commit(_))), "{asked:?}");
+    action.set(None);
+    press("Tab");
+    assert_eq!(input.value(), "=SUMIF(");
+    assert_eq!(input.selection_start().unwrap(), Some(7));
+    assert_eq!(action.get_untracked(), None);
+
+    input.set_value("=su");
+    input.set_selection_range(3, 3).unwrap();
+    live.set(LiveEdit::Formula(FormulaHelp::Dismissed));
+    press("Tab");
+    let asked = action.get_untracked();
+    assert!(matches!(asked, Some(FormulaAction::Commit(_))), "{asked:?}");
+    container.remove();
+}
+
+/// `TRAME-UI-373`: the arguments of the open call show, with a mark on the one
+/// at the caret.
+#[wasm_bindgen_test]
+async fn the_arguments_of_the_open_call_show() {
+    use ambre_trame::ui::completion::{FormulaHelp, LiveEdit};
+    let function = ambre_trame::ui::functions::function_named("SUMIF").expect("a function");
+    let help = FormulaHelp::Call {
+        function,
+        argument: ambre_core::index::Pos::new(1),
+    };
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::FormulaBar
+                content=RwSignal::new("=SUMIF(A1:A5,".to_owned())
+                on_action=Callback::new(|_| {})
+                locale=RwSignal::new(None)
+                live=RwSignal::new(LiveEdit::Formula(help))
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let call = container.query_selector(".ambre-formula-call").unwrap();
+    let call = call.expect("the arguments show");
+    assert_eq!(
+        call.text_content().as_deref(),
+        Some("SUMIF(range, test, [values])")
+    );
+    let on = call
+        .query_selector("[data-on]")
+        .unwrap()
+        .expect("one is marked");
+    assert_eq!(on.text_content().as_deref(), Some("test"));
     container.remove();
 }
 

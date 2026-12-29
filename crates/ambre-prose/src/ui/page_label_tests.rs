@@ -50,7 +50,7 @@ fn the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas() {
     caret_low_on(&mut ui, 2);
     let (top, _) = ui.caret_span().expect("a caret");
     ui.viewport.scroll_y = top - Px::<Doc>::new(10.0);
-    let third = ui.column.page_top_y(Pos::<Page>::new(2)) + ui.column.page_height;
+    let third = ui.column.page_top_y(Pos::<Page>::new(2)) + ui.column.page_height(Pos::ZERO);
     assert!(
         third - ui.viewport.scroll_y < ui.viewport.visible_height() * 0.5,
         "the fourth page takes the most of the canvas"
@@ -70,7 +70,7 @@ fn the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas() {
 
     // The gutter in the middle of the canvas: two equal shares.
     let height = ui.viewport.visible_height();
-    let seam = ui.column.page_top_y(Pos::<Page>::new(1)) + ui.column.page_height;
+    let seam = ui.column.page_top_y(Pos::<Page>::new(1)) + ui.column.page_height(Pos::ZERO);
     ui.viewport.scroll_y = seam - (height - ui.column.gutter) * 0.5;
     assert_eq!(ui.page_in_view(), Some(Pos::<Page>::new(1)), "the earlier");
 }

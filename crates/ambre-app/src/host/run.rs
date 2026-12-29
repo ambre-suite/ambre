@@ -141,7 +141,7 @@ where
             // `pre_frame` is the route-independent relay: Logic<->Sync, the
             // dispatcher, the SPA route poll. It must run EVERY frame, even when
             // the canvas is frozen behind a modal or the landing overlay. So
-            // `drive_frame` gates only the render on `raf_c`.
+            // `drive_frame` gates only the view on `raf_c`.
             // A hidden page gets no frame, so a timer relays for it: the
             // threads keep hearing the relay, and a notification can rise
             // (`CANVAS-075`). One relay serves both, never at once.
@@ -156,6 +156,7 @@ where
                     drive_frame(
                         &raf_c,
                         || (pre_frame.borrow_mut())(),
+                        || host_c.borrow_mut().view.hear(),
                         || host_c.borrow_mut().render(now),
                     )
                 },
@@ -249,46 +250,8 @@ where
                     }
                     return;
                 }
-                let ev = match event.type_().as_str() {
-                    "pointerdown" => InputEvent::PointerDown {
-                        at,
-                        button: ambre_canvas::PointerButton::from_dom(event.button()),
-                        // Cmd (macOS) folds into primary, so disjoint-select works there.
-                        mods: ambre_chrome::commands::ModifierKeys::NONE
-                            .ctrl_if(ambre_chrome::commands::KeyState::from_bool(
-                                event.ctrl_key(),
-                            ))
-                            .alt_if(ambre_chrome::commands::KeyState::from_bool(event.alt_key()))
-                            .shift_if(ambre_chrome::commands::KeyState::from_bool(
-                                event.shift_key(),
-                            ))
-                            .meta_if(ambre_chrome::commands::KeyState::from_bool(
-                                event.meta_key(),
-                            )),
-                    },
-                    "pointermove" => InputEvent::PointerMove { at },
-                    // The browser took a mouse gesture over: it ends where
-                    // it last was, as a release (`KINETIC-010`).
-                    "pointerup" | "pointercancel" => InputEvent::PointerUp {
-                        at,
-                        button: if cancelled {
-                            ambre_canvas::PointerButton::Primary
-                        } else {
-                            ambre_canvas::PointerButton::from_dom(event.button())
-                        },
-                        mods: ambre_chrome::commands::ModifierKeys::NONE
-                            .ctrl_if(ambre_chrome::commands::KeyState::from_bool(
-                                event.ctrl_key(),
-                            ))
-                            .alt_if(ambre_chrome::commands::KeyState::from_bool(event.alt_key()))
-                            .shift_if(ambre_chrome::commands::KeyState::from_bool(
-                                event.shift_key(),
-                            ))
-                            .meta_if(ambre_chrome::commands::KeyState::from_bool(
-                                event.meta_key(),
-                            )),
-                    },
-                    _ => return,
+                let Some(ev) = super::cell::pointer_input(&event, at) else {
+                    return;
                 };
                 let is_down = matches!(ev, InputEvent::PointerDown { .. });
                 let consumed = host_c.borrow_mut().handle_input(&ev);
@@ -311,7 +274,13 @@ where
                 }
             },
         );
-        for event_type in &["pointerdown", "pointermove", "pointerup", "pointercancel"] {
+        for event_type in &[
+            "pointerdown",
+            "pointermove",
+            "pointerup",
+            "pointercancel",
+            "pointerleave",
+        ] {
             canvas
                 .add_event_listener_with_callback(event_type, cb.as_ref().unchecked_ref())
                 .expect("add pointer listener");

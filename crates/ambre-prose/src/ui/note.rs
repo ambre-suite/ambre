@@ -182,18 +182,18 @@ impl ProseUiState {
         };
         let run = run.data();
         let span = Span::<RunChar>::new(at, at + Len::<RunChar>::new(1));
-        let part = *run.range_boxes(span).first()?;
-        let layout = &self.shaped.layout;
+        let bounds = *run.range_boxes(span).first()?;
+        let part = self.part(page);
         let corner = |part_x: f64, part_y: f64| {
             let into = y + Px::<Doc>::new(part_y as f32) - piece.fragment.run_top;
             self.column.doc_to_screen(
                 &self.viewport,
                 page,
-                layout.margin_left + x + run.indent() + Px::<Doc>::new(part_x as f32),
-                layout.body_top() + piece.fragment.top + into,
+                part.sheet.margin_left + x + run.indent() + Px::<Doc>::new(part_x as f32),
+                part.body_top() + piece.fragment.top + into,
             )
         };
-        let (from, to) = (corner(part.x0, part.y0), corner(part.x1, part.y1));
+        let (from, to) = (corner(bounds.x0, bounds.y0), corner(bounds.x1, bounds.y1));
         Some(ScreenRect {
             x0: from.x,
             y0: from.y,
@@ -240,7 +240,7 @@ impl ProseUiState {
         };
         let mut slots = self.note_slots(page).into_iter();
         let slot = slots.find(|slot| y_in_page >= slot.top && y_in_page < slot.bottom)?;
-        let x = x_in_page - self.shaped.layout.margin_left;
+        let x = x_in_page - self.part(page).sheet.margin_left;
         let block = block_id(slot.block);
         let run = self.run_of(block)?;
         let line = run.caret_box(Pos::<RunChar>::ZERO);
@@ -436,7 +436,7 @@ impl ProseUiState {
         let at = self.column.doc_to_screen(
             &self.viewport,
             page,
-            self.shaped.layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32),
+            self.part(page).sheet.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32),
             slot.top + Px::<Doc>::new(caret.y0 as f32),
         );
         Some(self.line_hint(run, at))

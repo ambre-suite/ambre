@@ -4,7 +4,6 @@
 //! (`PROSE-FEAT-371`).
 
 use crate::logic::layout::calls::{self, CallRoom};
-use crate::logic::layout::drop_cap::CapRoom;
 use crate::logic::layout::measure::{EffectiveStyle, MarkedSpan, drawn_text};
 use crate::logic::layout::tabs;
 use crate::message::Align;
@@ -88,7 +87,13 @@ fn build_once(
     };
     let tight = word_lines(
         &natural,
-        (width, style.beside_cap),
+        width,
+        &|line, top| {
+            let cap = style
+                .beside_cap
+                .map_or(Px::ZERO, |room| room.inset_of(line));
+            cap.max(style.beside.map_or(Px::ZERO, |room| room.narrows(top)))
+        },
         style.indent_first,
         style.font_size * WORD_SLACK,
     );
@@ -161,9 +166,13 @@ struct Piece {
 /// [`SPACE_SHRINK`] of its spaces for it. No more than [`WORD_OVER`] of the
 /// word, and `slack`, stands past the end. Each line that keeps a word so
 /// comes back with what its spaces give back.
+///
+/// `taken` is what a drop cap or a picture takes from a line, by its index
+/// and its top.
 fn word_lines(
     natural: &Layout<ParleyBrush>,
-    (width, beside): (Px<Doc>, Option<CapRoom>),
+    width: Px<Doc>,
+    taken: &dyn Fn(usize, Px<Doc>) -> Px<Doc>,
     indent_first: Px<Doc>,
     slack: Px<Doc>,
 ) -> Vec<Tightened> {
@@ -190,6 +199,11 @@ fn word_lines(
         }
     }
     pieces.sort_by_key(|(start, _)| *start);
+    let tops: Vec<Px<Doc>> = natural
+        .lines()
+        .map(|line| Px::<Doc>::new(line.metrics().block_min_coord))
+        .collect();
+    let past = Px::<Doc>::new(natural.height());
     let mut out = Vec::new();
     let mut at = 0;
     let mut line = 0_usize;
@@ -198,7 +212,7 @@ fn word_lines(
             width - indent_first
         } else {
             width
-        } - beside.map_or(Px::<Doc>::ZERO, |room| room.inset_of(line));
+        } - taken(line, tops.get(line).copied().unwrap_or(past));
         line += 1;
         let line_start = pieces
             .get(at)
@@ -360,13 +374,21 @@ fn build_pass(
             }
             None => {}
         }
-        if span.italic == ambre_core::Slant::Italic {
-            builder.push(StyleProperty::FontStyle(FontStyle::Italic), range);
+        match span.italic {
+            Some(ambre_core::Slant::Italic) => {
+                builder.push(StyleProperty::FontStyle(FontStyle::Italic), range);
+            }
+            // Upright over an italic block (`PROSE-FEAT-544`).
+            Some(ambre_core::Slant::Upright) => {
+                builder.push(StyleProperty::FontStyle(FontStyle::Normal), range);
+            }
+            None => {}
         }
-        if span.underline == ambre_core::Underline::Underlined {
+        // A block draws no line of its own: a style gives one by span.
+        if span.underline == Some(ambre_core::Underline::Underlined) {
             builder.push(StyleProperty::Underline(true), range);
         }
-        if span.strike == ambre_core::Strikethrough::Struck {
+        if span.strike == Some(ambre_core::Strikethrough::Struck) {
             builder.push(StyleProperty::Strikethrough(true), range);
         }
         if let Some(size) = span.size {
@@ -428,8 +450,9 @@ fn build_pass(
     if width.is_some() && style.indent_first < Px::<Doc>::ZERO {
         layout.set_text_indent(style.indent_first.get(), parley::IndentOptions::default());
     }
-    match (width, style.beside_cap) {
-        (Some(width), Some(room)) => super::drop_cap::break_beside(&mut layout, width, room),
+    match (width, style.beside_cap, style.beside) {
+        (Some(width), Some(room), _) => super::drop_cap::break_beside(&mut layout, width, room),
+        (Some(width), None, Some(room)) => super::beside::break_beside(&mut layout, width, room),
         _ => layout.break_all_lines(width.map(Px::<Doc>::get)),
     }
     layout

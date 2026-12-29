@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// `TOILE-FEAT-018`, `TOILE-383`: Unite makes one shape of two, selected. A
+/// `TOILE-FEAT-018`, `TOILE-383`, `TOILE-UI-603`: Unite makes one shape of two, selected. A
 /// drag then takes its ink along, so the shape shows where it is dropped and
 /// no more where it was. `Ctrl+Z` twice brings the two rectangles back.
 #[tokio::test(flavor = "multi_thread")]

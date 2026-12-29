@@ -41,6 +41,14 @@ ambre_core::define_flag! {
         /// A break leaves at least two lines on each side.
         On,
     }
+    /// Whether a paragraph adds no space toward a neighbour of its own style:
+    /// `w:contextualSpacing`.
+    pub enum ContextualSpacing {
+        /// Its spaces stand between any two paragraphs.
+        Off,
+        /// Its space toward a neighbour of its style is left out.
+        On,
+    }
 }
 
 /// The paragraph properties a style or the document defaults set: each one
@@ -57,6 +65,7 @@ pub struct ParagraphFormat {
     pub keep_next: Option<KeepNext>,
     pub keep_lines: Option<KeepLines>,
     pub widow_control: Option<WidowControl>,
+    pub contextual: Option<ContextualSpacing>,
     /// The spacing of the lines, as `w:spacing` sets it.
     pub line: Option<LineSpacing>,
 }

@@ -38,7 +38,7 @@ pub(crate) use reference::{RefPart, parse_cell, parse_col, parse_row};
 pub use reference::{cycle_anchors, shift};
 pub use text::{AmbreFormula, ExcelFormula, Formula, FormulaError};
 pub(crate) use tokens::{Kind, Token, tokenize, tokenize_start};
-pub use typed::{TypedRef, reference_place, typed_references};
+pub use typed::{Argument, TypedRef, open_call, reference_place, typed_references};
 
 /// The tests of the two dialects and their translation.
 #[cfg(test)]

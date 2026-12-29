@@ -84,7 +84,6 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-055` | `POST` | A root paragraph the reading peer grew and the snapshot does not carry MUST NOT survive the import, while it is still empty, childless and the only root. | this spec section 3 | `ambre_prose::logic::tests::an_imported_snapshot_drops_the_paragraph_the_reader_grew` -- it imports a document scaffolded under its author's own identity, reads the grown id out of the reader's roots and requires it gone | none | verified |
 | `PROSE-104` | `POST` | Every other root the reading peer holds MUST survive an imported snapshot. | this spec section 3 | `ambre_prose::logic::tests::an_imported_snapshot_keeps_a_root_the_reader_wrote_in` -- the reader types into its root before importing, and both the block and its text are required afterwards | none | verified |
 | `PROSE-056` | `FRAME` | Importing a snapshot MUST NOT produce a delta. | this spec section 3 | type-level -- `ambre_prose::logic::ProseState::import_snapshot` answers display events and no outcome; `ambre_prose::logic::tests::importing_a_snapshot_produces_no_delta`; `::the_first_edit_after_an_import_exports_only_what_this_peer_wrote` | none | verified |
-| `PROSE-UI-596` | `FAIL` | A document the schema gate refuses MUST be told to the user as an error, in the words every application shares. | this spec section 3; `SCHEMA-008` | `ambre_prose::tests::chrome_panel::a_refused_document_and_a_hidden_text_reach_the_user` -- wasm tier, a document of a newer version | none | verified |
 
 ### 1.7 Take in a peer's cursor
 
@@ -126,10 +125,10 @@ status values are normative in `ambre-spec-template.md`.
   No benchmark runs.
 * **Boundary.** none of its own. `PROSE-025` bans a network call, and `PROSE-043` refuses this
   crate a dependency on `ambre-crypto` or `ambre-sync`. It holds no key and opens no socket.
-* **Verification.** 53 `verified`. Seven rows are compiler-held: the crate graph,
-  the lint wall, the closed command enum, the one return type. Two rows bind a shape no command
-  builds yet: the image block, and the block under a table cell. Each is read through the format
-  rather than through a gesture. The fan-out is driven across the real dispatcher.
+* **Verification.** 52 `verified`. Seven rows are compiler-held: the crate graph, the lint wall, the
+  closed command enum, the one return type. Two rows bind a shape no command builds yet: the image
+  block, and the block under a table cell. Each is read through the format rather than through a
+  gesture. The fan-out is driven across the real dispatcher.
 
 ---
 
@@ -270,8 +269,9 @@ impl ProseState {
     /// lacks, such as its own change echoed by the relay, answers nothing (`PROSE-126`).
     pub fn apply_remote(&mut self, payload: &DeltaBytes) -> Vec<ProseEvent>;
 
-    /// A remote snapshot, trusted the way a remote delta is: the two share one path.
-    pub fn apply_remote_snapshot(&mut self, payload: &SnapshotBytes) -> Vec<ProseEvent>;
+    /// A snapshot of the relay, through the schema gate, then merged as a remote delta is.
+    pub fn apply_served_snapshot(&mut self, payload: &SnapshotBytes)
+        -> Result<Vec<ProseEvent>, SchemaError>;
 
     /// A remote presence sample. The author is the **Sync-resolved `from_user_id`**, never
     /// read from the payload (`PRESENCE-003`, `ambre-spec-membership.md`).
@@ -586,9 +586,6 @@ pub enum ProseEvent {
     /// shared heap; the view never decodes.
     PictureState  { content_hash: Validated<ContentHash>, shown: PictureShown,
                     blocks: Vec<BlockId> },
-    /// A full-state read the schema gate refused (`SCHEMA-008`, `PROSE-097`).
-    /// The user reads it as an error (`PROSE-UI-596`).
-    DocumentRefused { refusal: SchemaRefusal },
     /// The clipboard payload built from the selection: a plain-text mirror, its HTML for
     /// another editor, and the opaque Ambre bytes. The host performs the write
     /// (`features/ambre-spec-prose-clipboard.md`).

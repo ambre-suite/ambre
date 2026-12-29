@@ -304,6 +304,7 @@ impl ProseState {
                 caption,
                 size,
                 align,
+                wrap,
                 indent,
                 room,
                 ..
@@ -314,7 +315,7 @@ impl ProseState {
                     address,
                     (alt, caption),
                     *size,
-                    *align,
+                    (*align, *wrap),
                 )?;
                 if indent.get() > 0.0 || room.get() > 0.0 {
                     // The room of its line stands above the picture

@@ -453,12 +453,17 @@ fn the_bar_stands_over_a_text_under_edit() {
     assert_eq!(bar(&rig).map(|bar| bar.at), Some(before.at));
 }
 
-/// `TOILE-UI-595`: Ctrl and Option take a word with Backspace and with Delete,
-/// and Ctrl moves by word as Option does. The element stays, and at the start
-/// of an item the key leaves the list, as Backspace does.
+/// `TOILE-UI-595`: Ctrl takes a word with Backspace and with Delete, and moves
+/// by word. Option does on a Mac. The element stays, and at the start of an
+/// item the key leaves the list, as Backspace does.
 #[test]
 fn ctrl_with_backspace_or_delete_erases_a_word_of_the_text() {
-    for held in [ModifierKeys::PRIMARY, ModifierKeys::ALT] {
+    use ambre_commands::{Keyboard, set_keyboard};
+    for (keyboard, held) in [
+        (Keyboard::Mac, ModifierKeys::ALT),
+        (Keyboard::Other, ModifierKeys::PRIMARY),
+    ] {
+        set_keyboard(keyboard);
         let mut rig = editing_rig("one two three four".into());
         rig.key(Key::End, ModifierKeys::NONE);
         rig.key(Key::Backspace, held);

@@ -460,14 +460,9 @@ impl ToileView {
                 }
                 trigger_download(&file.filename, &file.data);
             }
-            // Both schema notices are the chrome's to surface (`notify_event`):
-            // the canvas has nothing to repaint for either. The board never
-            // applied a refused register, so the pixels on screen are already
-            // correct. The walk drew an unreadable register with the default
-            // style, and redrawing it would produce the same pixels again.
-            ToileEvent::DocumentRefused(refusal) => {
-                tracing::warn!("Toile: document refused: {refusal:?}");
-            }
+            // The notice is the chrome's to surface (`notify_event`). The walk
+            // drew an unreadable register with the default style, and redrawing
+            // it would produce the same pixels again.
             ToileEvent::UndecodableRecords => {
                 tracing::warn!("Toile: a register could not be decoded");
             }

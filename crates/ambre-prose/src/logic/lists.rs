@@ -9,8 +9,11 @@
 use loro::{TreeID, TreeParentId};
 
 use crate::logic::document;
+use crate::logic::document::sheet::StyleSheet;
 use crate::logic::outcome::ProseOutcome;
-use crate::message::{BlockType, ListMarker, ListStyle, ParagraphStyle, TypedMarker};
+use crate::message::{
+    BlockType, ListMarker, ListStyle, ParagraphKind, ParagraphStyle, TypedMarker,
+};
 
 use super::ProseState;
 
@@ -32,24 +35,39 @@ pub(super) fn previous_sibling(tree: &loro::LoroTree, id: &TreeID) -> Option<Tre
     siblings.get(here.checked_sub(1)?).copied()
 }
 
-/// The fields of block `id` when it is a plain paragraph, of the page or of a
-/// table cell. A marker typed at its start starts a list (`PROSE-FEAT-454`).
+/// Whether block `id` is a plain paragraph, of the page or of a table cell. A marker typed at its start starts a list (`PROSE-FEAT-454`).
 ///
 /// A heading, a quote and an item are other kinds already. A header, a footer
 /// and a note are one paragraph each, which no list can hold.
-fn plain_paragraph(
-    tree: &loro::LoroTree,
-    id: &TreeID,
-) -> Option<document::Fields<document::NodeKey>> {
+fn plain_paragraph(tree: &loro::LoroTree, id: &TreeID) -> bool {
     let plain = document::style_of(tree, id)
         .and_then(|style| document::BuiltInStyle::of(&style))
         .is_none_or(|style| style == document::BuiltInStyle::Body);
-    (plain
+    plain
         && document::block_type_of(tree, id) == Some(BlockType::Paragraph)
         && !document::is_aside(tree, id)
-        && document::nesting_allows(tree, parent_of(tree, id), BlockType::ListItem))
-    .then(|| document::node_of(tree, id))
-    .flatten()
+        && document::nesting_allows(tree, parent_of(tree, id), BlockType::ListItem)
+}
+
+/// Whether block `id` names a style its writer picked. A heading, and a style
+/// that stands for a built-in, say what the block is, so a change of kind
+/// takes them off (`PROSE-STYLE-087`).
+fn names_picked_style(tree: &loro::LoroTree, id: &TreeID, sheet: &StyleSheet) -> bool {
+    document::block_type_of(tree, id) != Some(BlockType::Heading)
+        && document::style_of(tree, id).is_some_and(|style| {
+            document::BuiltInStyle::of(&style).is_none()
+                && sheet
+                    .get(&style)
+                    .is_none_or(|entry| entry.overrides.is_none())
+        })
+}
+
+fn attrs_of(
+    node: &document::Fields<document::NodeKey>,
+) -> Result<document::Fields<document::AttrKey>, document::WriteError> {
+    document::attrs_at(node).ok_or(document::WriteError::Refused(
+        document::RefusalCause::AttrMapRefused,
+    ))
 }
 
 impl ProseState {
@@ -127,42 +145,152 @@ impl ProseState {
     /// and nothing is refused (`PROSE-FEAT-454`).
     pub(super) fn start_typed_list(&mut self, id: &TreeID, marker: TypedMarker) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
-        let (Some(node), Some(body)) = (plain_paragraph(&tree, id), self.body_of(id)) else {
+        if !plain_paragraph(&tree, id) {
+            return ProseOutcome::nothing();
+        }
+        let Some(body) = self.body_of(id) else {
             return ProseOutcome::nothing();
         };
         if !body.to_string().starts_with(marker.text()) {
             return ProseOutcome::nothing();
         }
-        let written = Self::write_typed_item(&node, marker.into())
-            .and_then(|()| Ok(body.delete(0, ambre_core::char_len(marker.text()).to_usize())?));
+        let written = Self::enter_list(
+            &tree,
+            id,
+            &self.sheet(),
+            marker.into(),
+            Some(ListMarker::default()),
+        )
+        .and_then(|()| Ok(body.delete(0, ambre_core::char_len(marker.text()).to_usize())?));
         if let Err(e) = written {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
     }
 
-    /// Write the type and the marker of a paragraph that becomes an item. Its
-    /// named style and its paragraph settings stay (`PROSE-FEAT-452`). The
-    /// marker is the plain one, as the list control writes it.
-    fn write_typed_item(
-        node: &document::Fields<document::NodeKey>,
+    /// Make block `id` an item of `style`. The style its writer picked and its
+    /// paragraph settings stay (`PROSE-FEAT-452`). Body is stored as no name,
+    /// and an item of no name reads List. So the type alone decides, and a
+    /// style a colleague picks at the same moment stays (`PROSE-STYLE-088`).
+    pub(super) fn enter_list(
+        tree: &loro::LoroTree,
+        id: &TreeID,
+        sheet: &StyleSheet,
         style: ListStyle,
+        marker: Option<ListMarker>,
     ) -> Result<(), document::WriteError> {
-        let attrs = document::attrs_at(node).ok_or(document::WriteError::Refused(
-            document::RefusalCause::AttrMapRefused,
-        ))?;
+        let node = Self::live_node(tree, id)?;
+        if !names_picked_style(tree, id, sheet) {
+            document::sheet::delete_key(&node, document::NodeKey::Style)?;
+        }
         node.insert(
             document::NodeKey::Type,
             i64::from(BlockType::ListItem.code()),
         )?;
+        let attrs = attrs_of(&node)?;
         Self::write_list_style(&attrs, style)?;
-        document::write_paragraph_style(
-            node,
-            &ParagraphStyle {
-                list_marker: Some(ListMarker::default()),
-                ..ParagraphStyle::default()
-            },
-        )
+        attrs.delete(document::AttrKey::Level)?;
+        match marker {
+            Some(marker) => document::write_paragraph_style(
+                &node,
+                &ParagraphStyle {
+                    list_marker: Some(marker),
+                    ..ParagraphStyle::default()
+                },
+            ),
+            None => Ok(()),
+        }
+    }
+
+    /// Make item `id` a paragraph again. The style its writer picked stays,
+    /// and the items under it follow it, in their order.
+    pub(super) fn leave_list(
+        tree: &loro::LoroTree,
+        id: &TreeID,
+        sheet: &StyleSheet,
+    ) -> Result<(), document::WriteError> {
+        let node = Self::live_node(tree, id)?;
+        Self::release_children(tree, id, ParagraphKind::Body)?;
+        if !names_picked_style(tree, id, sheet) {
+            document::sheet::delete_key(&node, document::NodeKey::Style)?;
+        }
+        node.insert(
+            document::NodeKey::Type,
+            i64::from(BlockType::Paragraph.code()),
+        )?;
+        let attrs = attrs_of(&node)?;
+        for key in [
+            document::AttrKey::Marker,
+            document::AttrKey::Spelling,
+            document::AttrKey::Ticked,
+        ] {
+            attrs.delete(key)?;
+        }
+        Ok(())
+    }
+
+    fn live_node(
+        tree: &loro::LoroTree,
+        id: &TreeID,
+    ) -> Result<document::Fields<document::NodeKey>, document::WriteError> {
+        document::node_of(tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))
+    }
+
+    /// End the list at the empty item `id`, for Enter in it. A nested item
+    /// goes up one level (`PROSE-FEAT-551`), and one of the first level
+    /// becomes a body paragraph (`PROSE-FEAT-552`).
+    ///
+    /// The items after it under the same parent become its own, so each one
+    /// keeps its level and its place on the page (`PROSE-FEAT-553`).
+    pub(super) fn end_list(&mut self, id: &TreeID) -> ProseOutcome {
+        let tree = document::blocks(&self.doc);
+        let parent = parent_of(&tree, id)
+            .filter(|parent| document::block_type_of(&tree, parent) == Some(BlockType::ListItem));
+        let written = match parent {
+            Some(parent) => Self::raise_in_place(&tree, id, parent),
+            None => self.become_body(&tree, id),
+        };
+        match written {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(e) => Self::err_write(e),
+        }
+    }
+
+    fn raise_in_place(
+        tree: &loro::LoroTree,
+        id: &TreeID,
+        parent: TreeID,
+    ) -> Result<(), document::WriteError> {
+        let after: Vec<TreeID> = document::children_of(tree, Some(parent))
+            .into_iter()
+            .skip_while(|sibling| sibling != id)
+            .skip(1)
+            .collect();
+        tree.mov_after(*id, parent)?;
+        for sibling in after {
+            tree.mov(sibling, TreeParentId::Node(*id))?;
+        }
+        Ok(())
+    }
+
+    /// Make the empty item `id` a body paragraph. The place of its marker and
+    /// of its text goes with the list.
+    fn become_body(&self, tree: &loro::LoroTree, id: &TreeID) -> Result<(), document::WriteError> {
+        let sheet = self.sheet();
+        let was = self.space_before_change(id, &sheet);
+        Self::release_children(tree, id, ParagraphKind::Body)?;
+        Self::write_kind(tree, id, ParagraphKind::Body)?;
+        let node = Self::live_node(tree, id)?;
+        for key in [
+            document::NodeKey::ListMarker,
+            document::NodeKey::IndentLeft,
+            document::NodeKey::IndentFirst,
+        ] {
+            document::sheet::delete_key(&node, key)?;
+        }
+        self.settle_space(id, &sheet, was)
     }
 
     /// Nest an item under the item before it (`PROSE-FEAT-142`).
@@ -214,17 +342,7 @@ impl ProseState {
     /// Turn a top-level item into an ordinary paragraph, keeping its text and
     /// its place (`PROSE-FEAT-027`).
     fn leave_the_list(&mut self, id: &TreeID) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        let Some(node) = document::node_of(&tree, id) else {
-            return Self::err_no_block(id);
-        };
-        if let Err(e) = node.insert(
-            document::NodeKey::Type,
-            i64::from(BlockType::Paragraph.code()),
-        ) {
-            return Self::err_write(e);
-        }
-        if let Err(e) = node.delete(document::NodeKey::Attrs) {
+        if let Err(e) = Self::leave_list(&document::blocks(&self.doc), id, &self.sheet()) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())

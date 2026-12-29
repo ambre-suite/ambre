@@ -187,7 +187,7 @@ pub struct TrameView {
     pub(super) formula_action: RwSignal<Option<FormulaAction>>,
     /// What the open session holds, published for the formula bar.
     #[cfg(target_arch = "wasm32")]
-    pub(super) live_edit: RwSignal<crate::render::LiveEdit>,
+    pub(super) live_edit: RwSignal<crate::ui::completion::LiveEdit>,
     /// Grid zoom factor (`1.0` = 100%) shared with the status-bar zoom menu
     /// (`trame-status-bar`). The menu writes it, and the view polls it each frame
     /// and applies it via [`set_zoom`](Self::set_zoom). Browser-only, like the
@@ -253,6 +253,8 @@ pub struct TrameView {
     /// The reference the last press or arrow wrote in the open formula. The
     /// next one replaces it (`TRAME-UI-367`).
     pub(super) pick: Option<Pick>,
+    /// What the user did in the list of functions (`TRAME-UI-372`).
+    pub(super) offering: Option<Offering>,
     /// Where the last paint drew the edit field.
     pub(super) editor_field: Option<ambre_draw::Rect>,
     /// True while the pointer is dragging out a grid cell-range selection in
@@ -358,6 +360,9 @@ pub struct TrameView {
     /// says whether it still can (`TRAME-386`). `None` once Escape or another
     /// copy took the cut back.
     pub(super) cut_pending: Option<ambre_bus::CopyTicket>,
+
+    /// The copy the Logic thread keeps a chart under, while it is the last one.
+    pub(super) chart_held: Option<ambre_bus::CopyTicket>,
 
     /// The copies of this grid. The host drains the last one through
     /// [`poll_clipboard`](TrameView::poll_clipboard) and mirrors it to the OS

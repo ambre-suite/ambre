@@ -78,9 +78,6 @@ impl Walked for Page {
                         text: "so ".to_owned(),
                     });
                 });
-                self.settle().await;
-                // The view draws the write: the line is longer by these.
-                let _ = self.point_of(block_id, FIRST_LINE.len() as u32 + 1);
             }
         }
     }
@@ -320,6 +317,22 @@ async fn walk_prose(state: State, kind: Kind) {
     super::kept::say("prose", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
     super::look::settle_look("prose", width, &report);
+}
+
+/// The writes of another member reach the view, so a walk compares the page
+/// after them and not before.
+#[wasm_bindgen_test]
+async fn the_page_a_walk_holds_draws_the_write_of_a_member() {
+    let mut page = Box::pin(open(Kind::Caret, State::Editor)).await;
+    page.stir(Stir::MemberHere).await;
+    page.settle().await;
+    // `point_of` fails on a place the view does not draw: the line grew.
+    let line = page.state.root_blocks()[1];
+    let _ = page.point_of(line, FIRST_LINE.len() as u32 + 1);
+    page.stir(Stir::Member).await;
+    page.settle().await;
+    let last = page.state.root_blocks().last().copied().unwrap();
+    let _ = page.point_of(last, 1);
 }
 
 /// Declare the walks of the night, each a test of its own.

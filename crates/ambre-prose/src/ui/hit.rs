@@ -12,7 +12,7 @@ use loro::TreeID;
 
 use crate::logic::document::band::from_page;
 use crate::logic::layout::place::{BlockLayout, NOTE_SEPARATOR};
-use crate::logic::layout::run::{CellShape, RunChar, TableShape};
+use crate::logic::layout::run::{CellShape, RunChar, TableShape, TextBeside};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockId, Page};
 use crate::message::{DocChar, VAlign};
@@ -240,7 +240,7 @@ impl ProseUiState {
             .filter_map(|index| self.shaped.block(*index));
         if layout.flow.is_some() {
             return calling
-                .flat_map(|block| flow_slots(page, layout.page_height, block))
+                .flat_map(|block| flow_slots(page, layout.first_part.sheet.page_height, block))
                 .collect();
         }
         let mut notes: Vec<&crate::logic::layout::place::FootnoteLayout> = calling
@@ -249,7 +249,8 @@ impl ProseUiState {
             .collect();
         notes.sort_by_key(|note| note.ordinal);
         let total: Px<Doc> = notes.iter().map(|note| note.height).sum();
-        let mut y = layout.body_top() + layout.body_height() - total;
+        let part = layout.part_on(page);
+        let mut y = part.body_top() + part.body_height() - total;
         notes
             .into_iter()
             .enumerate()
@@ -270,16 +271,15 @@ impl ProseUiState {
     /// The header and the footer `page` draws, where it draws them. The one
     /// geometry the painter and the hit-test both read.
     pub(crate) fn band_slots(&self, page: Pos<Page>) -> Vec<BandSlot> {
-        let layout = &self.shaped.layout;
-        let first = page == Pos::<Page>::ZERO && layout.bands.different_first_page.has_own();
-        let (header_height, footer_height) = if first {
-            (layout.header_first_height, layout.footer_first_height)
+        let part = self.part(page);
+        let (header_height, footer_height) = if part.draws_first(page) {
+            (part.header_first_height, part.footer_first_height)
         } else {
-            (layout.header_height, layout.footer_height)
+            (part.header_height, part.footer_height)
         };
-        let top = layout.margin_top;
-        let bottom = top + layout.content_height;
-        let (header, footer) = layout.bands_on_page(page);
+        let top = part.sheet.margin_top;
+        let bottom = top + part.sheet.content_height;
+        let (header, footer) = part.bands_on_page(page);
         [
             (header, top, top + header_height),
             (footer, bottom - footer_height, bottom),
@@ -299,7 +299,7 @@ impl ProseUiState {
     /// block drawn apart from the flow, which holds its own selection.
     pub(crate) fn is_band(&self, block: BlockId) -> bool {
         let id = tree_id(block);
-        self.shaped.layout.bands.register_of(&id).is_some() || self.note_page(block).is_some()
+        self.shaped.layout.holds_band(&id) || self.note_page(block).is_some()
     }
 
     /// The page a note's text is drawn on, when `block` holds a note's text.
@@ -339,7 +339,7 @@ impl ProseUiState {
             Some(band) => band.run.data(),
             None => self.drawn_of(slot.block)?.data(),
         };
-        let x = x_in_page - self.shaped.layout.margin_left - run.indent();
+        let x = x_in_page - self.part(page).sheet.margin_left - run.indent();
         let y = (y_in_page - slot.top).clamp(
             Px::<Doc>::ZERO,
             (slot.bottom - slot.top).max(Px::<Doc>::ZERO),
@@ -388,8 +388,9 @@ impl ProseUiState {
         if let Some(hit) = self.band_hit(page, x_in_page, y_in_page) {
             return Some(hit);
         }
-        let layout = &self.shaped.layout;
-        let y_body = y_in_page - layout.body_top();
+        let part = self.part(page);
+        let left = part.sheet.margin_left;
+        let y_body = y_in_page - part.body_top();
         let (pieces, ghost_at) = self.pieces(page);
         if let (Some(at), Some(new_block), Some(ghost)) = (
             ghost_at,
@@ -399,7 +400,7 @@ impl ProseUiState {
             && y_body < at.top + at.height
         {
             let run = ghost.run.data();
-            let x = x_in_page - layout.margin_left - run.indent();
+            let x = x_in_page - left - run.indent();
             return Some((
                 new_block,
                 HitOffset::Drawn(
@@ -409,7 +410,21 @@ impl ProseUiState {
             ));
         }
         let mut chosen: Option<&crate::ui::provisional::Piece> = None;
-        for piece in &pieces {
+        // A picture with text beside it answers for its own box alone: the
+        // rest of its height is that text (`PROSE-UI-744`).
+        let at_x = x_in_page - left;
+        let taken = |piece: &&crate::ui::provisional::Piece| {
+            let Some(picture) = piece.picture.as_ref() else {
+                return true;
+            };
+            picture.beside != TextBeside::Runs
+                || (at_x >= picture.x
+                    && at_x < picture.x + picture.width
+                    && y_body >= piece.fragment.top
+                    && y_body < piece.fragment.top + piece.fragment.height)
+        };
+        let alone = pieces.len() == 1;
+        for piece in pieces.iter().filter(|piece| alone || taken(piece)) {
             let first = chosen.is_none();
             if first || y_body >= piece.fragment.top {
                 chosen = Some(piece);
@@ -424,7 +439,7 @@ impl ProseUiState {
         // A press in a table lands in the cell under it, in the text drawn
         // there (`PROSE-UI-216`).
         if let Some(table) = &chosen.table {
-            let x = x_in_page - layout.margin_left;
+            let x = x_in_page - left;
             let into =
                 (y_body - piece.top).clamp(Px::<Doc>::ZERO, piece.height.max(Px::<Doc>::ZERO));
             // A press on a header drawn again lands in the header itself.
@@ -449,7 +464,7 @@ impl ProseUiState {
         let offset = match &chosen.run {
             Some(run) => {
                 let run = run.data();
-                let x = x_in_page - layout.margin_left - run.indent();
+                let x = x_in_page - left - run.indent();
                 let y = (y_body - piece.top)
                     .clamp(Px::<Doc>::ZERO, piece.height.max(Px::<Doc>::ZERO))
                     + piece.run_top;

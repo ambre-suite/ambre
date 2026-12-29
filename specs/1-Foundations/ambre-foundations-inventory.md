@@ -18,7 +18,7 @@
 | `broadcast` | One connection per person, carrying every document they have open. | implemented | 33 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | implemented | 17 |  |
-| `commands` | Everything the user can ask for has one name. | implemented | 21 |  |
+| `commands` | Everything the user can ask for has one name. | implemented | 23 |  |
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 25 |  |
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
 | `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 12 |  |
@@ -32,8 +32,8 @@
 | `op-authorship` | Who wrote each operation of a document. | implemented | 55 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
-| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 52 |  |
-| `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
+| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 53 |  |
+| `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 21 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 108 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 86 |  |
@@ -46,29 +46,29 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 59 |  |
-| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 89 |  |
+| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 60 |  |
+| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 16 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
-| `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
+| `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 27 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 197 | 1 |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 203 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 168 |  |
-| `message-bus` | The contract the three threads talk over. | partial | 68 |  |
+| `message-bus` | The contract the three threads talk over. | partial | 69 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 41 |  |
 | `server` | The one process every client talks to. | partial | 228 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 370 | 3 |
+| `shell` | Where each command of a document page lives. | partial | 371 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 115 |  |
-| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 22 |  |
+| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 23 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3055 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3072 contract rows, 19 loose.**

@@ -16,10 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Bounded;
 use ambre_core::index::Pos;
-use ambre_core::{
-    Alpha, Authored, FontFamily, Instant, Ordinal, Slant, Strikethrough, ThreadState, Underline,
-    Validated,
-};
+use ambre_core::{Alpha, Authored, FontFamily, Instant, Ordinal, ThreadState, Validated};
 use ambre_docx::WordConstruct;
 use ambre_docx::model::WordDate;
 use ambre_docx::model::{
@@ -34,9 +31,9 @@ use crate::word_format::{empty_line, style_formats};
 use crate::zone::Zone;
 use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
-    IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
-    IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr, StoredLevel,
-    Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrImageWrap, IrListStyle, IrLook, IrMeta,
+    IrOrderedStyle, IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr,
+    StoredLevel, Subscript, SuggestionKind, Superscript, TodoMark, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -309,8 +306,12 @@ impl Reader<'_> {
 
     fn list_item(&mut self, paragraph: &Paragraph) -> Option<(Bounded<ListDepth>, IrBlock)> {
         let list = paragraph.list?;
+        // A bullet that is a box reads as a to-do item (`PROSE-IO-211`).
+        let ticked = (list.kind == ListKind::Bullet)
+            .then(|| list.marker?.before.and_then(TodoMark::of_glyph))
+            .flatten();
         let style = match list.kind {
-            ListKind::Bullet => IrListStyle::Bullet,
+            ListKind::Bullet => ticked.map_or(IrListStyle::Bullet, IrListStyle::Todo),
             ListKind::Numbered(format) => IrListStyle::Ordered(match format {
                 NumberFormat::Decimal => IrOrderedStyle::Decimal,
                 NumberFormat::LowerLetter => IrOrderedStyle::LowerAlpha,
@@ -325,6 +326,9 @@ impl Reader<'_> {
         // picture at the root alone. So the builder lifts it beside the list
         // and reports the lift, rather than dropping it
         // (`PROSE-FEAT-053`).
+        if images.iter().any(floats) {
+            self.warnings.approximated(UnsupportedFeature::TextBeside);
+        }
         Some((
             list.level,
             IrBlock::ListItem {
@@ -332,7 +336,7 @@ impl Reader<'_> {
                 runs,
                 children: images,
                 format: self.word_lines(paragraph),
-                marker: list.marker,
+                marker: list.marker.filter(|_| ticked.is_none()),
                 // The item keeps the style its paragraph names
                 // (`PROSE-STYLE-082`).
                 paragraph_style: paragraph.style.clone(),
@@ -402,9 +406,7 @@ impl Reader<'_> {
             // so a round trip adds no empty paragraph before each one.
             let bare = matches!(&block, IrBlock::Paragraph { runs, .. }
                 if runs.iter().all(|run| run.text.trim().is_empty()));
-            if !(bare && !images.is_empty()) {
-                out.push(block);
-            }
+            let block = (!bare || images.is_empty()).then_some(block);
             // A picture takes the alignment of its paragraph, which the
             // paragraph or its style names (`PROSE-IO-187`). At the left, it
             // starts where the paragraph's first line starts.
@@ -437,6 +439,8 @@ impl Reader<'_> {
                 if let IrBlock::Image(image) = image {
                     let height = image.height.get();
                     let room = match line {
+                        // Its paragraph draws no line for it.
+                        _ if image.wrap != IrImageWrap::Alone => 0.0,
                         Some(ambre_docx::model::LineSpacing::Auto(share)) => {
                             single * (share.get() / 12.0 - 1.0)
                         }
@@ -462,7 +466,12 @@ impl Reader<'_> {
                     }
                 }
             }
-            out.extend(images);
+            // The text of the paragraph stands beside a picture that floats in
+            // it, so that picture comes first (`PROSE-IO-201`).
+            let (beside, after): (Vec<_>, Vec<_>) = images.into_iter().partition(floats);
+            out.extend(beside);
+            out.extend(block);
+            out.extend(after);
         }
     }
 
@@ -539,6 +548,9 @@ impl Reader<'_> {
                         data: image.bytes.clone(),
                     }),
                     align: image_align(image.place),
+                    wrap: image.beside.map_or(IrImageWrap::Alone, |beside| {
+                        IrImageWrap::Beside(beside.distance)
+                    }),
                     ..IrImage::default()
                 }))),
             }
@@ -574,21 +586,9 @@ impl Reader<'_> {
         let format = &run.format;
         let mut out = IrRun {
             bold: format.bold,
-            italic: if format.italic == Slant::Italic {
-                Slant::Italic
-            } else {
-                Slant::Upright
-            },
-            underline: if format.underline == Underline::Underlined {
-                Underline::Underlined
-            } else {
-                Underline::Plain
-            },
-            strikethrough: if format.strike == Strikethrough::Struck {
-                Strikethrough::Struck
-            } else {
-                Strikethrough::Plain
-            },
+            italic: format.italic,
+            underline: format.underline,
+            strikethrough: format.strike,
             casing: format.casing,
             superscript: if format.position == VerticalPosition::Superscript {
                 Superscript::Raised
@@ -753,7 +753,11 @@ fn display_name(author: &str) -> Option<Validated<ambre_core::DisplayName>> {
     Validated::<ambre_core::DisplayName>::parse(author).ok()
 }
 
-/// The unit tests of this module.
+/// Whether `block` is a picture with text beside it.
+fn floats(block: &IrBlock) -> bool {
+    matches!(block, IrBlock::Image(image) if image.wrap != IrImageWrap::Alone)
+}
+
 /// Where a picture stands whose paragraph, or whose own frame, names `side`.
 const fn image_align(side: Option<Alignment>) -> IrImageAlign {
     match side {
@@ -763,6 +767,7 @@ const fn image_align(side: Option<Alignment>) -> IrImageAlign {
     }
 }
 
+/// The unit tests of this module.
 #[cfg(test)]
 #[path = "word_read_tests.rs"]
 mod tests;

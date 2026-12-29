@@ -148,54 +148,29 @@ pub enum SchemaError {
 }
 
 impl SchemaError {
-    /// The refusal as the bus carries it to the view. The step's own reason
-    /// and the unreadable register stay with the Logic thread, which logs
-    /// them where the gate refuses (`BUS-046`).
+    /// The refusal as the bus carries it to the page. The versions and the
+    /// reason stay with the Logic thread, which logs them where the gate
+    /// refuses (`BUS-046`).
     #[must_use]
     pub const fn refusal(&self) -> SchemaRefusal {
         match self {
-            Self::DocumentTooNew { document, binary } => SchemaRefusal::DocumentTooNew {
-                document: *document,
-                binary: *binary,
-            },
-            Self::NoMigrationPath { from } => SchemaRefusal::NoMigrationPath { from: *from },
-            Self::MigrationFailed { from, to, .. } => SchemaRefusal::MigrationFailed {
-                from: *from,
-                to: *to,
-            },
-            Self::VersionUnreadable { .. } => SchemaRefusal::VersionUnreadable,
-            Self::PayloadRejected => SchemaRefusal::PayloadRejected,
+            Self::DocumentTooNew { .. } => SchemaRefusal::Newer,
+            Self::NoMigrationPath { .. }
+            | Self::MigrationFailed { .. }
+            | Self::VersionUnreadable { .. }
+            | Self::PayloadRejected => SchemaRefusal::Unreadable,
         }
     }
 }
 
-/// Why the schema gate refused a document, as the bus carries it. Each variant
-/// mirrors one of [`SchemaError`], without the text it carries.
+/// Why this build shows nothing of a document, as the bus carries it: what a
+/// person can do about it differs, and nothing else.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SchemaRefusal {
     /// A newer client wrote the document (`SCHEMA-008`).
-    DocumentTooNew {
-        /// The version the document carries.
-        document: Version<Schema>,
-        /// The version this build reads.
-        binary: Version<Schema>,
-    },
-    /// The registry has no step leaving `from`.
-    NoMigrationPath {
-        /// The version the document carries.
-        from: Version<Schema>,
-    },
-    /// The step `from` -> `to` ran and failed.
-    MigrationFailed {
-        /// The version the step leaves.
-        from: Version<Schema>,
-        /// The version the step reaches.
-        to: Version<Schema>,
-    },
-    /// The register holds a value this build cannot read.
-    VersionUnreadable,
-    /// The CRDT engine refused the bytes.
-    PayloadRejected,
+    Newer,
+    /// The bytes received hold no document this build can read.
+    Unreadable,
 }
 
 /// One forward step of an application's schema registry: `from` -> `to`, run

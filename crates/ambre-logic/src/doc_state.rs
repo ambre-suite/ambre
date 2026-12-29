@@ -128,6 +128,39 @@ impl DocState {
         }
     }
 
+    /// Merge what the relay sent, a delta as it is and a snapshot once the
+    /// schema gate passed it, and answer the display events (`SCHEMA-006`).
+    ///
+    /// # Errors
+    /// Every refusal of the schema gate. The state is then untouched
+    /// (`SCHEMA-012`).
+    pub(super) fn merge_remote(
+        &mut self,
+        payload: ambre_core::LoroPayloadRef<'_>,
+    ) -> Result<Vec<AppEvent>, SchemaError> {
+        use ambre_core::LoroPayloadRef::{Delta, Snapshot};
+        Ok(match self {
+            DocState::Trame(state) => app_events(match payload {
+                Delta(delta) => state.apply_remote(delta),
+                Snapshot(snapshot) => state.apply_served_snapshot(snapshot)?,
+            }),
+            DocState::Toile(state) => match payload {
+                Delta(delta) => state.apply_remote(delta),
+                Snapshot(snapshot) => state.apply_served_snapshot(snapshot)?,
+            }
+            .into_iter()
+            .map(AppEvent::Toile)
+            .collect(),
+            DocState::Prose(state) => match payload {
+                Delta(delta) => state.apply_remote(delta),
+                Snapshot(snapshot) => state.apply_served_snapshot(snapshot)?,
+            }
+            .into_iter()
+            .map(AppEvent::Prose)
+            .collect(),
+        })
+    }
+
     /// Import a batch of deltas, whichever application owns the document, and
     /// answer its display events.
     pub fn apply_remote_batch(
@@ -162,28 +195,6 @@ impl DocState {
             DocState::Trame(state) => state.schema_version(),
             DocState::Toile(state) => state.schema_version(),
             DocState::Prose(state) => state.schema_version(),
-        }
-    }
-
-    /// The refusal, as the display event the owning application surfaces
-    /// (`SCHEMA-008`). The gate is shared; the wording and the toast are the
-    /// app's, so the event is minted here rather than in the dispatcher.
-    pub(super) fn refusal_event(&self, error: &SchemaError) -> AppEvent {
-        tracing::warn!("Logic: the schema gate refused a document: {error}");
-        match self {
-            DocState::Trame(_) => {
-                AppEvent::Trame(ambre_trame::message::TrameEvent::DocumentRefused {
-                    refusal: error.refusal(),
-                })
-            }
-            DocState::Toile(_) => AppEvent::Toile(
-                ambre_toile::message::ToileEvent::DocumentRefused(error.refusal()),
-            ),
-            DocState::Prose(_) => {
-                AppEvent::Prose(ambre_prose::message::ProseEvent::DocumentRefused {
-                    refusal: error.refusal(),
-                })
-            }
         }
     }
 

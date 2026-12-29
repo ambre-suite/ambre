@@ -36,6 +36,8 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-016` | `OBS` | With nothing in focus, the panel MUST show a Styles section after Default styles, one row per live style. | this spec section 4, the panel; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-291`) | `ambre_prose::tests::chrome_styles::the_styles_section_shows_one_row_per_style` -- wasm tier, one row per style with Rename and Delete | none | verified |
 | `PROSE-STYLE-017` | `OBS` | The edit view MUST draw a field the style does not set in the faint ink, with the name of the style that gives it. | this spec section 4, the edit view | `ambre_prose::logic::format_source::tests::the_sources_of_a_style_name_its_own_fields_and_its_parent` -- host, own and parent rows; `ambre_prose::ui::format_source::tests::a_field_the_style_does_not_set_names_what_gives_it` -- host, the name; `ambre_prose::tests::chrome_styles::an_inherited_field_reads_faint_with_its_source` -- wasm tier, the faint field and its source | none | verified |
 | `PROSE-STYLE-018` | `OBS` | The edit view of an edited built-in MUST offer Reset to built-in where another style offers Delete. | this spec section 4, the edit view | `ambre_prose::tests::chrome_styles::an_edited_built_in_offers_reset_where_a_style_offers_delete` -- wasm tier | none | verified |
+| `PROSE-STYLE-085` | `OBS` | The Based on field of a style with no parent MUST read None. | this spec section 4, the edit view | `chrome_styles::a_style_with_no_parent_is_based_on_none` -- wasm tier, the field, with a parent and with none | none | verified |
+| `PROSE-STYLE-086` | `INV` | A list item that names no style MUST read the style List, and List MUST read on through Body in a document that sets no List. | this spec section 3, the style List | `ambre_prose::logic::document::sheet::tests::list_reads_on_through_body` -- with no List, and under a List that sets one field; `ambre_prose::logic::interop::apply::style_files_tests::the_items_of_a_new_document_leave_under_the_list_style` -- the item stores no name | none | verified |
 | `PROSE-STYLE-019` | `OBS` | The Format source section MUST name, for each property of the text at the caret, the level of the cascade that gives it. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::each_property_names_the_level_that_gives_it` -- host, direct, parent style and document default; `ambre_prose::logic::format_source::tests::a_heading_reads_its_weight_and_size_from_the_built_in` -- host, the built-in level; `ambre_prose::tests::chrome_styles::the_format_source_closes_the_panel_folded_with_one_row_per_property` -- wasm tier, the rows; `ambre_app::shell::prose_off::show_the_format_source_leaves_page_setup` -- wasm tier, the section shows from Page setup too | none | verified |
 | `PROSE-STYLE-020` | `OBS` | A property that a parent of the style gives MUST name that parent after the style the block names. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::each_property_names_the_level_that_gives_it` -- host, a parent named after Lead; `ambre_prose::ui::format_source::tests::a_row_speaks_its_property_value_and_level` -- host, the words; `ambre_prose::tests::chrome_styles::the_format_source_closes_the_panel_folded_with_one_row_per_property` -- wasm tier, Lead from Body | none | verified |
 | `PROSE-STYLE-021` | `OBS` | Over a selection, the Format source section MUST read the first character of the selection. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::each_property_names_the_level_that_gives_it` -- host, two selections that start on different characters | none | verified |
@@ -45,6 +47,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-025` | `CONC` | A deletion concurrent with an application of the same style MUST leave both peers drawing the block in the format of the parent. | this spec section 2; this spec section 3 | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
 | `PROSE-STYLE-026` | `CONC` | Two peers setting one field of one style to two values MUST resolve the same one. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-184`) | `ambre_prose::logic::styles::peer_tests::two_values_of_one_field_resolve_alike` | none | verified |
 | `PROSE-STYLE-027` | `CONC` | Two peers editing one built-in for the first time MUST both keep their field. | this spec section 2; this spec section 3, a built-in | `ambre_prose::logic::styles::peer_tests::two_first_edits_of_one_built_in_merge_into_one_override` | none | verified |
+| `PROSE-STYLE-088` | `CONC` | A list put on a paragraph and a style a peer gives it at the same moment MUST both stay. | this spec section 3, the style List | `ambre_prose::logic::convergence_tests::a_list_and_a_style_put_on_one_paragraph_at_once_both_stay` | none | verified |
 | `PROSE-STYLE-028` | `CONC` | Two peers that set two parents into a cycle MUST resolve every property of both styles alike. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-365`) | `ambre_prose::logic::styles::peer_tests::two_parents_set_into_a_cycle_resolve_alike` | none | verified |
 | `PROSE-STYLE-029` | `CONC` | A rename concurrent with a deletion of one style MUST leave the style deleted on both peers. | this spec section 2 | `ambre_prose::logic::styles::peer_tests::a_rename_against_a_deletion_leaves_the_style_deleted` | none | verified |
 | `PROSE-STYLE-030` | `CONC` | Two peers creating two styles of one name MUST both keep their style. | this spec section 2; this spec section 3, two styles of one name | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
@@ -70,6 +73,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
+| `PROSE-STYLE-087` | `FRAME` | Putting a list on a paragraph or taking it off MUST NOT change a style its writer picked. | this spec section 3, the style List | `ambre_prose::logic::selection::tests::a_list_keeps_the_style_its_writer_picked` -- a bullet, a number and a box, on and off | none | verified |
 | `PROSE-STYLE-040` | `POST` | A paragraph style that carries a numbering MUST make each paragraph of the selection a list item that names it. | this spec section 3, the list style | `ambre_prose::logic::styles::tests::a_style_that_numbers_makes_list_items_that_follow_it` | none | verified |
 | `PROSE-STYLE-041` | `POST` | A style with no numbering MUST make a paragraph of each item of the selection that has no list kind of its own. | this spec section 3, the list style | `ambre_prose::logic::styles::tests::a_style_with_no_numbering_makes_paragraphs_of_items_without_a_kind` | none | verified |
 | `PROSE-STYLE-042` | `FRAME` | Applying a list style MUST NOT change the text, the marks, or a block outside the selection. | this spec section 3, the list style | `ambre_prose::logic::styles::tests::a_style_with_no_numbering_makes_paragraphs_of_items_without_a_kind` | none | verified |
@@ -147,7 +151,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 84 `verified`. Every row is unbuilt and lands with its Story.
+* **Verification.** 88 `verified`. Every row is unbuilt and lands with its Story.
 
 ---
 
@@ -181,7 +185,7 @@ numbering keys `ls` and `lo`. The cascade is `features/ambre-spec-prose-inline-s
 
 A Word import keeps the id of the file.
 
-**A built-in.** The nine built-ins are compiled in and never stored (`PROSE-093`). An edit of one
+**A built-in.** The ten built-ins are compiled in and never stored (`PROSE-093`). An edit of one
 writes into the live style whose `o` names it. With none, it writes into the key `o:` and the
 built-in name. Two peers editing one built-in for the first time then write into one map
 (`PROSE-STYLE-027`).
@@ -189,6 +193,18 @@ built-in name. Two peers editing one built-in for the first time then write into
 Several live styles may still take the place of one built-in after an import. Every peer then
 reads the one of least id, so all peers agree (`PROSE-STYLE-006`). A built-in keeps its
 name: a rename of one is refused. Delete on an edited built-in reads Reset to built-in.
+
+**The style List.** Every item reads the built-in List, unless its writer picked another style.
+The item stores no name for it: its type says so (`PROSE-STYLE-086`). So a paragraph of Body becomes
+an item, and an item becomes a paragraph of Body, with no write of a style. A list and a style given
+at the same moment then touch two keys, and both stay (`PROSE-STYLE-088`).
+
+A new document sets List to stand its items close (`PROSE-UI-754`). An older document sets no List,
+so its items read Body and nothing on its pages moves.
+
+A list button changes the list alone, so a picked style stays (`PROSE-STYLE-087`). A heading or a
+quote says what the block is, so it gives way to the list. The style list is the other way: a pick of
+List there replaces the style of the paragraph.
 
 **Two styles of one name.** A create and a rename refuse the name of a live style. Two peers can
 still create one name at the same moment. Both styles stay, and the list numbers the second by id

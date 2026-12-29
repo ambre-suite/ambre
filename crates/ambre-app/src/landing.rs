@@ -240,6 +240,7 @@ pub(crate) fn open_document(
     let path = route::doc_path(doc_type, document_id);
     if route::needs_reload(doc_type, booted) {
         if let Some(window) = web_sys::window() {
+            crate::creating::leave_for(document_id);
             let _ = window.location().set_href(&path);
         }
     } else {

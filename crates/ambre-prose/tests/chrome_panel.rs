@@ -80,21 +80,15 @@ fn a_reply_refused_for_its_thread_reaches_the_user() {
     root.remove();
 }
 
-/// `PROSE-UI-596`, `PROSE-UI-597`: a document a newer version wrote says so on
-/// screen as an error. Text hidden under a merged cell warns once, however many
+/// `PROSE-UI-597`: text hidden under a merged cell warns once, however many
 /// cells hide some, and names the way back.
 #[wasm_bindgen_test]
-fn a_refused_document_and_a_hidden_text_reach_the_user() {
+fn a_hidden_text_reaches_the_user() {
     let owner = Owner::new();
     owner.set();
     let toasts = ambre_chrome::Toasts::new();
     let cell_id = ambre_prose::logic::outcome::block_id(loro::TreeID::new(1, 0));
-    let refusal = ambre_core::SchemaRefusal::DocumentTooNew {
-        document: ambre_core::Version::new(9),
-        binary: ambre_core::Version::new(8),
-    };
     for event in [
-        ProseEvent::DocumentRefused { refusal },
         ProseEvent::MergeConflictDetected { cell_id },
         ProseEvent::MergeConflictDetected { cell_id },
     ] {
@@ -104,10 +98,8 @@ fn a_refused_document_and_a_hidden_text_reach_the_user() {
     let root = mount_in_container(move || view! { <ambre_chrome::ToastHost toasts=toasts /> });
     let shown = root.query_selector_all(".ambre-toast").unwrap();
     let text = |at: u32| shown.item(at).and_then(|toast| toast.text_content());
-    assert_eq!(shown.length(), 2);
-    let refused = text(0).unwrap_or_default();
-    assert!(refused.contains("written by a newer client"), "{refused}");
-    let hidden = text(1).unwrap_or_default();
+    assert_eq!(shown.length(), 1);
+    let hidden = text(0).unwrap_or_default();
     assert!(hidden.contains("Unmerge it"), "{hidden}");
     root.remove();
 }
@@ -1476,7 +1468,10 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     bullets.click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::Kind(ParagraphKind::List(ListStyle::Bullet)))
+        Some(TextValue::List(ambre_prose::message::ListEdit::On {
+            style: ListStyle::Bullet,
+            marker: None
+        }))
     );
     let more: web_sys::HtmlElement = root
         .query_selector("[aria-label=\"Left indent: more\"]")
@@ -1557,8 +1552,8 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
     button(&root).click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::Kind(ParagraphKind::Body)),
-        "a numbered paragraph goes back to a body paragraph"
+        Some(TextValue::List(ambre_prose::message::ListEdit::Off)),
+        "a numbered paragraph leaves its list"
     );
     signals.text_write.set(None);
     selection_with(
@@ -1572,7 +1567,10 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
     button(&root).click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::Kind(numbered)),
+        Some(TextValue::List(ambre_prose::message::ListEdit::On {
+            style: ListStyle::Ordered(OrderedStyle::Decimal),
+            marker: None,
+        })),
         "a mixed selection becomes the list"
     );
     // The bulleted list takes itself off the same way.
@@ -1594,8 +1592,8 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
     bullets.click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::Kind(ParagraphKind::Body)),
-        "a bulleted paragraph goes back to a body paragraph"
+        Some(TextValue::List(ambre_prose::message::ListEdit::Off)),
+        "a bulleted paragraph leaves its list"
     );
     root.remove();
 }

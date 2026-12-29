@@ -39,13 +39,14 @@ const SOURCE_MARKS: [MarkRoot; 8] = [
 ];
 
 /// The paragraph properties the format source names, in its order.
-const SOURCE_FIELDS: [ParagraphField; 10] = [
+const SOURCE_FIELDS: [ParagraphField; 11] = [
     ParagraphField::Align,
     ParagraphField::IndentLeft,
     ParagraphField::IndentFirst,
     ParagraphField::IndentRight,
     ParagraphField::SpaceBefore,
     ParagraphField::SpaceAfter,
+    ParagraphField::SameStyleGap,
     ParagraphField::LineHeight,
     ParagraphField::KeepWithNext,
     ParagraphField::KeepTogether,
@@ -56,9 +57,7 @@ const SOURCE_FIELDS: [ParagraphField; 10] = [
 /// carries no value.
 fn mark_value(root: MarkRoot, stored: &Opaque<StoredMarkValues>) -> SourceValue {
     match root {
-        MarkRoot::Bold | MarkRoot::Italic | MarkRoot::Underline | MarkRoot::Strike => {
-            SourceValue::Mark(None)
-        }
+        root if root.opposite().is_some() => SourceValue::Mark(None),
         _ => SourceValue::Mark(mark::validate_value(&root.key(), Some(stored.as_str())).ok()),
     }
 }
@@ -77,6 +76,7 @@ fn only(field: ParagraphField, from: &ParagraphStyle) -> Option<ParagraphStyle> 
         ParagraphField::KeepTogether => from.keep_together.map(|v| out.keep_together = Some(v)),
         ParagraphField::KeepWithNext => from.keep_with_next.map(|v| out.keep_with_next = Some(v)),
         ParagraphField::LoneLines => from.lone_lines.map(|v| out.lone_lines = Some(v)),
+        ParagraphField::SameStyleGap => from.same_style_gap.map(|v| out.same_style_gap = Some(v)),
     };
     set.map(|()| out)
 }
@@ -138,24 +138,34 @@ impl Cascade<'_> {
     fn rows(&self) -> Vec<SourceRow> {
         let mut rows = Vec::new();
         for root in SOURCE_MARKS {
-            let key = root.key();
-            let found = |style: &document::sheet::NamedStyle| style.marks.get(&key).cloned();
-            let (value, level) = if let Some(stored) = self.direct.get(&key) {
-                (mark_value(root, stored), SourceLevel::Direct)
-            } else if let Some((style, (giver, stored))) = self
+            // Bold, italic and the two lines go by two marks each, on and
+            // off, and the nearest of the two counts (`PROSE-FEAT-544`).
+            let roots = [Some(root), root.off()];
+            let of = |marks: &StyleMarks| {
+                let mut roots = roots.into_iter().flatten();
+                roots.find_map(|root| Some((root, marks.get(&root.key())?.clone())))
+            };
+            let found = |style: &document::sheet::NamedStyle| of(&style.marks);
+            let mut root = root;
+            let (value, level) = if let Some((by, stored)) = of(self.direct) {
+                root = by;
+                (mark_value(root, &stored), SourceLevel::Direct)
+            } else if let Some((style, (giver, (by, stored)))) = self
                 .char_style
                 .as_ref()
                 .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
             {
+                root = by;
                 (
                     mark_value(root, &stored),
                     SourceLevel::CharacterStyle { style, giver },
                 )
-            } else if let Some((style, (giver, stored))) = self
+            } else if let Some((style, (giver, (by, stored)))) = self
                 .named
                 .as_ref()
                 .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
             {
+                root = by;
                 (
                     mark_value(root, &stored),
                     SourceLevel::ParagraphStyle { style, giver },
@@ -172,7 +182,7 @@ impl Cascade<'_> {
                 continue;
             };
             rows.push(SourceRow {
-                property: SourceProperty::Mark(key),
+                property: SourceProperty::Mark(root.key()),
                 value,
                 level,
             });
@@ -294,19 +304,7 @@ impl ProseState {
         super::text::marked_runs(&body, Span::<DocChar>::from_usize_range(at..at + 1))
             .into_iter()
             .next()
-            .map(|run| {
-                let mut out = StyleMarks::new();
-                for (key, value) in run.marks {
-                    // A presence mark stores an empty string, which reads
-                    // as on.
-                    let text = match value {
-                        loro::LoroValue::String(text) => text.to_string(),
-                        _ => String::new(),
-                    };
-                    out.insert(key, Opaque::new(text));
-                }
-                out
-            })
+            .map(super::text::MarkedRun::stored_marks)
             .unwrap_or_default()
     }
 

@@ -26,6 +26,10 @@ msgstr " a expiré le "
 msgid " Export it to keep a copy."
 msgstr " Exportez-le pour en garder une copie."
 
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid " it received. Reload the page. If this message comes back, tell the person who runs your server."
+msgstr " qu'elle a reçue. Rechargez la page. Si ce message revient, prévenez la personne qui gère votre serveur."
+
 #: crates/ambre-app/src/limits.rs
 msgid " left."
 msgstr " restants."
@@ -41,6 +45,14 @@ msgstr " sur "
 #: crates/ambre-app/src/limits.rs
 msgid " used"
 msgstr " utilisés"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid " was edited with a newer one. Nothing is lost. Ask the person who runs your server to update Ambre."
+msgstr " a été modifié avec une version plus récente. Rien n'est perdu. Demandez à la personne qui gère votre serveur de mettre Ambre à jour."
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid " was edited with a newer version of Ambre than this page. Nothing is lost. Reload the page to get that version."
+msgstr " a été modifié avec une version d'Ambre plus récente que cette page. Rien n'est perdu. Rechargez la page pour obtenir cette version."
 
 #: crates/ambre-app/src/home/rail.rs
 msgid " your account uses "
@@ -122,6 +134,22 @@ msgstr "Centré"
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "Condition"
 msgstr "Condition"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "Reload"
+msgstr "Recharger"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "This document needs a newer Ambre"
+msgstr "Ce document demande un Ambre plus récent"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "This page is the latest version your server offers, and "
+msgstr "Cette page est la dernière version que votre serveur propose, et "
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "This version of Ambre could not read the copy of "
+msgstr "Cette version d'Ambre n'a pas pu lire la copie de "
 
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "contains"
@@ -1788,8 +1816,8 @@ msgid "By values"
 msgstr "Par valeurs"
 
 #: crates/ambre-app/src/home/screen.rs
-msgid "Calculate in a sheet, with formulas and filters."
-msgstr "Calculer dans une feuille, avec formules et filtres."
+msgid "Calculate in a sheet, with formulas, filters and charts."
+msgstr "Calculer dans une feuille, avec formules, filtres et graphiques."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -2466,6 +2494,10 @@ msgstr "Fermer"
 #: crates/ambre-chrome/src/palette.rs
 msgid "close"
 msgstr "fermer"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Close in the same style"
+msgstr "Serrés dans un même style"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Close the filter view"
@@ -3162,6 +3194,14 @@ msgstr "Abandonner"
 msgid "Dismiss"
 msgstr "Fermer"
 
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Distance"
+msgstr "Distance"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Distance from the text"
+msgstr "Distance au texte"
+
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Distribute"
 msgstr "Répartir"
@@ -3540,6 +3580,10 @@ msgstr "intégration"
 #: crates/ambre-toile/src/chrome/choosers.rs
 msgid "Embed a document"
 msgstr "Intégrer un document"
+
+#: crates/ambre-toile/src/chrome/choosers.rs
+msgid "There is no other document yet."
+msgstr "Il n’y a pas encore d’autre document."
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Embed a document..."
@@ -5288,6 +5332,10 @@ msgstr "Citron"
 msgid "Less than"
 msgstr "Inférieur à"
 
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Less than 4 cm is left beside this picture, so the text goes under it. Make it smaller to put the text beside it."
+msgstr "Il reste moins de 4 cm à côté de cette image : le texte va dessous. Réduisez-la pour placer le texte à côté."
+
 #: crates/ambre-prose/src/ui/signs/maths.rs
 msgctxt "sign"
 msgid "Less than or equal to"
@@ -5713,10 +5761,6 @@ msgctxt "sign"
 msgid "Middle dot"
 msgstr "Point médian"
 
-#: crates/ambre-commands/src/failure.rs
-msgid "migrating schema {from} -> {to} failed"
-msgstr "la migration du schéma {from} vers {to} a échoué"
-
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Minimum"
 msgstr "Minimum"
@@ -6101,10 +6145,6 @@ msgstr "aucun membre de l'espace n'a créé ce canal"
 msgid "No microphone found: the call did not start"
 msgstr "Aucun micro trouvé : l'appel n'a pas démarré"
 
-#: crates/ambre-commands/src/failure.rs
-msgid "no migration path from schema version {from}"
-msgstr "aucun chemin de migration depuis la version de schéma {from}"
-
 #: crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "No notes on this slide."
 msgstr "Aucune note sur cette diapositive."
@@ -6148,6 +6188,10 @@ msgstr "Aucune entrée signée ne relie ce membre au créateur du document"
 #: crates/ambre-toile/src/chrome/deck.rs
 msgid "No slides yet. Add a frame to start the deck."
 msgstr "Aucune diapositive pour l'instant. Ajoutez un cadre pour commencer la présentation."
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "No space between paragraphs of the same style"
+msgstr "Pas d'espace entre les paragraphes du même style"
 
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "No space yet"
@@ -6398,6 +6442,10 @@ msgstr "Sur une saisie non valide"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "On each page"
 msgstr "Sur chaque page"
+
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "On its own lines"
+msgstr "Seule sur ses lignes"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "On the first page alone"
@@ -8852,6 +8900,10 @@ msgstr "Espace avant"
 msgid "Spaces"
 msgstr "Espaces"
 
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Spacing"
+msgstr "Espacement"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "sparkles"
@@ -9228,6 +9280,22 @@ msgstr "Texte"
 #: crates/ambre-toile/src/message/interop.rs
 msgid "text"
 msgstr "texte"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Text around the picture"
+msgstr "Texte autour de l'image"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "text beside a picture"
+msgstr "texte à côté d'une image"
+
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Text beside it"
+msgstr "Texte à côté"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Text beside or under"
+msgstr "Texte à côté ou dessous"
 
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Text colour"
@@ -9689,10 +9757,6 @@ msgstr "la règle ne s'applique qu'à la feuille affichée"
 msgid "The same ladder of steps everywhere; {} shows only {} to {}."
 msgstr "Le même barème partout ; {} n’affiche que {} à {}."
 
-#: crates/ambre-commands/src/failure.rs
-msgid "the schema version register holds a value this build cannot read"
-msgstr "le registre de version du schéma contient une valeur que cette version ne lit pas"
-
 #: crates/ambre-app/src/home/screen.rs
 msgid "The search reads the names alone. The contents stay encrypted on each device, so no server can search them."
 msgstr "La recherche lit les noms seuls. Les contenus restent chiffrés sur chaque appareil, et aucun serveur ne peut y chercher."
@@ -9764,10 +9828,6 @@ msgstr "La connexion n'a pas abouti."
 #: crates/ambre-prose/src/chrome/sign_picker.rs
 msgid "The signs you insert come here."
 msgstr "Les signes que vous insérez apparaissent ici."
-
-#: crates/ambre-commands/src/failure.rs
-msgid "the snapshot was rejected by the CRDT engine"
-msgstr "l'instantané a été rejeté par le moteur CRDT"
 
 #: crates/ambre-chrome/src/palette.rs
 msgid "The tag says where the command lives outside the palette."
@@ -9880,10 +9940,6 @@ msgstr "Ce document est dans votre corbeille"
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "This document was deleted"
 msgstr "Ce document a été supprimé"
-
-#: crates/ambre-commands/src/failure.rs
-msgid "this document was written by a newer client (schema {document}, this build reads {binary}); update to open it"
-msgstr "ce document a été écrit par un client plus récent (schéma {document}, cette version lit {binary}) ; mettez à jour pour l'ouvrir"
 
 #: crates/ambre-app/src/avatars_web.rs
 msgid "This file could not be read."
@@ -11052,6 +11108,10 @@ msgstr "{paper}, {orientation}, marges de {margins}"
 msgid "{text}, selected"
 msgstr "{text}, sélectionné"
 
+#: crates/ambre-trame/src/ui/floating/tip.rs
+msgid "{name}: {value}"
+msgstr "{name} : {value}"
+
 #: crates/ambre-commands/src/interop.rs
 msgid "{verb}: {list}"
 msgstr "{verb} : {list}"
@@ -12144,6 +12204,10 @@ msgstr "Le pas est supérieur à zéro."
 msgid "True intervals"
 msgstr "Vrais intervalles"
 
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Bars from"
+msgstr "Barres du"
+
 #: crates/ambre-trame/src/chrome/chart_panel.rs
 msgid "Write a number, or nothing."
 msgstr "Écrivez un nombre, ou rien."
@@ -12363,3 +12427,690 @@ msgstr "Image copiée"
 #: crates/ambre-app/src/host/copied_picture.rs
 msgid "The browser gave no access to the clipboard, so the picture was not copied."
 msgstr "Le navigateur n’a pas donné accès au presse-papiers : l’image n’a pas été copiée."
+
+msgctxt "sheet function"
+msgid "values, ..."
+msgstr "valeurs, ..."
+
+msgctxt "sheet function"
+msgid "Adds the numbers."
+msgstr "Additionne les nombres."
+
+msgctxt "sheet function"
+msgid "The mean of the numbers."
+msgstr "La moyenne des nombres."
+
+msgctxt "sheet function"
+msgid "test, then, [else]"
+msgstr "test, alors, [sinon]"
+
+msgctxt "sheet function"
+msgid "One value or the other."
+msgstr "Une valeur ou l'autre."
+
+msgctxt "sheet function"
+msgid "How many cells hold a number."
+msgstr "Combien de cellules contiennent un nombre."
+
+msgctxt "sheet function"
+msgid "The largest number."
+msgstr "Le plus grand nombre."
+
+msgctxt "sheet function"
+msgid "The smallest number."
+msgstr "Le plus petit nombre."
+
+msgctxt "sheet function"
+msgid "number, places"
+msgstr "nombre, décimales"
+
+msgctxt "sheet function"
+msgid "Rounds to a number of places."
+msgstr "Arrondit à un nombre de décimales."
+
+msgctxt "sheet function"
+msgid "range, test, [values]"
+msgstr "plage, test, [valeurs]"
+
+msgctxt "sheet function"
+msgid "Adds the numbers that pass a test."
+msgstr "Additionne les nombres qui passent un test."
+
+msgctxt "sheet function"
+msgid "values, range, test, ..."
+msgstr "valeurs, plage, test, ..."
+
+msgctxt "sheet function"
+msgid "Adds the numbers that pass every test."
+msgstr "Additionne les nombres qui passent tous les tests."
+
+msgctxt "sheet function"
+msgid "range, test"
+msgstr "plage, test"
+
+msgctxt "sheet function"
+msgid "How many cells pass a test."
+msgstr "Combien de cellules passent un test."
+
+msgctxt "sheet function"
+msgid "How many cells hold something."
+msgstr "Combien de cellules contiennent quelque chose."
+
+msgctxt "sheet function"
+msgid "range, test, ..."
+msgstr "plage, test, ..."
+
+msgctxt "sheet function"
+msgid "How many rows pass every test."
+msgstr "Combien de lignes passent tous les tests."
+
+msgctxt "sheet function"
+msgid "key, table, column, [near]"
+msgstr "clé, table, colonne, [proche]"
+
+msgctxt "sheet function"
+msgid "Finds a key in the first column and gives a cell of its row."
+msgstr "Trouve une clé dans la première colonne et donne une cellule de sa ligne."
+
+msgctxt "sheet function"
+msgid "range, row, [column]"
+msgstr "plage, ligne, [colonne]"
+
+msgctxt "sheet function"
+msgid "The cell at a row and a column of a range."
+msgstr "La cellule à une ligne et une colonne d'une plage."
+
+msgctxt "sheet function"
+msgid "key, range, [order]"
+msgstr "clé, plage, [ordre]"
+
+msgctxt "sheet function"
+msgid "The place of a key in a range."
+msgstr "La place d'une clé dans une plage."
+
+msgctxt "sheet function"
+msgid "value, instead"
+msgstr "valeur, sinon"
+
+msgctxt "sheet function"
+msgid "A value, or another one if it is an error."
+msgstr "Une valeur, ou une autre si c'est une erreur."
+
+msgctxt "sheet function"
+msgid "The date of the day."
+msgstr "La date du jour."
+
+msgctxt "sheet function"
+msgid "tests, ..."
+msgstr "tests, ..."
+
+msgctxt "sheet function"
+msgid "True when every test is true."
+msgstr "Vrai quand tous les tests sont vrais."
+
+msgctxt "sheet function"
+msgid "True when one test is true."
+msgstr "Vrai quand un test est vrai."
+
+msgctxt "sheet function"
+msgid "number"
+msgstr "nombre"
+
+msgctxt "sheet function"
+msgid "The number without its sign."
+msgstr "Le nombre sans son signe."
+
+msgctxt "sheet function"
+msgid "The mean of the numbers that pass a test."
+msgstr "La moyenne des nombres qui passent un test."
+
+msgctxt "sheet function"
+msgid "The mean of the numbers that pass every test."
+msgstr "La moyenne des nombres qui passent tous les tests."
+
+msgctxt "sheet function"
+msgid "number, [step]"
+msgstr "nombre, [pas]"
+
+msgctxt "sheet function"
+msgid "Rounds up to a multiple of a step."
+msgstr "Arrondit au multiple supérieur d'un pas."
+
+msgctxt "sheet function"
+msgid "code"
+msgstr "code"
+
+msgctxt "sheet function"
+msgid "The character of a code."
+msgstr "Le caractère d'un code."
+
+msgctxt "sheet function"
+msgid "place, values, ..."
+msgstr "place, valeurs, ..."
+
+msgctxt "sheet function"
+msgid "The value at a place in a list."
+msgstr "La valeur à une place dans une liste."
+
+msgctxt "sheet function"
+msgid "text"
+msgstr "texte"
+
+msgctxt "sheet function"
+msgid "The code of the first character."
+msgstr "Le code du premier caractère."
+
+msgctxt "sheet function"
+msgid "[cell]"
+msgstr "[cellule]"
+
+msgctxt "sheet function"
+msgid "The number of a column."
+msgstr "Le numéro d'une colonne."
+
+msgctxt "sheet function"
+msgid "range"
+msgstr "plage"
+
+msgctxt "sheet function"
+msgid "How many columns a range has."
+msgstr "Combien de colonnes a une plage."
+
+msgctxt "sheet function"
+msgid "texts, ..."
+msgstr "textes, ..."
+
+msgctxt "sheet function"
+msgid "Joins texts and ranges."
+msgstr "Assemble des textes et des plages."
+
+msgctxt "sheet function"
+msgid "Joins texts."
+msgstr "Assemble des textes."
+
+msgctxt "sheet function"
+msgid "angle"
+msgstr "angle"
+
+msgctxt "sheet function"
+msgid "The cosine of an angle in radians."
+msgstr "Le cosinus d'un angle en radians."
+
+msgctxt "sheet function"
+msgid "How many cells are empty."
+msgstr "Combien de cellules sont vides."
+
+msgctxt "sheet function"
+msgid "year, month, day"
+msgstr "année, mois, jour"
+
+msgctxt "sheet function"
+msgid "A date from its three parts."
+msgstr "Une date depuis ses trois parties."
+
+msgctxt "sheet function"
+msgid "date"
+msgstr "date"
+
+msgctxt "sheet function"
+msgid "The day of a date."
+msgstr "Le jour d'une date."
+
+msgctxt "sheet function"
+msgid "Turns radians into degrees."
+msgstr "Convertit des radians en degrés."
+
+msgctxt "sheet function"
+msgid "date, months"
+msgstr "date, mois"
+
+msgctxt "sheet function"
+msgid "The same day, some months away."
+msgstr "Le même jour, quelques mois plus loin."
+
+msgctxt "sheet function"
+msgid "The last day of a month, some months away."
+msgstr "Le dernier jour d'un mois, quelques mois plus loin."
+
+msgctxt "sheet function"
+msgid "text, other"
+msgstr "texte, autre"
+
+msgctxt "sheet function"
+msgid "True when two texts are the same, capitals included."
+msgstr "Vrai quand deux textes sont identiques, majuscules comprises."
+
+msgctxt "sheet function"
+msgid "power"
+msgstr "puissance"
+
+msgctxt "sheet function"
+msgid "The number e raised to a power."
+msgstr "Le nombre e élevé à une puissance."
+
+msgctxt "sheet function"
+msgid "The value false."
+msgstr "La valeur faux."
+
+msgctxt "sheet function"
+msgid "find, text, [start]"
+msgstr "cherché, texte, [début]"
+
+msgctxt "sheet function"
+msgid "The place of a text inside another, capitals included."
+msgstr "La place d'un texte dans un autre, majuscules comprises."
+
+msgctxt "sheet function"
+msgid "Rounds down to a multiple of a step."
+msgstr "Arrondit au multiple inférieur d'un pas."
+
+msgctxt "sheet function"
+msgid "rate, periods, payment, [present], [type]"
+msgstr "taux, périodes, paiement, [actuelle], [type]"
+
+msgctxt "sheet function"
+msgid "The future value of regular payments."
+msgstr "La valeur future de paiements réguliers."
+
+msgctxt "sheet function"
+msgid "key, table, row, [near]"
+msgstr "clé, table, ligne, [proche]"
+
+msgctxt "sheet function"
+msgid "Finds a key in the first row and gives a cell of its column."
+msgstr "Trouve une clé dans la première ligne et donne une cellule de sa colonne."
+
+msgctxt "sheet function"
+msgid "time"
+msgstr "heure"
+
+msgctxt "sheet function"
+msgid "The hour of a time."
+msgstr "L'heure d'un horaire."
+
+msgctxt "sheet function"
+msgid "A value, or another one if it is #N/A."
+msgstr "Une valeur, ou une autre si c'est #N/A."
+
+msgctxt "sheet function"
+msgid "test, value, ..."
+msgstr "test, valeur, ..."
+
+msgctxt "sheet function"
+msgid "The value of the first test that is true."
+msgstr "La valeur du premier test vrai."
+
+msgctxt "sheet function"
+msgid "Rounds down to a whole number."
+msgstr "Arrondit à l'entier inférieur."
+
+msgctxt "sheet function"
+msgid "values, [guess]"
+msgstr "valeurs, [estimation]"
+
+msgctxt "sheet function"
+msgid "The rate of return of payments and receipts."
+msgstr "Le taux de rendement de paiements et de recettes."
+
+msgctxt "sheet function"
+msgid "value"
+msgstr "valeur"
+
+msgctxt "sheet function"
+msgid "True when a cell is empty."
+msgstr "Vrai quand une cellule est vide."
+
+msgctxt "sheet function"
+msgid "True when a value is an error."
+msgstr "Vrai quand une valeur est une erreur."
+
+msgctxt "sheet function"
+msgid "True when a number is even."
+msgstr "Vrai quand un nombre est pair."
+
+msgctxt "sheet function"
+msgid "True when a value is #N/A."
+msgstr "Vrai quand une valeur est #N/A."
+
+msgctxt "sheet function"
+msgid "True when a value is a number."
+msgstr "Vrai quand une valeur est un nombre."
+
+msgctxt "sheet function"
+msgid "True when a number is odd."
+msgstr "Vrai quand un nombre est impair."
+
+msgctxt "sheet function"
+msgid "True when a value is a text."
+msgstr "Vrai quand une valeur est un texte."
+
+msgctxt "sheet function"
+msgid "range, place"
+msgstr "plage, place"
+
+msgctxt "sheet function"
+msgid "The largest number at a place, such as the third."
+msgstr "Le plus grand nombre à une place, comme le troisième."
+
+msgctxt "sheet function"
+msgid "text, [count]"
+msgstr "texte, [nombre]"
+
+msgctxt "sheet function"
+msgid "The first characters of a text."
+msgstr "Les premiers caractères d'un texte."
+
+msgctxt "sheet function"
+msgid "How many characters a text has."
+msgstr "Combien de caractères a un texte."
+
+msgctxt "sheet function"
+msgid "The natural logarithm."
+msgstr "Le logarithme naturel."
+
+msgctxt "sheet function"
+msgid "number, [base]"
+msgstr "nombre, [base]"
+
+msgctxt "sheet function"
+msgid "The logarithm in a base, 10 by default."
+msgstr "Le logarithme dans une base, 10 par défaut."
+
+msgctxt "sheet function"
+msgid "The logarithm in base 10."
+msgstr "Le logarithme en base 10."
+
+msgctxt "sheet function"
+msgid "A text in small letters."
+msgstr "Un texte en minuscules."
+
+msgctxt "sheet function"
+msgid "The number in the middle."
+msgstr "Le nombre du milieu."
+
+msgctxt "sheet function"
+msgid "text, start, count"
+msgstr "texte, début, nombre"
+
+msgctxt "sheet function"
+msgid "Some characters from the middle of a text."
+msgstr "Des caractères au milieu d'un texte."
+
+msgctxt "sheet function"
+msgid "The minutes of a time."
+msgstr "Les minutes d'un horaire."
+
+msgctxt "sheet function"
+msgid "number, divisor"
+msgstr "nombre, diviseur"
+
+msgctxt "sheet function"
+msgid "The rest of a division."
+msgstr "Le reste d'une division."
+
+msgctxt "sheet function"
+msgid "The number that comes most often."
+msgstr "Le nombre le plus fréquent."
+
+msgctxt "sheet function"
+msgid "The month of a date."
+msgstr "Le mois d'une date."
+
+msgctxt "sheet function"
+msgid "test"
+msgstr "test"
+
+msgctxt "sheet function"
+msgid "The opposite of a test."
+msgstr "Le contraire d'un test."
+
+msgctxt "sheet function"
+msgid "The date and the time of the moment."
+msgstr "La date et l'heure du moment."
+
+msgctxt "sheet function"
+msgid "rate, payment, present, [future], [type]"
+msgstr "taux, paiement, actuelle, [future], [type]"
+
+msgctxt "sheet function"
+msgid "How many payments a loan takes."
+msgstr "Combien de paiements demande un prêt."
+
+msgctxt "sheet function"
+msgid "rate, values, ..."
+msgstr "taux, valeurs, ..."
+
+msgctxt "sheet function"
+msgid "The present value of payments and receipts."
+msgstr "La valeur actuelle de paiements et de recettes."
+
+msgctxt "sheet function"
+msgid "The number pi."
+msgstr "Le nombre pi."
+
+msgctxt "sheet function"
+msgid "rate, periods, present, [future], [type]"
+msgstr "taux, périodes, actuelle, [future], [type]"
+
+msgctxt "sheet function"
+msgid "The payment of a loan for each period."
+msgstr "Le paiement d'un prêt pour chaque période."
+
+msgctxt "sheet function"
+msgid "number, power"
+msgstr "nombre, puissance"
+
+msgctxt "sheet function"
+msgid "A number raised to a power."
+msgstr "Un nombre élevé à une puissance."
+
+msgctxt "sheet function"
+msgid "Multiplies the numbers."
+msgstr "Multiplie les nombres."
+
+msgctxt "sheet function"
+msgid "A text with a capital to each word."
+msgstr "Un texte avec une majuscule à chaque mot."
+
+msgctxt "sheet function"
+msgid "rate, periods, payment, [future], [type]"
+msgstr "taux, périodes, paiement, [future], [type]"
+
+msgctxt "sheet function"
+msgid "The present value of regular payments."
+msgstr "La valeur actuelle de paiements réguliers."
+
+msgctxt "sheet function"
+msgid "Turns degrees into radians."
+msgstr "Convertit des degrés en radians."
+
+msgctxt "sheet function"
+msgid "number, range, [order]"
+msgstr "nombre, plage, [ordre]"
+
+msgctxt "sheet function"
+msgid "The rank of a number in a range."
+msgstr "Le rang d'un nombre dans une plage."
+
+msgctxt "sheet function"
+msgid "periods, payment, present, [future], [type], [guess]"
+msgstr "périodes, paiement, actuelle, [future], [type], [estimation]"
+
+msgctxt "sheet function"
+msgid "The rate of a loan for each period."
+msgstr "Le taux d'un prêt pour chaque période."
+
+msgctxt "sheet function"
+msgid "text, start, count, new"
+msgstr "texte, début, nombre, nouveau"
+
+msgctxt "sheet function"
+msgid "Replaces characters at a place."
+msgstr "Remplace des caractères à une place."
+
+msgctxt "sheet function"
+msgid "text, times"
+msgstr "texte, fois"
+
+msgctxt "sheet function"
+msgid "Repeats a text."
+msgstr "Répète un texte."
+
+msgctxt "sheet function"
+msgid "The last characters of a text."
+msgstr "Les derniers caractères d'un texte."
+
+msgctxt "sheet function"
+msgid "Rounds toward zero."
+msgstr "Arrondit vers zéro."
+
+msgctxt "sheet function"
+msgid "Rounds away from zero."
+msgstr "Arrondit en s'éloignant de zéro."
+
+msgctxt "sheet function"
+msgid "The number of a row."
+msgstr "Le numéro d'une ligne."
+
+msgctxt "sheet function"
+msgid "How many rows a range has."
+msgstr "Combien de lignes a une plage."
+
+msgctxt "sheet function"
+msgid "The place of a text inside another."
+msgstr "La place d'un texte dans un autre."
+
+msgctxt "sheet function"
+msgid "The seconds of a time."
+msgstr "Les secondes d'un horaire."
+
+msgctxt "sheet function"
+msgid "1, 0 or -1, after the sign of a number."
+msgstr "1, 0 ou -1, selon le signe d'un nombre."
+
+msgctxt "sheet function"
+msgid "The sine of an angle in radians."
+msgstr "Le sinus d'un angle en radians."
+
+msgctxt "sheet function"
+msgid "The smallest number at a place, such as the third."
+msgstr "Le plus petit nombre à une place, comme le troisième."
+
+msgctxt "sheet function"
+msgid "The square root."
+msgstr "La racine carrée."
+
+msgctxt "sheet function"
+msgid "The standard deviation of a sample."
+msgstr "L'écart type d'un échantillon."
+
+msgctxt "sheet function"
+msgid "text, old, new, [which]"
+msgstr "texte, ancien, nouveau, [lequel]"
+
+msgctxt "sheet function"
+msgid "Replaces a text inside a text."
+msgstr "Remplace un texte dans un texte."
+
+msgctxt "sheet function"
+msgid "function, range, ..."
+msgstr "fonction, plage, ..."
+
+msgctxt "sheet function"
+msgid "A total that leaves out the rows a filter hides."
+msgstr "Un total sans les lignes qu'un filtre masque."
+
+msgctxt "sheet function"
+msgid "ranges, ..."
+msgstr "plages, ..."
+
+msgctxt "sheet function"
+msgid "Multiplies ranges cell by cell, then adds."
+msgstr "Multiplie des plages cellule par cellule, puis additionne."
+
+msgctxt "sheet function"
+msgid "Adds the squares of the numbers."
+msgstr "Additionne les carrés des nombres."
+
+msgctxt "sheet function"
+msgid "value, case, result, ..."
+msgstr "valeur, cas, résultat, ..."
+
+msgctxt "sheet function"
+msgid "The result of the case a value equals."
+msgstr "Le résultat du cas égal à une valeur."
+
+msgctxt "sheet function"
+msgid "The tangent of an angle in radians."
+msgstr "La tangente d'un angle en radians."
+
+msgctxt "sheet function"
+msgid "value, format"
+msgstr "valeur, format"
+
+msgctxt "sheet function"
+msgid "A number written with a format."
+msgstr "Un nombre écrit avec un format."
+
+msgctxt "sheet function"
+msgid "separator, skip, texts, ..."
+msgstr "séparateur, ignorer, textes, ..."
+
+msgctxt "sheet function"
+msgid "Joins texts with a separator."
+msgstr "Assemble des textes avec un séparateur."
+
+msgctxt "sheet function"
+msgid "hour, minute, second"
+msgstr "heure, minute, seconde"
+
+msgctxt "sheet function"
+msgid "A time from its three parts."
+msgstr "Un horaire depuis ses trois parties."
+
+msgctxt "sheet function"
+msgid "Removes the spaces that are too many."
+msgstr "Enlève les espaces en trop."
+
+msgctxt "sheet function"
+msgid "The value true."
+msgstr "La valeur vrai."
+
+msgctxt "sheet function"
+msgid "number, [places]"
+msgstr "nombre, [décimales]"
+
+msgctxt "sheet function"
+msgid "Cuts the decimals."
+msgstr "Coupe les décimales."
+
+msgctxt "sheet function"
+msgid "A text in capitals."
+msgstr "Un texte en majuscules."
+
+msgctxt "sheet function"
+msgid "The number a text holds."
+msgstr "Le nombre que contient un texte."
+
+msgctxt "sheet function"
+msgid "The variance of a sample."
+msgstr "La variance d'un échantillon."
+
+msgctxt "sheet function"
+msgid "date, [first]"
+msgstr "date, [premier]"
+
+msgctxt "sheet function"
+msgid "The place of a day in its week."
+msgstr "La place d'un jour dans sa semaine."
+
+msgctxt "sheet function"
+msgid "True when an odd number of tests are true."
+msgstr "Vrai quand un nombre impair de tests sont vrais."
+
+msgctxt "sheet function"
+msgid "The year of a date."
+msgstr "L'année d'une date."
+
+msgid "Functions"
+msgstr "Fonctions"

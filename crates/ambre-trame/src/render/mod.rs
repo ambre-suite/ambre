@@ -62,7 +62,7 @@ pub use cells::draw_cells_on;
 pub use chart::{ChartFigures, draw_chart_on, lay_object, object_rect};
 use content::draw_bar;
 pub use content::{CellContent, Decoration, Strikethrough, Underline, draw_cell_borders_on};
-pub use formula_bar::{CommitDirection, FormulaAction, LiveEdit};
+pub use formula_bar::{CommitDirection, FormulaAction};
 pub use grid::draw_grid_lines_on;
 pub use headers::{CornerHover, HeaderGround, draw_col_headers_on, draw_row_headers_on};
 pub use layout::GridLayout;

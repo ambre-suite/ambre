@@ -10,7 +10,7 @@
 )]
 
 use ambre_chart::{
-    AxisRole, AxisSetting, ChartChoices, ChartKind, ChartSetting, EmptyCells, GridLines,
+    AxisRole, AxisSetting, BarOrder, ChartChoices, ChartKind, ChartSetting, EmptyCells, GridLines,
     LegendPlace, MarkerDots, SeriesLook, SeriesSetting, SeriesShape, Smoothing, Stacking,
     ValueLabels,
 };
@@ -270,6 +270,24 @@ async fn a_press_on_a_choice_writes_it() {
     page.edit(|chart| chart.choices.look.kind = ChartKind::Columns)
         .await;
     assert!(page.shows("Stacked") && page.shows("Axes"));
+}
+
+/// `TRAME-UI-387`: the panel offers the order of the bars over horizontal
+/// ones, and a press writes it, each way.
+#[wasm_bindgen_test]
+async fn the_order_of_the_bars_is_picked_over_horizontal_bars_alone() {
+    let page = Page::over(Some(shown())).await;
+    for kind in [ChartKind::Columns, ChartKind::Combined, ChartKind::Lines] {
+        page.edit(|chart| chart.choices.look.kind = kind).await;
+        assert!(!page.shows("Bottom"), "{kind:?}");
+    }
+    page.edit(|chart| chart.choices.look.kind = ChartKind::Bars)
+        .await;
+    let order = |order| set(ChartSetting::Order(order));
+    assert_eq!(page.press("Bottom").await, order(BarOrder::FromFoot));
+    page.edit(|chart| chart.choices.look.order = BarOrder::FromFoot)
+        .await;
+    assert_eq!(page.press("Top").await, order(BarOrder::FromTop));
 }
 
 /// `TRAME-UI-332`: a line of the panel turns a setting on, then off.

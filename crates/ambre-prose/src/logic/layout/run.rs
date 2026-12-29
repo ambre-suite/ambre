@@ -9,7 +9,7 @@
 pub use super::pass::{CODE_FOOT, CODE_SIDE, NAME_ROOM};
 pub use super::shaped::BandRun;
 pub use super::shaped::{
-    CellShape, LayoutVersion, PictureShape, ShapedLayout, TableShape, TextEnds,
+    CellShape, LayoutVersion, PictureShape, ShapedLayout, TableShape, TextBeside, TextEnds,
 };
 pub use super::shaped::{Window, WindowPage, order_of, text_ends};
 use crate::logic::layout::measure::{BlockLine, EffectiveStyle, MarkedSpan};

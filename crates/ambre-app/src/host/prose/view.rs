@@ -30,6 +30,9 @@ mod caret;
 /// The files dragged over the page.
 #[path = "view_files.rs"]
 mod files;
+/// The answers of the Logic thread, which the view takes behind a modal too.
+#[path = "view_hear.rs"]
+mod hear;
 /// The formatting marks: what the toggle shows, and what the palette flips.
 #[path = "view_marks.rs"]
 mod marks;
@@ -204,43 +207,7 @@ impl ProseView {
 
     pub fn update(&mut self) {
         self.probe.frame();
-        loop {
-            match self.from_logic.try_recv() {
-                Ok(
-                    UiEvent::Viewport { document_id, event }
-                    | UiEvent::Presence { document_id, event },
-                ) if document_id == self.document_id
-                    || ambre_prose::ui::input::outlives_its_document(&event) =>
-                {
-                    let answer = if ambre_prose::ui::probe::lays_out(&event) {
-                        Answer::Layout
-                    } else {
-                        Answer::Other
-                    };
-                    self.state.apply_event(&event);
-                    self.annotations.show_find(&self.state, &event);
-                    let answered =
-                        self.probe
-                            .answered(super::super::probe::now(), &self.state.draft, answer);
-                    self.timeline.record(answered);
-                    self.timeline
-                        .count(ProbeName::ConfirmFrames, self.probe.take_counts());
-                    if let Some(file) = self.state.take_export() {
-                        download(&file.filename, &file.media_type, &file.bytes);
-                    }
-                    self.dirty = true;
-                }
-                Ok(UiEvent::FatalError { cause }) => {
-                    self.signal_fatal(ambre_chrome::commands::failure::fatal(cause))
-                }
-                Ok(_) => {}
-                Err(ambre_bus::conduit::TryRecvError::Empty) => break,
-                Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
-                    self.signal_fatal(ambre_chrome::commands::tr!("Logic thread disconnected"));
-                    break;
-                }
-            }
-        }
+        self.hear();
         // An accepted or rejected suggestion takes its popover along.
         self.publish_hover();
         self.take_asked();
@@ -583,7 +550,7 @@ impl ProseView {
         self.publish_table();
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
-        let page = Some(self.state.shaped.layout.format);
+        let page = Some(self.state.shaped.layout.first_part.sheet.format);
         if self.annotations.page.with_untracked(|shown| *shown != page) {
             self.annotations.page.set(page);
         }

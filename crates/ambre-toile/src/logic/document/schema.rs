@@ -18,12 +18,11 @@
 use ambre_core::Version;
 use std::borrow::Cow;
 
-use loro::{ExportMode, LoroDoc, LoroValue};
+use loro::{ExportMode, LoroDoc};
 
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::schema::{
-    SCHEMA_VERSION_ABSENT, Schema, SchemaError, SchemaMigration, SchemaVerdict, migrate_schema,
-    migration_peer, verdict,
+    Schema, SchemaError, SchemaMigration, SchemaVerdict, migrate_schema, verdict,
 };
 
 /// The schema version this build writes into every board it creates
@@ -48,92 +47,7 @@ pub(crate) fn stamp(doc: &LoroDoc) {
         );
 }
 
-/// Writes this build's version back into the register when an import moved
-/// it off that version (`TOILE-326`, audit `W444`).
-///
-/// No delta moves the register honestly. The scaffolding writes it under a
-/// shared identity, and a migration under its own, on each peer's copy. A
-/// delta carries the operations of its signer alone (`AUTHOR-012`). So a
-/// board at this version that reads another after an import was rewritten
-/// by an editor. The local store would keep that number, and each later
-/// open would refuse the copy.
-///
-/// The write takes an identity derived from the history and the version, so
-/// two peers that hold the same history write one operation. The caller
-/// moves its export cursor past it: the write never travels.
-pub(crate) fn hold_version(doc: &LoroDoc, before: Result<Version<Schema>, SchemaError>) {
-    if before.ok() != Some(SCHEMA_VERSION) || read_version(doc).ok() == Some(SCHEMA_VERSION) {
-        return;
-    }
-    let own = doc.peer_id();
-    doc.commit();
-    // A head no history holds sets the identity apart from the migration of
-    // the same history, and the version sets two builds apart.
-    let marker = (
-        ambre_core::PeerId::new(u64::MAX - 1),
-        ambre_core::OpCounter::new(i32::try_from(SCHEMA_VERSION.get()).unwrap_or(i32::MAX)),
-    );
-    let peer = migration_peer(
-        doc.oplog_frontiers()
-            .iter()
-            .map(|id| {
-                (
-                    ambre_core::PeerId::new(id.peer),
-                    ambre_core::OpCounter::new(id.counter),
-                )
-            })
-            .chain(std::iter::once(marker)),
-    );
-    if doc.set_peer_id(peer.get()).is_err() {
-        return;
-    }
-    stamp(doc);
-    doc.commit();
-    if let Err(e) = doc.set_peer_id(own) {
-        tracing::error!("[Toile] the board did not take its identity back: {e:?}");
-    }
-}
-
-/// The schema version a board carries, or the refusal when the register is
-/// present and unreadable.
-///
-/// An **absent** register is [`SCHEMA_VERSION_ABSENT`] (`SCHEMA-005`): a
-/// board written before the register existed needs no rewriting. A present
-/// register holding something other than a `u32` earns a refusal instead
-/// (`SchemaError::VersionUnreadable`). Reading it as 0 would send a document
-/// this build cannot understand down the migration path, and open it.
-///
-/// # Errors
-/// [`SchemaError::VersionUnreadable`] for a register holding a non-integer, a
-/// container, or an integer outside `u32`.
-pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
-    let Some(value) = doc
-        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-        .get(ambre_core::schema::MetaKey::SchemaVersion.as_str())
-    else {
-        return Ok(SCHEMA_VERSION_ABSENT);
-    };
-    match value.into_value() {
-        Ok(LoroValue::I64(n)) => u32::try_from(n).map(Version::<Schema>::new).map_err(|_| {
-            SchemaError::VersionUnreadable {
-                found: format!("the integer {n}"),
-            }
-        }),
-        // A peer writes the register: the error names its kind, never a text
-        // of the peer's, since the client console logs it (audit `W447`).
-        Ok(other) => Err(SchemaError::VersionUnreadable {
-            found: match other {
-                LoroValue::String(text) => format!("a text of {} bytes", text.len()),
-                LoroValue::Binary(bytes) => format!("{} bytes", bytes.len()),
-                LoroValue::List(_) | LoroValue::Map(_) => "a list or a map".to_owned(),
-                other => format!("{other:?}"),
-            },
-        }),
-        Err(_) => Err(SchemaError::VersionUnreadable {
-            found: "a container".to_owned(),
-        }),
-    }
-}
+pub use ambre_crdt::version::read as read_version;
 
 /// Toile's registry: one row per version bump, appended never rewritten.
 ///
@@ -252,7 +166,7 @@ fn gate_through<'a>(
         tracing::warn!("[Toile] snapshot rejected by the CRDT engine: {e:?}");
         SchemaError::PayloadRejected
     })?;
-    let found = read_version(&scratch)?;
+    let found = ambre_crdt::version::written(&scratch)?;
     match verdict(found, SCHEMA_VERSION) {
         SchemaVerdict::Current => Ok(Cow::Borrowed(payload)),
         SchemaVerdict::Newer => Err(SchemaError::DocumentTooNew {
@@ -263,13 +177,7 @@ fn gate_through<'a>(
             // Every peer migrating this history writes as one peer, so their
             // steps mint one container, not rivals (`SCHEMA-020`). The live
             // board keeps its own identity: only the scratch takes this one.
-            let heads = scratch.oplog_frontiers();
-            let peer = migration_peer(heads.iter().map(|id| {
-                (
-                    ambre_core::PeerId::new(id.peer),
-                    ambre_core::OpCounter::new(id.counter),
-                )
-            }));
+            let peer = ambre_crdt::version::migration_identity(&scratch);
             scratch
                 .set_peer_id(peer.get())
                 .map_err(|e| SchemaError::MigrationFailed {

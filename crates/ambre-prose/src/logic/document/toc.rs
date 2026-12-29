@@ -9,7 +9,7 @@
 //! block is itself on a page, so its height moves the pages it lists. The
 //! paginator settles the two in a bounded pass (`PROSE-019`).
 
-use ambre_core::Ordinal;
+use ambre_core::Rank;
 use std::collections::HashMap;
 
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
@@ -17,7 +17,7 @@ use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::document::numbering;
-use crate::logic::layout::place::BlockLayout;
+use crate::logic::layout::pass::PageLayout;
 use crate::logic::outcome::block_id;
 use crate::message::{BlockType, Page, TableOfContents, TocEntry};
 
@@ -33,7 +33,7 @@ pub fn build(
     document: &LoroDoc,
     tree: &LoroTree,
     toc: &TreeID,
-    pages: &HashMap<TreeID, Ordinal<Page>>,
+    pages: &HashMap<TreeID, Rank<Page>>,
 ) -> Option<TableOfContents> {
     let document::TocSettings {
         max_level,
@@ -60,7 +60,7 @@ pub fn build(
 }
 
 /// Every table of contents of the document, in tree order, with the entries
-/// it lists against `blocks`, the placed blocks of a layout.
+/// it lists against `layout`.
 ///
 /// A document without the tree holds none, and the read attaches nothing
 /// (`PROSE-142`).
@@ -68,12 +68,12 @@ pub fn build(
 pub(crate) fn all(
     document: &LoroDoc,
     roots: &Roots,
-    blocks: &[BlockLayout],
+    layout: &PageLayout,
 ) -> Vec<(TreeID, TableOfContents)> {
     let Some(tree) = document::blocks_read(document, roots) else {
         return Vec::new();
     };
-    let pages = heading_pages(&tree, blocks);
+    let pages = heading_pages(&tree, layout);
     tree.nodes()
         .into_iter()
         .filter(|id| document::block_type_of(&tree, id) == Some(BlockType::Toc))
@@ -81,18 +81,18 @@ pub(crate) fn all(
         .collect()
 }
 
-/// The entries the table of contents `toc` lists against `blocks`, or `None`
+/// The entries the table of contents `toc` lists against `layout`, or `None`
 /// when `toc` names none. A document without the tree reads `None`, and the
 /// read attaches nothing (`PROSE-142`).
 #[must_use]
 pub(crate) fn one(
     document: &LoroDoc,
     roots: &Roots,
-    blocks: &[BlockLayout],
+    layout: &PageLayout,
     toc: &TreeID,
 ) -> Option<TableOfContents> {
     let tree = document::blocks_read(document, roots)?;
-    build(document, &tree, toc, &heading_pages(&tree, blocks))
+    build(document, &tree, toc, &heading_pages(&tree, layout))
 }
 
 /// The page every heading starts on in a layout (`PROSE-FEAT-060`).
@@ -100,10 +100,11 @@ pub(crate) fn one(
 /// A heading placed as a block of its own reads its own page. One inside a
 /// table cell is not a placed block, so it reads the page its table starts on.
 #[must_use]
-pub fn heading_pages(tree: &LoroTree, blocks: &[BlockLayout]) -> HashMap<TreeID, Ordinal<Page>> {
-    let placed: HashMap<TreeID, Ordinal<Page>> = blocks
+pub fn heading_pages(tree: &LoroTree, layout: &PageLayout) -> HashMap<TreeID, Rank<Page>> {
+    let placed: HashMap<TreeID, Rank<Page>> = layout
+        .blocks
         .iter()
-        .map(|block| (block.block_id, block.page_start.number()))
+        .map(|block| (block.block_id, layout.number_of(block.page_start)))
         .collect();
     let mut pages = HashMap::new();
     for (heading, _) in numbering::heading_numbers(tree) {

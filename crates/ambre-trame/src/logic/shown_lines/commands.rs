@@ -152,6 +152,7 @@ impl Then<'_> {
                     self.cell(&mut place.cell)
                 }
                 FloatingWrite::Place { place, .. } => self.cell(&mut place.cell),
+                FloatingWrite::Paste { at, .. } => self.cell(at),
                 FloatingWrite::Source { source, .. } => self.rect(&mut source.range),
                 // The rest names the object and its series by their ids.
                 _ => Some(()),
@@ -214,6 +215,7 @@ impl Then<'_> {
             | C::RemoveValidation { .. }
             | C::Protection(_)
             | C::Floating { .. }
+            | C::CopyChart(..)
             | C::SaveFilterView { .. }
             | C::OpenTemporaryView { .. }
             | C::ActivateFilterView { .. }

@@ -4,7 +4,7 @@
 
 use crate::logic::document;
 use crate::logic::document::BuiltInStyle;
-use crate::message::{BlockType, StyleId};
+use crate::message::StyleId;
 
 /// The paragraph styles of `sheet`, as the paragraph style list offers
 /// them: each under its name, or its id when it has none (`PROSE-UI-397`).
@@ -46,31 +46,15 @@ pub(super) fn style_looks(
         .chain(stored)
         .map(|style| {
             let built_in = BuiltInStyle::of(&style);
-            let context = document::style::BlockContext {
-                block_type: match built_in {
-                    Some(BuiltInStyle::Heading(_)) => BlockType::Heading,
-                    Some(BuiltInStyle::Code) => BlockType::CodeBlock,
-                    _ => BlockType::Paragraph,
-                },
-                heading_level: match built_in {
-                    Some(BuiltInStyle::Heading(level)) => Some(level),
-                    _ => None,
-                },
-            };
-            let look = document::style::resolve(&sheet.marks_of(&style), context, defaults);
-            // The quote is italic by its built-in, not by a mark
-            // (`PROSE-UI-263`).
-            let slant = if built_in == Some(BuiltInStyle::Quote) {
-                ambre_core::Slant::Italic
-            } else {
-                look.italic
-            };
+            let context = document::style::BlockContext::of_built_in(built_in);
+            let marks = sheet.marks_of(&style);
+            let look = document::style::resolve(&marks, context, defaults);
             crate::message::StyleLook {
                 style,
                 family: look.font_family,
                 size: look.font_size,
                 weight: look.bold,
-                slant,
+                slant: super::shown::slant_of(&marks, built_in),
                 ink: look.color,
             }
         })

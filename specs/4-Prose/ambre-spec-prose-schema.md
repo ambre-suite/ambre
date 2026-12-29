@@ -56,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-091` | `CONC` | Two peers writing the same mark value MUST produce the same bytes, so the merge holds one value rather than a choice between two spellings. | this spec section 3; this spec section 6 | `ambre_prose::logic::convergence_tests::two_peers_writing_one_size_merge_to_one_value` | none | verified |
 | `PROSE-030` | `INV` | A block's paragraph style MUST be stored one key per property. | this spec section 3; architecture section 2.D | `ambre_prose::logic::document::tests::an_unset_property_is_the_absence_of_its_key` -- it reads one written key back and the eight others absent | none | verified |
 | `PROSE-092` | `CONC` | Two concurrent edits to two different paragraph-style properties MUST both survive: neither MUST clobber the other. | this spec section 3; architecture section 2.D | `ambre_prose::logic::convergence_tests::two_peers_setting_two_paragraph_properties_lose_neither` | none | verified |
-| `PROSE-093` | `INV` | `styles` MUST hold the user's own styles alone: the nine built-in names MUST NOT be stored. | this spec section 5 | structural -- `ambre_prose` opens `styles` and writes no entry into it: the nine names are the compiled enum `ambre_prose::logic::document::BuiltInStyle`; `ambre_prose::logic::document::tests::the_nine_built_in_style_names_are_not_user_styles` | none | verified |
+| `PROSE-093` | `INV` | `styles` MUST hold the user's own styles alone: the ten built-in names MUST NOT be stored. | this spec section 5 | structural -- `ambre_prose` opens `styles` and writes no entry into it: the ten names are the compiled enum `ambre_prose::logic::document::BuiltInStyle`; `ambre_prose::logic::document::tests::the_built_in_style_names_are_not_user_styles` | none | verified |
 | `PROSE-031` | `INV` | An `annots` entry MUST declare its kind in one field of one type; a reader MUST NOT infer the kind from the presence of another field. | this spec section 3 | `ambre_prose::logic::notes::tests::an_entry_is_a_note_by_its_declared_kind_and_by_nothing_else` | none | verified |
 | `PROSE-096` | `INV` | An unset property MUST be the absence of its key; no container MUST carry a "cleared" marker. | this spec section 3 | structural -- `ambre_prose::logic::document::write_paragraph_style` writes the properties the caller named and no other key, and `ambre_prose::logic::document::read_paragraph_style` reads an absent key as an unset property rather than a cleared one; `ambre_prose::logic::document::tests::an_unset_property_is_the_absence_of_its_key` | none | verified |
 | `PROSE-032` | `INV` | `meta.page.orientation` MUST agree with `width_mm` and `height_mm`; a document whose orientation contradicts its two dimensions MUST NOT be written. | this spec section 3 | `ambre_prose::logic::document::tests::a_portrait_page_wider_than_it_is_tall_is_refused`; structural -- `ambre_prose::logic::document::write_page_format` is the one path that writes the three keys, and it writes them together | none | verified |
@@ -129,7 +129,7 @@ names the style's, and the blob's own bytes decide the image's.
 * An annotation -- a comment, a suggestion, a footnote -- is identified by a `Uuid` minted by the
   peer that creates it. The mark that anchors it carries that id as its String value
   (`PROSE-087`).
-* A style is identified by its `style_id`, a name. The nine built-in names are not stored.
+* A style is identified by its `style_id`, a name. The ten built-in names are not stored.
 * An image is identified by the address the media flow gives its plaintext blob: a hash keyed by
   the document key (`SYNC-050`). It is also the blob's key into the media flow of `architecture
   section 2.D`.
@@ -169,14 +169,14 @@ the container, `--` where no feature does.
 | `annots/{id}/replies/{n}/text` | Text | -- | a reply's body | none: char-CRDT | comments | built |
 | `bibliography` | Map | `source_id` | one map of CSL fields | the source entry | -- (deferred; section 5) | design |
 
-**The block node map, field by field.** `Kinds` names the block types that carry the field. The nine
+**The block node map, field by field.** `Kinds` names the block types that carry the field. The ten
 paragraph-style fields sit flat in the node map, one key each (`PROSE-030`), beside the three the
 block always carries.
 
 | Field | Type | Holds | Kinds | State |
 |---|---|---|---|---|
 | `t` | `u8` | the block type discriminant, per the table below | every | built |
-| `s` | String | the `style_id`: a key in `styles`, or one of the nine built-in names -- `body`, `heading-1` to `heading-6`, `code`, `quote`; absent means the type's own built-in | every | built |
+| `s` | String | the `style_id`: a key in `styles`, or one of the ten built-in names -- `body`, `heading-1` to `heading-6`, `code`, `quote`, `list`; absent means the type's own built-in | every | built |
 | `a` | Map | the type-specific attributes; absent means the type has none | the types below | built |
 | `hb` | `bool` | that the block holds a header or a footer, named by `meta`; kept out of the body flow (`PROSE-006`) | Paragraph, at the root | built |
 | `nb` | `bool` | that the block holds a footnote's text, named by the note's entry; kept out of the body flow (`PROSE-FEAT-305`) | Paragraph, at the root | built |
@@ -187,6 +187,7 @@ block always carries.
 | `space_before`, `space_after` | `f32` | the vertical margins, in points, before collapse | every text block | built |
 | `line_height` | Map | the mode (multiple, exact, at least) and its value | every text block | built |
 | `keep_together`, `keep_with_next` | `bool` | the two pagination constraints | every text block | built |
+| `close_gap` | `bool` | that the block adds no space toward a neighbour of its own style (`PROSE-UI-752`); absent means what its style says | every text block | built |
 | `tb` | Map, mergeable | the tab stops: one key per stop, its position in twentieths of a point in decimal, and an `i64` value, the alignment (0 left, 1 centred, 2 right, 3 decimal) plus four times the leader (0 none, 1 dotted, 2 dashed, 3 line); absent means no stop (`PROSE-150`) | every text block | built |
 | `dc`, `dcl`, `dcf`, `dcd` | `u8`, `u8`, String, `f32` | the drop cap: its place (1 dropped, 2 in the margin), the lines it spans, the family of its letter and its distance from the text in points; an absent `dc` means none (`PROSE-172`) | every text block | built |
 
@@ -215,7 +216,8 @@ function is total (`PROSE-007`).
 | Mark key | Value | `ExpandType` | Owning feature |
 |---|---|---|---|
 | `b`, `i`, `u`, `s`, `sup`, `sub`, `c` | none: the key's presence is the value | `After` | inline-styles |
-| `rg` | none: the key's presence is the value -- the regular weight over a bold style, which a `b` on the same text overrides (`PROSE-IO-161`) | `After` | import-export |
+| `rg` | none: the key's presence is the value -- the regular weight over a bold style, which a `b` on the same text overrides (`PROSE-IO-161`, `PROSE-FEAT-544`) | `After` | import-export, inline-styles |
+| `ni`, `nu`, `ns` | none: the key's presence is the value -- from version 11, upright over an italic style, no underline and no strike-through over a style that draws one. An `i`, a `u` or an `s` on the same text overrides it (`PROSE-FEAT-544`) | `After` | import-export, inline-styles |
 | `cp` | none: the key's presence is the value -- capitals drawn over the text as typed, which stays as typed (`PROSE-IO-164`) | `After` | import-export |
 | `a` | the URL | `None` | inline-styles |
 | `fg`, `bg` | `"#rrggbb"`, or `"#rrggbbaa"` when the alpha is not opaque | `After` | inline-styles |
@@ -309,7 +311,7 @@ Only where a schema decision needs a reason. 40 words each.
 * **`t:{tree_id}`.** A root container per leaf block, addressed by name rather than nested in the
   node map. Loro's text is opened from the document, not from a map entry. Deleting a block leaves
   its text container behind, and nothing reclaims it.
-* **`styles`.** Only the user's custom styles (`PROSE-093`). The nine built-ins, `quote` among
+* **`styles`.** Only the user's custom styles (`PROSE-093`). The ten built-ins, `quote` among
   them, are compiled in. A document written by an older client renders them from the client
   rather than from stale copies of its own.
 * **`annots`.** One map for comments, suggestions and footnotes, because all three are reached the
@@ -335,7 +337,7 @@ Only where a schema decision needs a reason. 40 words each.
 | Depth derived from the ancestor chain, never stored | a `depth` field on the list item | it is correct until two peers indent the same item, and silently wrong afterwards. A stored depth is a second truth that a concurrent move puts out of step with the tree, and the tree is the one both peers converge on (`PROSE-005`) |
 | Inline styles as marks on the text | a `LoroTree` of styled spans | overlapping ranges are not a tree, so bold across a link would need a node split the document never asked for. A mark spans a range and may overlap another, which is what a formatted document is |
 | Every mark value a String, in a canonical form | a typed value per mark key | it is a second grammar per key, and `11` against `11.0` race as two distinct values. One value type across every key keeps the mark API single, and a canonical rendering makes two peers writing the same size produce the same bytes rather than two values LWW must choose between (`PROSE-008`) |
-| A paragraph style stored one key per property | one binary register per block | it is the cross-app pattern of `architecture section 2.D` -- correct for a fill racing a stroke, and here it turns two unrelated edits into one loss. The nine properties are independent scalars with no atomicity between them, so per-key LWW lets two peers change the alignment and the spacing at once and lose neither (`PROSE-030`); a whole-blob register would also have no field to fall back to but the type default |
+| A paragraph style stored one key per property | one binary register per block | it is the cross-app pattern of `architecture section 2.D` -- correct for a fill racing a stroke, and here it turns two unrelated edits into one loss. The properties are independent scalars with no atomicity between them, so per-key LWW lets two peers change the alignment and the spacing at once and lose neither (`PROSE-030`); a whole-blob register would also have no field to fall back to but the type default |
 | The tab stops in a mergeable map keyed by position | a map minted by `insert_container` | two peers placing the first stop of a paragraph at once each mint a map, and the key keeps one: the other stop is lost. A mergeable child has one id on every peer, so both placements land in it (`PROSE-151`) |
 | The tab stops in a mergeable map keyed by position | a list of stops | a concurrent placement and a move each rewrite the list, and the merge interleaves or drops them. A key per position makes a placement one key and a move a delete and a set |
 | One `annots` map for every annotation kind | one container per kind | it is three roots to seed, and a mark key that must agree with the root it points into. A comment, a suggestion and a footnote are all reached by a mark carrying a `Uuid`, so one map is one lookup and the marks are what separate the kinds |
@@ -355,7 +357,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because a block with no `dc` key draws no drop cap (`PROSE-173`). The step from 6 to 7 rewrites the register alone, because a cell with no edge pen reads its older widths (`PROSE-FEAT-436`). The step from 7 to 8 rewrites the register alone, because a style with no `gn` is live, and one with no `nx`, `ls` or `lo` names no next style and no list (`PROSE-STYLE-080`). The step from 8 to 9 deletes `meta.title`, because the name of a document is no part of it (`PROSE-FEAT-487`). The step from 9 to 10 rewrites the register alone: a version 9 reference reads as it did, and a reply with no `edited_at` was never corrected (`PROSE-FEAT-514`). A version 9 picture stands alone, and a version 9 document is one part (`PROSE-180`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because a block with no `dc` key draws no drop cap (`PROSE-173`). The step from 6 to 7 rewrites the register alone, because a cell with no edge pen reads its older widths (`PROSE-FEAT-436`). The step from 7 to 8 rewrites the register alone, because a style with no `gn` is live, and one with no `nx`, `ls` or `lo` names no next style and no list (`PROSE-STYLE-080`). The step from 8 to 9 deletes `meta.title`, because the name of a document is no part of it (`PROSE-FEAT-487`). The step from 9 to 10 rewrites the register alone: a version 9 reference reads as it did, and a reply with no `edited_at` was never corrected (`PROSE-FEAT-514`). A version 9 picture stands alone, and a version 9 document is one part (`PROSE-180`). The step from 10 to 11 rewrites the register alone: a version 10 text turns off no italic and no line of its style (`PROSE-FEAT-544`), and a version 10 block closes no space (`PROSE-UI-752`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

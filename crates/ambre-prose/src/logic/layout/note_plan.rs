@@ -3,6 +3,7 @@
 
 use crate::logic::Roots;
 use crate::logic::layout::measure::{BlockLine, EffectiveStyle, Measurer};
+use crate::logic::layout::part::Parts;
 use crate::logic::layout::place::{CallSpot, NoteCall};
 use crate::logic::layout::ref_texts::RefTexts;
 use crate::logic::layout::run::ShapedRun;
@@ -36,6 +37,8 @@ pub(crate) struct NoteKey {
     /// The style of the note's block: its own paragraph over the
     /// document's defaults (`PROSE-166`).
     pub(super) style: Option<EffectiveStyle>,
+    /// The width of the text of the part its first call sits in.
+    pub(super) column: Px<Doc>,
 }
 
 impl std::fmt::Debug for NoteKey {
@@ -88,6 +91,7 @@ impl NotePlan {
         document: &LoroDoc,
         roots: &Roots,
         refs: &RefTexts,
+        parts: &Parts,
     ) -> (Vec<NoteKey>, note::Calls) {
         // A document with no tree holds no call, and reading one would mint
         // the tree (`PROSE-079`).
@@ -98,13 +102,27 @@ impl NotePlan {
         let sheet = crate::logic::document::sheet::read_sheet(document, roots);
         let defaults = document::read_defaults(document, roots);
         let tree = document::blocks(document);
+        let widths = parts.widths(&tree);
+        let called: HashMap<Id<Footnote>, TreeID> = calls
+            .iter()
+            .rev()
+            .map(|call| (call.value, call.block))
+            .collect();
         let key = ordinals
             .into_iter()
             .map(|(id, ordinal)| {
                 let block = note::block(document, roots, &id);
                 let shown = |value: &str| Some(refs.shown(document, roots, block?, value));
+                let named = block.and_then(|block| document::sheet::style_of_block(&tree, &block));
                 let (text, marks) = note::body(document, roots, &id)
-                    .map(|body| crate::logic::layout::measure::marked_text(&body, &sheet, &shown))
+                    .map(|body| {
+                        crate::logic::layout::measure::marked_text(
+                            &body,
+                            &sheet,
+                            named.as_ref(),
+                            &shown,
+                        )
+                    })
                     .unwrap_or_default();
                 let style = block.map(|block| {
                     EffectiveStyle::resolve(&defaults, &tree, &block, ambre_core::Weight::Regular)
@@ -115,22 +133,23 @@ impl NotePlan {
                     text,
                     marks,
                     style,
+                    column: called
+                        .get(&id)
+                        .map_or(parts.first.sheet.content_width, |block| widths.of(block)),
                 }
             })
             .collect();
         (key, calls)
     }
 
-    /// Number every note, then shape each one against the content width:
+    /// Number every note, then shape each one against the width of its part:
     /// the number first, then the text in the room left beside it.
     pub(crate) fn read(
         measurer: &mut Measurer,
-        document: &LoroDoc,
-        roots: &Roots,
-        refs: &RefTexts,
-        content_width: Px<Doc>,
+        (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
+        parts: &Parts,
     ) -> Self {
-        let (key, calls) = Self::key_of(document, roots, refs);
+        let (key, calls) = Self::key_of(document, roots, refs, parts);
         if key.is_empty() {
             return Self::default();
         }
@@ -151,7 +170,11 @@ impl NotePlan {
             },
             ambre_core::Weight::Regular,
         );
-        let (line, _) = measurer.measure_run("x", &single, single.text_width(content_width));
+        let (line, _) = measurer.measure_run(
+            "x",
+            &single,
+            single.text_width(parts.first.sheet.content_width),
+        );
         let separator = line.text_height;
         let mut numbers = HashMap::with_capacity(key.len());
         let mut texts = Vec::with_capacity(key.len());
@@ -162,6 +185,7 @@ impl NotePlan {
             text,
             marks,
             style,
+            column,
         } in &key
         {
             let Some(block) = note::block(document, roots, id) else {
@@ -175,17 +199,14 @@ impl NotePlan {
             small.font_size = style.font_size * NOTE_NUMBER_SCALE;
             small.indent_left = style.indent_left + style.indent_first;
             small.indent_first = Px::<Doc>::ZERO;
-            let (number_metrics, number) = measurer.measure_run(
-                &ordinal.to_string(),
-                &small,
-                small.text_width(content_width),
-            );
+            let (number_metrics, number) =
+                measurer.measure_run(&ordinal.to_string(), &small, small.text_width(*column));
             let mut opened = style.clone();
             opened.indent_first += number.data().full_width() + style.font_size * NOTE_GAP;
             let (metrics, _, run) = measurer.measure_with_lines(
                 (text, marks),
                 &opened,
-                opened.text_width(content_width),
+                opened.text_width(*column),
                 &[],
                 None,
             );

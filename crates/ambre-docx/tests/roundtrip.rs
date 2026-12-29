@@ -14,6 +14,7 @@ mod support;
 
 use ambre_core::Flag as _;
 use ambre_core::{Bounded, FontSize, LinkUrl, Payload, PrintLength, Pt, Rgb};
+use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentState, GridSpan, HeadingDepth, Image, ImageFormat,
     Inline, Link, LinkTarget, ListDepth, ListKind, ListMembership, Margins, Note, NoteKind,
@@ -59,14 +60,15 @@ fn color() -> impl Strategy<Value = Option<Rgb>> {
 fn format() -> impl Strategy<Value = RunFormat> {
     (
         (
-            // Bold, regular over a bold style, or nothing said.
+            // Bold, regular over a bold style, or nothing said. The slant and
+            // the two lines read alike.
             option::of(prop::sample::select(vec![
                 ambre_core::Weight::Bold,
                 ambre_core::Weight::Regular,
             ])),
-            any::<bool>(),
-            any::<bool>(),
-            any::<bool>(),
+            option::of(any::<bool>()),
+            option::of(any::<bool>()),
+            option::of(any::<bool>()),
             any::<bool>(),
         ),
         prop::sample::select(vec![
@@ -86,9 +88,9 @@ fn format() -> impl Strategy<Value = RunFormat> {
         .prop_map(
             |((b, i, u, s, c), position, size, color, fill, font)| RunFormat {
                 bold: b,
-                italic: ambre_core::Slant::from_bool(i),
-                underline: ambre_core::Underline::from_bool(u),
-                strike: ambre_core::Strikethrough::from_bool(s),
+                italic: i.map(ambre_core::Slant::from_bool),
+                underline: u.map(ambre_core::Underline::from_bool),
+                strike: s.map(ambre_core::Strikethrough::from_bool),
                 casing: ambre_core::Casing::from_bool(c),
                 position,
                 size,
@@ -123,6 +125,10 @@ fn run() -> impl Strategy<Value = Run> {
         })
 }
 
+const fn side(left: bool) -> Side {
+    if left { Side::Left } else { Side::Right }
+}
+
 fn image() -> impl Strategy<Value = Image> {
     (
         "[a-z ]{0,10}",
@@ -130,14 +136,20 @@ fn image() -> impl Strategy<Value = Image> {
         1_u16..600,
         prop::sample::select(vec![ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::Gif]),
         vec(any::<u8>(), 0..64),
+        prop::option::of((any::<bool>(), 0_u16..72)),
     )
-        .prop_map(|(description, w, h, format, bytes)| Image {
+        .prop_map(|(description, w, h, format, bytes, beside)| Image {
             description: ambre_core::Validated::new(description),
             width: PrintLength::new(f32::from(w)),
             height: PrintLength::new(f32::from(h)),
             format,
             bytes: Payload::new(bytes),
-            place: None,
+            // The side of the text beside it is the only place written.
+            place: beside.map(|(left, _)| side(left).alignment()),
+            beside: beside.map(|(left, distance)| Beside {
+                side: side(left),
+                distance: PrintLength::new(f32::from(distance)),
+            }),
         })
 }
 
@@ -650,6 +662,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             keep_next: Some(KeepNext::WithNext),
             keep_lines: Some(KeepLines::Split),
             widow_control: Some(ambre_docx::model::WidowControl::Off),
+            contextual: Some(ambre_docx::model::ContextualSpacing::On),
             line: None,
         },
         run: RunFormat {
@@ -662,7 +675,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
     let fancy_char = WordStyle {
         linked: Some("Fancy".to_owned()),
         run: RunFormat {
-            italic: ambre_core::Slant::Italic,
+            italic: Some(ambre_core::Slant::Italic),
             color: Some(Rgb::from_bits(0x00_80_40)),
             ..RunFormat::default()
         },
@@ -726,7 +739,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
                     Inline::Run(Run {
                         style: named("FancyChar"),
                         format: RunFormat {
-                            italic: ambre_core::Slant::Italic,
+                            italic: Some(ambre_core::Slant::Italic),
                             color: Some(Rgb::from_bits(0x00_80_40)),
                             ..RunFormat::default()
                         },

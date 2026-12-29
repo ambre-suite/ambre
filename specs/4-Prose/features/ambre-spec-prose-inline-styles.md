@@ -19,9 +19,10 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-007` | `INV` | An inline mark MUST expand or not expand at its boundaries according to the registry alone (`ambre-spec-prose-schema.md section 3`), never according to the applying feature. | this spec section 3; `PROSE-007` | `ambre_prose::logic::marks::tests::typing_at_a_span_edge_follows_the_registry`; `ambre_prose::logic::document::mark::tests::a_formatting_mark_swallows_an_insertion_at_its_edge`; `ambre_prose::logic::document::mark::tests::an_anchor_mark_never_swallows_an_insertion`; structural -- `ambre_prose::logic::document::mark::expand_type_for` is the one reader of the key, and no handler of `ambre_prose::logic::marks` states a policy; `ambre_app::shell::prose_entries::a_letter_typed_at_the_end_of_a_mark_follows_the_registry` | none | verified |
 | `PROSE-FEAT-311` | `INV` | The value of a property MUST be taken from the first level that carries it, in the order inline mark, block type, document default. | this spec section 3 | `ambre_prose::logic::document::style::tests::a_mark_wins_over_the_block_which_wins_over_the_defaults` | none | verified |
-| `PROSE-FEAT-020` | `INV` | A named paragraph style MUST sit between the inline mark and the block type: a property it carries MUST win over the block type and lose to the inline mark. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::a_named_paragraph_style_sits_between_the_inline_mark_and_the_block_type` -- a body and a heading take the size of their style, and an inline size wins over it | none | verified |
+| `PROSE-FEAT-020` | `INV` | A named paragraph style MUST sit between the inline mark and the block type: a property it carries MUST win over the block type and lose to the inline mark. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::a_named_paragraph_style_sits_between_the_inline_mark_and_the_block_type` -- a body and a heading take the size of their style, and an inline size wins over it; `ambre_prose::logic::shown::tests::a_paragraph_reads_the_colour_and_the_line_of_its_style` -- a colour and an underline are drawn on the text, and a colour of the text wins | none | verified |
 | `PROSE-FEAT-362` | `INV` | A character style MUST sit between the inline mark and the paragraph style: a property it carries MUST win over the paragraph style and lose to the inline mark. | this spec section 3; `PROSE-FEAT-020` | `ambre_prose::logic::document::sheet::tests::a_character_style_sits_between_the_inline_mark_and_the_paragraph_style` | none | verified |
 | `PROSE-FEAT-363` | `INV` | A character MUST hold one character style at most. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::document::sheet::tests::a_character_holds_one_character_style_and_typing_at_its_edge_continues_it` -- a second style over part of a run replaces the first there alone | none | verified |
+| `PROSE-FEAT-544` | `INV` | Bold, italic, underline and strike-through MUST each come from the nearest level that turns it on or off: the text, its character style, its paragraph style, then its block. | this spec section 3, on and off; `PROSE-FEAT-020`; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::shown::tests::bold_off_in_a_heading_sets_the_regular_weight`; `::bold_off_in_a_paragraph_leaves_no_mark`; `::the_nearest_weight_wins`; `::a_style_holds_one_weight`; `::a_text_turns_off_what_its_style_gives` -- italic and the two lines, in a quote; `::a_style_turns_off_what_it_would_take`; `::two_members_take_a_look_off_and_give_it_back_at_once`; `ambre_prose::ui::style_list::tests::a_control_of_the_edit_view_writes_into_its_style`; `ambre_app::shell::prose_look::bold_pressed_in_a_heading_takes_its_bold_off` -- wasm tier, from Ctrl+B and from the button; `::italic_pressed_in_a_quote_takes_its_italic_off` -- wasm tier, the other three, from their keys and their buttons | none | verified |
 | `PROSE-FEAT-364` | `INV` | A character typed at the edge of a character style MUST take that style. | this spec section 3; `PROSE-FEAT-007` | `ambre_prose::logic::document::sheet::tests::a_character_holds_one_character_style_and_typing_at_its_edge_continues_it` -- the registry expands the key, and a character typed at the end takes it | none | verified |
 | `PROSE-FEAT-365` | `INV` | The resolution of a named style MUST stop at a style it already read, or once it read 16 styles up its parents. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::the_walk_up_the_parents_stops_at_a_cycle_and_at_the_bound`; `::a_field_comes_from_the_nearest_style_that_sets_it` -- each field from the nearest style that sets it | none | verified |
 | `PROSE-FEAT-366` | `INV` | A block whose style the store does not hold MUST resolve as its block type. | this spec section 3 | `ambre_prose::logic::document::sheet::tests::a_style_the_store_does_not_hold_resolves_as_the_block_type` | none | verified |
@@ -58,7 +59,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-290` | `POST` | The value stored MUST be the canonical form of the value supplied. | this spec section 3 | `ambre_prose::logic::marks::tests::a_colour_reaches_the_document_in_one_spelling`; `ambre_prose::logic::marks::tests::a_size_reaches_the_document_in_its_canonical_spelling` | none | verified |
 | `PROSE-FEAT-022` | `FAIL` | A mark value that fails the grammar of its key MUST be refused before the document is written, and MUST be reported to the author. | this spec section 3 | `ambre_prose::logic::marks::tests::a_value_the_grammar_refuses_never_reaches_the_document` | none | verified |
 | `PROSE-FEAT-298` | `FAIL` | Applying a mark MUST be refused under an anchor key: a comment, a suggestion, a footnote, a cross reference or a header field. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::marks::tests::a_style_command_never_writes_an_anchor_it_does_not_own` | none | verified |
-| `PROSE-FEAT-179` | `FRAME` | Applying a mark MUST NOT change the text of the block, any other key of the registry over that range, or the block's paragraph settings. | this spec section 3 | `ambre_prose::logic::marks::tests::applying_a_mark_leaves_the_text_and_the_other_keys_alone` | none | verified |
+| `PROSE-FEAT-179` | `FRAME` | Applying a mark MUST NOT change the text of the block, any other key of the registry over that range but the other mark of its pair (`PROSE-FEAT-544`), or the block's paragraph settings. | this spec section 3 | `ambre_prose::logic::marks::tests::applying_a_mark_leaves_the_text_and_the_other_keys_alone` | none | verified |
 
 ### 1.3 Remove a mark from a range
 
@@ -66,7 +67,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-180` | `POST` | After removal the named key MUST cover no character of the range. | this spec section 3 | `ambre_prose::logic::marks::tests::removing_one_key_clears_the_range_and_keeps_the_rest` | none | verified |
 | `PROSE-FEAT-287` | `POST` | After removal the named key MUST still cover every character outside the range that it covered before. | this spec section 3 | `ambre_prose::logic::marks::tests::removing_one_key_clears_the_range_and_keeps_the_rest` | none | verified |
-| `PROSE-FEAT-181` | `FRAME` | Removing one key MUST NOT change the text of the block, or any other key of the registry over that range. | this spec section 3 | `ambre_prose::logic::marks::tests::removing_one_key_clears_the_range_and_keeps_the_rest` | none | verified |
+| `PROSE-FEAT-181` | `FRAME` | Removing one key MUST NOT change the text of the block, or any other key of the registry over that range but the other mark of its pair (`PROSE-FEAT-544`). | this spec section 3 | `ambre_prose::logic::marks::tests::removing_one_key_clears_the_range_and_keeps_the_rest` | none | verified |
 | `PROSE-FEAT-299` | `FAIL` | Removing a mark MUST be refused under an anchor key: only the command that owns the anchor takes it off. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::marks::tests::a_style_command_never_removes_an_anchor_it_does_not_own` | none | verified |
 
 ### 1.4 Clear the formatting of a range
@@ -109,7 +110,7 @@ status values are normative in `ambre-spec-template.md`.
   pagination path rather than beside it.
 * **Boundary.** none of its own: a mark is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 56 `verified`. `PROSE-FEAT-311` holds the three levels of the cascade it was
+* **Verification.** 57 `verified`. `PROSE-FEAT-311` holds the three levels of the cascade it was
   written for, and `PROSE-FEAT-020` and `PROSE-FEAT-362` the two named levels. `PROSE-FEAT-310` is
   the hanging indent. A positive first-line indent is a box ahead of the text. A negative one is a
   text indent, which sets the first line out and breaks it over the room it gains.
@@ -192,6 +193,13 @@ write clears the other, so no write ordering is needed (`PROSE-FEAT-173`). Resol
 fixed priority -- raised wins -- at read time (`PROSE-FEAT-174`). Because the priority is fixed
 rather than a tie-break on arrival order, both peers resolve the same style from the same document
 (`PROSE-FEAT-021`).
+
+**On and off.** A heading is bold with no mark, so bold off there needs a mark of its own: `rg`, the
+regular weight. Italic, underline and strike-through each have one too: `ni`, `nu` and `ns`. The two
+marks of a pair name one property, and the nearest level that names one wins (`PROSE-FEAT-544`).
+
+A press on one of the four buttons writes the mark its text needs against its styles, or none. A style
+entry holds one mark of each pair at most. Where a merge leaves both on one text, on wins.
 
 **The paragraph's settings:**
 

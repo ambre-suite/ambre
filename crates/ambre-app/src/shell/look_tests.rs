@@ -324,9 +324,9 @@ const contrast = (el, ink) => {
 // The texts the page shows, each with the element that sets it.
 const texts = [];
 const fields = [];
-// A text with no ground of its own over a canvas belongs to the document the
-// canvas paints: it takes the size of that text, goes where it scrolls, and no
-// style tells its ground.
+// A text with no ground of its own over a canvas is a part of the document.
+// It takes the size of that text and goes where it scrolls. No style tells its
+// ground.
 const canvases = [...document.querySelectorAll('canvas')]
   .filter((el) => shown(el) && !silent(el)).map((el) => el.getBoundingClientRect());
 const drawn = (el) => {

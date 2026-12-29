@@ -156,6 +156,9 @@ pub enum InputEvent {
         /// counts.
         mods: Flags<ModifierKeys>,
     },
+    /// The pointer left the canvas, with no button held. What a view shows
+    /// under it goes.
+    PointerLeave,
     /// Native double-click (respects the platform's double-click speed). Used to
     /// enter cell edit mode.
     DoubleClick {

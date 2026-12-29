@@ -107,7 +107,7 @@ fn a_font_over_two_blocks_is_one_undo_item() {
     state.handle_command(ProseCommand::Undo);
     assert_eq!(
         values(&mut state, anchor, focus).font_family,
-        Reading::Uniform(None),
+        Reading::Uniform(Some(state.defaults().font_family)),
         "one undo takes the font off both blocks"
     );
 }
@@ -365,7 +365,14 @@ fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
     // The looks of the style list hold for every reading: the test of the
     // list reads them (`PROSE-STYLE-012`).
     fresh_read.looks.clear();
-    assert_eq!(fresh_read, SelectionValues::default());
+    // The text shows the font and the size of the document (`PROSE-UI-747`).
+    let defaults = state.defaults();
+    let expected = SelectionValues {
+        font_family: Reading::Uniform(Some(defaults.font_family)),
+        font_size: Reading::Uniform(Some(defaults.font_size)),
+        ..SelectionValues::default()
+    };
+    assert_eq!(fresh_read, expected);
     let head = (first, Pos::<DocChar>::new(2));
     mark(&mut state, anchor, head, MarkRoot::FontSize, Some("20"));
     mark(&mut state, anchor, head, MarkRoot::Ink, Some("#2f6fd6"));
@@ -386,7 +393,10 @@ fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
     assert_eq!(read.font_size, Reading::Mixed);
     assert_eq!(read.color, Reading::Mixed);
     assert_eq!(read.line_height, Reading::Mixed);
-    assert_eq!(read.font_family, Reading::Uniform(None));
+    assert_eq!(
+        read.font_family,
+        Reading::Uniform(Some(state.defaults().font_family))
+    );
     assert_eq!(read.align, Reading::Uniform(Align::Left));
     let part = values(&mut state, anchor, head);
     assert_eq!(
@@ -1084,4 +1094,47 @@ fn suggestion_mode_refuses_a_heading_command_as_it_does_the_style_list() {
     for block in &blocks {
         assert_eq!(state.paragraph_kind_of(block), Some(ParagraphKind::Body));
     }
+}
+
+/// `PROSE-STYLE-087`: a list put on a paragraph and taken off keeps the style
+/// its writer picked. A paragraph of Body reads List in the list, and Body
+/// again out of it, with no style stored on the way.
+#[test]
+fn a_list_keeps_the_style_its_writer_picked() {
+    use crate::message::{ListEdit, ListStyle, OrderedStyle, TodoMark};
+    let mut state = ProseState::new().expect("a document is built");
+    let (first, second, anchor, focus) = two_paragraphs(&mut state);
+    let lead = crate::logic::styles::tests::made_style(&mut state, anchor, anchor, "Lead");
+    for style in [
+        ListStyle::Bullet,
+        ListStyle::Ordered(OrderedStyle::Decimal),
+        ListStyle::Todo(TodoMark::Open),
+    ] {
+        for edit in [
+            ListEdit::On {
+                style,
+                marker: None,
+            },
+            ListEdit::Off,
+        ] {
+            state.handle_command(ProseCommand::SetSelectionList {
+                anchor,
+                focus,
+                edit,
+            });
+            let list = matches!(edit, ListEdit::On { .. }).then_some(style);
+            for block in [first, second] {
+                assert_eq!(state.list_style_of(&block), list);
+            }
+            assert_eq!(state.style_of(&first), Some(lead.clone()), "{edit:?}");
+            assert_eq!(state.style_of(&second), None, "{edit:?}");
+        }
+    }
+    // The style list, on the other hand, exchanges the style itself.
+    state.handle_command(ProseCommand::SetSelectionKind {
+        anchor,
+        focus: anchor,
+        kind: ParagraphKind::List(ListStyle::Bullet),
+    });
+    assert_eq!(state.style_of(&first), None);
 }

@@ -6,9 +6,10 @@
 // by `DocSwitcher` (see `run`).
 // ============================================================================
 
-use super::children::{paint_children, reconcile_children};
+use super::children::{leave_child, paint_children, reconcile_children, remap_for_child};
 use super::*;
-use crate::input_gate::{InputGate, Typed};
+use crate::creating;
+use crate::input_gate::InputGate;
 use ambre_core::{CanvasCss, Px, View};
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
 
@@ -32,21 +33,6 @@ fn web_embed_layer() -> Option<web_sys::HtmlElement> {
 /// Written out at its uses, the type fails `clippy::type_complexity`.
 pub type MakeChild = Rc<dyn Fn(Id<Document>, DocType, Size) -> AppView>;
 
-/// Rewrite an input event for the focused child ("Input focus"). Pointer
-/// coordinates are mapped from the canvas into the child's pixel space through
-/// the camera and the embed's transform. Every other event forwards unchanged: a
-/// wheel delta and a keystroke are frame-agnostic, since a child pixel is a
-/// screen pixel at the same zoom.
-///
-/// `None` when a positional event cannot be mapped -- the focused embed left the
-/// culled frame between the event and this call. The event is then dropped rather
-/// than handed over with a coordinate from the board's own space
-/// (`TOILE-UI-328`). That would land a click at whatever the raw screen point
-/// happens to address inside the child.
-fn remap_for_child(view: &AppView, ev: &InputEvent) -> Option<InputEvent> {
-    remap_with(ev, |p| view.embed_to_child_space(p))
-}
-
 /// Ship font faces to the Logic thread, which measures on a context of its own
 /// and cannot fetch. The base faces at boot leave through here, and so does
 /// each script face fetched later: a late face travels the base path
@@ -60,32 +46,6 @@ pub(crate) fn send_faces(
     to_logic.send(LogicCommand::LoadFonts { faces })
 }
 
-/// [`remap_for_child`] with the board's mapping supplied, so the rewrite is
-/// tested without a live view.
-fn remap_with(ev: &InputEvent, to_child: impl Fn(Point) -> Option<Point>) -> Option<InputEvent> {
-    let map = |at: &ambre_core::Point<Px<View>>| {
-        to_child(Point::new(f64::from(at.x.get()), f64::from(at.y.get()))).map(|p| {
-            ambre_core::Point::new(Px::<View>::new(p.x as f32), Px::<View>::new(p.y as f32))
-        })
-    };
-    Some(match ev {
-        InputEvent::PointerDown { at, button, mods } => InputEvent::PointerDown {
-            at: map(at)?,
-            button: *button,
-            mods: *mods,
-        },
-        InputEvent::PointerMove { at } => InputEvent::PointerMove { at: map(at)? },
-        InputEvent::PointerUp { at, button, mods } => InputEvent::PointerUp {
-            at: map(at)?,
-            button: *button,
-            mods: *mods,
-        },
-        InputEvent::DoubleClick { at } => InputEvent::DoubleClick { at: map(at)? },
-        // Non-positional events carry no coordinates to rewrite.
-        other => other.clone(),
-    })
-}
-
 /// Drives one [`AppView`] across the GPU and the requestAnimationFrame loop.
 ///
 /// App-agnostic at this level: it owns the [`GpuState`], measures frame timings,
@@ -93,7 +53,7 @@ fn remap_with(ev: &InputEvent, to_child: impl Fn(Point) -> Option<Point>) -> Opt
 /// the swapchain. Everything document-specific lives behind the `AppView` match.
 pub struct FrameHost {
     gpu: Option<GpuState>,
-    view: AppView,
+    pub(super) view: AppView,
     perf: web_sys::Performance,
     /// The ownership token of the last copy (`UI-THREAD-007`), which each write
     /// carries and the Paste button compares (`UI-THREAD-023`).
@@ -107,9 +67,9 @@ pub struct FrameHost {
     /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
     held_pastes: super::paste::HeldPastes,
     /// What the view takes while its document opens (`CHROME-675`).
-    gate: InputGate,
+    pub(super) gate: InputGate,
     /// Where a paste that inserted nothing says why.
-    notices: ambre_canvas::NoticePublisher,
+    pub(super) notices: ambre_canvas::NoticePublisher,
     /// Where the files of a paste go.
     pasted_files: super::paste::FileSink,
     /// Clipboard reads the Paste button hands over, already decoded by the shell.
@@ -134,6 +94,8 @@ pub struct FrameHost {
     /// resized one view against each other every frame. Only one of them was ever
     /// the right size for it.
     children: HashMap<Id<Element>, AppView>,
+    /// The child the pointer is over, among those that take it.
+    pointed: Option<Id<Element>>,
     /// The last logical canvas size each child was resized to. A moved or zoomed
     /// embed only triggers a child `resize` when its box actually changes.
     child_sizes: HashMap<Id<Element>, ambre_core::Size<Px<CanvasCss>>>,
@@ -197,6 +159,7 @@ impl FrameHost {
             paste_rx: pastes.from_button,
             to_logic,
             children: HashMap::new(),
+            pointed: None,
             child_sizes: HashMap::new(),
             make_child,
             web_frames: web_embed::WebFrames::default(),
@@ -282,6 +245,7 @@ impl FrameHost {
     /// caller should `preventDefault()` on the originating DOM event.
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
         if let Some(consumed) = self.gate.stop(ev) {
+            creating::typed(self.gate.letters());
             return consumed;
         }
         super::paste::settle_before(self, ev);
@@ -296,7 +260,9 @@ impl FrameHost {
         // If it does, forward the event into that child's own view, with pointer
         // coordinates remapped into the child's pixel space. A wheel or keystroke
         // forwards verbatim: a child pixel is a screen pixel at the same zoom.
-        if let Some(child_id) = self.view.child_route()
+        let route = self.view.child_route();
+        leave_child(&mut self.children, &mut self.pointed, route.as_ref(), ev);
+        if let Some(child_id) = route
             && let Some(child) = self.children.get_mut(&child_id)
         {
             // A positional event the board cannot map is dropped, not handed
@@ -437,36 +403,6 @@ impl FrameHost {
     /// captures although the view did not consume the press.
     pub fn drags_text(&self) -> bool {
         self.view.drags_text()
-    }
-
-    /// The document of the view opens: stop every input (`CHROME-675`). The
-    /// letters held for a document left before it opened are lost, and said so.
-    pub(super) fn close_input(&mut self, typed: Typed) {
-        self.drop_input();
-        self.gate.close(typed);
-    }
-
-    /// Let the input through once the view shows its document, first what a
-    /// new document held (`CHROME-676`). Answers whether it does. The page
-    /// of a dead thread shows its own message, so it waits for nothing.
-    pub(super) fn open_input(&mut self) -> bool {
-        if !self.view.shows_content() && fatal_message().is_none() {
-            return false;
-        }
-        self.view.start_caret();
-        for ev in self.gate.open().into_iter().flatten() {
-            let _ = self.view.handle_input(&ev);
-        }
-        true
-    }
-
-    /// The open failed, or the user left: say so if letters were typed for it (`CHROME-677`).
-    pub(super) fn drop_input(&mut self) {
-        if self.gate.give_up() {
-            self.notices.publish(ambre_chrome::commands::tr!(
-                "What you typed while the document opened was not kept."
-            ));
-        }
     }
 
     /// Switch the active document on the live view, keeping the GPU surface.

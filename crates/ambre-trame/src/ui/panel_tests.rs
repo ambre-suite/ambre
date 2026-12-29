@@ -320,6 +320,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
             .chain(COMMENT_COMMANDS)
             // The "+" row, or the section it opens (`TRAME-UI-234`).
             .chain([
+                cmd::INSERT_CHART,
                 cmd::DATA_VALIDATION,
                 cmd::COND_FORMAT,
                 cmd::PROTECT,

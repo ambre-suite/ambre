@@ -13,9 +13,6 @@ MurmureCommand::Name	story	A user names and leaves a direct message
 MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-ProseCommand::SetImageDistance	story	Text wrapped around a picture
-ProseCommand::SetImageWrap	story	Text wrapped around a picture
-ProseCommand::SetSection	story	A document holds sections
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
@@ -25,6 +22,16 @@ TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
 prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
 prose BlockInit::SectionBreak	story	A document holds sections
+prose PageNumbering::Continue	story	A document holds sections
+prose PageNumbering::From	story	A document holds sections
+prose SectionBands::AsBefore	story	A document holds sections
+prose SectionBands::Own	story	A document holds sections
+prose SectionEdit::Bands	story	A document holds sections
+prose SectionEdit::FirstPage	story	A document holds sections
+prose SectionEdit::Footer	story	A document holds sections
+prose SectionEdit::Header	story	A document holds sections
+prose SectionEdit::Numbers	story	A document holds sections
+prose SectionEdit::Sheet	story	A document holds sections
 prose CrossRefTarget::Block	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose CrossRefTarget::Note	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose FontFamily::Other	story	A user adds a font to a document
@@ -47,9 +54,7 @@ toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::D
 toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
-trame BarOrder::*	story	Charts in a sheet
-trame ChartSetting::Order	story	Charts in a sheet
-trame FileAcross::Numbers	story	Charts in a sheet
+trame FileAcross::Numbers	engine	the Logic thread reads the first column of a scatter as numbers, and no user picks it
 trame LineNames::*	engine	the Logic thread reads them off the range, and a swap of rows and columns trades them
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
 trame FontFamily::Other	story	A user adds a font to a document

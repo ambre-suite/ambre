@@ -51,6 +51,9 @@ pub const STOP_REMOVE: StaticKey<Properties> = StaticKey::new("prose.paragraph.s
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
+/// Whether the paragraphs of the selection add no space toward a neighbour
+/// of their style (`PROSE-UI-753`).
+pub const SAME_STYLE_GAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.same_style_gap");
 /// The place of the drop cap of the paragraphs of the selection: none, in
 /// the text or in the margin (`PROSE-UI-449`).
 pub const DROP_CAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap");
@@ -97,6 +100,10 @@ pub const CONTENTS_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.conten
 pub const PICTURE_ALT: StaticKey<Properties> = StaticKey::new("prose.picture.alt");
 /// The caption under a picture (`PROSE-UI-642`).
 pub const PICTURE_CAPTION: StaticKey<Properties> = StaticKey::new("prose.picture.caption");
+/// Whether text runs beside a picture (`PROSE-UI-743`).
+pub const PICTURE_BESIDE: StaticKey<Properties> = StaticKey::new("prose.picture.beside");
+/// The distance between a picture and the text beside it.
+pub const PICTURE_DISTANCE: StaticKey<Properties> = StaticKey::new("prose.picture.distance");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -125,6 +132,8 @@ properties! {
     CODE_LANGUAGE: super::code_block::CODE_LANGUAGE, words!(ctxt = "code", "Language");
     PICTURE_ALT: PICTURE_ALT, words!("Alternative text");
     PICTURE_CAPTION: PICTURE_CAPTION, words!("Caption");
+    PICTURE_BESIDE: PICTURE_BESIDE, words!("Text around the picture");
+    PICTURE_DISTANCE: PICTURE_DISTANCE, words!("Distance from the text");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Font size");
     SCRIPT: SCRIPT, words!("Position");
@@ -140,6 +149,7 @@ properties! {
     KEEP_NEXT: KEEP_NEXT, words!("Keep with the next paragraph");
     KEEP_LINES: KEEP_LINES, words!("Keep the lines together");
     LONE_LINES: LONE_LINES, words!("Avoid lone lines");
+    SAME_STYLE_GAP: SAME_STYLE_GAP, words!("No space between paragraphs of the same style");
     STOP_AT: STOP_AT, words!("Position of the tab stop");
     STOP_ALIGN: STOP_ALIGN, words!("Alignment of the tab stop");
     STOP_LEADER: STOP_LEADER, words!("Leader of the tab stop");

@@ -7,8 +7,8 @@
 
 use crate::logic::document::mark::MarkRoot;
 use crate::message::{
-    Align, KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphField, SourceLevel,
-    SourceProperty, SourceRow, SourceValue, StyleChoice,
+    Align, KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphField, SameStyleGap,
+    SourceLevel, SourceProperty, SourceRow, SourceValue, StyleChoice,
 };
 use ambre_core::{Flag as _, PanelSections, StaticKey};
 
@@ -21,17 +21,20 @@ pub const FORMAT_SOURCE: StaticKey<PanelSections> = StaticKey::new("prose.format
 pub fn property_words(property: &SourceProperty) -> &'static str {
     use ambre_commands::tr;
     match property {
-        SourceProperty::Mark(key) => match MarkRoot::exactly(key) {
-            Some(MarkRoot::FontFamily) => tr!("Font"),
-            Some(MarkRoot::FontSize) => tr!("Size"),
-            Some(MarkRoot::Bold) => tr!("Bold"),
-            Some(MarkRoot::Italic) => tr!("Italic"),
-            Some(MarkRoot::Underline) => tr!("Underline"),
-            Some(MarkRoot::Strike) => tr!("Strike-through"),
-            Some(MarkRoot::Ink) => tr!("Colour"),
-            Some(MarkRoot::Highlight) => tr!("Highlight"),
-            _ => tr!("Format"),
-        },
+        // A mark that turns a property off names the property it turns off.
+        SourceProperty::Mark(key) => {
+            match MarkRoot::exactly(key).map(|root| root.turns_off().unwrap_or(root)) {
+                Some(MarkRoot::FontFamily) => tr!("Font"),
+                Some(MarkRoot::FontSize) => tr!("Size"),
+                Some(MarkRoot::Bold) => tr!("Bold"),
+                Some(MarkRoot::Italic) => tr!("Italic"),
+                Some(MarkRoot::Underline) => tr!("Underline"),
+                Some(MarkRoot::Strike) => tr!("Strike-through"),
+                Some(MarkRoot::Ink) => tr!("Colour"),
+                Some(MarkRoot::Highlight) => tr!("Highlight"),
+                _ => tr!("Format"),
+            }
+        }
         SourceProperty::Paragraph(field) => match field {
             ParagraphField::Align => tr!("Alignment"),
             ParagraphField::IndentLeft => tr!("Left indent"),
@@ -43,6 +46,7 @@ pub fn property_words(property: &SourceProperty) -> &'static str {
             ParagraphField::KeepTogether => tr!("Keep the lines together"),
             ParagraphField::KeepWithNext => tr!("Keep with the next paragraph"),
             ParagraphField::LoneLines => tr!("Avoid lone lines"),
+            ParagraphField::SameStyleGap => tr!("No space between paragraphs of the same style"),
         },
     }
 }
@@ -52,11 +56,14 @@ fn points(length: ambre_core::PrintLength<ambre_core::Pt>) -> String {
     format!("{} pt", length.get())
 }
 
-/// The words a value reads as.
+/// The words the value of a row reads as.
 #[must_use]
-pub fn value_words(value: &SourceValue) -> String {
+pub fn value_words(row: &SourceRow) -> String {
     use ambre_commands::tr;
-    match value {
+    let off = matches!(&row.property, SourceProperty::Mark(key)
+        if MarkRoot::exactly(key).and_then(MarkRoot::turns_off).is_some());
+    match &row.value {
+        SourceValue::Mark(None) if off => tr!("off").to_owned(),
         SourceValue::Mark(Some(value)) => value.as_str().to_owned(),
         SourceValue::Mark(None) => tr!("on").to_owned(),
         SourceValue::Default => tr!("default").to_owned(),
@@ -79,6 +86,7 @@ pub fn value_words(value: &SourceValue) -> String {
                 style.keep_with_next.map(|v| v == KeepWithNext::WithNext),
                 style.keep_together.map(|v| v == KeepTogether::Together),
                 style.lone_lines.map(|v| v == LoneLines::Guarded),
+                style.same_style_gap.map(|v| v == SameStyleGap::Closed),
             ];
             let asked = asked.into_iter().flatten().next();
             let asked = asked.map(|on| if on { tr!("on") } else { tr!("off") }.to_owned());
@@ -137,7 +145,7 @@ pub fn spoken(row: &SourceRow, styles: &[StyleChoice]) -> String {
     format!(
         "{}: {}, {}",
         property_words(&row.property),
-        value_words(&row.value),
+        value_words(row),
         level_words(&row.level, styles)
     )
 }

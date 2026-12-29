@@ -375,7 +375,7 @@ fn last_child(state: &ProseState) -> Option<crate::message::BlockId> {
 /// A picture block at the end of the document, with every key an image
 /// carries: its address, size, text, caption and a non-default alignment.
 fn write_a_picture(state: &mut ProseState) {
-    use crate::message::{DisplaySize, ImageAlign};
+    use crate::message::{DisplaySize, ImageWrap};
     use ambre_core::{Doc, Px};
     state.insert_picture(
         None,
@@ -391,9 +391,10 @@ fn write_a_picture(state: &mut ProseState) {
         block_id: picture,
         caption: ambre_core::Validated::new("The lighthouse at dusk."),
     });
-    state.handle_command(ProseCommand::SetImageAlign {
+    // The text goes beside it first: a picture in the middle would move.
+    state.handle_command(ProseCommand::SetImageWrap {
         block_id: picture,
-        align: ImageAlign::Center,
+        wrap: ImageWrap::Side,
     });
 }
 
@@ -424,6 +425,8 @@ pub(super) fn document_of_every_key() -> ProseState {
             keep_with_next: Some(crate::message::KeepWithNext::WithNext),
             // Version 5: a break may leave one line alone.
             lone_lines: Some(crate::message::LoneLines::Allowed),
+            // Version 11: no space toward a neighbour of the same style.
+            same_style_gap: Some(crate::message::SameStyleGap::Closed),
             // Version 5: the text a list item draws around its number.
             list_marker: Some(crate::message::ListMarker {
                 before: Some('('),
@@ -521,9 +524,10 @@ pub(super) fn document_of_every_key() -> ProseState {
         // The style path refuses an anchor its own command owns
         // (`PROSE-FEAT-298`). The scenario still has to reach every root, so
         // it lays those marks on the body directly. A run takes the capitals
-        // and the regular weight from an import alone, which lays them so too.
+        // from an import alone, which lays them so too. A mark that turns a
+        // property off is written against a style, never by its own key.
         if crate::logic::document::mark::is_owned_anchor(&key)
-            || matches!(key.as_str(), "cp" | "rg")
+            || matches!(key.as_str(), "cp" | "rg" | "ni" | "nu" | "ns")
         {
             let body = document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(root));
             let value = mark_value_for(key.as_str());
@@ -555,16 +559,16 @@ pub(super) fn document_of_every_key() -> ProseState {
 /// setting of its part. Written last, so no earlier line moves.
 fn write_a_section(state: &mut ProseState) {
     use crate::message::{
-        BandState, FirstPage, ImageWrap, PageMargin, PageNumbering, PageStart, SectionBands,
+        BandState, FirstPage, ImageAlign, PageMargin, PageNumbering, PageStart, SectionBands,
         SectionEdit,
     };
     use ambre_core::{Bounded, Mm};
     let Some(picture) = last_child(state) else {
         panic!("the scenario inserted a picture");
     };
-    state.handle_command(ProseCommand::SetImageWrap {
+    state.handle_command(ProseCommand::SetImageAlign {
         block_id: picture,
-        wrap: ImageWrap::Side,
+        align: ImageAlign::Center,
     });
     state.handle_command(ProseCommand::SetImageDistance {
         block_id: picture,
@@ -863,6 +867,13 @@ fn mark_roots_to_apply() -> Vec<MarkKey> {
         .collect();
     keys.sort();
     keys.dedup();
+    // A mark that turns a property on takes off the one that turns it off, so
+    // these come last.
+    keys.sort_by_key(|key| {
+        crate::logic::document::mark::MarkRoot::exactly(key)
+            .and_then(crate::logic::document::mark::MarkRoot::turns_off)
+            .is_some()
+    });
     keys
 }
 
@@ -872,7 +883,7 @@ fn mark_roots_to_apply() -> Vec<MarkKey> {
 /// a number. Every other key takes any text.
 fn mark_value_for(key: &str) -> Option<crate::logic::document::mark::MarkValue> {
     match key {
-        "b" | "rg" | "i" | "u" | "s" | "cp" | "sup" | "sub" | "c" => None,
+        "b" | "rg" | "i" | "ni" | "u" | "nu" | "s" | "ns" | "cp" | "sup" | "sub" | "c" => None,
         "fg" | "bg" => Some(crate::logic::document::mark::test_value("#ff8800")),
         "fs" => Some(crate::logic::document::mark::test_value("11")),
         _ => Some(crate::logic::document::mark::test_value("x")),
@@ -1020,6 +1031,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 9_i64);
+            doc.commit();
+            doc
+        }
+        // Version 10: a document with no mark that turns off the italic or a
+        // line of its style. The step to 11 rewrites nothing but the register.
+        10 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 10_i64);
             doc.commit();
             doc
         }
