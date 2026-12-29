@@ -128,6 +128,42 @@ impl Default for Paginator {
     }
 }
 
+/// What the last layout measured, for a pass that shapes the edited blocks
+/// alone.
+struct Known<'a> {
+    /// The blocks no edit touched, whose measurement holds. A table of
+    /// contents is never one: it reads every heading, so any edit may have
+    /// changed it.
+    cached: HashMap<TreeID, &'a MeasuredBlock>,
+    /// The blocks an edit touched, as they were.
+    edited: HashMap<TreeID, &'a MeasuredBlock>,
+}
+
+impl<'a> Known<'a> {
+    fn of(measured: &'a [MeasuredBlock], dirty: &[TreeID]) -> Self {
+        let named = |edited: bool| {
+            measured
+                .iter()
+                .filter(move |block| dirty.contains(&block.block_id) == edited)
+        };
+        Self {
+            cached: named(false)
+                .filter(|block| block.block_type != BlockType::Toc)
+                .map(|block| (block.block_id, block))
+                .collect(),
+            edited: named(true).map(|block| (block.block_id, block)).collect(),
+        }
+    }
+
+    /// Whether the root block `id` may be a section break: it is one, or its
+    /// type is not known here.
+    fn may_open_part(&self, id: &TreeID) -> bool {
+        self.cached
+            .get(id)
+            .is_none_or(|block| block.block_type == BlockType::SectionBreak)
+    }
+}
+
 impl Paginator {
     /// A paginator over the system faces, holding no layout yet.
     #[must_use]
@@ -173,12 +209,18 @@ impl Paginator {
     }
 
     /// The parts the next layout is placed on: the ones of the document, or
-    /// the flow the view asked for.
-    fn read_parts(&mut self, document: &LoroDoc, roots: &Roots) -> Parts {
+    /// the flow the view asked for. `breaks` are the blocks that may open one.
+    fn read_parts(
+        &mut self,
+        document: &LoroDoc,
+        roots: &Roots,
+        breaks: impl IntoIterator<Item = TreeID>,
+    ) -> Parts {
         Parts::read(
             &mut self.measurer,
             (document, roots, &self.refs),
             self.sheet,
+            breaks,
         )
     }
 
@@ -276,7 +318,9 @@ impl Paginator {
         self.refs.clear();
         // The parts first, their bands included: they decide the height every
         // page leaves the body (`PROSE-076`).
-        let parts = self.read_parts(document, roots);
+        let body = document::live_body(document, roots);
+        let breaks = body.iter().map(|block| block.id());
+        let parts = self.read_parts(document, roots, breaks);
         // Every note numbered before the first block is placed (`PROSE-117`).
         self.notes =
             pass::NotePlan::read(&mut self.measurer, (document, roots, &self.refs), &parts);
@@ -297,7 +341,7 @@ impl Paginator {
             (&HashMap::new(), &HashMap::new()),
             &self.toc_pages,
             &self.notes,
-            Some(&keep),
+            (&body, Some(&keep)),
         );
         let placement = self.place_all(&measured, &parts);
         self.commit(parts, measured, placement, Pos::<Page>::ZERO);
@@ -317,7 +361,22 @@ impl Paginator {
         // A band is out of the flow, so no dirty set names it. Measuring the
         // four again is a few short paragraphs, and a band that moved changes
         // every page's body height: that is a full recomputation.
-        let parts = self.read_parts(document, roots);
+        //
+        // A block measured before keeps its type, so one edit looks for the
+        // section breaks among a few blocks and not in the whole document.
+        let body = document::live_body(document, roots);
+        let known = Known::of(&self.measured, dirty);
+        let breaks: Vec<TreeID> = body
+            .iter()
+            .map(|block| block.id())
+            .filter(|id| known.may_open_part(id))
+            .collect();
+        let parts = Parts::read(
+            &mut self.measurer,
+            (document, roots, &self.refs),
+            self.sheet,
+            breaks,
+        );
         if parts != self.parts
             || document::read_defaults(document, roots) != self.defaults
             || self.measured.is_empty()
@@ -339,7 +398,15 @@ impl Paginator {
         // shaped.
         self.parts = parts;
         self.notes.follow_calls(calls);
-        let measured = self.remeasure(document, roots, dirty);
+        let measured = pass::measure_document_with(
+            &mut self.measurer,
+            (document, roots, &self.refs),
+            (&self.parts, &self.defaults, self.sheet.notes_place()),
+            (&known.cached, &known.edited),
+            &self.toc_pages,
+            &self.notes,
+            (&body, None),
+        );
         let from = first_difference(&self.measured, &measured);
         let Some(from) = from else {
             // Nothing moved: the layout already on hand is the answer. A
@@ -377,7 +444,16 @@ impl Paginator {
         if !still {
             return self.reflow(document, roots, dirty);
         }
-        let measured = self.remeasure(document, roots, dirty);
+        let known = Known::of(&self.measured, dirty);
+        let measured = pass::measure_document_with(
+            &mut self.measurer,
+            (document, roots, &self.refs),
+            (&self.parts, &self.defaults, self.sheet.notes_place()),
+            (&known.cached, &known.edited),
+            &self.toc_pages,
+            &self.notes,
+            (&document::live_body(document, roots), None),
+        );
         let Some(from) = first_difference(&self.measured, &measured) else {
             self.measured = measured;
             self.version = self.version.next();
@@ -463,40 +539,6 @@ impl Paginator {
     /// The heading pages the tables of contents were last measured on.
     pub(crate) fn toc_pages(&self) -> &HashMap<TreeID, Rank<Page>> {
         &self.toc_pages
-    }
-
-    /// Shape the dirty blocks, and keep what the others already measured.
-    ///
-    /// A table of contents is always shaped again: it reads every heading, so
-    /// any edit may have changed it.
-    fn remeasure(
-        &mut self,
-        document: &LoroDoc,
-        roots: &Roots,
-        dirty: &[TreeID],
-    ) -> Vec<MeasuredBlock> {
-        let cached: HashMap<TreeID, &MeasuredBlock> = self
-            .measured
-            .iter()
-            .filter(|block| !dirty.contains(&block.block_id))
-            .filter(|block| block.block_type != BlockType::Toc)
-            .map(|block| (block.block_id, block))
-            .collect();
-        let previous: HashMap<TreeID, &MeasuredBlock> = self
-            .measured
-            .iter()
-            .filter(|block| dirty.contains(&block.block_id))
-            .map(|block| (block.block_id, block))
-            .collect();
-        pass::measure_document_with(
-            &mut self.measurer,
-            (document, roots, &self.refs),
-            (&self.parts, &self.defaults, self.sheet.notes_place()),
-            (&cached, &previous),
-            &self.toc_pages,
-            &self.notes,
-            None,
-        )
     }
 
     /// Place the tail from `from`, keeping the head of the layout as it is.

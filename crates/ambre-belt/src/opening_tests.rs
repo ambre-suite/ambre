@@ -82,12 +82,12 @@ async fn holds(page: &Page, what: &str, kind: &str, text: &str) {
         .await;
     chord(page, &["\u{E009}"], "a").await;
     chord(page, &["\u{E009}"], "c").await;
-    until(
-        page,
-        what,
-        &format!("window.beltText?.trim() === {}", json!(text)),
-    )
-    .await;
+    until(page, what, "window.beltText !== null").await;
+    let held = page
+        .browser
+        .script("return window.beltText.trim();", json!([]))
+        .await;
+    assert_eq!(held, json!(text), "{what}");
 }
 
 /// Holds the open of a document that exists, then lets it land.
