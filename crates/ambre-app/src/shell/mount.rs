@@ -96,7 +96,11 @@ pub(crate) struct ShellWiring {
 /// (which owns the `<canvas>`) plus the landing overlay shown on `/`. All
 /// reactive state is created here (the mount owner) and published via the slots
 /// so the imperative engine wiring in `main` can read it back.
-pub(crate) fn mount_shell(wiring: ShellWiring) {
+///
+/// The shell stands for as long as the handle does.
+pub(crate) fn mount_shell(
+    wiring: ShellWiring,
+) -> leptos::mount::UnmountHandle<impl leptos::tachys::view::Mountable> {
     let ShellWiring {
         to_logic,
         clipboard_paste,
@@ -189,7 +193,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         find: find_toile,
         cover: shell_cover,
     } = toile;
-    leptos::mount::mount_to_body(move || {
+    leptos::mount::mount_to(document().body().expect("a page has a body"), move || {
         // The store stays here (in the mount owner, NOT in the view): it is `Rc`
         // and the switchboard drives it. The shell sees only its toggle
         // signals (Send), so the `<Router>` subtree stays Send.
@@ -484,5 +488,5 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 <AppRoot />
             </Router>
         }
-    });
+    })
 }
