@@ -192,7 +192,7 @@ const GAPS: &[Known] = &[Gap {
         state != State::Reader
             && matches!(
                 kind,
-                Kind::Shape | Kind::Several | Kind::Locked | Kind::Note
+                Kind::Shape | Kind::Several | Kind::Group | Kind::Note
             )
     },
     controls: &[
