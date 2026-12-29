@@ -26,7 +26,7 @@
 | `trame-rows-and-columns` | A user inserts a row above the one they are on, deletes the three they selected, or drags a column to another position. | implemented | 50 |  |
 | `trame-sheet-charts` | A user selects a table of sales and presses the chart of the creation bar. | implemented | 12 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 25 |  |
-| `trame-cell-editing` | A user types into a cell. | partial | 97 |  |
+| `trame-cell-editing` | A user types into a cell. | partial | 105 |  |
 | `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 48 |  |
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 21 |  |
 | `trame-cell-styles` | A user selects a range and presses Bold. | partial | 57 |  |
@@ -44,4 +44,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 16 |  |
 
-**28 features: 11 implemented, 17 partial, 0 design-only. 945 contract rows, 0 loose.**
+**28 features: 11 implemented, 17 partial, 0 design-only. 953 contract rows, 0 loose.**

@@ -90,6 +90,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         sheet_setup,
         formula_text,
         formula_action,
+        live_edit,
         tofu_prompt,
         tofu_confirm,
         opened_file,
@@ -979,6 +980,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale
+                        live=live_edit
                     />
                     // The bar of the view this reader has open, under the
                     // formula bar and over the grid (`trame-shared-filter`).

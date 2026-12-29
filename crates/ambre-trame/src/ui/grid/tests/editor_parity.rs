@@ -111,6 +111,7 @@ fn assert_parity(seed: &str, ops: &[Op]) {
     let mut fcx = FontContext::default();
     let mut cell = CellEditor::new(
         CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::ZERO),
+        ambre_core::id::Id::<ambre_core::id::Sheet>::from_text(String::new()),
         ambre_bus::Token::FIRST,
         seed.to_owned(),
     );

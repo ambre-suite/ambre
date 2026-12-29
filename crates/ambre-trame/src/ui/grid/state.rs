@@ -10,6 +10,9 @@ use ambre_core::index::{Len, Pos};
 
 /// All mutable UI state for the Trame grid on the UI Thread.
 pub struct TrameUiState {
+    /// The references of the open formula that read the active sheet, framed
+    /// in their colours (`TRAME-UI-358`).
+    pub(crate) formula_refs: Vec<crate::ui::formula_refs::ShownRef>,
     /// Top-left visible row (0-based).
     pub top_row: Pos<Row>,
     /// Top-left visible column (0-based).
@@ -69,6 +72,9 @@ pub struct TrameUiState {
     /// the right sheet. The tab strip itself is DOM chrome (`SheetTabs`), fed by
     /// the same event -- the canvas only needs the active id, not the full list.
     pub active_sheet: Id<Sheet>,
+    /// The name of that sheet, `None` until the Logic thread sent the tabs. A
+    /// reference picked on it from another sheet takes it (`TRAME-UI-361`).
+    pub(crate) active_name: Option<crate::message::SheetName>,
 
     /// Monotonically increasing version counter for outgoing `ScrollViewport` commands.
     pub(super) next_version: ambre_core::Seq<ambre_bus::ViewportVersion>,
@@ -198,6 +204,7 @@ impl TrameUiState {
             formula_errors: HashSet::default(),
             accepted_version: ambre_core::Seq::ZERO,
             active_sheet: Id::<Sheet>::from_text(String::new()),
+            active_name: None,
             next_version: ambre_core::Seq::ZERO.next(),
             full_request: None,
             frozen: crate::message::FrozenPane::NONE,
@@ -206,6 +213,7 @@ impl TrameUiState {
             list_arrow: crate::message::ListArrow::Hidden,
             floating: crate::ui::floating::FloatingViews::default(),
             hidden_rows: Vec::new(),
+            formula_refs: Vec::new(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),
             revealed: None,
@@ -227,6 +235,11 @@ impl TrameUiState {
         self.canvas_width = width;
         self.canvas_height = height;
         self.recompute_viewport_dims();
+    }
+
+    /// The name of the sheet the grid shows.
+    pub(crate) fn shown_sheet_name(&self) -> &str {
+        self.active_name.as_ref().map_or("", |name| name.as_str())
     }
 
     /// Bottom edge (logical px) of the scrollable grid area. The sheet-tab strip

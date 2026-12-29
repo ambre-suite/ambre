@@ -194,6 +194,10 @@ pub enum TrameEvent {
         /// The frozen pane of the active sheet, which the freeze control of
         /// the context panel shows.
         frozen: super::super::FrozenPane,
+        /// The edit session that holds a cell, on whatever sheet. A view
+        /// whose session is not this one sent its opening after the switch,
+        /// so the session is of the sheet shown now (`TRAME-UI-361`).
+        editing: Option<ambre_bus::Token<crate::EditSession>>,
     },
 
     /// The workbook's locale and the reader's half it is read under. Sent on

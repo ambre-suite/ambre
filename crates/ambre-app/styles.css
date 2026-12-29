@@ -2433,7 +2433,57 @@ button.ambre-code-name:focus-visible {
     user-select: none;
 }
 
+.ambre-formulabar .formula-field {
+    position: relative;
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    min-width: 0;
+}
+
+/* The text of a formula, its references in the colours the grid frames their
+   cells in (`TRAME-UI-358`). It stands under the field, letter for letter. */
+.ambre-formulabar .formula-ink {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: pre;
+    color: var(--text);
+    pointer-events: none;
+}
+
+.ambre-formulabar .formula-ink > span {
+    flex-shrink: 0;
+}
+
+.ambre-formulabar .formula-field[data-live="formula"] > .formula-input {
+    color: transparent;
+    caret-color: var(--text);
+}
+
+/* The `$` button turns the anchors of the reference at the caret. A phone has
+   no `F4` (`TRAME-UI-364`). */
+.ambre-formulabar .formula-anchors {
+    flex-shrink: 0;
+    min-width: var(--control-sm);
+    height: var(--control-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-formulabar .formula-anchors:hover {
+    background: var(--surface-hover);
+}
+
 .ambre-formulabar .formula-input {
+    position: relative;
     flex: 1;
     align-self: stretch;
     border: none;
@@ -2456,15 +2506,15 @@ button.ambre-code-name:focus-visible {
 .ambre-shell > .ambre-tabstrip { grid-row: 5; }
 .ambre-shell > .ambre-statusbar { grid-row: 6; }
 
-/* A phone shows no formula bar, as the phone mockup draws none: the cell
-   edits in place, and its row of the shell collapses (TRAME-UI-208). The
-   narrow layout is the base, and a wider window adds the bar. */
-.ambre-shell > .ambre-formulabar {
+/* A phone shows the formula bar while a cell is edited, and its row of the
+   shell collapses otherwise (TRAME-UI-208). The narrow layout is the base,
+   and a wider window keeps the bar. */
+.ambre-shell > .ambre-formulabar:not(:has([data-live])) {
     display: none;
 }
 
 @media (min-width: 600px) {
-    .ambre-shell > .ambre-formulabar {
+    .ambre-shell > .ambre-formulabar:not(:has([data-live])) {
         display: flex;
     }
 }

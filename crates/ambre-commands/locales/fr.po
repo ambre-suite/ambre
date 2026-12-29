@@ -9800,3 +9800,9 @@ msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "these rows or columns hold no two cells in use: nothing was merged"
 msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"
+
+msgid "Turn the anchors"
+msgstr "Changer les $ de la référence"
+
+msgid "Turn the anchors (F4)"
+msgstr "Changer les $ de la référence (F4)"

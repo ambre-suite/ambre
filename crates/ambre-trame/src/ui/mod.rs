@@ -36,6 +36,8 @@ pub mod data_tools;
 pub mod filter_form_state;
 /// The charts and the pictures over the cells, as the view holds them.
 pub mod floating;
+/// The references of the formula being edited, and their colours.
+pub mod formula_refs;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.

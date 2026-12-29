@@ -11,28 +11,55 @@ use ambre_draw::Consumed;
 impl TrameView {
     /// Map a logical pointer position into the open editor's local (text-relative)
     /// frame, for a pointer intent the shared core resolves against its layout.
-    /// Single-line: the local y is 0 (line 0), so only x carries information.
     fn editor_local_point(&self, at: Point<Px<View>>) -> Option<Point<Px<Doc>>> {
         let ed = self.editor.as_ref()?;
-        let cx = self.state.cell_pixel_rect(ed.at)?.x0;
-        let pad = crate::render::CELL_PAD_X
-            .zoomed_on_surface(self.state.zoom)
-            .get();
-        let x = (f64::from(at.x.get()) - (cx + pad)).max(0.0) as f32;
-        Some(Point::new(Px::<Doc>::new(x), Px::<Doc>::ZERO))
+        let text = renderer::edit_origin(&self.state, ed, self.editor_field?);
+        let past = |v: Px<View>, from: f64| (f64::from(v.get()) - from).max(0.0) as f32;
+        Some(Point::new(
+            Px::<Doc>::new(past(at.x, text.x)),
+            Px::<Doc>::new(past(at.y, text.y)),
+        ))
     }
 
-    /// True when logical pixel `at` falls on the cell currently being
-    /// edited -- the gate for in-cell mouse text selection vs. committing.
+    /// True when logical pixel `at` falls on the edit field, as the last paint
+    /// drew it: the gate for in-cell mouse text selection vs. committing.
     pub(crate) fn pointer_in_editor(&self, at: Point<Px<View>>) -> bool {
         let Some(ed) = self.editor.as_ref() else {
             return false;
         };
-        self.state.cell_at(at) == Some(ed.at)
+        if self.editor_is_away() {
+            return false;
+        }
+        match self.editor_field {
+            Some(field) => field.contains(ambre_draw::Point::new(
+                f64::from(at.x.get()),
+                f64::from(at.y.get()),
+            )),
+            // The session opened since the last paint.
+            None => self.state.cell_at(at) == Some(ed.at),
+        }
+    }
+
+    /// Turn the reference the caret touches to its next anchored form
+    /// (`TRAME-UI-255`), from `F4` or the `$` button (`TRAME-UI-364`).
+    pub(crate) fn turn_anchors(&mut self) {
+        self.pick = None;
+        if let Some(ed) = self.editor.as_mut() {
+            ed.rewrite(ambre_xlsx::formula::cycle_anchors);
+        }
+        self.reset_blink();
     }
 
     /// Input routing while editing a cell.
     pub(crate) fn handle_input_editing(&mut self, ev: &InputEvent) -> Consumed {
+        // Whatever follows a picked reference ends the pick, a move of the
+        // pointer apart.
+        if !matches!(
+            ev,
+            InputEvent::PointerMove { .. } | InputEvent::PointerUp { .. }
+        ) {
+            self.pick = None;
+        }
         match ev {
             InputEvent::Text { text } => {
                 // Queue the insertion; the shared editor applies it at the paint
@@ -166,7 +193,8 @@ impl TrameView {
                 match *key {
                     // F2 turns Enter mode into Edit mode and back (`TRAME-UI-214`).
                     Key::F(ambre_commands::FunctionKey::F2) => {
-                        self.edit_mode = self.edit_mode.toggled();
+                        let text = self.editor.as_ref().map(|ed| ed.text());
+                        self.edit_mode = self.edit_mode.toggled(&text.unwrap_or_default());
                         Consumed::Yes
                     }
                     // F4 turns the reference under the caret to its next
@@ -174,10 +202,7 @@ impl TrameView {
                     Key::F(ambre_commands::FunctionKey::F4)
                         if *mods == ambre_commands::ModifierKeys::NONE =>
                     {
-                        if let Some(ed) = self.editor.as_mut() {
-                            ed.rewrite(ambre_xlsx::formula::cycle_anchors);
-                        }
-                        self.reset_blink();
+                        self.turn_anchors();
                         Consumed::Yes
                     }
                     // Alt+Enter inserts a newline (multi-line cell); a bare Enter
