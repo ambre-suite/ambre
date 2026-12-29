@@ -177,7 +177,7 @@ async fn the_sort_dialog_orders_by_each_level_under_the_header() {
     page.select_range((0, 0), (3, 1)).await;
     page.choose_in_palette("Sort range...").await;
     assert_eq!(
-        page.texts(".ambre-sort-col option"),
+        page.texts(".ambre-sort-col [role=option]"),
         ["Column A", "Column B"]
     );
     assert!(page.el(".ambre-sort-remove").has_attribute("disabled"));
@@ -186,7 +186,7 @@ async fn the_sort_dialog_orders_by_each_level_under_the_header() {
         page.el(".ambre-sort-add").has_attribute("disabled"),
         "both are used"
     );
-    page.type_in(".ambre-sort-level:last-child .ambre-sort-dir", "desc")
+    page.press_on(".ambre-sort-level:last-child .ambre-sort-dir [role=option]:last-child")
         .await;
     page.press_on(".ambre-sort-header-toggle input").await;
     page.press_on(".ambre-sort-apply").await;
@@ -207,14 +207,14 @@ async fn the_sort_dialog_offers_the_columns_the_sort_orders() {
     page.select_range((0, 1), (1, 2)).await;
     page.choose_in_palette("Sort range...").await;
     assert_eq!(
-        page.texts(".ambre-sort-col option"),
+        page.texts(".ambre-sort-col [role=option]"),
         ["Column B", "Column C"]
     );
     page.press_on(".ambre-sort-cancel").await;
     page.drag_pointer(row_header(0), row_header(1)).await;
     page.choose_at(row_header(0), "Sort range...").await;
     assert_eq!(
-        page.texts(".ambre-sort-col option"),
+        page.texts(".ambre-sort-col [role=option]"),
         ["Column A", "Column B", "Column C"]
     );
 }

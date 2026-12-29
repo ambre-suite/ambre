@@ -6045,7 +6045,6 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow-mid);
-    transform: translateX(-50%);
 }
 
 .ambre-select-list[hidden] {
@@ -11554,7 +11553,6 @@ button.ambre-code-name:focus-visible {
     gap: var(--space-3);
 }
 
-.ambre-filter-cond select,
 .ambre-filter-cond input {
     width: 100%;
     box-sizing: border-box;
@@ -11790,17 +11788,11 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-sort-col,
 .ambre-sort-dir {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius);
-    font: inherit;
+    display: flex;
+    min-width: 0;
 }
 .ambre-sort-col {
     flex: 1 1 auto;
-    min-width: 0;
 }
 .ambre-sort-remove {
     appearance: none;

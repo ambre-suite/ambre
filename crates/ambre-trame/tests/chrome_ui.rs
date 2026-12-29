@@ -2176,7 +2176,9 @@ fn the_sort_reply_opens_the_dialog_over_its_columns() {
         },
     });
     let (root, _) = sort_dialog(relay.sort_dialog);
-    let options = root.query_selector_all(".ambre-sort-col option").unwrap();
+    let options = root
+        .query_selector_all(".ambre-sort-col [role=option]")
+        .unwrap();
     let labels: Vec<String> = (0..options.length())
         .filter_map(|i| options.item(i)?.text_content())
         .collect();
