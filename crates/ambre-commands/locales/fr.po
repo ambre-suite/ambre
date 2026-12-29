@@ -26,6 +26,10 @@ msgstr " a expiré le "
 msgid " Export it to keep a copy."
 msgstr " Exportez-le pour en garder une copie."
 
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid " it received. Reload the page. If this message comes back, tell the person who runs your server."
+msgstr " qu'elle a reçue. Rechargez la page. Si ce message revient, prévenez la personne qui gère votre serveur."
+
 #: crates/ambre-app/src/limits.rs
 msgid " left."
 msgstr " restants."
@@ -41,6 +45,14 @@ msgstr " sur "
 #: crates/ambre-app/src/limits.rs
 msgid " used"
 msgstr " utilisés"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid " was edited with a newer one. Nothing is lost. Ask the person who runs your server to update Ambre."
+msgstr " a été modifié avec une version plus récente. Rien n'est perdu. Demandez à la personne qui gère votre serveur de mettre Ambre à jour."
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid " was edited with a newer version of Ambre than this page. Nothing is lost. Reload the page to get that version."
+msgstr " a été modifié avec une version d'Ambre plus récente que cette page. Rien n'est perdu. Rechargez la page pour obtenir cette version."
 
 #: crates/ambre-app/src/home/rail.rs
 msgid " your account uses "
@@ -122,6 +134,22 @@ msgstr "Centré"
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "Condition"
 msgstr "Condition"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "Reload"
+msgstr "Recharger"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "This document needs a newer Ambre"
+msgstr "Ce document demande un Ambre plus récent"
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "This page is the latest version your server offers, and "
+msgstr "Cette page est la dernière version que votre serveur propose, et "
+
+#: crates/ambre-app/src/shell/app_root/gone.rs
+msgid "This version of Ambre could not read the copy of "
+msgstr "Cette version d'Ambre n'a pas pu lire la copie de "
 
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "contains"
@@ -5729,10 +5757,6 @@ msgctxt "sign"
 msgid "Middle dot"
 msgstr "Point médian"
 
-#: crates/ambre-commands/src/failure.rs
-msgid "migrating schema {from} -> {to} failed"
-msgstr "la migration du schéma {from} vers {to} a échoué"
-
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Minimum"
 msgstr "Minimum"
@@ -6116,10 +6140,6 @@ msgstr "aucun membre de l'espace n'a créé ce canal"
 #: crates/ambre-murmure/src/ui/call_controls.rs
 msgid "No microphone found: the call did not start"
 msgstr "Aucun micro trouvé : l'appel n'a pas démarré"
-
-#: crates/ambre-commands/src/failure.rs
-msgid "no migration path from schema version {from}"
-msgstr "aucun chemin de migration depuis la version de schéma {from}"
 
 #: crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "No notes on this slide."
@@ -9733,10 +9753,6 @@ msgstr "la règle ne s'applique qu'à la feuille affichée"
 msgid "The same ladder of steps everywhere; {} shows only {} to {}."
 msgstr "Le même barème partout ; {} n’affiche que {} à {}."
 
-#: crates/ambre-commands/src/failure.rs
-msgid "the schema version register holds a value this build cannot read"
-msgstr "le registre de version du schéma contient une valeur que cette version ne lit pas"
-
 #: crates/ambre-app/src/home/screen.rs
 msgid "The search reads the names alone. The contents stay encrypted on each device, so no server can search them."
 msgstr "La recherche lit les noms seuls. Les contenus restent chiffrés sur chaque appareil, et aucun serveur ne peut y chercher."
@@ -9808,10 +9824,6 @@ msgstr "La connexion n'a pas abouti."
 #: crates/ambre-prose/src/chrome/sign_picker.rs
 msgid "The signs you insert come here."
 msgstr "Les signes que vous insérez apparaissent ici."
-
-#: crates/ambre-commands/src/failure.rs
-msgid "the snapshot was rejected by the CRDT engine"
-msgstr "l'instantané a été rejeté par le moteur CRDT"
 
 #: crates/ambre-chrome/src/palette.rs
 msgid "The tag says where the command lives outside the palette."
@@ -9924,10 +9936,6 @@ msgstr "Ce document est dans votre corbeille"
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "This document was deleted"
 msgstr "Ce document a été supprimé"
-
-#: crates/ambre-commands/src/failure.rs
-msgid "this document was written by a newer client (schema {document}, this build reads {binary}); update to open it"
-msgstr "ce document a été écrit par un client plus récent (schéma {document}, cette version lit {binary}) ; mettez à jour pour l'ouvrir"
 
 #: crates/ambre-app/src/avatars_web.rs
 msgid "This file could not be read."
@@ -12220,6 +12228,10 @@ msgstr "Enregistrer pour tout le monde"
 #: crates/ambre-trame/src/chrome/view_bar.rs
 msgid "Nobody else sees this filter."
 msgstr "Personne d’autre ne voit ce filtre."
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Open for you alone."
+msgstr "Ouverte pour vous uniquement."
 
 #: crates/ambre-trame/src/chrome/views_panel.rs
 msgid "Rename the view"

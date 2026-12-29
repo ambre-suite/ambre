@@ -13,6 +13,7 @@ use ambre_core::id::{Document, Id};
 use ambre_logic::app::LogicCommand;
 use leptos::prelude::*;
 
+use crate::chrome_status::Shows;
 use crate::creating;
 use crate::host::DocSwitcher;
 use crate::input_gate::Typed;
@@ -154,6 +155,7 @@ impl RouteBinding {
                 // matching `DocumentReady`.
                 self.chrome_status.update(|s| {
                     s.gone = None;
+                    s.refused = None;
                     s.hydrating = if cur_doc.is_some() {
                         Hydration::Hydrating
                     } else {
@@ -184,7 +186,7 @@ impl RouteBinding {
         // A gate closed for a document the page still goes to stays closed:
         // the view shows the one that leaves.
         let shown = cur_doc.map(|(_, id)| id);
-        if shown.is_some() && self.chrome_status.with_untracked(|s| s.gone.is_some()) {
+        if shown.is_some() && self.chrome_status.with_untracked(|s| s.shows()) == Shows::Card {
             self.shut(shown);
         } else if shown.is_some() && (self.gate == Gate::Open || self.gate == Gate::Closed(shown)) {
             self.settle();

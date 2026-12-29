@@ -49,14 +49,14 @@
 | `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 59 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
-| `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 14 |  |
+| `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 16 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 26 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 200 | 1 |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 203 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 168 |  |
-| `message-bus` | The contract the three threads talk over. | partial | 68 |  |
+| `message-bus` | The contract the three threads talk over. | partial | 69 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3058 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3064 contract rows, 19 loose.**

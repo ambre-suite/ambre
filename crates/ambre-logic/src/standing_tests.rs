@@ -10,9 +10,8 @@ use ambre_core::id::Snapshot;
 use ambre_core::index::Pos;
 use ambre_core::schema::{MetaKey, SchemaRefusal};
 use ambre_core::{DeltaBytes, Payload, SnapshotBytes};
-use ambre_prose::message::ProseEvent;
-use ambre_toile::message::{ToileCommand, ToileEvent};
-use ambre_trame::message::{CellPos, TrameEvent};
+use ambre_toile::message::ToileCommand;
+use ambre_trame::message::CellPos;
 use loro::ExportMode;
 
 /// The version of a build that does not exist yet.
@@ -240,7 +239,7 @@ impl Rig {
         let mut role = None;
         for event in self.ui.try_iter() {
             match event {
-                UiEvent::Viewport { event, .. } => refusals.extend(refusal_in(&event)),
+                UiEvent::DocumentRefused { refusal, .. } => refusals.push(refusal),
                 UiEvent::DocumentReady { role: told, .. }
                 | UiEvent::DocumentRole { role: told, .. } => role = Some(told),
                 _ => {}
@@ -294,15 +293,6 @@ impl Rig {
     }
 }
 
-fn refusal_in(event: &AppEvent) -> Option<SchemaRefusal> {
-    match event {
-        AppEvent::Prose(ProseEvent::DocumentRefused { refusal })
-        | AppEvent::Trame(TrameEvent::DocumentRefused { refusal })
-        | AppEvent::Toile(ToileEvent::DocumentRefused(refusal)) => Some(*refusal),
-        _ => None,
-    }
-}
-
 /// `SCHEMA-006`, `SCHEMA-008`, `RESID-053`: the relay serves a document a
 /// newer build wrote.
 #[test]
@@ -314,10 +304,7 @@ fn a_newer_document_the_relay_serves_is_refused_in_every_application() {
         rig.ready();
         assert_eq!(rig.doc().crdt().oplog_vv(), before, "{app:?}: it was read");
         let (refusals, role) = rig.told();
-        assert!(
-            matches!(refusals.as_slice(), [SchemaRefusal::DocumentTooNew { .. }]),
-            "{app:?}: {refusals:?}"
-        );
+        assert_eq!(refusals, [SchemaRefusal::Newer], "{app:?}");
         assert_eq!(role, Some(Role::Viewer), "{app:?}: the page takes letters");
         rig.assert_sealed();
     }
@@ -332,7 +319,7 @@ fn bytes_no_engine_reads_from_the_relay_seal_the_document() {
         rig.serve(Payload::new(b"no engine reads this".to_vec()), 40);
         rig.ready();
         let (refusals, role) = rig.told();
-        assert_eq!(refusals, [SchemaRefusal::PayloadRejected], "{app:?}");
+        assert_eq!(refusals, [SchemaRefusal::Unreadable], "{app:?}");
         assert_eq!(role, Some(Role::Viewer), "{app:?}");
         rig.assert_sealed();
     }
@@ -393,10 +380,7 @@ fn a_peer_that_moves_to_a_newer_version_seals_the_older_one() {
         );
         rig.serve(newer.export_snapshot(), 2);
         let (refusals, role) = rig.told();
-        assert!(
-            matches!(refusals.as_slice(), [SchemaRefusal::DocumentTooNew { .. }]),
-            "{app:?}: {refusals:?}"
-        );
+        assert_eq!(refusals, [SchemaRefusal::Newer], "{app:?}");
         assert_eq!(role, Some(Role::Viewer), "{app:?}");
         rig.persist.try_iter().for_each(drop);
         rig.assert_sealed();
@@ -421,7 +405,8 @@ fn a_document_of_foreign_deltas_alone_is_sealed() {
                 rig.receive(foreign, 1);
             }
             rig.ready();
-            assert_eq!(rig.told().1, Some(Role::Viewer), "{app:?}");
+            let told = (vec![SchemaRefusal::Newer], Some(Role::Viewer));
+            assert_eq!(rig.told(), told, "{app:?}");
             rig.assert_sealed();
         }
     }
@@ -435,9 +420,10 @@ fn a_newer_copy_the_relay_knows_nothing_of_is_kept() {
         let mut rig = Rig::open(app);
         rig.restore(written_at(app, NEWER).export_snapshot());
         assert!(!rig.edit_travels(), "{app:?}: an edit before the relay");
+        assert!(rig.told().0.is_empty(), "{app:?}: the relay may serve one");
         rig.ready();
         let (refusals, role) = rig.told();
-        assert!(!refusals.is_empty(), "{app:?}");
+        assert_eq!(refusals, [SchemaRefusal::Newer], "{app:?}");
         assert_eq!(role, Some(Role::Viewer), "{app:?}");
         rig.assert_sealed();
     }
@@ -458,7 +444,11 @@ fn a_refused_copy_gives_way_to_what_the_relay_serves() {
                 rig.receive(delta_past(&peer, &loro::VersionVector::default()), 1);
             }
             rig.ready();
-            assert_eq!(rig.told().1, Some(Role::Owner), "{app:?}");
+            assert_eq!(
+                rig.told(),
+                (Vec::new(), Some(Role::Owner)),
+                "{app:?}: all is well, and the page says it is not"
+            );
             assert!(rig.edit_travels(), "{app:?}: the document stays closed");
         }
     }

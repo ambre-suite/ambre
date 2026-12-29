@@ -1047,6 +1047,7 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
 async fn a_user_filters_for_their_eyes_alone() {
     const FILTER: &str = ".ambre-filter-popover";
     const BAR: &str = ".ambre-trame-view-bar";
+    const NOTE: &str = ".ambre-trame-view-note";
     let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
     page.choose_at(cell(1, 0), "Filter the column").await;
     page.writes();
@@ -1054,11 +1055,13 @@ async fn a_user_filters_for_their_eyes_alone() {
         .await;
     assert!(page.all(FILTER).is_empty(), "the popover closed");
     assert_eq!(page.all(BAR).len(), 1, "the bar names the view");
+    assert_eq!(page.texts(NOTE), ["Nobody else sees this filter."]);
     let sent = page.writes();
     assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
 
     page.press_on(".ambre-trame-view-save").await;
     assert_eq!(page.texts(".ambre-trame-view-name"), ["View 1"]);
+    assert_eq!(page.texts(NOTE), ["Open for you alone."]);
     assert!(page.all(".ambre-trame-view-save").is_empty(), "saved once");
     page.press_on(".ambre-trame-view-leave").await;
     assert!(page.all(BAR).is_empty(), "the view is left");

@@ -61,6 +61,14 @@ textarea {
     font: inherit;
 }
 
+/* The hint of an empty field takes the faint ink of the theme, not the one
+   grey of the browser (`UI-THREAD-099`). Firefox fades a hint on its own, so
+   the rule sets the opacity as well. */
+::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+}
+
 /* Native form controls: tint the checked fill with the accent. Global (every
    app chrome that uses checkboxes). */
 input[type="checkbox"],
@@ -402,9 +410,15 @@ body {
     background: var(--bg);
 }
 
-/* Nothing on that page edits or shares the document (`CHROME-686`). Two
+/* A document this build does not read has no sync state to show. */
+body:has(.ambre-doc-refused) .ambre-header .ambre-sync {
+    display: none;
+}
+
+/* Nothing on that page edits, shares or presents the document (`CHROME-686`). Two
    classes and `body` outrank the look of each control. */
 body:has(.ambre-doc-gone) .ambre-header-end > .ambre-primary-button,
+body:has(.ambre-doc-gone) .ambre-header .ambre-present-split,
 body:has(.ambre-doc-gone) .ambre-content > .ambre-creation-bar,
 body:has(.ambre-doc-gone) .ambre-content .ambre-icon-button.ambre-fab[data-look],
 body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
@@ -442,6 +456,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4);
+}
+
+.ambre-gone-actions .ambre-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
 }
 
 .ambre-gone-home {
@@ -3399,10 +3419,6 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
     font: inherit;
     font-size: var(--font-body);
-}
-
-.murmure-field input::placeholder {
-    color: var(--text-faint);
 }
 
 .murmure-field input:focus {
@@ -12388,10 +12404,6 @@ button.ambre-code-name:focus-visible {
     border: none;
     border-bottom: 1px solid var(--border);
     outline: none;
-}
-
-.ambre-palette-query::placeholder {
-    color: var(--text-faint);
 }
 
 .ambre-palette-list {

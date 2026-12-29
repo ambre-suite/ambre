@@ -284,8 +284,8 @@ phone hides the formula bar out of an edit, and never this one, whose buttons go
 (`TRAME-UI-382`).
 
 On a temporary view, "Save for everyone" keeps it under the first free name `View N`. The bar then
-shows that name, with the saved view open (`TRAME-FEAT-112`). The panel lists the saved views, and
-renames one in its place (`TRAME-UI-329`).
+shows that name and "Open for you alone.", with the saved view open (`TRAME-FEAT-112`). The panel
+lists the saved views, and renames one in its place (`TRAME-UI-329`).
 
 The header strips draw on the grey of the grid
 lines, a neutral token. The headers of the active cell stay the only accent ones

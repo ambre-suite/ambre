@@ -107,6 +107,7 @@ is what a full queue means.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `BUS-038` | `POST` | An event for a view MUST reach that view in the order the Logic thread sent it, past a full queue. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::a_refused_main_view_event_waits_and_arrives_in_order` -- three events on a queue of one reach the main view in send order; `::the_main_view_backlog_drains_on_the_next_frame` -- the next frame's flush hands over what waited, ahead of that frame's fresh event; `::a_refused_event_waits_and_arrives_in_order` -- the same for an embedded view | none | verified |
+| `BUS-069` | `POST` | A document this build cannot read MUST be told to the page once, whatever its application, after the relay had its turn to serve one it reads. | this spec section 2; `ambre-spec-residency.md`, `RESID-053` | `ambre_logic::standing_tests::a_newer_document_the_relay_serves_is_refused_in_every_application` -- one event, then the role; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves` -- nothing told; `ambre_logic::waiting::tests::a_lost_delta_is_told_from_the_scaffold_of_a_newer_build` -- a newer build is told from a lost delta | none | verified |
 | `BUS-039` | `FAIL` | An event that a view's full queue refuses MUST NOT be dropped in silence. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::an_overflowing_main_view_backlog_says_what_it_dropped` -- past its bound the backlog drops its oldest event and logs one error per drop; `::an_overflowing_backlog_says_what_it_dropped` -- the same for an embedded view | none | verified |
 | `BUS-040` | `FRAME` | An event waiting for one view MUST NOT hold back the events of another view. | this spec section 2; `BUS-038` | `ambre_app::switchboard::tests::a_full_view_holds_back_no_other_view` -- a full main view leaves a child its events, and a full child leaves the main view its own | none | verified |
 | `BUS-041` | `POST` | A view that lost an event MUST have its document resent once its queue takes events again. | this spec section 2; `BUS-039`; `ambre-spec-budgets.md section 6` | `ambre_app::switchboard::tests::a_main_view_that_lost_an_event_has_its_document_resent_once_it_reads` -- once, and not while the view still lags; `::an_embedded_view_that_lost_an_event_has_its_document_resent_once_it_reads`; `::a_view_gone_after_a_loss_asks_for_nothing` | none | verified |
@@ -126,7 +127,7 @@ is what a full queue means.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: a byte
   leaves through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 52 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
+* **Verification.** 53 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
   role, a service round trip, the lossy gate, a full queue and a resend. Native views drive the
   input gate and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier
   reads the busy notice. The native tier drives the view fan-out past its bound, and the common
@@ -153,7 +154,7 @@ travels towards the downstream worker and an `Event` always flows back.
 | Flow | Type | Module | Variants |
 |---|---|---|---|
 | UI to Logic | `LogicCommand` | `logic.rs` | 22 |
-| Logic to UI | `UiEvent` | `ui.rs` | 26 |
+| Logic to UI | `UiEvent` | `ui.rs` | 34 |
 | Logic to Sync | `SyncCommand` | `command.rs` | 39 |
 | Sync to Logic | `LogicEvent` | `event/logic_event.rs` | 55 |
 | shared service plane | `RestCommand` / `RestEvent` / `Request` | `rest.rs` | 31 / 34 |
@@ -372,6 +373,11 @@ id and write the first state. A `PersistWrite::Ack` follows the copy, and Main a
 `LogicCommand::Stored` once no write is in flight. `UiEvent::Created` then opens the document
 (`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`). A file
 that landed takes the same path through `LogicCommand::LandFile` (`DOCFILE-024`).
+
+**A refused document is one event for the page.** `UiEvent::DocumentRefused` carries the document and
+why, for every application (`BUS-069`). It precedes the fall of the role, so the page shows its card
+and not a notice of the role. A refused copy of the device tells nothing by itself, since the relay
+may serve one this build reads.
 
 `LogicCommand::Duplicate` answers `UiEvent::Duplicated` once (`ambre-spec-duplicate.md section 4`).
 
