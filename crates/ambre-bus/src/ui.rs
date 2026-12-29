@@ -269,9 +269,10 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
 
     /// The settings of the account, read whole whenever one changes, here or
     /// on another device (`SETTINGS-012`). The view applies them, and writes
-    /// the boot hint of the device from them (`SETTINGS-029`).
+    /// the boot hint of the device from them (`SETTINGS-029`). In a box, so
+    /// no other event of the queue takes their room.
     SettingsChanged {
-        settings: ambre_client_core::UserSettings,
+        settings: Box<ambre_client_core::UserSettings>,
     },
 
     /// The document the launcher asked for is created, and the local store

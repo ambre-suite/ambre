@@ -61,3 +61,18 @@ pub(super) const REFERENCE_ENTRY: Command = Command {
     home: Home::CreationBar,
     description: None,
 };
+
+/// The words of the slash item and of the command, which open the picker.
+pub const SIGN_ITEM: ambre_commands::TitleWords = ambre_commands::words!("Special characters");
+
+/// Insert a special character.
+pub(super) const SIGN_ENTRY: Command = Command {
+    id: INSERT_SIGN,
+    title: SIGN_ITEM,
+    icon: Some(StaticKey::<Icons>::new("omega")),
+    trigger: ambre_commands::Trigger::Slash(SIGN_ITEM),
+    keybindings: &[],
+    category: INSERT,
+    home: Home::CreationBar,
+    description: None,
+};

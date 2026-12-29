@@ -7,13 +7,11 @@ use ambre_chrome::Checked;
 use ambre_chrome::commands::Keymap;
 use ambre_commands::{TitleWords, words};
 use ambre_core::{Availability, Board, Commands, Flag as _, Scale, StaticKey, View};
-use leptos::prelude::{Callback, Get as _, RwSignal, With as _};
+use leptos::prelude::{Callable as _, Callback, Get as _, RwSignal, With as _};
 
 use super::icons;
 use crate::ui::Tool;
-use crate::ui::grid::BoardLook;
 use crate::ui::menu::CtxScope;
-use crate::ui::view::PointerMode;
 use crate::ui::{arrow, menu_bar, palette};
 
 /// What the answers of the page of a board read.
@@ -24,8 +22,7 @@ pub struct Reads {
     pub history: super::Toggles,
     pub tool: RwSignal<Tool>,
     pub zoom: RwSignal<Scale<Board, View>>,
-    /// How the user looks at the board, with the mode of the pointer.
-    pub board: RwSignal<BoardLook>,
+    pub board: RwSignal<crate::ui::grid::BoardLook>,
 }
 
 /// What a page of this application offers its user (`CHROME-696`), and why a
@@ -33,7 +30,7 @@ pub struct Reads {
 /// holds (`CHROME-733`).
 #[must_use]
 pub fn page_access(reads: Reads) -> ambre_chrome::PageAccess {
-    let pointer = move |mode| reads.board.with(|board| board.pointer) == mode;
+    let pointer = super::pointer_checked(reads.board);
     ambre_chrome::PageAccess::new(crate::ui::commands::READS)
         .with_off(Callback::new(move |id| why_off(reads, id)))
         .with_current(Callback::new(move |id| {
@@ -45,11 +42,7 @@ pub fn page_access(reads: Reads) -> ambre_chrome::PageAccess {
                 id if palette::TOOL_COMMANDS.contains(&id) => {
                     palette::command_for_tool(reads.tool.get()) == Some(id)
                 }
-                // The way the wheel moves the board (`TOILE-UI-588`).
-                menu_bar::POINTER_AUTO => pointer(PointerMode::Auto),
-                menu_bar::POINTER_MOUSE => pointer(PointerMode::Mouse),
-                menu_bar::POINTER_TRACKPAD => pointer(PointerMode::Trackpad),
-                _ => return None,
+                _ => return pointer.run(id),
             }))
         }))
 }

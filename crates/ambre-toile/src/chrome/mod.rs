@@ -98,6 +98,7 @@ pub use palette::{ToolPalette, creation_run};
 pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel, live_title};
 pub use presenter_view::{PresenterRemote, PresenterScreen, PresenterView};
 pub use status::StatusBar;
+use status::pointer_checked;
 
 // The presenter panel's pure model (counter + notes diff) is host-tested in
 // `ui::presenter`, like `ui::find`. Re-export it so the launcher and tests

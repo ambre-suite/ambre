@@ -17,6 +17,7 @@ use ambre_toile::chrome::{
 };
 use ambre_toile::message::{Broadcast, ElementKind};
 use ambre_toile::ui::PanelState;
+use ambre_toile::ui::Tool;
 use ambre_toile::ui::arrow::WireLook;
 use ambre_toile::ui::floatbar::FloatBar;
 use ambre_toile::ui::grid::BoardLook;
@@ -58,13 +59,27 @@ fn reading(root: &web_sys::Element, selector: &str, words: &str) -> Option<web_s
         .find(|el| el.text_content().is_some_and(|text| text.contains(words)))
 }
 
+/// The access of a page that shows `board`, with nothing selected.
+fn access_over(board: RwSignal<BoardLook>) -> PageAccess {
+    page_access(Reads {
+        scope: RwSignal::new(CtxScope::default()),
+        history: Toggles {
+            undo_enabled: RwSignal::new(Availability::Disabled),
+            redo_enabled: RwSignal::new(Availability::Disabled),
+        },
+        tool: RwSignal::new(Tool::Select),
+        zoom: RwSignal::new(Scale::ONE),
+        board,
+    })
+}
+
 /// `TOILE-UI-587`: the Present menu lists the slide order to a user who can
 /// write, and not to a reader. The other entries stay, and start the show.
 #[wasm_bindgen_test]
 async fn a_reader_is_offered_no_slide_order() {
     let owner = Owner::new();
     owner.set();
-    let access = board_access(RwSignal::default());
+    let access = access_over(RwSignal::new(BoardLook::default()));
     provide_context(access);
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let root = mounted(move || {
@@ -98,21 +113,7 @@ async fn a_reader_is_offered_no_slide_order() {
     root.remove();
 }
 
-/// The access of the page of a board, over `board` and an empty selection.
-fn board_access(board: RwSignal<BoardLook>) -> PageAccess {
-    page_access(Reads {
-        scope: RwSignal::default(),
-        history: Toggles {
-            undo_enabled: RwSignal::new(Availability::Enabled),
-            redo_enabled: RwSignal::new(Availability::Enabled),
-        },
-        tool: RwSignal::default(),
-        zoom: RwSignal::new(Scale::ONE),
-        board,
-    })
-}
-
-/// `TOILE-UI-588`, `CHROME-732`, `CHROME-733`: the palette marks the way the wheel moves the
+/// `TOILE-UI-588`: the palette marks the way the wheel moves the
 /// board, and that way alone. A press on another runs its command, and the
 /// mark follows the board. A command that sets nothing carries no mark.
 #[wasm_bindgen_test]
@@ -120,8 +121,8 @@ async fn the_palette_marks_the_pointer_that_holds() {
     let owner = Owner::new();
     owner.set();
     let board = RwSignal::new(BoardLook::default());
+    provide_context(access_over(board));
     let open = RwSignal::new(Openness::Open);
-    provide_context(board_access(board));
     let root = mounted(move || {
         view! {
             <ambre_chrome::CommandPalette
@@ -327,7 +328,7 @@ async fn the_bar_of_a_locked_shape_offers_no_write() {
 async fn the_menu_of_a_reader_shows_the_view() {
     let owner = Owner::new();
     owner.set();
-    let access = board_access(RwSignal::default());
+    let access = access_over(RwSignal::new(BoardLook::default()));
     provide_context(access);
     access.set(Writing::ReadOnly);
     let arrow = CtxScope {
@@ -373,7 +374,7 @@ async fn the_menu_of_a_reader_shows_the_view() {
 fn a_reader_keeps_each_command_of_their_menu() {
     let owner = Owner::new();
     owner.set();
-    let access: PageAccess = board_access(RwSignal::default());
+    let access = access_over(RwSignal::new(BoardLook::default()));
     access.set(Writing::ReadOnly);
     assert!(menu::READER.into_iter().all(|id| access.offers(id)));
 }

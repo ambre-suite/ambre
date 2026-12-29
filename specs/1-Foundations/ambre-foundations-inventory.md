@@ -37,9 +37,9 @@
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 108 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 86 |  |
-| `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 18 |  |
+| `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 20 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 31 |  |
-| `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 84 |  |
+| `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 86 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 18 |  |
@@ -47,7 +47,7 @@
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
 | `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 59 |  |
-| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
+| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 89 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 14 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
@@ -61,9 +61,9 @@
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
-| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
+| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 41 |  |
 | `server` | The one process every client talks to. | partial | 228 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 358 | 3 |
+| `shell` | Where each command of a document page lives. | partial | 360 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 115 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3033 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3040 contract rows, 19 loose.**

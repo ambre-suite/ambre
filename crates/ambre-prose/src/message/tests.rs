@@ -179,6 +179,7 @@ fn an_authored_text_prints_its_length_alone() {
                 text: secret.clone(),
                 html: Some(secret.clone()),
                 payload: None,
+                held: crate::message::HeldMarks::default(),
             }
         ),
         format!(

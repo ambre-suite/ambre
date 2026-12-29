@@ -30,6 +30,7 @@ fn a_paste_of_ambre_bytes_waits_on_no_module() {
         text: "own".to_owned(),
         html: Some(html.clone()),
         payload,
+        held: crate::message::HeldMarks::default(),
     };
     assert_eq!(ProseState::conversion_family(&paste(Some(payload))), None);
     assert_eq!(
@@ -55,6 +56,7 @@ fn a_paste_owes_its_html_read_to_the_converter_thread_and_writes_on_the_answer()
             text: "plain".to_owned(),
             html: Some(html),
             payload: None,
+            held: crate::message::HeldMarks::default(),
         },
         Ok(&converter),
     );
@@ -89,6 +91,7 @@ fn a_paste_whose_read_fails_lands_its_plain_text() {
             text: "plain".to_owned(),
             html: Some("<h1>Title</h1>".to_owned()),
             payload: None,
+            held: crate::message::HeldMarks::default(),
         },
         Ok(&converter),
     );

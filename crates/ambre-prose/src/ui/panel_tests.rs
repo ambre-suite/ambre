@@ -276,7 +276,8 @@ fn a_paper_keeps_the_orientation_and_a_turn_swaps_the_dimensions() {
 /// The page's context menu lists cut, copy and paste first. Then come
 /// commands the text and actions sections show (`CHROME-182`,
 /// `CHROME-209`). They are bold, italic and the link, then the comment
-/// and clearing the formatting (`CHROME-179`, `CHROME-214`).
+/// and clearing the formatting (`CHROME-179`, `CHROME-214`). The four cases
+/// end the menu (`PROSE-UI-727`).
 #[test]
 fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     assert_eq!(
@@ -290,9 +291,16 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
             commands::LINK,
             commands::COMMENT_SELECTION,
             commands::CLEAR_FORMATTING,
+            commands::SENTENCE_CASE,
+            commands::LOWER_CASE,
+            commands::UPPER_CASE,
+            commands::CAPITAL_PER_WORD,
         ]
     );
-    assert_eq!(commands::MENU_GROUP_ENDS, [commands::PASTE, commands::LINK]);
+    assert_eq!(
+        commands::MENU_GROUP_ENDS,
+        [commands::PASTE, commands::LINK, commands::CLEAR_FORMATTING]
+    );
     let menu: Vec<Reach> = commands::CONTEXT_MENU
         .into_iter()
         .map(Reach::Command)
@@ -305,6 +313,7 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
         assert!(
             commands::MENU_CLIPBOARD.contains(&id)
                 || TEXT_COMMANDS.contains(&id)
+                || commands::CASE_MENU.contains(&id)
                 || ACTION_COMMANDS.contains(&id),
             "{id:?} is a control of the text or actions section"
         );
@@ -327,6 +336,8 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     {
         assert!(
             TEXT_COMMANDS.contains(&command.id)
+                || commands::CASE_MENU.contains(&command.id)
+                || command.id == commands::CHANGE_CASE
                 || ACTION_COMMANDS.contains(&command.id)
                 || commands::STYLE_COMMANDS.contains(&command.id),
             "{:?} is in the panel",

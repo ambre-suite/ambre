@@ -34,6 +34,10 @@ impl ProseUiState {
             })
             .accepted()
         });
+        if started {
+            // The marker leaves the text, and its marks with it.
+            self.held_again();
+        }
         if rest.is_empty() {
             return consumed;
         }

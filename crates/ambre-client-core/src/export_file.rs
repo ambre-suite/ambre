@@ -237,7 +237,7 @@ fn clean_stem(text: &str, room: Len<Byte>) -> String {
 /// zero-width non-joiner U+200C spells Persian and Indic words. The
 /// zero-width joiner U+200D joins emoji sequences. The tag characters
 /// U+E0020 to U+E007F spell subdivision flags.
-const fn is_deceptive_character(c: char) -> bool {
+pub(crate) const fn is_deceptive_character(c: char) -> bool {
     matches!(
         c,
         // The bidirectional controls: the Arabic letter mark, the two

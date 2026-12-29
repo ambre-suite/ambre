@@ -116,6 +116,7 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             text: text(),
             html: None,
             payload: None,
+            held: crate::message::HeldMarks::default(),
         },
         ProseCommand::Paste {
             at: anchor,
@@ -123,6 +124,7 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             text: text(),
             html: None,
             payload: None,
+            held: crate::message::HeldMarks::default(),
         },
         ProseCommand::FormatSelection {
             anchor,
@@ -146,6 +148,11 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             anchor,
             focus,
             edit: m::DropCapEdit::default(),
+        },
+        ProseCommand::SetSelectionCase {
+            anchor,
+            focus,
+            step: m::CaseStep::Next,
         },
         ProseCommand::SetSelectionKind {
             anchor,

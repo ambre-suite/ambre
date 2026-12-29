@@ -24,6 +24,24 @@ use leptos::prelude::*;
 
 use crate::ui::status::{SelStats, bounds_label, count_label};
 
+/// Whether the way the wheel moves the board is the one a command sets, which
+/// the palette marks (`TOILE-UI-588`). `None` for any other command.
+pub fn pointer_checked(board: RwSignal<crate::ui::grid::BoardLook>) -> ambre_chrome::IsCurrent {
+    use crate::ui::menu_bar::{POINTER_AUTO, POINTER_MOUSE, POINTER_TRACKPAD};
+    use crate::ui::view::PointerMode;
+    Callback::new(move |id| {
+        let mode = match id {
+            POINTER_AUTO => PointerMode::Auto,
+            POINTER_MOUSE => PointerMode::Mouse,
+            POINTER_TRACKPAD => PointerMode::Trackpad,
+            _ => return None,
+        };
+        Some(ambre_chrome::Checked::from_bool(
+            board.with(|b| b.pointer) == mode,
+        ))
+    })
+}
+
 /// The Toile status bar component: app label + selection aggregates on the left,
 /// interactive zoom + fps chips on the right. `stats` is `None` while no
 /// selection reply has arrived. `zoom` is the shared board-zoom factor the canvas
