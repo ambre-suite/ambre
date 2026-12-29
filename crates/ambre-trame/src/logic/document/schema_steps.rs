@@ -24,6 +24,17 @@ use crate::{Col, MergeSpan, Row};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
+/// Version 20 to 21: each sheet may hold pivot tables in `pivots_{sheet}`
+/// (`ambre-spec-trame-schema.md section 7`).
+///
+/// No version-20 workbook holds one, so the step stamps the version alone. A
+/// peer of version 20 would show an empty sheet and export it so. The raised
+/// version keeps such a peer from opening the workbook.
+pub(super) fn pivots_v21(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    Ok(())
+}
+
 /// Version 19 to 20: a reply of a comment may say when its author corrected
 /// it, under `edited_at` (`ambre-spec-trame-schema.md section 7`).
 ///

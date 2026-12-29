@@ -11,6 +11,7 @@ use super::batch::{
 #[cfg(test)]
 use super::flags::RemotePath;
 use super::flags::{Lines, LocalNote, Reach, Readers};
+use crate::logic::cells::EngineLayouts;
 use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
@@ -203,13 +204,14 @@ fn note_purged(root: SheetRoot, sheet: Id<Sheet>, keys: &[KeyChange<'_>], import
 /// Place one container change in the note.
 fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
     let ContainerID::Root { name, .. } = change.target else {
-        // The threads of a sheet and the objects that float over it are the
-        // only nested containers of the workbook. Any other a peer wrote.
+        // The threads of a sheet, the objects that float over it and its
+        // pivot tables are the only nested containers of the workbook. Any
+        // other a peer wrote.
         match nested_root(change) {
             Some((SheetRoot::Comments, sheet)) => {
                 imported.comments.insert(sheet);
             }
-            Some((SheetRoot::Floating, _)) => {}
+            Some((SheetRoot::Floating | SheetRoot::Pivots, _)) => {}
             _ => imported.reach = Reach::Whole,
         }
         return;
@@ -273,9 +275,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         SheetRoot::Validations | SheetRoot::Protections => {
             imported.rules.insert(sheet);
         }
-        // The tail reads the objects of the sheet again when the workbook
-        // moved.
-        SheetRoot::Floating => {}
+        // The tail reads the objects of the sheet and the pivot tables again
+        // when the workbook moved.
+        SheetRoot::Floating | SheetRoot::Pivots => {}
         // No cache holds a saved view: the tail lists them again.
         SheetRoot::FilterViews => {
             imported.views.insert(sheet);
@@ -749,7 +751,7 @@ impl TrameState {
 
     /// The layout of every sheet but the active one, keyed by engine index,
     /// as [`engine_indices`](Self::engine_indices) builds them.
-    pub(in crate::logic) fn other_engine_indices(&self) -> HashMap<Pos<EngineSheet>, SheetIndex> {
+    pub(in crate::logic) fn other_engine_indices(&self) -> EngineLayouts {
         self.sheets_by_idx
             .iter()
             .enumerate()

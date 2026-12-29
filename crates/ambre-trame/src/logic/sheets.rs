@@ -233,21 +233,9 @@ impl TrameState {
     /// empty; its containers are created lazily on first write. Does not switch
     /// the active sheet (the UI sends [`TrameCommand::ActivateSheet`] for that).
     pub(super) fn create_sheet(&mut self, name: &SheetName) -> TrameOutcome {
-        // Mint before the first write: a spent counter refuses the sheet with
-        // the document untouched.
-        let Some(id) = self.mint_sheet_id() else {
-            return TrameOutcome::display_only(vec![sheet_ids_exhausted()]);
-        };
-        self.hold_default_sheet();
-        let name = self.free_sheet_name(name);
-        let _ = self
-            .doc
-            .get_map(Root::Sheets.as_str())
-            .insert(id.as_str(), name.as_str());
-        let _ = self
-            .doc
-            .get_movable_list(Root::SheetOrder.as_str())
-            .push(id.as_str());
+        if let Err(refused) = self.add_sheet(name) {
+            return refused;
+        }
         self.doc.commit();
         // The new id sorts among the existing ones, so the engine index of
         // every sheet after it moves up. A compiled reference holds the old
@@ -259,6 +247,31 @@ impl TrameState {
             update,
             ephemeral: None,
         }
+    }
+
+    /// Write a sheet called `name`, or the next free name, uncommitted. The
+    /// caller feeds the engine again.
+    ///
+    /// # Errors
+    ///
+    /// The answer to a session that has no fresh sheet id left.
+    pub(super) fn add_sheet(&mut self, name: &SheetName) -> Result<Id<Sheet>, TrameOutcome> {
+        // Mint before the first write: a spent counter refuses the sheet with
+        // the document untouched.
+        let Some(id) = self.mint_sheet_id() else {
+            return Err(TrameOutcome::display_only(vec![sheet_ids_exhausted()]));
+        };
+        self.hold_default_sheet();
+        let name = self.free_sheet_name(name);
+        let _ = self
+            .doc
+            .get_map(Root::Sheets.as_str())
+            .insert(id.as_str(), name.as_str());
+        let _ = self
+            .doc
+            .get_movable_list(Root::SheetOrder.as_str())
+            .push(id.as_str());
+        Ok(id)
     }
 
     /// Rename a sheet's display label (LWW on the name). The stable id is
@@ -549,7 +562,7 @@ impl TrameState {
 
 /// The per-sheet containers that hold what a user puts in a sheet. The two
 /// axes are not among them: they hold the order of rows and columns alone.
-const SHEET_DATA: [SheetRoot; 9] = [
+const SHEET_DATA: [SheetRoot; 10] = [
     SheetRoot::Cells,
     SheetRoot::CellStyle,
     SheetRoot::Links,
@@ -559,6 +572,7 @@ const SHEET_DATA: [SheetRoot; 9] = [
     SheetRoot::Filters,
     SheetRoot::FilterHidden,
     SheetRoot::Floating,
+    SheetRoot::Pivots,
 ];
 
 /// The notice for a sheet create after the session minted its last sheet id.

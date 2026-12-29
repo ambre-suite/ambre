@@ -11,6 +11,7 @@ use ambre_core::{Count, Validated};
 use leptos::prelude::*;
 
 use super::data_panel::DataSignals;
+use super::form_actions::save_and_cancel;
 use super::panel::reach;
 use crate::message::{DefinedName, Formulas, NameEntry, TrameCommand};
 use crate::ui::data_forms::a1;
@@ -210,20 +211,11 @@ fn fields(form: RwSignal<State>, send: Callback<Msg>) -> AnyView {
         {move || refusal(refused.get()).map(|words| view! {
             <p class="ambre-trame-protect-note" role="alert">{words}</p>
         })}
-        <div class="ambre-trame-rule-actions">
-            <IconButton
-                look=IconLook::Ghost
-                icon=icondata::LuCheck
-                label=ambre_commands::tr!("Save the name")
-                on_press=Callback::new(move |()| send.run(Msg::SavePressed))
-            />
-            <IconButton
-                look=IconLook::Ghost
-                icon=icondata::LuX
-                label=ambre_commands::tr!("Cancel")
-                on_press=Callback::new(move |()| send.run(Msg::CancelPressed))
-            />
-        </div>
+        {save_and_cancel(
+                ambre_commands::tr!("Save the name"),
+                Callback::new(move |()| send.run(Msg::SavePressed)),
+                Callback::new(move |()| send.run(Msg::CancelPressed)),
+            )}
     }
     .into_any()
 }

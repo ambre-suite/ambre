@@ -45,6 +45,30 @@ fn a_key_asks_for_its_result_and_writes_nothing() {
     assert_eq!(state.result(), Some((CellPos::default(), &shown)));
 }
 
+/// `TRAME-UI-385`: the form waits behind the last row of the format list. It
+/// shows over a cell that holds a pattern, and while a text is not applied.
+#[test]
+fn the_form_waits_behind_the_last_row_of_the_list() {
+    let mut state = State::default();
+    state.update(Msg::CellShown(CellFormat::General));
+    assert_eq!(state.shows(), OwnForm::Away);
+    assert!(state.update(Msg::OwnPicked).is_none(), "nothing is written");
+    assert_eq!(state.shows(), OwnForm::Shown);
+    // The next cell has a family of its own.
+    state.update(Msg::CellShown(CellFormat::Percent));
+    assert_eq!(state.shows(), OwnForm::Away);
+    state.update(Msg::CellShown(custom("0.0")));
+    assert_eq!(state.shows(), OwnForm::Shown);
+    // A text the user wrote outlives a move (`CHROME-695`), and gives way to
+    // the family they choose.
+    state.update(Msg::Typed("0.00".to_owned()));
+    state.update(Msg::CellShown(CellFormat::General));
+    assert_eq!(state.shows(), OwnForm::Shown);
+    let given = given(state.update(Msg::FamilyPicked(CellFormat::Percent)));
+    assert_eq!(given, Some(CellFormat::Percent));
+    assert_eq!(state.shows(), OwnForm::Away);
+}
+
 /// `TRAME-UI-331`: Apply writes a pattern that reads, and nothing for a blank
 /// or a refused one.
 #[test]

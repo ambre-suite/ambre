@@ -23,6 +23,8 @@ pub(crate) mod dimensions;
 mod floating_keys;
 /// The `Line` trait that reads rows and columns the same way.
 mod line;
+/// The keys of the pivot tables of a sheet.
+mod pivot_keys;
 /// The container names, the style layout and the persisted schema version.
 pub mod schema;
 /// The schema reading belt (`SCHEMA-017`).
@@ -31,6 +33,9 @@ mod schema_reading;
 /// The readings of the objects over the cells, for the same belt.
 #[cfg(test)]
 mod schema_reading_floating;
+/// The frozen readings of a pivot table.
+#[cfg(test)]
+mod schema_reading_pivot;
 /// The schema shape belt (`SCHEMA-018`).
 #[cfg(test)]
 mod schema_shape;

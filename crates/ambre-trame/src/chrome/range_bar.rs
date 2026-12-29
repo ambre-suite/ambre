@@ -59,7 +59,7 @@ pub fn RangeBar(
         let controls: Vec<AnyView> = vec![
             command(registry::BOLD, Some(bold)).into_any(),
             super::panel::fill(style, theme, on_style),
-            super::panel::number_format(style, on_style, Some(caption)),
+            super::panel::number_format(style, on_style, Some(caption), None),
             view! { <span class="ambre-format-sep" aria-hidden="true"></span> }.into_any(),
             merge.into_any(),
             command(registry::SORT_RANGE_ASC, None).into_any(),

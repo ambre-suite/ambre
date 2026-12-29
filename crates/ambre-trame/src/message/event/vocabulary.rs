@@ -279,6 +279,15 @@ pub enum TrameEvent {
     /// while the sheet holds no line. Fit to window frames it (`CHROME-278`).
     UsedRange { range: Option<CellRect> },
 
+    /// The last cell with content of the row or of the sheet, replying to
+    /// [`RequestContentEnd`](super::super::TrameCommand::RequestContentEnd).
+    /// The grid goes there while its cursor is still on `from`.
+    ContentEnd {
+        from: CellPos,
+        mode: ambre_commands::SelectionMode,
+        at: CellPos,
+    },
+
     /// Every non-empty cell of grid column `col`, all rows, replying to
     /// [`RequestColumnContent`](super::super::TrameCommand::RequestColumnContent). The
     /// canvas measures them for an auto-fit (`TRAME-UI-128`).
@@ -388,6 +397,19 @@ pub enum TrameEvent {
     /// The objects that float over the active sheet (`trame-schema`), sent
     /// when one of them or a value one reads changed.
     Floating(Box<super::super::FloatingSheet>),
+
+    /// The pivot tables of the active sheet (`trame-pivot-tables`), sent when
+    /// what the panel shows of one changed.
+    Pivots(Box<super::super::PivotSheet>),
+
+    /// The labels a filter of a pivot table offers, replying to
+    /// [`RequestPivotLabels`](super::super::TrameCommand::RequestPivotLabels).
+    PivotLabels(Box<super::super::PivotLabels>),
+
+    /// The source a new pivot table starts from, replying to
+    /// [`RequestPivotSource`](super::super::TrameCommand::RequestPivotSource).
+    /// `None` when no cell around the user is filled.
+    PivotProposed(Option<super::super::PivotSource>),
 
     /// The values the list rule over the active cell offers, in its order,
     /// replying to [`RequestCellList`](super::super::TrameCommand::RequestCellList).
@@ -568,6 +590,8 @@ pub struct DisplayCell {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
     pub bg: Option<Rgb>,
+    /// What the cell stands on when it holds no fill of its own.
+    pub ground: super::super::CellGround,
     /// The bar a conditional format draws behind the text (`TRAME-432`).
     pub bar: Option<CellBar>,
     /// Font family (`None` = grid default).
@@ -603,6 +627,7 @@ impl Default for DisplayCell {
             row: Default::default(),
             col: Default::default(),
             text: Default::default(),
+            ground: Default::default(),
             raw: Default::default(),
             bold: Default::default(),
             italic: Default::default(),

@@ -5,7 +5,10 @@
 // Submodule of `logic`, so it reaches the private fields/helpers of the parent
 // module through the `use super::*` glob.
 
+use super::pivot::Face;
 use super::*;
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::message::{Grouping, StyleToggle};
 use ambre_client_core::NumberForms;
 use ambre_core::CellEdges;
 use ambre_core::Flag as _;
@@ -21,7 +24,7 @@ use serde::{Deserialize, Serialize};
 /// (`trame-schema`, `TRAME-016`). Two peers that concurrently restyle the same
 /// cell race exactly once, so the merged style is always one writer's, never a
 /// per-attribute blend.
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Debug, Serialize, Deserialize, Default, Clone, PartialEq)]
 pub(super) struct StyleRecord {
     pub(super) bold: ambre_core::Weight,
     pub(super) italic: ambre_core::Slant,
@@ -95,6 +98,31 @@ impl TrameState {
     // -------------------------------------------------------------------------
     // Rich manual formatting (`trame-cell-styles`)
     // -------------------------------------------------------------------------
+
+    /// Turn `toggle` over the selection, to the opposite of what the active
+    /// cell holds now. The page sends no value: the one it last heard of may
+    /// be of the cell the selection left (`TRAME-440`). A number in General
+    /// shows no grouping, and groups (`TRAME-331`).
+    pub(super) fn toggle_cell_style(&mut self, toggle: StyleToggle) -> TrameOutcome {
+        let shown = self.merge_master(self.active);
+        let mut patch = StylePatch::default();
+        match toggle {
+            StyleToggle::Bold => {
+                patch.bold = Some(Weight::from_bool(!self.bold.contains(&shown)));
+            }
+            StyleToggle::Italic => {
+                patch.italic = Some(Slant::from_bool(!self.italic.contains(&shown)));
+            }
+            StyleToggle::Grouping => {
+                let style = self.styles.get(&shown).unwrap_or(&self.style_base);
+                patch.grouping = Some(match style.shown_grouping() {
+                    Some(Grouping::Grouped) => Grouping::Ungrouped,
+                    Some(Grouping::Ungrouped) | None => Grouping::Grouped,
+                });
+            }
+        }
+        self.set_cell_style(patch)
+    }
 
     /// Apply a [`StylePatch`] to every cell of the tracked selection, then persist
     /// the merged styles in the CRDT. Reports the active cell's resulting style so
@@ -256,7 +284,7 @@ impl TrameState {
     /// toolbar alike (`TRAME-UI-093`, `TRAME-UI-094`, `TRAME-186`).
     pub(super) fn cell_is_numeric(&self, at: CellPos) -> bool {
         matches!(
-            self.engine.evaluated_value(self.active_cell_id(at)),
+            self.value_at(at),
             Some(CellValue::Number(n)) if n.is_finite()
         )
     }
@@ -351,9 +379,25 @@ impl TrameState {
     /// same wherever it is shown as text (`TRAME-108`).
     pub(super) fn displayed_text(&self, at: CellPos, forms: &NumberForms) -> String {
         let text = self.cell_text(at);
-        match self.styles.get(&at) {
-            Some(style) => self.format_display(at, text, style, forms),
-            None => self.format_display(at, text, &self.style_base, forms),
+        let style = self.styles.get(&at).unwrap_or(&self.style_base);
+        self.face_text((ACTIVE_SHEET, at), text, style, forms)
+    }
+
+    /// `text` as the cell shows it: in the words and the format of a pivot
+    /// table that stands there, else in the format of `style`.
+    pub(super) fn face_text(
+        &self,
+        (sheet, at): (Pos<EngineSheet>, CellPos),
+        text: String,
+        style: &CellStyle,
+        forms: &NumberForms,
+    ) -> String {
+        match self.pivot_face(sheet, at, style, self.language) {
+            Some(Face {
+                word: Some(word), ..
+            }) => word,
+            Some(face) => self.format_display(at, text, &face.style, forms),
+            None => self.format_display(at, text, style, forms),
         }
     }
 

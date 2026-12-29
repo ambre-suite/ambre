@@ -80,6 +80,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SortComplete
             | TrameEvent::SortRange { .. }
             | TrameEvent::UsedRange { .. }
+            | TrameEvent::ContentEnd { .. }
             | TrameEvent::ColumnContent { .. }
             | TrameEvent::FilterApplied { .. }
             | TrameEvent::ColumnValues { .. }
@@ -102,6 +103,9 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::ProtectionDenied { .. }
             | TrameEvent::Clipboard(..)
             | TrameEvent::Floating(_)
+            | TrameEvent::Pivots(_)
+            | TrameEvent::PivotLabels(_)
+            | TrameEvent::PivotProposed(_)
             | TrameEvent::ProtectionViolationWarning { .. } => {}
         }
     }
@@ -253,6 +257,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::ColumnValues { .. }
         | TrameEvent::SortRange { .. }
         | TrameEvent::UsedRange { .. }
+        | TrameEvent::ContentEnd { .. }
         | TrameEvent::ColumnContent { .. }
         | TrameEvent::SelectionStats { .. }
         | TrameEvent::FindResult { .. }
@@ -265,6 +270,9 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::CellList { .. }
         | TrameEvent::Clipboard(..)
         | TrameEvent::Floating(_)
+        | TrameEvent::Pivots(_)
+        | TrameEvent::PivotLabels(_)
+        | TrameEvent::PivotProposed(_)
         | TrameEvent::CondFormatsUpdated { .. } => {}
     }
 }

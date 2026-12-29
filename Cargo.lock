@@ -762,6 +762,7 @@ dependencies = [
  "blake2",
  "icondata",
  "icondata_core",
+ "icu_normalizer",
  "js-sys",
  "kurbo",
  "leptos",

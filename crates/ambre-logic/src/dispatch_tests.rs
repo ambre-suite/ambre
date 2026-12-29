@@ -1713,6 +1713,57 @@ fn a_document_the_launcher_creates_takes_its_creators_locale() {
     );
 }
 
+/// The undo step a view was last told of for `id`: whether one stands.
+fn last_undo(ui: &Receiver<UiEvent>, id: Id<Document>) -> Option<ambre_core::Availability> {
+    use ambre_prose::message::ProseEvent;
+    use ambre_toile::message::ToileEvent;
+    use ambre_trame::message::TrameEvent;
+    ui.try_iter()
+        .filter_map(|event| match event {
+            UiEvent::Viewport {
+                document_id,
+                event:
+                    AppEvent::Trame(TrameEvent::UndoState { undo, .. })
+                    | AppEvent::Toile(ToileEvent::UndoState { undo, .. })
+                    | AppEvent::Prose(ProseEvent::UndoState { undo, .. }),
+            } if document_id == id => Some(undo),
+            _ => None,
+        })
+        .last()
+}
+
+/// `UNDO-032`: a new document has nothing to undo, though its first writes
+/// are its creator's locale and its defaults.
+#[test]
+fn a_new_document_has_nothing_to_undo() {
+    let mut told = Vec::new();
+    for doc_type in [DocType::Trame, DocType::Toile, DocType::Prose] {
+        let (mut state, ui, _sync) = harness();
+        state.handle_logic_command(LogicCommand::SetReaderLocale {
+            reader: reader("fr-CA"),
+        });
+        let created = Id::<Document>::mint();
+        state.handle_logic_event(LogicEvent::Rest {
+            id: Some(ambre_bus::next_request()),
+            evt: RestEvent::DocumentCreated {
+                document_id: created,
+                doc_type,
+            },
+        });
+        state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id: created,
+            doc_type,
+        });
+        state.grant_identity(created);
+        state.handle_logic_command(LogicCommand::ResendState {
+            document_id: created,
+        });
+        told.push((doc_type, last_undo(&ui, created)));
+    }
+    let nothing = Some(ambre_core::Availability::Disabled);
+    assert!(told.iter().all(|(_, undo)| *undo == nothing), "{told:?}");
+}
+
 /// The launcher opens a created document only once the local store holds
 /// its first state. A lost write shows the failure and opens nothing
 /// (`BUS-047`, `BUS-048`).

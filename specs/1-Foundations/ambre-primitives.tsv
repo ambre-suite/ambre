@@ -2961,11 +2961,6 @@ ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | Byteco
 ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | Compiled::lines_back() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::evaluated_text() | ret | Option<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::is_formula_cell() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | SUM_SCALE | const | f64	math	a scalar multiplier: the power of two an exact sum scales its terms by when a partial overflows
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_partials() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_partials(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_sum() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_sum(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
 ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | first_num() | ret | Option<f64>	math	a term inside a formula: the first formula number of the first argument of a call
 ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_numeric() | ret | Vec<f64>	math	a term inside a formula: the formula numbers of the arguments, flattened from ranges
 ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_numeric_inner(out) | param | &mut Vec<f64>	math	a term inside a formula: the accumulator of the flattened formula numbers
@@ -3115,7 +3110,7 @@ ambre-crdt | src/history/rich.rs | crate::history::rich | Run::byte() | ret | us
 ambre-crdt | src/history/rich.rs | crate::history::rich | marks_of(attributes) | param | Option<impl IntoIterator<Item=(&'a String,&'a LoroValue)>>	foreign-api	the attribute map of a Loro text delta, keyed by the mark name as Loro hands it out
 ambre-crdt | src/history/shot.rs | crate::history::shot | Parent::Map.1 | field | &'a str	foreign-api	the map key LoroMap::insert and insert_container take
 ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::cell_text() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
+ambre-trame | src/logic/cell_writes.rs | crate::logic::cell_writes | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells() | ret | (Vec<(CellPos,&'a String,&'a LoroValue)>,LineRead)	foreign-api	the stored keys and values of a Loro map, each placed on its grid cell
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells(entries) | param | impl IntoIterator<Item=(&'a String,&'a LoroValue)>	foreign-api	the entries of a Loro map value, as the map hands them out
 ambre-trame | src/logic/fill.rs | crate::logic::fill | Series::Linear.step | field | f64	math	a term inside a formula: the step of a fill series, 1 for a lone number, else the difference of two finite sources, infinite past the largest number
@@ -3636,7 +3631,6 @@ ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldM
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::value() | ret | &'static str	newtype-inner	the mark value LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark.0 | field | String	newtype-inner	CrossRefMark's own hex text
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::as_str() | ret | &str	newtype-inner	CrossRefMark's own hex text, as the carrier mark stores it
-ambre-trame | src/ui/commands.rs | crate::ui::commands | SheetFilter::is_filtered() | ret | bool	generic	predicate or did-it-change return
 ambre-primitives | src/main.rs | crate | USAGE | const | &str	free-text	the usage line printed to the terminal
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | raster_of_layout(scale) | param | f64	math	a scalar multiplier: the scale of the drawing transform, the factor a layout size is multiplied by
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | texel_scale() | ret | f32	math	a scalar multiplier: the device pixels one atlas texel covers, the ratio of the size asked to the raster cap
@@ -3934,7 +3928,6 @@ ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | 
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.key | field | &'a str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
-ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::edit_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
@@ -7838,6 +7831,204 @@ ambre-trame | src/ui/functions.rs | crate::ui::functions | function_named(name) 
 ambre-trame | src/ui/view/offering.rs | crate::ui::view::offering | Offering.name | field | String	free-text	the text of a formula as the user typed it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call() | ret | Option<(&str,Pos<Argument>)>	free-text	the name of a function, as a formula spells it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum.largest | field | f64	math	a term inside a formula: what an exact sum holds of the terms it read
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum.unbounded | field | Option<f64>	math	a term inside a formula: what an exact sum holds of the terms it read
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum::add(x) | param | f64	math	a term inside a formula: one term of an exact sum
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum::total() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | Partials.0 | field | Vec<f64>	math	a term inside a formula: what an exact sum holds of the terms it read
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | Partials::add(x) | param | f64	math	a term inside a formula: one term of an exact sum
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | Partials::total() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | SUM_SCALE | const | f64	math	a scalar multiplier: the power of two an exact sum scales its terms by when a partial overflows
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_partials() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_partials(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_sum() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_sum(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Boolean.0 | field | bool	generic	the truth value a cell holds
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Number.0 | field | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Text.0 | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.accents | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.letters | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | fifteen_digits() | ret | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | fifteen_digits(n) | param | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | part_of() | ret | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | part_of(n) | param | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/pass.rs | crate::logic::pivot::pass | Pass::keeps() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/pass.rs | crate::logic::pivot::pass | Source::is_filled() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settings.rs | crate::logic::pivot::settings | Settings::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/table.rs | crate::logic::pivot::table | <CellShown as PartialEq>::eq() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/table.rs | crate::logic::pivot::table | PivotTable::split() | ret | usize	generic	a stride: the columns one group of columns takes
+ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | Total.largest | field | Option<f64>	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | Total.smallest | field | Option<f64>	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | is_empty() | ret | bool	generic	predicate
+ambre-core | src/id.rs | crate::id | <Pivot as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::is_filled() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | Touched::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::meets() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::takes_every_col() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | RangeId::takes_every_row() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | axis_meets() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::values | CellValue::is_same() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | MAX_CELLS | const | usize	generic	the most cells one table covers, a product of a height and a width
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | PivotTables::is_pending() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | Worked::is_looped() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | Worked::reads_in() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | <Cells<'_> as Source>::is_filled() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Cells<'a>::titles() | ret | Vec<String>	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Range::is_blank() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Range::is_total() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/source.rs | crate::logic::pivot::source | Range::totals() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown.titles | field | Rc<[String]>	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::figure() | ret | String	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::same_cells() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::title() | ret | &str	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-core | src/id.rs | crate::id | <PivotColumn as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-core | src/id.rs | crate::id | <PivotValue as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | literal_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/commands.rs | crate::logic::commands | takes_figures() | ret | bool	generic	predicate
+ambre-trame | src/logic/document/pivot_keys.rs | crate::logic::document::pivot_keys | <PartWord as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/pivot_keys.rs | crate::logic::document::pivot_keys | <PivotKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | pivots_v21() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::is_quiet() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::restarted() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | Placed::numbers_in() | ret | impl Iterator<Item=f64>	math	figures a function adds up
+ambre-trame | src/logic/pivot/commands.rs | crate::logic::pivot::commands | rank_at() | ret | Option<f64>	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/commands.rs | crate::logic::pivot::commands | rank_at(at) | param | usize	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/commands.rs | crate::logic::pivot::commands | rank_at(ranks) | param | &[f64]	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/live.rs | crate::logic::pivot::live | TrameState::hold_grown() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/live.rs | crate::logic::pivot::live | TrameState::pivots_pending() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FIELDS_MAX | const | usize	generic	the most entries one document may hold
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FieldName::key() | ret | String	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FieldName::parse(key) | param | &str	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FieldRecord.rank | field | f64	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | PIVOTS_MAX | const | usize	generic	the most entries one document may hold
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | ValueRecord.rank | field | f64	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | entries() | ret | impl Iterator<Item=(&str,&LoroValue)>	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | label_key() | ret | String	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | label_of(text) | param | &str	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | PivotTables::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/views.rs | crate::logic::pivot::views | TrameState::pivot_title() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/pivot/write.rs | crate::logic::pivot::write | put_key(key) | param | &str	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::edit_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/event/refusal.rs | crate::message::event::refusal | a1() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotColumnView.title | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Boolean.0 | field | bool	generic	a truth value of a cell
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Error.0 | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Number.0 | field | u64	math	the bits of the number a label holds, so two labels compare
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Text.0 | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabelView.text | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | add_list(area) | param | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | entry_head(name) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | field_view(title) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | fields_area(title) | param | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | refocus(pressed) | param | StoredValue<Option<String>>	free-text	the name of the control that had the focus
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | setting(choices) | param | Vec<(T,&'static str)>	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | setting(name) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | text_button(class) | param | &'static str	generic	the class of the control
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | text_button(name) | param | impl Into<String>	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | title_of() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | value_view(title) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::is_unwatched() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/live.rs | crate::logic::pivot::live | TrameState::shows_pivots() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Face.word | field | Option<String>	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::heading() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::named_figure() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::word() | ret | Option<String>	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | TrameState::pivot_waits() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | month_name() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | month_name(month) | param | f64	math	the month as a formula reads it
+ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::face_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::face_text(text) | param | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::bar_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::bar_text(shown) | param | &str	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/ui/menu_layout.rs | crate::ui::menu_layout | SheetFilter::is_filtered() | ret | bool	generic	predicate
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Draft.cell | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Draft.source | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Msg::CellTyped.0 | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Msg::SourceTyped.0 | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | named() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | read_cells(text) | param | &str	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | read_source(text) | param | &str	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | reference() | ret | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | State::shows() | ret | bool	generic	predicate
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | State::unread() | ret | Option<(String,Count<Cells>)>	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | TypedSource.text | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | <PivotFigure as Named>::name() | ret | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | <PivotPart as Named>::name() | ret | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | is_bare() | ret | bool	generic	predicate
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | left_out() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | left_out(cell) | param | &str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | orders() | ret | [(SortOrder,&'static str);2]	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | stopped() | ret | Option<String>	free-text	a text of the panel or of the table, as the reader sees it
+ambre-opc | src/xml.rs | crate::xml | XmlWriter::into_text() | ret | String	foreign-api	a text of the file format
+ambre-trame | src/logic/pivot/files.rs | crate::logic::pivot::files | TrameState::exported_pivot(name_of) | param | &impl Fn(&Id<Sheet>)->String	free-text	a title or a sheet name of the file
+ambre-trame | src/logic/pivot/files.rs | crate::logic::pivot::files | TrameState::exported_pivots(name_of) | param | impl Fn(&Id<Sheet>)->String	free-text	a title or a sheet name of the file
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | Held::Number.0 | field | f64	foreign-api	a number as the file writes it
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | Held::Text.0 | field | &'a str	free-text	a text of a cell of the file
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | Held<'a>::is() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | shows_the_same() | ret | bool	generic	predicate
+ambre-xlsx | src/book/pivot.rs | crate::book::pivot | own_styles(places) | param | &mut HashMap<Vec<u8>,usize>	local	an index over the styles or the labels, dropped with the call
+ambre-xlsx | src/book/pivot.rs | crate::book::pivot | slot_of(places) | param | &mut HashMap<Vec<u8>,usize>	local	an index over the styles or the labels, dropped with the call
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | field_xml(title) | param | &str	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | label_of(name) | param | &str	free-text	a text of a cell of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | place() | ret | Option<(String,CellRange)>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | place(cited) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | read_table() | ret | Option<(String,FilePivot)>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | read_table(titles) | param | impl Fn(&str,CellRange)->Option<Vec<String>>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | spelled() | ret | String	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | table_xml((number,shown,source)) | param | (usize,&str,&str)	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | tables_xml() | ret | String	foreign-api	a text of the file format
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | titles_of() | ret | Option<Vec<String>>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | titles_of(name) | param | &str	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | under_filters(filters) | param | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | Groups.titles | field | Vec<String>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | Groups::stands_over() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | SourceCells<'a>::holds_dates() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | SourceCells<'a>::titles() | ret | Option<Vec<String>>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | has_room() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | has_room(filters) | param | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | key() | ret | String	local	an index over the styles or the labels, dropped with the call
+ambre-xlsx | src/pivot/land.rs | crate::pivot::land | MAX_PIVOTS | const | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/land.rs | crate::pivot::land | take_own(own) | param | Option<&[u8]>	foreign-api	the bytes of a part, as quick-xml reads them
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | FileSource.sheet | field | String	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Boolean.0 | field | bool	foreign-api	a truth value as the file writes it
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Error.0 | field | String	free-text	a text of a cell of the file
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Number.0 | field | f64	foreign-api	a number as the file writes it
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Text.0 | field | String	free-text	a text of a cell of the file
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotValue.title | field | String	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <Added as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <FileFigure as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <Grown as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <LabelOrder as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <PivotPart as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <PivotTotals as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <Shares as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | NAMESPACE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | OWN_KIND | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | OWN_PART | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | OWN_TYPE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | Word::read(name) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | Word::word() | ret | &'static str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | read_own() | ret | Result<Vec<Option<(String,FilePivot)>>,XmlError>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | read_own(bytes) | param | &[u8]	foreign-api	the bytes of a part, as quick-xml reads them
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | write_table(sheet) | param | &str	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | is_on() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | is_on(name) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | left_out_of(at) | param | usize	local	a rank in the list of the labels of one field
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | named(at) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | CACHE_TYPE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | Item::Figure.0 | field | usize	local	a rank in the list of the labels of one field
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | Item::Group.same | field | usize	local	a rank in the list of the labels of one field
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | MAIN_NS | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | PivotParts::element() | ret | String	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | REL_NS | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | TABLE_TYPE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | groups_by() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | items(tag) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | list((tag,one)) | param | (&str,&str)	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | list(name) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | list(values) | param | Vec<String>	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | location(filters) | param | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | table_xml(number) | param | &str	local	a number of tables or of filters, counted and used in one file
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | one_line() | ret | std::borrow::Cow<'a,str>	free-text	the words of an empty composer, on one line
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | one_line(words) | param | &'a str	free-text	the words of an empty composer, on one line
 ambre-prose | src/logic/layout/part.rs | crate::logic::layout::part | PartLayout::draws_first() | ret | bool	generic	predicate result: whether a page is the first of its part and has bands of its own
@@ -7852,6 +8043,24 @@ ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle::joins() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate
+ambre-trame | src/chrome/form_actions.rs | crate::chrome::form_actions | save(name) | param | &'static str	free-text	the full name of a Save button, words of the catalogue a screen reader says
+ambre-trame | src/chrome/form_actions.rs | crate::chrome::form_actions | save_and_cancel(name) | param | &'static str	free-text	the full name of a Save button, words of the catalogue a screen reader says
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | accents() | ret | impl Iterator<Item=char>+'_	generic	the folded chars of a cell text, each accent after its letter
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | accents(text) | param | &str	generic	a cell text whose accents a sort reads
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | base_letters() | ret | impl Iterator<Item=char>	generic	the plain letters one letter sorts with
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | base_letters(ch) | param | char	generic	one folded char of a cell text
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | case_order(a) | param | &str	generic	one of the two cell texts whose capitals are ordered
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | case_order(b) | param | &str	generic	the other cell text whose capitals are ordered
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | collate(a) | param | &str	generic	one of the two cell texts a sort orders
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | collate(b) | param | &str	generic	the other cell text a sort orders
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | decomposed() | ret | impl Iterator<Item=char>	generic	the chars of a text, each accent after its letter, by the table of Unicode
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | is_accent() | ret | bool	generic	predicate result: whether a char is an accent on the letter before it
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | is_accent(ch) | param | char	generic	one char of a decomposed text
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | letters() | ret | impl Iterator<Item=char>	generic	the plain letters of a text, its accents left out
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | letters(decomposed) | param | impl Iterator<Item=char>	generic	the chars of a decomposed text
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | AxisId<Pos<L>>::words() | ret | (u64,u32,u64)	generic	the three words a hash reads of an axis: two of its line or one of its place, and which of the two it is
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | text_order(a) | param | &str	generic	one of the two cell texts a comparison orders
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | text_order(b) | param | &str	generic	the other cell text a comparison orders
 ambre-app | src/held_rows.rs | crate::held_rows | READ | const | LocalKey<RefCell<Option<Box<(dyn Fn()->Vec<String>+'static)>>>>	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-app | src/held_rows.rs | crate::held_rows | Read | alias | Box<dyn Fn()->Vec<String>>	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-app | src/held_rows.rs | crate::held_rows | held_rows() | ret | String	free-text	the rows of the message list, as a failed test of the browser prints them

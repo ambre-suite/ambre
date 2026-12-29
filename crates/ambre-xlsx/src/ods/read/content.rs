@@ -123,6 +123,8 @@ pub(super) struct ReadContent {
     pub(super) sheets: Vec<Sheet>,
     /// The charts of each sheet, in the order of `sheets`.
     pub(super) charts: Vec<Vec<NamedChart>>,
+    /// The pivot tables of the whole spreadsheet, as the part holds them.
+    pub(super) pilots: Vec<Node>,
     pub(super) styles: Vec<crate::model::CellStyle>,
 }
 
@@ -141,6 +143,7 @@ pub(super) fn read_content(
     let mut styles: Option<Styles> = None;
     let mut sheets: Vec<Sheet> = Vec::new();
     let mut charts: Vec<Vec<NamedChart>> = Vec::new();
+    let mut pilots: Vec<Node> = Vec::new();
     let mut table: Option<Table> = None;
     let mut cell: Option<PendingCell> = None;
     // Open annotations inside the cell being read, whose text is not the
@@ -316,8 +319,8 @@ pub(super) fn read_content(
                             report.record(XlsxConstruct::AutoFilter, Outcome::Dropped);
                         }
                     }
-                    "data-pilot-table" => {
-                        report.record(XlsxConstruct::PivotTable, Outcome::Dropped);
+                    "data-pilot-table" if !empty => {
+                        pilots.push(subtree(&mut reader, e, &mut budget)?);
                     }
                     "content-validation" => {
                         report.record(XlsxConstruct::DataValidation, Outcome::Dropped);
@@ -393,6 +396,7 @@ pub(super) fn read_content(
     Ok(ReadContent {
         sheets,
         charts,
+        pilots,
         styles: list,
     })
 }

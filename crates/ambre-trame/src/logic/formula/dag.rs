@@ -14,6 +14,7 @@
 //! separately and checked for containment at dirty-collection time.
 
 use crate::logic::hash::{HashMap, HashSet};
+use ambre_bus::{CellPos, CellRect};
 use ambre_core::index::Pos;
 
 use petgraph::Direction;
@@ -243,6 +244,36 @@ impl DependencyGraph {
             }
         }
         dirty
+    }
+
+    /// The formulas that read a cell of `rect` themselves.
+    pub(super) fn readers_in(
+        &self,
+        sheet: Pos<EngineSheet>,
+        rect: CellRect,
+        index: &SheetIndex,
+    ) -> Vec<CellId> {
+        let mut readers: HashSet<CellId> = HashSet::default();
+        for (cell, &node) in &self.cell_to_node {
+            let inside = cell.sheet == sheet
+                && matches!(
+                    (cell.row.pos(index), cell.col.pos(index)),
+                    (Some(row), Some(col)) if rect.contains(CellPos::new(row, col))
+                );
+            if inside {
+                readers.extend(
+                    self.cell_dag
+                        .neighbors(node)
+                        .filter_map(|n| self.cell_dag.node_weight(n)),
+                );
+            }
+        }
+        for (cell, range) in self.range_index.get(&sheet).into_iter().flatten() {
+            if range.meets(rect, index) {
+                readers.insert(*cell);
+            }
+        }
+        readers.into_iter().collect()
     }
 
     /// Number of nodes in the cell-level DAG. Only the tests read it.

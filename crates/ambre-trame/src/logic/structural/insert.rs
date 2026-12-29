@@ -56,7 +56,7 @@ impl TrameState {
         // (`trame-rows-and-columns`), minted before the first write.
         let minted: Option<Vec<Uid>> = (0..n.get()).map(|_| self.mint_uid()).collect();
         let Some(uids) = minted else {
-            return TrameOutcome::display_only(vec![super::super::cells::ids_exhausted()]);
+            return TrameOutcome::display_only(vec![super::super::unwritten::ids_exhausted()]);
         };
         if self.axes().insert(at, &uids).is_none() {
             return TrameOutcome::display_only(vec![]);

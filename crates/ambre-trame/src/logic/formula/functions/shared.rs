@@ -98,7 +98,8 @@ impl Criterion {
             },
             Criterion::Text(ord, operand, negated) => {
                 let hit =
-                    crate::logic::formula::text::fold_cmp(&value.to_display(), operand) == *ord;
+                    crate::logic::formula::collation::text_order(&value.to_display(), operand)
+                        == *ord;
                 match negated {
                     Polarity::Match => hit,
                     Polarity::NotMatch => !hit,

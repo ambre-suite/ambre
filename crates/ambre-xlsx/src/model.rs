@@ -100,6 +100,8 @@ pub struct Sheet {
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
     /// The charts over the cells, the one at the back first.
     pub floating: Vec<crate::floating::Floating>,
+    /// The pivot tables. The cells hold their figures too.
+    pub pivots: Vec<crate::pivot::FilePivot>,
 }
 
 /// A link on a cell, what Excel calls a hyperlink: the address outside the
@@ -138,6 +140,7 @@ impl Sheet {
             validations: Vec::new(),
             conditional_formats: Vec::new(),
             floating: Vec::new(),
+            pivots: Vec::new(),
         }
     }
 }

@@ -95,7 +95,7 @@ fn a_field_the_style_does_not_set_names_what_gives_it() {
     );
     assert_eq!(
         inherited_from(&sources, &[bold], &styles).as_deref(),
-        Some("Document default")
+        Some("Default")
     );
 }
 

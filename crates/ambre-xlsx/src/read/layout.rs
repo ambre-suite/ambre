@@ -11,7 +11,7 @@ use crate::model::{ColumnWidth, FrozenPane, Link, Sheet};
 use crate::opc::{Package, PartName, RelTarget, Relationship};
 use crate::read::package::is_kind;
 use crate::read::sheet::SheetLink;
-use crate::report::{Outcome, Report, XlsxConstruct};
+use crate::report::{Occurrences, Outcome, Report, XlsxConstruct};
 use crate::styles::Palette;
 use crate::xml::{self, XmlError};
 
@@ -82,7 +82,8 @@ pub(super) fn read_col(
 
 /// Read the notes of a sheet's comments part, and the addresses of its
 /// `links`, into `out`. Read the charts of its
-/// drawing, and report the tables and pivot tables, which Trame drops.
+/// drawing and its pivot tables, and report the tables, which Trame drops.
+/// Answers how many pivot tables use what Ambre lacks.
 pub(super) fn read_sheet_parts(
     package: &mut Package<'_>,
     sheet: &PartName,
@@ -90,7 +91,8 @@ pub(super) fn read_sheet_parts(
     palette: &Palette,
     out: &mut Sheet,
     report: &mut Report,
-) -> Result<(), XlsxError> {
+) -> Result<Count<Occurrences>, XlsxError> {
+    let mut unfollowed = 0;
     let rels = package.relationships(sheet).map_err(XlsxError::Package)?;
     resolve_links(&rels, links, out, report);
     let (notes, out_floating) = (&mut out.notes, &mut out.floating);
@@ -114,10 +116,13 @@ pub(super) fn read_sheet_parts(
         } else if is_kind(&rel, "table") {
             report.record(XlsxConstruct::Table, Outcome::Dropped);
         } else if is_kind(&rel, "pivotTable") {
-            report.record(XlsxConstruct::PivotTable, Outcome::Dropped);
+            match crate::pivot::read_table(package, part)? {
+                Some(pivot) => out.pivots.push(pivot),
+                None => unfollowed += 1,
+            }
         }
     }
-    Ok(())
+    Ok(Count::of(unfollowed))
 }
 
 /// The address of each of `links`, from the relationship it names, into

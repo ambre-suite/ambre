@@ -37,6 +37,7 @@ impl TrameState {
         let lines = self.sheet_lines();
         self.reanchor_protections(edit, new);
         self.reanchor_floating(edit, new);
+        self.reanchor_pivots(edit, new);
         for sheet in &self.sheets_by_idx {
             for root in [SheetRoot::Validations, SheetRoot::CondFormats] {
                 let map = self.sheet_map(root, sheet);

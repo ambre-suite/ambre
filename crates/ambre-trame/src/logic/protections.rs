@@ -5,7 +5,7 @@
 //! reads no cell, so a modified client writes all the same, and
 //! [`TrameState::remote_protection_warning`] tells the others.
 
-use super::cells::ids_exhausted;
+use super::unwritten::ids_exhausted;
 use super::*;
 use crate::logic::document::CellKey;
 use crate::logic::following::{Carried, FollowingRange};

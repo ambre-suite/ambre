@@ -425,21 +425,20 @@ impl TrameView {
                     // a range extender. preventDefault keeps the browser from
                     // moving focus off the canvas.
                     Key::Tab if !mods.contains(ModifierKeys::PRIMARY) => {
-                        let step = Delta::<Col>::new(if mods.contains(ModifierKeys::SHIFT) {
-                            -1
+                        self.step_tab(if mods.contains(ModifierKeys::SHIFT) {
+                            StepDirection::Backward
                         } else {
-                            1
+                            StepDirection::Forward
                         });
-                        self.nav_move(Delta::<Row>::ZERO, step, SelectionMode::Move);
                         Consumed::Yes
                     }
                     Key::Enter if !mods.contains(ModifierKeys::PRIMARY) => {
-                        let step = Delta::<Row>::new(if mods.contains(ModifierKeys::SHIFT) {
-                            -1
+                        if mods.contains(ModifierKeys::SHIFT) {
+                            let up = Delta::<Row>::new(-1);
+                            self.nav_move(up, Delta::<Col>::ZERO, SelectionMode::Move);
                         } else {
-                            1
-                        });
-                        self.nav_move(step, Delta::<Col>::ZERO, SelectionMode::Move);
+                            self.step_enter();
+                        }
                         Consumed::Yes
                     }
                     // Page Down / Up move by a full viewport height.
@@ -468,24 +467,17 @@ impl TrameView {
                         self.nav_goto(CellPos::new(row, Pos::<Col>::ZERO), ext);
                         Consumed::Yes
                     }
-                    // End: last cell with content in the row; Ctrl+End: bottom-right
-                    // of the used (cached) range. With Shift the range grows to that
-                    // target (Shift+Ctrl+End = select to the last non-empty cell).
-                    // Best-effort -- the UI thread has no used-range model, so it
-                    // scans its local cache (`trame-grid-viewport`).
-                    Key::End if mods.contains(ModifierKeys::PRIMARY) => {
-                        let at = self
-                            .state
-                            .last_content_cell()
-                            .unwrap_or(self.state.selection.lead(ext));
-                        self.nav_goto(at, ext);
-                        Consumed::Yes
-                    }
+                    // End: last cell with content in the row; Ctrl+End: the last
+                    // one of the sheet. Shift extends the range to it. The Logic
+                    // thread alone holds every cell, so the cursor moves at its
+                    // answer (`TRAME-UI-388`).
                     Key::End => {
-                        let lead = self.state.selection.lead(ext);
-                        let col = self.state.last_content_col(lead.row).unwrap_or(lead.col);
-                        let row = lead.row;
-                        self.nav_goto(CellPos::new(row, col), ext);
+                        let within = if mods.contains(ModifierKeys::PRIMARY) {
+                            crate::message::EndOf::Sheet
+                        } else {
+                            crate::message::EndOf::Row
+                        };
+                        self.ask_content_end(within, ext);
                         Consumed::Yes
                     }
                     // Escape clears the marching-ants clipboard marquee (`trame-clipboard`),

@@ -10,7 +10,7 @@ use ambre_core::{Doc, FontSize, Px, Wrapping};
 const LONG: &str = "several words that a narrow column breaks into a few lines of text";
 
 /// The base face the application ships, read from the workspace tree.
-fn faces() -> Vec<ambre_draw::FontFace> {
+pub fn faces() -> Vec<ambre_draw::FontFace> {
     ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"]
         .iter()
         .map(|file| {

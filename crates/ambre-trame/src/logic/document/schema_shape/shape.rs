@@ -3,8 +3,8 @@
 use super::layouts::postcard_layouts;
 use crate::logic::TrameState;
 use crate::logic::document::schema::{
-    FilterKey, FloatingKey, FrozenKey, HIDDEN_SERIES, PageSetupKey, Root, SCHEMA_VERSION,
-    SheetContainer, SheetRoot, default_sheet,
+    FilterKey, FloatingKey, FrozenKey, HIDDEN_SERIES, PageSetupKey, PartWord, PivotKey, Root,
+    SCHEMA_VERSION, SheetContainer, SheetRoot, default_sheet,
 };
 use crate::message::{CellFormat, FilterKind, FilterOp, SelectionKind, StylePatch, TrameCommand};
 use crate::{Col, Row};
@@ -118,6 +118,8 @@ pub(in crate::logic::document) fn declared_keys() -> Vec<String> {
     found.extend(FloatingKey::ALL.iter().map(|key| key.as_str().to_owned()));
     found.extend(ChartKey::ALL.iter().map(|key| key.as_str().to_owned()));
     found.extend(SeriesKey::ALL.iter().map(|key| key.as_str().to_owned()));
+    found.extend(PivotKey::ALL.iter().map(|key| key.as_str().to_owned()));
+    found.extend(PartWord::ALL.iter().map(|key| key.as_str().to_owned()));
     found.push(HIDDEN_SERIES.to_owned());
     found.extend(declared_string_consts(SCHEMA_SOURCE));
     found
@@ -125,7 +127,20 @@ pub(in crate::logic::document) fn declared_keys() -> Vec<String> {
 
 /// The segment a schema key is frozen under. The key of a series setting opens
 /// with the line of the series, which is data (`trame-schema`).
-pub(in crate::logic::document) fn key_segment(key: &str) -> String {
+///
+/// The figures of a pivot table are named by an id, and the labels it leaves
+/// out by their text, which are data too (`PIVOT-002`).
+pub(in crate::logic::document) fn key_segment(path: &str, key: &str) -> String {
+    let under = |name: PivotKey| {
+        path.starts_with(&format!("{}_", SheetRoot::Pivots.as_str()))
+            && path.ends_with(&format!("/{}", name.as_str()))
+    };
+    if under(PivotKey::Values) {
+        return ANY.to_owned();
+    }
+    if under(PivotKey::Filters) {
+        return format!("{ANY}/{ANY}");
+    }
     match key.split_once('/') {
         Some((_, setting)) => format!("{ANY}/{setting}"),
         None => key.to_owned(),
@@ -151,7 +166,7 @@ fn walk_map(prefix: &str, value: &LoroValue, schema_words: bool, shape: &mut Sha
     };
     for (key, child) in entries.iter() {
         let segment = if schema_words {
-            key_segment(key)
+            key_segment(prefix, key)
         } else {
             ANY.to_owned()
         };
@@ -483,6 +498,8 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     ));
     // A chart that sets every key of an object (`TRAME-417`).
     crate::logic::floating::tests::chart_of_every_key(&mut state);
+    // A pivot table that sets every key of one (`PIVOT-001`).
+    crate::logic::document::schema_reading_pivot::pivot_of_every_key(&mut state);
     state
 }
 

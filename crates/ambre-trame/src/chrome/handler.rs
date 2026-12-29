@@ -8,7 +8,7 @@
 // for the sheet, the palette, the sealed-save prompt, the clipboard, a picker.
 // ============================================================================
 
-use crate::message::{StylePatch, TrameCommand};
+use crate::message::TrameCommand;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_chrome::{
     CommandHandler, FileAccept, FilePick, FindAsk, FindMode, FindPort, KeyRoute, ShellAction,
@@ -19,13 +19,13 @@ use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 
 use super::commands::{
-    ADD_SHEET, BOLD, COMMENT, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV,
-    IMPORT_ODS, IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN,
-    REPLACE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
-    ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, COMMENT, COPY, CUT, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN, REPLACE,
+    SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION,
+    command_to_app,
 };
 use super::popovers::FilterPopoverState;
-use super::style::{Flip, StyleState};
+use super::style::StyleState;
 
 /// The signals Trame's commands open its panels through. Each is `Copy`, so
 /// the handler is too.
@@ -78,33 +78,6 @@ impl TrameHandler {
             .try_update(|list| list.ask(at))
             .unwrap_or(TrameCommand::RequestCellList)
     }
-
-    /// Flip bold or italic against the tracked style (`trame-cell-styles`).
-    fn toggle_style(&self, style: StyleToggle) -> TrameCommand {
-        let mut patch = StylePatch::default();
-        match style {
-            StyleToggle::Bold => {
-                patch.bold = Some(self.style.bold.get_untracked().flipped());
-            }
-            StyleToggle::Italic => {
-                patch.italic = Some(self.style.italic.get_untracked().flipped());
-            }
-            StyleToggle::Grouping => {
-                patch.grouping = Some(crate::ui::panel::grouping_press(
-                    self.style.grouping.get_untracked(),
-                ));
-            }
-        }
-        TrameCommand::SetCellStyle { patch }
-    }
-}
-
-/// The style a toolbar toggle flips.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StyleToggle {
-    Bold,
-    Italic,
-    Grouping,
 }
 
 impl CommandHandler for TrameHandler {
@@ -136,6 +109,13 @@ impl CommandHandler for TrameHandler {
             | crate::ui::commands::PROTECT
             | crate::ui::commands::NAME_CELLS => {
                 self.data.open(id);
+                return Vec::new();
+            }
+            // The section asks for the source and the place, then makes it.
+            crate::ui::commands::INSERT_PIVOT => {
+                self.data
+                    .tell_pivot(crate::ui::pivot_form_state::Msg::InsertPressed);
+                ambre_chrome::show_panel();
                 return Vec::new();
             }
             // The palette saves what the sheet shows under the next free
@@ -181,9 +161,6 @@ impl CommandHandler for TrameHandler {
                 self.sheets
                     .with_untracked(|tabs| crate::ui::commands::add_sheet_command(tabs)),
             ),
-            BOLD => ShellAction::Send(self.toggle_style(StyleToggle::Bold)),
-            ITALIC => ShellAction::Send(self.toggle_style(StyleToggle::Italic)),
-            GROUPING => ShellAction::Send(self.toggle_style(StyleToggle::Grouping)),
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),

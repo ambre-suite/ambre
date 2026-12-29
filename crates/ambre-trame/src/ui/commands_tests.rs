@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::grid::{CtxScope, MenuLink};
 
 /// `CHROME-572`: the delete of a row and of a column name the glyphs of
 /// the mockup, never the trash of a lone delete.
@@ -491,7 +492,7 @@ fn command_to_app_maps_the_logic_thread_commands() {
         ))
     ));
     // A UI-only intent the launcher intercepts: no bus payload.
-    assert!(command_to_app(BOLD).is_none());
+    assert!(command_to_app(FIND).is_none());
     assert!(command_to_app(StaticKey::<Commands>::new("trame.unknown")).is_none());
 }
 
