@@ -108,7 +108,7 @@ fn quick_command(id: StaticKey<Commands>) -> Option<ambre_chrome::QuickEntry> {
 }
 
 /// Whether the sheet holds a selection, as a phone reads it: a range of cells
-/// or a chart. A lone cell is the cursor (`CHROME-268`, `TRAME-UI-369`).
+/// or a chart. A lone cell is the cursor (`CHROME-268`, `TRAME-UI-377`).
 pub fn selection_held(
     cells: RwSignal<crate::ui::panel::PanelSelection>,
     data: super::DataSignals,
@@ -122,7 +122,7 @@ pub fn selection_held(
 
 /// The entries of the quick sheet of a phone (`CHROME-474`). Over a selected
 /// chart they are those of its bar, and over cells those of the range bar
-/// (`TRAME-UI-369`).
+/// (`TRAME-UI-377`).
 pub fn quick_entries(
     style: StyleState,
     data: super::DataSignals,

@@ -146,7 +146,7 @@ async fn press_menu_row(page: &Page, label: &str) {
     page.press_on(".ambre-ctx-item[data-belt=row]").await;
 }
 
-/// `CHART-048`, `UI-THREAD-095`, `TRAME-UI-367`: the menu of a chart puts its picture on the
+/// `CHART-048`, `UI-THREAD-095`, `TRAME-UI-375`: the menu of a chart puts its picture on the
 /// clipboard, and saves the same picture as a file.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(

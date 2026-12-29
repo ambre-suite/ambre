@@ -504,7 +504,7 @@ async fn the_panel_deletes_the_chart() {
     assert_eq!(page.ran.get_untracked(), [delete]);
 }
 
-/// `TRAME-UI-368`: the bar of the selected chart shows its declared entries in
+/// `TRAME-UI-376`: the bar of the selected chart shows its declared entries in
 /// order, with the kind of the chart checked. Each press sends its change. The
 /// bar gives way to the one of a range.
 #[wasm_bindgen_test]
@@ -567,7 +567,7 @@ async fn the_bar_of_a_chart_changes_its_kind_and_copies_it() {
     assert_eq!(ran.get_untracked(), [COPY_CHART_PICTURE, DELETE_CHART]);
 }
 
-/// `TRAME-UI-369`: on a phone, the quick sheet over a chart lists the entries
+/// `TRAME-UI-377`: on a phone, the quick sheet over a chart lists the entries
 /// of its bar, and none that acts on a cell.
 #[wasm_bindgen_test]
 fn the_quick_sheet_of_a_chart_names_no_cell() {

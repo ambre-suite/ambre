@@ -265,7 +265,7 @@ fn copy_as_a_picture_opens_the_clipboard_at_once() {
     assert!(wired.rig.view.take_picture_steps().is_empty());
 }
 
-/// `TRAME-UI-367`: the menu keys open the menu of the selected chart beside
+/// `TRAME-UI-375`: the menu keys open the menu of the selected chart beside
 /// it, and leave it selected.
 #[test]
 fn the_menu_keys_open_the_menu_of_the_chart() {
@@ -296,7 +296,7 @@ fn the_menu_keys_open_the_menu_of_the_chart() {
     }
 }
 
-/// `TRAME-UI-368`: the bar of a chart stands above it, and below it where the
+/// `TRAME-UI-376`: the bar of a chart stands above it, and below it where the
 /// grid leaves no room above. A drag hides it.
 #[test]
 fn the_bar_of_a_chart_follows_it() {
@@ -331,7 +331,7 @@ fn the_bar_of_a_chart_follows_it() {
     assert_eq!(wired.rig.view.range_bar_anchor(), None, "a drag");
 }
 
-/// `TRAME-UI-366`: the menu switches the rows and the columns of the chart, and
+/// `TRAME-UI-374`: the menu switches the rows and the columns of the chart, and
 /// a second time switches them back.
 #[test]
 fn the_menu_switches_rows_and_columns_and_back() {

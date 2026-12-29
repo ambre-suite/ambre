@@ -5356,7 +5356,7 @@ button.ambre-code-name:focus-visible {
     width: 100%;
 }
 
-/* The same kinds on one row, in the bar above the chart (`TRAME-UI-368`). */
+/* The same kinds on one row, in the bar above the chart (`TRAME-UI-376`). */
 .ambre-chart-bar .ambre-segments {
     display: flex;
     padding: 0;

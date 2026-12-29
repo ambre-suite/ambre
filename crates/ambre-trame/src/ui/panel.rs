@@ -257,7 +257,7 @@ pub struct RangeBarAnchor {
 pub enum BarOver {
     /// The cells of a range, whose top edge carries the bar.
     Range,
-    /// The top edge of the selected chart (`TRAME-UI-368`).
+    /// The top edge of the selected chart (`TRAME-UI-376`).
     ChartTop,
     /// Its bottom edge, where the grid has no room above it.
     ChartFoot,

@@ -397,7 +397,7 @@ impl TrameView {
     /// in view pixels. `None` hides the bar: a lone cell, an open edit, a drag
     /// in progress, or a top row out of view (`CHROME-246`). A merged block
     /// spans two cells or more, so it shows the bar alone (`TRAME-UI-292`). A
-    /// selected chart takes the bar for itself (`TRAME-UI-368`).
+    /// selected chart takes the bar for itself (`TRAME-UI-376`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),
         expect(dead_code, reason = "the browser frame alone publishes it")

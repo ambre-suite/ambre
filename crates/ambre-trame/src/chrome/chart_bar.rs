@@ -1,4 +1,4 @@
-//! The bar above the selected chart, wasm-only (`TRAME-UI-368`): the format
+//! The bar above the selected chart, wasm-only (`TRAME-UI-376`): the format
 //! bar every application shares, with the kinds, the picture and the delete.
 
 use ambre_chrome::{FORMAT_BAR_LIFT, FormatBar};

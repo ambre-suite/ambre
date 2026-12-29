@@ -91,7 +91,7 @@ fn a_command_that_takes_off_asks_for_what_it_takes() {
     assert_eq!(why(held, c::UNFREEZE), None);
 }
 
-/// `TRAME-UI-353`, `TRAME-UI-366`: a command of a chart waits for one, and the step to the
+/// `TRAME-UI-353`, `TRAME-UI-374`: a command of a chart waits for one, and the step to the
 /// next chart for another.
 #[test]
 fn a_chart_command_asks_for_a_chart() {

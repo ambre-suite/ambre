@@ -311,7 +311,7 @@ impl TrameView {
     }
 
     /// Open the menu of the selected chart from a key, beside it
-    /// (`TRAME-UI-367`).
+    /// (`TRAME-UI-375`).
     fn open_chart_menu(&mut self) {
         let Some(view) = self.state.floating.selected() else {
             return;
