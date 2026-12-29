@@ -355,6 +355,11 @@ other six documents of the DOM side.
 | `CHROME-722` | `INV` | In Prose, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers; `CHROME-726` | not built | unbuilt -- lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6). The walk of `CHROME-726` names the gaps left | unimplemented |
 | `CHROME-723` | `INV` | In Trame, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers | not built | unbuilt -- lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6). `just walk trame` presses each control at night, and its list names the gaps left | unimplemented |
 | `CHROME-724` | `INV` | In Toile, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers | not built | unbuilt -- lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6). `just walk toile` presses each control at night, and its list names the gaps left | unimplemented |
+| `CHROME-735` | `INV` | The reading of a screen MUST name each text cut with no way to read it whole, set in a font the visual system does not hold or read under 4.5 to 1, each text under a control that floats alone, and each control out of its panel or its window. | this spec section 2, a screen is read; `CHROME-726` | `ambre_app::shell::look::a_text_cut_with_no_way_to_read_it_is_a_flaw`; `ambre_app::shell::look::a_font_the_visual_system_does_not_set_is_a_flaw`; `ambre_app::shell::look::an_element_out_of_its_panel_or_its_window_is_a_flaw`; `ambre_app::shell::look::a_text_too_pale_is_a_flaw_in_its_theme`; `ambre_app::shell::look::a_text_under_a_control_is_a_flaw` -- wasm tier, on pages with one flaw and on pages with none | none | verified |
+| `CHROME-736` | `INV` | On a desktop and on a phone, in both themes, each flaw the reading of a screen names in Trame MUST be a line of `ambre-look.tsv` with its cause. | this spec section 2, a screen is read; `CHROME-735` | not built | unbuilt -- lands with the `A test reads the look of every screen` Story (`ambre-roadmap.md` E6). The walks read the screens, and the list of the known flaws is still empty | unimplemented |
+| `CHROME-737` | `INV` | On a desktop and on a phone, in both themes, each flaw the reading of a screen names in Toile MUST be a line of `ambre-look.tsv` with its cause. | this spec section 2, a screen is read; `CHROME-735` | not built | unbuilt -- lands with the `A test reads the look of every screen` Story (`ambre-roadmap.md` E6). The walks read the screens, and the list of the known flaws is still empty | unimplemented |
+| `CHROME-738` | `INV` | On a desktop and on a phone, in both themes, each text of Murmure cut with no way to read it whole, set in a font the visual system does not hold or read under 4.5 to 1, and each control out of its panel or its window, MUST be a line of `ambre-look.tsv` with its cause. | this spec section 2, a screen is read; `CHROME-725` | not built | unbuilt -- lands with the `A test reads the look of every screen` Story (`ambre-roadmap.md` E6). It waits for the walk of `CHROME-725` | unimplemented |
+| `CHROME-739` | `INV` | On a desktop and on a phone, in both themes, each flaw the reading of a screen names in Prose MUST be a line of `ambre-look.tsv` with its cause. | this spec section 2, a screen is read; `CHROME-735` | not built | unbuilt -- lands with the `A test reads the look of every screen` Story (`ambre-roadmap.md` E6). The walks read the screens, and the list of the known flaws is still empty | unimplemented |
 | `CHROME-697` | `OBS` | For a reader, a context menu left with no row MUST NOT open. | this spec section 2, the page of a reader; `CHROME-696` | `ambre_app::shell::trame_reader::the_menus_of_a_reader_list_what_reads` -- wasm tier, a right press on a column header | none | verified |
 | `CHROME-698` | `OBS` | The context panel of a reader MUST say that the document is read only, name their access, and hold no control that writes. | this spec section 2, the page of a reader; `CHROME-190` | `ambre_app::shell::trame_reader::the_panel_of_a_reader_says_so` -- wasm tier; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier; `ambre_prose::ui::panel::tests::the_page_of_a_reader_reads_as_one_line` | none | verified |
 | `CHROME-699` | `OBS` | A role that changes while the document is open MUST show or hide the controls that write, with no reload. | this spec section 2, the page of a reader; `BUS-051` | `ambre_app::shell::trame_reader::the_controls_that_write_come_and_go_with_the_role` -- wasm tier, a reader, an editor, then a reader; `ambre_app::switchboard::tests::the_page_follows_the_role_of_the_document_in_view`; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier, two users | none | verified |
@@ -421,10 +426,10 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 360 `verified`, 3 `human-review`, 6 `unimplemented`, and the type holds the home
-  of each command. Host tests run each table through the one sink of every region, on a real Logic
-  state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds the
-  hover reveals. The rest waits on the regions, which no application lays out.
+* **Verification.** 361 `verified`, 3 `human-review`, 10 `unimplemented`, and the type holds the
+  home of each command. Host tests run each table through the one sink of every region, on a real
+  Logic state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds
+  the hover reveals. The rest waits on the regions, which no application lays out.
 
 ### 1.7 Open the context menu from a key
 
@@ -892,6 +897,15 @@ selection at a time, for an editor, a reader and a phone.
 The walk stops where the document changes, since the selection after that has its own walk. It reads
 a field and a slider for their name alone, and one cell of a grid of colours for all. It presses no
 handle drawn on the canvas.
+
+**A screen is read.** The walk measures each screen it opens, once, and compares no picture. A page
+laid out in the window of a desktop or of a phone shows each defect of its layout there. So a text
+cut short has a title, a tooltip or a scroll that gives the rest. The walk loads its own fonts and
+ends each transition, so two runs answer the same. The list holds what is accepted and what waits
+for a repair, and a line that no walk meets any more leaves it.
+
+**One screen at work.** `just screens <walk> --press <control>` opens the page of one walk, presses the
+control named and what it opens, and reads those screens alone. A change of a screen runs this one.
 
 **What the shell does not lay out.** No docked toolbar, no bar of drop-down menus and no button that
 opens a list of every command (`CHROME-159` to `CHROME-161`). The formula bar of Trame stays: it
