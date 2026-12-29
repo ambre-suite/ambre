@@ -49,7 +49,7 @@ mod text;
 
 pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use calendar::{DateParts, DayOfMonth, Month, Year};
-pub use clipboard::{ClipboardCell, ClipboardPayload};
+pub use clipboard::{ClipboardCell, ClipboardPayload, turned_extent};
 pub use command::{
     ChartPicture, CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession,
     EndOf, Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize,

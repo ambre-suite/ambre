@@ -265,8 +265,10 @@ impl Op {
                             bold: ambre_core::Weight::Regular,
                             italic: ambre_core::Slant::Upright,
                             style: CellStyle::default(),
+                            value: None,
                         })
                         .collect(),
+                    blanks: Vec::new(),
                 },
             },
             Op::ClearBatch {

@@ -222,6 +222,7 @@ impl Page {
         }
         {
             let mut host = self.host.borrow_mut();
+            host.serve_button_pastes();
             let AppView::Trame(view) = host.view_mut() else {
                 panic!("the page of a sheet")
             };

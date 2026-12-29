@@ -358,6 +358,14 @@ pub enum TrameCommand {
         payload: ClipboardPayload,
     },
 
+    /// Paste one part of `payload` with its top-left on `target`, as one undo
+    /// item (`TRAME-UI-390`). It is always a copy: a cut keeps its block.
+    PastePart {
+        part: ambre_core::CellsPart,
+        target: CellPos,
+        payload: ClipboardPayload,
+    },
+
     /// Move the block of the cut `ticket` with its top-left on `target`
     /// (`TRAME-391`), as one undo item. `payload` is the copy the cut answered
     /// with, pasted once the block is no longer there to move (`TRAME-386`).

@@ -30,6 +30,10 @@ async fn each_scope_opens_its_own_entries() {
             "Copy",
             "Paste",
             "Paste as plain text",
+            "Paste values",
+            "Paste formulas",
+            "Paste formats",
+            "Paste rows as columns",
             "Insert a row above",
             "Insert a row below",
             "Insert a column to the left",
@@ -614,6 +618,61 @@ async fn the_plain_paste_chord_lands_the_text() {
     page.press_key("v", PRIMARY).await;
     page.raise_clip("paste", &data).await;
     assert_eq!(raw(&mut page, 4), "=1+1");
+}
+
+/// `TRAME-UI-390` to `TRAME-UI-393`: each special paste of the menu brings
+/// its own part of the copied cells, and the palette reaches the same entries.
+#[wasm_bindgen_test]
+async fn each_special_paste_brings_its_own_part() {
+    use ambre_core::Weight;
+    let mut page = Page::with(&[(0, 0, "4"), (0, 1, "=A1*2")]).await;
+    page.select_range((0, 0), (0, 1)).await;
+    page.press_key("b", PRIMARY).await;
+    let data = web_sys::DataTransfer::new().unwrap();
+    assert!(page.raise_clip("copy", &data).await);
+    // The read itself needs a permission, which no script gives. The token
+    // of the copy proves the clipboard still holds the cells of this page.
+    let clipboard = web_sys::window().unwrap().navigator().clipboard();
+    let token = data.get_data("application/x-ambre-token").unwrap();
+    js_sys::Function::new_with_args(
+        "clipboard, token",
+        "clipboard.read = () => Promise.resolve([new ClipboardItem({
+           'text/plain': new Blob(['4\\t8'], { type: 'text/plain' }),
+           'web application/x-ambre-token':
+             new Blob([token], { type: 'web application/x-ambre-token' }) })]);",
+    )
+    .call2(&wasm_bindgen::JsValue::NULL, &clipboard, &token.into())
+    .unwrap();
+    let mut seen = Vec::new();
+    for (row, label) in [
+        (2, "Paste values"),
+        (4, "Paste formulas"),
+        (6, "Paste formats"),
+    ] {
+        page.choose_at(cell(row, 0), label).await;
+        page.settle_later().await;
+        let end = page.cell(row, 1);
+        seen.push((label, end.map(|c| (c.raw, c.bold == Weight::Bold))));
+    }
+    page.press_point(cell(8, 0)).await;
+    page.choose_in_palette("Paste rows as columns").await;
+    page.settle_later().await;
+    let turned = page.cell(9, 0).map(|c| (c.raw, c.bold == Weight::Bold));
+    js_sys::Reflect::delete_property(&clipboard, &"read".into()).unwrap();
+    assert_eq!(
+        seen,
+        [
+            ("Paste values", Some(("8".into(), false))),
+            ("Paste formulas", Some(("=A5*2".into(), false))),
+            ("Paste formats", Some((String::new(), true))),
+        ]
+    );
+    assert_eq!(turned, Some(("=A9*2".into(), true)));
+    assert_eq!(
+        page.text(9, 0),
+        "8",
+        "the turned formula reads its new cell"
+    );
 }
 
 /// `TRAME-UI-029`: each freeze entry, and the entry that takes the bands off.

@@ -59,7 +59,7 @@ pub use locale::{
     Found, Locale, PluralForm, PluralWords, Quantity, TitleWords, fill, french, french_plural,
     show_locale, shown, shown_locale,
 };
-pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
+pub use mode::{CellsPart, ClipboardWrite, PasteForm, SelectionMode};
 pub use reach::{
     MENU_CLIPBOARD, Property, Reach, ReachDefect, Reading, bar_defects, find_property, menu_defects,
 };

@@ -609,6 +609,55 @@ fn a_plain_paste_lands_the_text_alone() {
     assert_eq!(cells, ["=A1", "b"], "the mirror, split on the tab");
 }
 
+/// `TRAME-UI-390`: a special paste sends the copied cells
+/// with the part it brings, and selects the block they land on. A pending cut
+/// keeps its cells.
+#[test]
+fn a_special_paste_sends_the_part_it_brings() {
+    use ambre_core::CellsPart;
+    let mut rig = Rig::new();
+    let mut blob = clip(3, "2");
+    for part in [CellsPart::Values, CellsPart::Formats, CellsPart::Turned] {
+        blob.form = ambre_core::PasteForm::Cells(part);
+        rig.view.cut_pending = Some(ambre_bus::CopyTicket::FIRST);
+        rig.view.paste_clipboard(blob.clone(), PasteSource::Own);
+        let sent = rig.sent();
+        let [TrameCommand::PastePart { part: sent, .. }] = sent.as_slice() else {
+            panic!("sent {sent:?}");
+        };
+        assert_eq!(*sent, part);
+        assert!(rig.view.cut_pending.is_some(), "the cut still waits");
+    }
+}
+
+/// `TRAME-UI-396`: a text of another application turns too, and its block is
+/// selected turned. It has no format to paste.
+#[test]
+fn a_foreign_text_turns_and_brings_no_format() {
+    use ambre_core::CellsPart;
+    let mut rig = Rig::new();
+    let mut paste = |part| {
+        let blob = ambre_bus::ClipboardBlob {
+            text: "a\tb\tc".to_owned(),
+            form: ambre_core::PasteForm::Cells(part),
+            ..Default::default()
+        };
+        rig.view.paste_clipboard(blob, PasteSource::Foreign);
+        let shown = rig.view.state.selection.selected().every_cell();
+        let sent = rig.sent();
+        match sent.as_slice() {
+            [TrameCommand::PastePart { payload, .. }] => (payload.cells.len(), shown),
+            other => panic!("sent {other:?}"),
+        }
+    };
+    let (cells, shown) = paste(CellsPart::Formats);
+    assert_eq!(cells, 0, "a text has no format");
+    assert!(shown.is_single_cell(), "nothing lands");
+    let (cells, shown) = paste(CellsPart::Turned);
+    assert_eq!(cells, 3);
+    assert_eq!((shown.row_count().get(), shown.col_count().get()), (3, 1));
+}
+
 /// Covers `UI-THREAD-046`: an open editor is the highest rung, so the text
 /// goes in at the caret and no range is pasted.
 #[test]
@@ -3299,6 +3348,10 @@ fn each_command_keeps_the_rules_of_its_home() {
         CUT,
         PASTE,
         PASTE_PLAIN,
+        PASTE_VALUES,
+        PASTE_FORMULAS,
+        PASTE_FORMATS,
+        PASTE_TURNED,
         IMPORT,
         IMPORT_CSV,
         IMPORT_XLSX,

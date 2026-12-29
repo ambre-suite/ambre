@@ -35,6 +35,9 @@ pub struct ClipboardPayload {
     /// The range's non-empty cells. Blank cells are omitted; the paste leaves
     /// the corresponding destination cells untouched (Excel/Sheets behaviour).
     pub cells: Vec<ClipboardCell>,
+    /// The blank cells that have a format. A paste of the formats alone reads
+    /// them, and any other paste leaves their destination as it is.
+    pub blanks: Vec<ClipboardCell>,
 }
 
 impl ClipboardPayload {
@@ -67,6 +70,26 @@ impl ClipboardPayload {
             }
         }
         (!payload.cells.is_empty()).then_some(payload)
+    }
+
+    /// Whether the payload covers no cell: no copy of a sheet made it.
+    #[must_use]
+    pub fn covers_none(&self) -> bool {
+        self.rows == Len::ZERO || self.cols == Len::ZERO
+    }
+
+    /// The payload with its rows turned into columns. Each border goes with
+    /// its side. The texts are left for the paste to rewrite.
+    #[must_use]
+    pub fn turned(mut self) -> Self {
+        (self.rows, self.cols) = turned_extent(self.rows, self.cols);
+        for cell in self.cells.iter_mut().chain(&mut self.blanks) {
+            (cell.dr, cell.dc) = turned_extent(cell.dr, cell.dc);
+            let borders = &mut cell.style.borders;
+            std::mem::swap(&mut borders.top, &mut borders.left);
+            std::mem::swap(&mut borders.bottom, &mut borders.right);
+        }
+        self
     }
 
     /// Lay the payload out as tab-separated rows (`\t` between columns, `\n`
@@ -129,6 +152,12 @@ impl ClipboardPayload {
     }
 }
 
+/// The rows and the columns of a block once its rows are its columns.
+#[must_use]
+pub fn turned_extent(rows: Len<Row>, cols: Len<Col>) -> (Len<Row>, Len<Col>) {
+    (Len::new(cols.get()), Len::new(rows.get()))
+}
+
 /// Append `text` to `out`, each of the five HTML special characters escaped.
 /// A cell holding markup then lands as text in the editor that reads the table.
 fn escape_html(text: &str, out: &mut String) {
@@ -156,6 +185,9 @@ pub struct ClipboardCell {
     /// Raw cell text (for example `=SUM(A1:B1)` for a formula), in display form. A
     /// formula's relative references are reindexed by the Logic thread on paste.
     pub raw: String,
+    /// The text that writes what a formula shows, for a paste of the values.
+    /// `None` for a cell that is no formula: its raw text is its value.
+    pub value: Option<String>,
     pub bold: Weight,
     pub italic: Slant,
     /// The cell's resolved rich formatting, written verbatim at the destination.
@@ -169,6 +201,10 @@ impl std::fmt::Debug for ClipboardCell {
             .field("dr", &self.dr)
             .field("dc", &self.dc)
             .field("raw", &ambre_core::RedactedChars::of(&self.raw))
+            .field(
+                "value",
+                &self.value.as_deref().map(ambre_core::RedactedChars::of),
+            )
             .field("bold", &self.bold)
             .field("italic", &self.italic)
             .field("style", &self.style)

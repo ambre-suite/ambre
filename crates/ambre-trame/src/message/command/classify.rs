@@ -60,6 +60,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::ApplyFilterToActiveColumn { .. }
             | Self::ClearActiveFilter
             | Self::PasteRange { .. }
+            | Self::PastePart { .. }
             | Self::PasteCut { .. }
             | Self::FillRange { .. }
             | Self::FindNext { .. }

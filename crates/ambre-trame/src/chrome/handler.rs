@@ -9,7 +9,7 @@
 // ============================================================================
 
 use crate::message::TrameCommand;
-use ambre_chrome::commands::{ClipboardWrite, PasteForm};
+use ambre_chrome::commands::{CellsPart, ClipboardWrite, PasteForm};
 use ambre_chrome::{
     CommandHandler, FileAccept, FilePick, FindAsk, FindMode, FindPort, KeyRoute, ShellAction,
 };
@@ -20,9 +20,9 @@ use leptos::prelude::*;
 
 use super::commands::{
     ADD_SHEET, BOLD, COMMENT, COPY, CUT, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN, REPLACE,
-    SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION,
-    command_to_app,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_FORMATS, PASTE_FORMULAS,
+    PASTE_PLAIN, PASTE_TURNED, PASTE_VALUES, REPLACE, SAVE_SEALED_FILE, SORT_RANGE_ASC,
+    SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
 };
 use super::popovers::FilterPopoverState;
 use super::style::StyleState;
@@ -166,6 +166,10 @@ impl CommandHandler for TrameHandler {
             PASTE => ShellAction::Paste(PasteForm::Rich),
             // The host drops the typed payload and the token (`TRAME-UI-174`).
             PASTE_PLAIN => ShellAction::Paste(PasteForm::Plain),
+            PASTE_VALUES => ShellAction::Paste(PasteForm::Cells(CellsPart::Values)),
+            PASTE_FORMULAS => ShellAction::Paste(PasteForm::Cells(CellsPart::Formulas)),
+            PASTE_FORMATS => ShellAction::Paste(PasteForm::Cells(CellsPart::Formats)),
+            PASTE_TURNED => ShellAction::Paste(PasteForm::Cells(CellsPart::Turned)),
             // One picker takes every format, and the bytes name theirs
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {

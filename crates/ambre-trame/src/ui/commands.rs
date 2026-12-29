@@ -187,6 +187,11 @@ commands! {
     // Last, so the palette keeps the rows of the mockup on top. The chord
     // rides the browser `paste` event, as a paste does (`TRAME-UI-174`).
     PASTE_PLAIN = shared::PASTE_PLAIN, words!("Paste as plain text"), Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
+    // One part of the copied cells (`TRAME-UI-390`).
+    PASTE_VALUES = StaticKey::<Commands>::new("trame.paste.values"), words!("Paste values"), Some(StaticKey::<Icons>::new("paste-values")), &[], CLIPBOARD, ContextMenu;
+    PASTE_FORMULAS = StaticKey::<Commands>::new("trame.paste.formulas"), words!("Paste formulas"), Some(StaticKey::<Icons>::new("paste-formulas")), &[], CLIPBOARD, ContextMenu;
+    PASTE_FORMATS = StaticKey::<Commands>::new("trame.paste.formats"), words!("Paste formats"), Some(StaticKey::<Icons>::new("paste-formats")), &[], CLIPBOARD, ContextMenu;
+    PASTE_TURNED = StaticKey::<Commands>::new("trame.paste.turned"), words!("Paste rows as columns"), Some(StaticKey::<Icons>::new("paste-turned")), &[], CLIPBOARD, ContextMenu;
 }
 
 /// The commands that change no document: the page of a reader keeps these

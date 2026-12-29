@@ -288,6 +288,7 @@ pub(super) fn seeded(path: StructuralPath) -> TrameState {
             rows: Len::<Row>::new(4),
             cols: Len::<Col>::new(2),
             cells,
+            blanks: Vec::new(),
         },
     });
     st

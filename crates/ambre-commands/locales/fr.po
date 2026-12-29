@@ -13344,3 +13344,18 @@ msgid "{cell} is a text. It is left out of the figures, with {count} more."
 msgid_plural "{cell} is a text. It is left out of the figures, with {count} more."
 msgstr[0] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autre."
 msgstr[1] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autres."
+
+msgid "Paste values"
+msgstr "Coller les valeurs"
+
+msgid "Paste formulas"
+msgstr "Coller les formules"
+
+msgid "Paste formats"
+msgstr "Coller les formats"
+
+msgid "Paste rows as columns"
+msgstr "Coller les lignes en colonnes"
+
+msgid "the clipboard holds no cells of a sheet; copy cells first"
+msgstr "le presse-papiers ne contient aucune cellule d'une feuille ; copiez d'abord des cellules"

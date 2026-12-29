@@ -52,6 +52,7 @@ fn long_paste() -> TrameCommand {
             rows: Len::<Row>::new(FORMULAS),
             cols: Len::<Col>::new(2),
             cells,
+            blanks: Vec::new(),
         },
     }
 }
