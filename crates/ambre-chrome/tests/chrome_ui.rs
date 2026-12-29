@@ -2516,8 +2516,8 @@ fn an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content() {
 
 /// A row of the context menu shows the icon of its command, its name, then
 /// the first chord the command declares (`CHROME-353`). A command with no
-/// chord shows none. The menu ends on its note, which takes no focus and
-/// runs nothing (`CHROME-355`). The head of the phone sheet names the
+/// chord shows none, and one with no icon keeps its place (`CHROME-741`). The
+/// menu ends on its note, which takes no focus and runs nothing (`CHROME-355`). The head of the phone sheet names the
 /// selection, and its close button closes the menu (`CHROME-359`). The
 /// stylesheet shows that head on a phone alone.
 #[wasm_bindgen_test]
@@ -2540,10 +2540,12 @@ async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note(
     };
     let bold = command("test.bold", "Bold", CHORDS);
     let link = command("test.link", "Link", &[]);
+    let lower = command("test.lower", "lower case", &[]);
     let en = ambre_commands::Locale::En;
     let entries = vec![
         MenuEntry::command_chorded(&bold, &en).icon(icondata::LuPlus),
         MenuEntry::command_chorded(&link, &en).icon(icondata::LuMinus),
+        MenuEntry::command_chorded(&lower, &en),
         MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard),
     ];
     let title = Signal::stored("Selection".to_owned());
@@ -2564,7 +2566,7 @@ async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note(
     leptos::task::tick().await;
     let menu = root.query_selector(".ambre-ctx-menu").unwrap().unwrap();
     let items = menu.query_selector_all(".ambre-ctx-item").unwrap();
-    assert_eq!(items.length(), 2);
+    assert_eq!(items.length(), 3);
     let row = |i: u32| {
         items
             .item(i)
@@ -2594,6 +2596,13 @@ async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note(
         ["ambre-ctx-icon", "ambre-ctx-label"],
         "no chord for a command that declares none"
     );
+    assert_eq!(
+        parts(&row(2)),
+        ["ambre-ctx-icon", "ambre-ctx-label"],
+        "an empty place for a command with no icon"
+    );
+    let place = row(2).first_element_child().unwrap();
+    assert_eq!(place.child_element_count(), 0);
     let last = menu.last_element_child().unwrap();
     assert_eq!(last.class_name(), "ambre-ctx-note");
     assert_eq!(

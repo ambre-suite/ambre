@@ -3836,7 +3836,6 @@ ambre-bus | src/content.rs | crate::content | Mutation::is_mutating() | ret | bo
 ambre-bus | src/content.rs | crate::content | <Infallible as Mutation>::is_mutating() | ret | bool	generic	predicate, never called: no value of the type exists
 ambre-bus | src/outbox.rs | crate::outbox | Outbox<A,P>::is_busy() | ret | bool	generic	predicate or internal state flag
 ambre-logic | src/app.rs | crate::app | <AppCommand as Mutation>::is_mutating() | ret | bool	generic	predicate
-ambre-logic | src/app.rs | crate::app | AppCommand::places_edits() | ret | bool	generic	predicate or did-it-change return
 ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate

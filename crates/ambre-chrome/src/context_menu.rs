@@ -521,10 +521,11 @@ pub fn ContextMenu(
         // carries the next focusable index (`data-idx`), used by the roving
         // tabindex and typeahead above.
         let mut focus_idx = 0usize;
+        let lead = Lead::of(&rows);
         let mut item_view = |item: MenuItem| {
             let i = focus_idx;
             focus_idx += 1;
-            item_row(item, i, focused, pos, on_command)
+            item_row(item, i, lead, focused, pos, on_command)
         };
         let items = rows
             .into_iter()
@@ -596,10 +597,32 @@ pub fn ContextMenu(
     }
 }
 
+/// What a row with no icon starts with.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lead {
+    /// No row of the menu has an icon, so each name starts at the edge.
+    Name,
+    /// An empty place, so its name lines up with the rows that have an icon.
+    EmptyIcon,
+}
+
+impl Lead {
+    fn of(rows: &[MenuEntry]) -> Self {
+        let has_icon =
+            |row: &MenuEntry| matches!(row, MenuEntry::Item(item) if item.icon.is_some());
+        if rows.iter().any(has_icon) {
+            Self::EmptyIcon
+        } else {
+            Self::Name
+        }
+    }
+}
+
 /// One item of the menu, at the index `i` of the focus order.
 fn item_row(
     item: MenuItem,
     i: usize,
+    lead: Lead,
     focused: RwSignal<usize>,
     pos: RwSignal<Option<Point<Px<Css>>>>,
     on_command: Callback<StaticKey<Commands>>,
@@ -647,7 +670,9 @@ fn item_row(
                 }
             }
         >
-            {icon.filter(|_| glyph.is_none()).map(|ic| view! { <span class="ambre-ctx-icon"><Icon icon=ic /></span> })}
+            {(glyph.is_none() && (icon.is_some() || lead == Lead::EmptyIcon)).then(|| view! {
+                <span class="ambre-ctx-icon">{icon.map(|icon| view! { <Icon icon=icon /> })}</span>
+            })}
             <span class="ambre-ctx-label">{glyph.unwrap_or(label)}</span>
             {shortcut.map(|kb| view! { <span class="ambre-ctx-kbd"><Kbd binding=kb /></span> })}
         </li>

@@ -384,6 +384,17 @@ CEILINGS = [
         ceiling=5 * PER_MS,
         features=PROSE_GESTURES,
     ),
+    # A capital per word writes one letter of each word, the most writes a
+    # change of case makes (`PROSE-FEAT-527`).
+    Ceiling(
+        crate="ambre-prose",
+        bench="instructions",
+        operation="letter_case",
+        symbol="ambre_budget_prose_letter_case",
+        row="Prose change of case, a capital per word over 5 000 characters (< 100 ms)",
+        ceiling=100 * PER_MS,
+        features=PROSE_GESTURES,
+    ),
     Ceiling(
         crate="ambre-prose",
         bench="instructions",

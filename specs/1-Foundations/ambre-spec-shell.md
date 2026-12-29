@@ -332,6 +332,7 @@ other six documents of the DOM side.
 | `CHROME-346` | `OBS` | In Toile, with nothing selected, the header of the panel and its first section MUST both read Board. | this spec section 2, the Toile panel; `CHROME-217` | Toile `ambre_toile::tests::chrome_ui::the_board_panel_reads_the_board_of_the_mockup` -- wasm tier, the label the header repeats | none | verified |
 | `CHROME-353` | `OBS` | On a desktop, each row of the context menu MUST show the icon of its command, its name, then the first chord the command declares. | this spec section 2, the context menu | `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- wasm tier, the order of the three parts and the chord text; `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- the chord shows at 1280 px under the shell stylesheet; Prose `ambre_prose::tests::chrome_panel::the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note`; Trame `ambre_trame::tests::chrome_ui::cell_menu_has_clipboard_and_merge`; Toile `ambre_toile::tests::chrome_ui::context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup` -- each row of each application has an icon and the chord its command declares | none | verified |
 | `CHROME-360` | `OBS` | A row of the context menu MUST show no chord for a command that declares none, where the mockup draws one. | this spec section 2, the context menu; `CHROME-353`; `TOILE-UI-052` | `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- wasm tier, a row with no chord ends on its name; Prose `ambre_prose::tests::chrome_panel::the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note` -- the link and the comment; Trame `ambre_trame::tests::chrome_ui::cell_menu_has_clipboard_and_merge` -- the sorts, the filter and the merge; Toile `ambre_toile::tests::chrome_ui::context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup` -- the order and the lock | none | verified |
+| `CHROME-741` | `OBS` | In a context menu where a row has an icon, a row with none MUST keep an empty place for it, so the names line up. | this spec section 2, the context menu; `CHROME-353` | `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- wasm tier, the third row | none | verified |
 | `CHROME-354` | `OBS` | On a phone, a row of the context menu MUST show the icon and the name of its command, and no chord. | this spec section 2, the placement table | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, a frame of 360 px under the shell stylesheet hides the chord | none | verified |
 | `CHROME-355` | `OBS` | In Prose, Trame and Toile, the context menu MUST end on a note: over a selection, that each row past the clipboard is also in the context panel, and with nothing selected, that only the clipboard applies. | this spec section 2, the context menu | `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- wasm tier, the note is the last row, takes no focus and runs nothing; Prose `ambre_prose::tests::chrome_panel::the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note` -- a selection and a caret; Trame `ambre_trame::tests::chrome_ui::cell_menu_has_clipboard_and_merge`; Toile `ambre_toile::tests::chrome_ui::context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup`; `ambre_toile::tests::chrome_ui::context_menu_empty_canvas_shows_the_clipboard_alone` -- a shape and the empty board | none | verified |
 | `CHROME-356` | `OBS` | On a desktop, the context menu MUST be 252 CSS pixels wide or more. | this spec section 2, the context menu | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, the layout width of a one-row menu at 1280 px under the shell stylesheet | none | verified |
@@ -410,7 +411,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 349 `verified`, 3 `human-review`, 6 `unimplemented`, and the type holds the home
+* **Verification.** 350 `verified`, 3 `human-review`, 6 `unimplemented`, and the type holds the home
   of each command. Host tests run each table through the one sink of every region, on a real Logic
   state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds the
   hover reveals. The rest waits on the regions, which no application lays out.
@@ -673,6 +674,9 @@ binds, and no other, so the menu never names a key that does nothing (`CHROME-36
 draws a chord for some commands that no keymap binds yet. They are the Prose link and comment, the
 Trame sorts, filter and merge, and the Toile order and lock. Those rows show none until a story
 binds the chord.
+
+A command with no icon, such as a case of letters, leaves the place of its icon empty
+(`CHROME-741`).
 
 A row with a chord is 32 px tall, its chord set at 12 px (`CHROME-598`, `CHROME-603`).
 
