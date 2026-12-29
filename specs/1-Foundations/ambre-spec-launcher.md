@@ -128,6 +128,7 @@ other six documents of the DOM side.
 | `CHROME-686` | `OBS` | The page of a document in the trash MUST show neither Share nor the insertion bar. | this spec section 2, the trash; `CHROME-662` | `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, both leave with the card, and both come back with the restore | none | verified |
 | `CHROME-768` | `OBS` | A page that shows a card in place of a document MUST show no scroll bar of that document. | this spec section 2, the trash; `CHROME-662` | `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, the bar leaves with the card and comes back with the restore | none | verified |
 | `CHROME-756` | `OBS` | The page of a document this build does not read MUST say so in place of its content. | this spec section 2, the document this build does not read; `ambre-spec-residency.md`, `RESID-053`; `ambre-spec-message-bus.md`, `BUS-069` | `ambre_app::switchboard::tests::the_page_of_a_document_this_build_does_not_read_says_so` -- the state of the page, no notice and no loading screen; `ambre_app::shell::app_root::root::tests::the_page_of_a_document_not_read_shows_its_card` -- wasm tier, the card of a newer document and of an unreadable one | none | verified |
+| `CHROME-769` | `OBS` | The card of a document that opens again MUST leave for the loading screen, with no gesture of the user. | this spec section 2, the document this build does not read; `ambre-spec-message-bus.md`, `BUS-072` | `ambre_app::switchboard::tests::a_document_that_opens_again_takes_its_card_away` | none | verified |
 | `CHROME-754` | `OBS` | The card of a document this build does not read MUST offer Reload unless the server serves this very build. | this spec section 2, the document this build does not read; `CHROME-756` | `ambre_app::platform::offered::tests::a_reload_is_offered_unless_the_server_serves_this_build`; `ambre_app::shell::app_root::root::tests::the_page_of_a_document_not_read_shows_its_card` -- wasm tier, the card with Reload, and the one that says whom to ask | none | verified |
 | `CHROME-663` | `OBS` | The menu of a row and the Ambre menu of an open document MUST offer Duplicate to every member. | this spec section 2, the copy; `ambre-spec-duplicate.md`, `DUP-001` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows`; `ambre_app::home::screen::tests::the_row_menu_offers_what_the_role_allows` -- wasm tier, the entry at each role; `ambre_app::home::screen::tests::trash::duplicate_asks_for_a_named_copy_and_keeps_the_page` -- wasm tier, the press sends one copy; `ambre_belt::trash::tests::a_copy_opens_from_its_toast_and_lives_apart` -- browser tier, from both menus | none | verified |
 
@@ -305,7 +306,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 205 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 206 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -598,6 +599,9 @@ The card compares the build that runs with the one the server serves. It offers 
 the two differ, or as long as the server does not answer (`CHROME-754`). Where they are the same, a
 reload changes nothing, so the card says to ask the person who runs the server. A key and a command
 answer as they do for a document in the trash (`CHROME-755`).
+
+The relay may answer before this device read its own copy. When that copy shows the document, the
+card leaves by itself and the document opens (`CHROME-769`).
 
 **The copy.** Duplicate makes a document of the user alone, from any document the user can read
 (`CHROME-663`). The page stays where it is, since a copy of large pictures takes a while, and the toast

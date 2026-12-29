@@ -113,6 +113,11 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         refusal: ambre_core::SchemaRefusal,
     },
 
+    /// A document told as refused opens again, since the copy of the device
+    /// holds what the relay could not show (`BUS-072`). `DocumentReady`
+    /// follows, or another refusal.
+    DocumentReopens { document_id: Id<Document> },
+
     /// Whether the edits of this user on an open document leave for the relay
     /// changed. `role` is the one the relay gives them, which says whether a
     /// reload could send what waits (`BUS-070`).
@@ -342,6 +347,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             | UiEvent::DocumentReady { document_id, .. }
             | UiEvent::DocumentOpenFailed { document_id, .. }
             | UiEvent::DocumentRefused { document_id, .. }
+            | UiEvent::DocumentReopens { document_id }
             | UiEvent::Sending { document_id, .. }
             | UiEvent::SyncWarning { document_id, .. }
             | UiEvent::MemberRevoked { document_id, .. } => Some(*document_id),
@@ -432,6 +438,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 document_id,
                 refusal,
             },
+            Self::DocumentReopens { document_id } => UiEvent::DocumentReopens { document_id },
             Self::Sending {
                 document_id,
                 sending,
