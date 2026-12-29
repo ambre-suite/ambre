@@ -35,8 +35,30 @@ pub(super) struct ChromeStatus {
     /// Whether the edits of the open document, and of those shown inside it,
     /// reach the relay (`CHROME-757`).
     pub(super) saves: Saves,
-    /// Why this build shows nothing of the open document (`CHROME-756`).
-    pub(super) refused: Option<ambre_core::SchemaRefusal>,
+    /// Why the page shows nothing of the open document (`CHROME-756`,
+    /// `CHROME-763`).
+    pub(super) refused: Option<Refused>,
+}
+
+/// Why the page shows a card in place of the open document.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Refused {
+    /// This build does not read it.
+    Schema(ambre_core::SchemaRefusal),
+    /// No device of the user followed its invite link, and an open may still
+    /// succeed (`SYNC-427`).
+    NeedsLink,
+}
+
+impl Refused {
+    /// The card that stays once the document opened: one that asked for the
+    /// link has it.
+    pub(super) fn once_open(self) -> Option<Self> {
+        match self {
+            Self::Schema(_) => Some(self),
+            Self::NeedsLink => None,
+        }
+    }
 }
 
 /// What the page of the open document shows.

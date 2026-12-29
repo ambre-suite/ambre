@@ -438,6 +438,16 @@ pub(super) enum SyncEvent {
         document_id: Id<Document>,
         cause: OpenFailure,
     },
+    /// The open of a document found no pin and no root to check its log
+    /// against (`SYNC-210`, `SYNC-235`). The pins of the account may still
+    /// bring one (`SYNC-433`).
+    OpenUnpinned {
+        document_id: Id<Document>,
+        doc_type: DocType,
+    },
+    /// No settings document answers in this session, so no pin of the
+    /// account comes (`SYNC-433`).
+    NoSettings,
     /// A local-only document was lazily materialized server-side. Flushes the
     /// buffered updates and opens the WebSocket subscription.
     DocumentMaterialized {

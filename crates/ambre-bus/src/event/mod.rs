@@ -41,7 +41,7 @@ pub use ambre_client_core::failure::{AuthFailure, OpenFailure, PassphraseVerdict
 pub use answers::{ChannelRemoval, FoldAnswer, LeaseAnswer, SnapshotPurpose, SnapshotVerdict};
 pub use delta::{SignedDelta, Successor};
 pub use kept_log::{KeptLog, KeptLogRow};
-pub use logic_event::LogicEvent;
+pub use logic_event::{LogicEvent, ProofReach};
 
 /// The unit tests of this module.
 #[cfg(test)]

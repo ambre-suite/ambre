@@ -33,6 +33,10 @@ impl core::fmt::Debug for SyncCommand {
                 .field("document_id", document_id)
                 .field("inviter", inviter)
                 .finish(),
+            Self::AccountInviters { pins } => f
+                .debug_struct("AccountInviters")
+                .field("pins", pins)
+                .finish(),
             Self::KeepLog { document_id, kept } => f
                 .debug_struct("KeepLog")
                 .field("document_id", document_id)

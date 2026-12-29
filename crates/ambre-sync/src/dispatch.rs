@@ -28,8 +28,10 @@ impl SyncState {
                 // The Logic thread claims a document a census opened: its
                 // open now reaches the Logic thread (`SYNC-312`).
                 self.census_docs.remove(&document_id);
+                self.pins_opening(document_id, doc_type);
                 self.handle_open_document(document_id, doc_type);
             }
+            SyncCommand::AccountInviters { pins } => self.take_account_pins(pins),
             SyncCommand::PinInviter {
                 document_id,
                 inviter,
@@ -51,6 +53,7 @@ impl SyncState {
                         ambre_core::LocalFailure::DocumentNotOpen,
                     )),
                 );
+                self.pins_closed(document_id);
                 self.handle_close_document(document_id);
             }
             SyncCommand::ReleaseDocument {

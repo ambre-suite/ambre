@@ -34,7 +34,7 @@ use ambre_core::{
 };
 use ambre_logic::app::{LogicCommand, UiEvent};
 
-use crate::chrome_status::Saves;
+use crate::chrome_status::{Refused, Saves};
 use crate::keys_gate::KeysFace;
 use crate::tofu::{self, TofuPrompt};
 use crate::{ChromeStatus, Hydration};
@@ -732,6 +732,7 @@ impl Switchboard {
                         Hydration::Hydrating => Hydration::Settling,
                         shown => shown,
                     },
+                    refused: shown.status.refused.and_then(Refused::once_open),
                     ..shown.status
                 }));
                 effects.push(Effect::Send(list_documents()));
@@ -762,7 +763,7 @@ impl Switchboard {
                 effects.push(Effect::Status(ChromeStatus {
                     // Nothing of it will ever be shown.
                     hydrating: Hydration::Idle,
-                    refused: Some(*refusal),
+                    refused: Some(Refused::Schema(*refusal)),
                     ..shown.status
                 }));
             }
@@ -782,6 +783,21 @@ impl Switchboard {
                     refused: shown.status.refused.filter(|_| !restored),
                     ..shown.status
                 }));
+            }
+            // No device of the user followed the link, and it is the one thing
+            // that opens the document. A notice would leave, over an empty
+            // page that takes letters, so a card says it (`CHROME-763`).
+            UiEvent::DocumentOpenFailed {
+                document_id,
+                cause: ambre_bus::OpenFailure::NeedsLink,
+            } => {
+                if shown.current == Some(*document_id) {
+                    effects.push(Effect::Status(ChromeStatus {
+                        hydrating: Hydration::Idle,
+                        refused: Some(Refused::NeedsLink),
+                        ..shown.status
+                    }));
+                }
             }
             // The open failed: lower the loading overlay and say why the
             // canvas stays empty (`CHROME-104`).
@@ -804,6 +820,7 @@ impl Switchboard {
                         ambre_bus::OpenFailure::KeyNotReceived
                         | ambre_bus::OpenFailure::Transient
                         | ambre_bus::OpenFailure::Refused { .. }
+                        | ambre_bus::OpenFailure::NeedsLink
                         | ambre_bus::OpenFailure::RootOutsideSpace => Effect::OpenFailed {
                             document_id: *document_id,
                             notice: Notice::new(ToastKind::Warning, notice),

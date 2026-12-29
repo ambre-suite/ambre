@@ -202,6 +202,9 @@ pub fn open(failure: &OpenFailure) -> String {
         OpenFailure::RootOutsideSpace => {
             tr!("no member of the space created this channel").to_owned()
         }
+        OpenFailure::NeedsLink => {
+            tr!("open the invite link once, on any of your devices").to_owned()
+        }
     }
 }
 

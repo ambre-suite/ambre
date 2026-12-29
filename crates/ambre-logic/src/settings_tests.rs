@@ -1,3 +1,4 @@
+use super::inviter_entries::{Listed, Room};
 use super::*;
 use ambre_client_core::{PanelFold, PanelSide, PersonalDictionary, SpellWord, ThemeChoice};
 use ambre_core::Validated;
@@ -478,4 +479,87 @@ fn a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget() {
         "{} bytes",
         snapshot.as_bytes().len()
     );
+}
+
+/// `SYNC-434`, `SETTINGS-006`: an account keeps its share of inviter pins and
+/// takes no more, and the settings document stays within its byte budget.
+#[test]
+fn a_full_share_of_inviter_pins_stays_within_the_byte_budget() {
+    use ambre_client_core::inviter_pins::MAX_ACCOUNT_INVITERS;
+    const BUDGET: usize = 256 * 1024;
+    let mut session = SettingsSession::new(Id::<Document>::mint());
+    session.doc = SettingsDoc::create();
+    session.replay = Step::Done;
+    session.identity = Identity::Known(PeerId::new(7));
+    let share = MAX_ACCOUNT_INVITERS.get() as usize;
+    let mut proved = (0..=share)
+        .map(|at| {
+            let mut bytes = [0; 32];
+            scatter(at, &mut bytes);
+            (Id::<Document>::mint(), FixedBytes::from_array(bytes))
+        })
+        .collect();
+    assert!(session.keep_inviters(&mut proved, Room::Fill, None));
+    assert_eq!(session.doc.inviters().len(), share);
+    let snapshot = session.doc.snapshot().expect("a snapshot");
+    assert!(
+        snapshot.as_bytes().len() < BUDGET / 2,
+        "{} bytes",
+        snapshot.as_bytes().len()
+    );
+}
+
+/// `SYNC-434`: with its share of pins, the settings document takes a new one
+/// in the place of the document written longest ago. Before a listing says
+/// which, the new pin waits. A pin that asks for a free place alone drops.
+#[test]
+fn a_pin_past_the_share_takes_the_place_of_the_oldest_document() {
+    let mut session = SettingsSession::new(Id::<Document>::mint());
+    session.doc = SettingsDoc::create();
+    session.replay = Step::Done;
+    session.identity = Identity::Known(PeerId::new(7));
+    use ambre_client_core::inviter_pins::MAX_ACCOUNT_INVITERS;
+    use std::collections::HashMap;
+    let share = MAX_ACCOUNT_INVITERS.get();
+    let pin = FixedBytes::from_array([1; 32]);
+    let ids: Vec<_> = (0..share).map(|_| Id::<Document>::mint()).collect();
+    let mut full = ids.iter().map(|id| (*id, pin)).collect();
+    assert!(session.keep_inviters(&mut full, Room::Wait, None));
+    // The one in the middle is the oldest, so no order of the entries finds it.
+    let oldest = ids[250];
+    let listed = ids
+        .iter()
+        .map(|id| {
+            let at = if *id == oldest { 1 } else { 2 };
+            let listed = Listed {
+                doc_type: ambre_bus::DocType::Prose,
+                updated_at: Some(Instant::new(at)),
+            };
+            (*id, listed)
+        })
+        .collect();
+    let new = Id::<Document>::mint();
+    let one = || HashMap::from([(new, pin)]);
+
+    let mut proved = one();
+    assert!(!session.keep_inviters(&mut proved, Room::Fill, None));
+    assert!(proved.is_empty(), "dropped");
+    let mut proved = one();
+    assert!(!session.keep_inviters(&mut proved, Room::Wait, None));
+    assert_eq!(proved, one(), "it waits");
+    assert!(session.keep_inviters(&mut proved, Room::Make(&listed), None));
+    let held = session.doc.inviters();
+    assert_eq!(held.len(), ids.len());
+    assert!(held.contains_key(&new) && !held.contains_key(&oldest));
+}
+
+/// Bytes that do not compress, one run per `at`.
+fn scatter(at: usize, out: &mut [u8; 32]) {
+    let mut word = at as u64 ^ 0x9E37_79B9_7F4A_7C15;
+    for byte in out {
+        word = word
+            .wrapping_mul(0x5851_F42D_4C95_7F2D)
+            .wrapping_add(0x1405_7B7E_F767_814F);
+        *byte = (word >> 33) as u8;
+    }
 }

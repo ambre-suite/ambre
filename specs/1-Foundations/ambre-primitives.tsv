@@ -8070,3 +8070,8 @@ ambre-app | src/held_rows.rs | crate::held_rows | held_rows() | ret | String	fre
 ambre-app | src/held_rows.rs | crate::held_rows | install(read) | param | impl Fn()->Vec<String>+'static	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::outline() | ret | Vec<String>	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::outline() | ret | impl Fn()->Vec<String>+use<>	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | document_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a document
+ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | key_of() | ret | String	foreign-api	the key Loro files the entry under, the frozen prefix then the document
+ambre-logic | src/account_inviters.rs | crate::account_inviters | LogicState::land_inviters() | ret | bool	generic	predicate: whether a pin was written
+ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::drop_inviters() | ret | bool	generic	predicate: whether a pin was there to take out
+ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::keep_inviters() | ret | bool	generic	predicate: whether a pin was written
