@@ -163,3 +163,8 @@ mod rebuilt_tests;
 #[cfg(test)]
 #[path = "standing_tests.rs"]
 mod standing_tests;
+
+/// The tests of a channel and a space this build cannot read.
+#[cfg(test)]
+#[path = "murmure_standing_tests.rs"]
+mod murmure_standing_tests;

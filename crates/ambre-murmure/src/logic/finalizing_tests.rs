@@ -570,3 +570,44 @@ fn a_copy_missing_purged_deltas_loads_the_final_snapshot() {
         alice.messages(closing).expect("held")
     );
 }
+
+/// The final snapshot a newer build wrote stays pending on a
+/// copy that lacks a delta it folds in. The copy keeps its own document, and
+/// loads none it cannot read.
+#[test]
+fn a_copy_missing_purged_deltas_refuses_a_newer_final_snapshot() {
+    use ambre_core::crdt::{CrdtName as _, FoundationRoot};
+    let (_, mut bob, closing, payload) = finalized_for(1);
+    let document_id = closing.document_id();
+    let newer = LoroDoc::new();
+    let _ = crate::logic::sequence::import(&newer, (&payload).into()).expect("reads");
+    newer
+        .set_peer_id(ambre_crdt::version::migration_identity(&newer).get())
+        .expect("a PeerID");
+    newer
+        .get_map(FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 999_i64)
+        .expect("a register");
+    newer.commit();
+    let shallow = newer
+        .export(ExportMode::shallow_snapshot(
+            &newer.shallow_since_frontiers(),
+        ))
+        .expect("a snapshot");
+    let before = bob.doc(document_id).expect("held").get_deep_value();
+    let answer = bob.apply_remote_at(
+        document_id,
+        Some(Order::Snapshot(Seq::<Relay>::new(2))),
+        (&Payload::<SnapshotBytes>::new(shallow)).into(),
+    );
+    assert!(
+        matches!(
+            answer,
+            Err(crate::MurmureError::Schema(
+                ambre_core::schema::SchemaError::DocumentTooNew { .. }
+            ))
+        ),
+        "{answer:?}"
+    );
+    assert_eq!(bob.doc(document_id).expect("held").get_deep_value(), before);
+}
