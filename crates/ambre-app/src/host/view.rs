@@ -48,6 +48,21 @@ pub enum AppView {
 
 impl AppView {
     /// Pump inbound state before painting (drain Logic->UI, set dirty flags).
+    /// Take the answers of the Logic thread behind a modal, and draw nothing
+    /// (`CANVAS-119`). A fatal process takes no more of them (`CANVAS-014`).
+    pub(super) fn hear(&mut self) {
+        if ambre_canvas::fatal_message().is_some() {
+            return;
+        }
+        match self {
+            AppView::Trame(v) => v.hear(),
+            AppView::Toile(v) => v.hear(),
+            AppView::Prose(v) => v.hear(),
+            // The update of a list takes its answers and does nothing else.
+            AppView::Murmure(v) => v.update(),
+        }
+    }
+
     pub(super) fn update(&mut self) {
         match self {
             AppView::Trame(v) => v.update(),

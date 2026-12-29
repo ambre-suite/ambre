@@ -93,7 +93,7 @@ async fn a_chart_is_made_changed_and_deleted() {
                 .some(i => i.getAttribute('aria-label') === 'Cells');";
     page.browser.wait_for("the cells", gone, STEP).await;
     page.wait_announced("C4, 41").await;
-    select_next_chart(&page).await;
+    page.command("Select the next chart").await;
     page.browser
         .wait_for("the kind", &picked("Lines"), STEP)
         .await;
@@ -101,7 +101,7 @@ async fn a_chart_is_made_changed_and_deleted() {
     press(&page, &[DELETE]).await;
     page.browser.wait_for("the cells", gone, STEP).await;
     chord(&page, CONTROL, "z").await;
-    select_next_chart(&page).await;
+    page.command("Select the next chart").await;
     page.browser
         .wait_for("the kind", &picked("Lines"), STEP)
         .await;
@@ -115,22 +115,6 @@ fn png_size(png: &[u8]) -> (u32, u32) {
         u32::from_be_bytes(bytes)
     };
     (side(16), side(20))
-}
-
-/// Run `Select the next chart` from the palette. A palette that opened before
-/// the chart came back holds the row off, so it opens again.
-async fn select_next_chart(page: &Page) {
-    const NEXT: &str = "Select the next chart";
-    let off = "const row = document.querySelector('.ambre-palette-row'); \
-               return !row || row.getAttribute('aria-disabled') === 'true';";
-    for _ in 0..20 {
-        page.palette_row(NEXT).await;
-        if page.browser.script(off, json!([])).await == json!(false) {
-            break;
-        }
-        press(page, &[ESCAPE]).await;
-    }
-    page.command(NEXT).await;
 }
 
 /// Press the row `label` of the open menu with the pointer, as a hand does: a

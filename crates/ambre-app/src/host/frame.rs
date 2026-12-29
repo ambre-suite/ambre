@@ -93,7 +93,7 @@ fn remap_with(ev: &InputEvent, to_child: impl Fn(Point) -> Option<Point>) -> Opt
 /// the swapchain. Everything document-specific lives behind the `AppView` match.
 pub struct FrameHost {
     gpu: Option<GpuState>,
-    view: AppView,
+    pub(super) view: AppView,
     perf: web_sys::Performance,
     /// The ownership token of the last copy (`UI-THREAD-007`), which each write
     /// carries and the Paste button compares (`UI-THREAD-023`).

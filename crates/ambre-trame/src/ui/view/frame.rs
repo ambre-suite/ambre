@@ -60,7 +60,11 @@ impl TrameView {
         self.initial_viewport_sent = false;
     }
 
-    pub fn update(&mut self) {
+    /// Take the answers of the Logic thread, and publish what the reasons of a
+    /// command read. A frame begins with it, and behind a modal nothing else runs
+    /// (`CANVAS-119`). So no gesture moves on, no caret blinks and no editor
+    /// opens before the modal closes.
+    pub fn hear(&mut self) {
         // Offer the held commands to the queue first: the Logic thread drained
         // while the frame was out. The grid stays busy for as long as one
         // command waits (`BUS-011`, `BUS-016`).
@@ -88,7 +92,22 @@ impl TrameView {
                 }
             }
         }
+        self.publish_place();
+    }
 
+    /// Publish what the reasons of a command read, on a change alone.
+    fn publish_place(&self) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let place = self.place();
+            if self.place.get_untracked() != place {
+                self.place.set(place);
+            }
+        }
+    }
+
+    pub fn update(&mut self) {
+        self.hear();
         self.reopen_lost_edit();
 
         // Apply the latest grid zoom selected in the status-bar menu
@@ -198,10 +217,7 @@ impl TrameView {
             if self.selection_ref.get_untracked() != selection {
                 self.selection_ref.set(selection);
             }
-            let place = self.place();
-            if self.place.get_untracked() != place {
-                self.place.set(place);
-            }
+            self.publish_place();
             let bar = self.range_bar_anchor();
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
