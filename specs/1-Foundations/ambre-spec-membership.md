@@ -53,6 +53,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-415` | `OBS` | Given an invited address no account uses, the form MUST keep the address, under a line that says so. | this spec section 3; `SYNC-414` | `ambre_app::shell::people::tests::an_invite_no_account_answers_keeps_the_address` -- wasm tier, from the address typed | none | verified |
 | `SYNC-416` | `OBS` | The member list of a document the relay does not hold yet MUST hold its creator alone, as its owner. | this spec section 3; `SYNC-246` | `ambre_sync::members::tests::a_document_not_on_the_relay_yet_lists_its_creator_alone` -- the worker answers for the signed-in user, and the relay answers once it holds the document; `ambre_belt::prose::tests::an_invite_on_a_fresh_document_lands` -- browser tier, the owner invites from the share dialog | none | verified |
 | `SYNC-394` | `OBS` | A notice that a document was shared with the user MUST ask for the document list again and say so in a toast. | this spec section 3 | `ambre_app::switchboard::tests::the_landing_takes_each_list_and_a_change_asks_it_again` -- the notice answers the toast and a request for the list | none | verified |
+| `SYNC-437` | `INV` | The kept log of a document this client created MUST grant its own key until a walk replaces its writers. | this spec section 3; `SYNC-335`, `SYNC-290` | `ambre_sync::members::tests::a_created_document_keeps_its_creator_as_a_writer` -- the footing of the creation keeps the log with that key alone; `ambre_belt::murmure::tests::private_channel::a_deleted_public_channel_keeps_its_name_in_the_trash` -- browser tier: a space created and never opened again names its channel after a reload | none | verified |
 
 ### 1.2 A document is shared with someone
 
@@ -244,7 +245,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 184 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 185 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -643,8 +644,11 @@ listed name sealed before the last rotation opens with no request.
 
 **The writers outlive the session.** The row also holds the keys the walk granted a writing role
 (`SYNC-335`). A listed name opens only under one of them (`SYNC-135`). Without them, a reload shows
-no name until the document opens again. A walk of the session replaces them. A row of the form
-before the writers reads as no row, as the next paragraphs state for the chain.
+no name until the document opens again. A walk of the session replaces them. A row of the form before
+the writers reads as no row, as the next paragraphs state for the chain.
+
+A document this client created is walked at its next open alone. So its row grants the key of this
+client until then (`SYNC-437`), and a name the client sealed there reads after a reload.
 
 The listing of a session leaves before the store answers. So the Main thread reads the list again
 behind the kept logs (`SYNC-336`).
