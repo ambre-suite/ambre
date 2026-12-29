@@ -29,6 +29,14 @@ use crate::{
     SnapshotPurpose, SnapshotVerdict,
 };
 
+/// The name the catalogue of a space holds of one of its public channels.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CataloguedName {
+    /// The space whose key seals the name.
+    pub space_id: Id<Space>,
+    pub name: ambre_core::Validated<ambre_core::Name>,
+}
+
 /// Command sent from the Logic thread to the Sync thread. Its `Debug` is
 /// written once, out of line, in `command_debug`.
 #[derive(Clone, Serialize, Deserialize)]
@@ -375,8 +383,13 @@ pub enum SyncCommand {
     /// Put a channel in the trash, with every document it groups (`SRV-453`).
     /// Answered by [`crate::LogicEvent::ChannelDeleted`] or by
     /// [`crate::LogicEvent::ChannelRequestFailed`].
+    ///
+    /// `catalogued` is the name the catalogue of a space holds of a public
+    /// channel, sealed for the trash on the way. A private channel already
+    /// has its name sealed beside it, so it carries none.
     DeleteChannel {
         channel_id: Id<Channel>,
+        catalogued: Option<CataloguedName>,
     },
     /// Remove this user from a channel: a signed `Revoke` of themselves on
     /// its `meta`, posted with no rotation (`SYNC-127`). Answered by

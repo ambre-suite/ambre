@@ -313,6 +313,7 @@ relay erases it.
 | `SRV-459` | `POST` | The relay MUST erase a document of the trash at the earlier of two times: the end of the delay of `ambre-spec-budgets.md section 8`, and its expiry under the retention. | this spec section 3, the trash; `SRV-387` | `ambre_server::trash::db_tests::the_pass_erases_what_waited_the_whole_delay` -- database tier: a document of 31 days goes with its object, and one of 29 days stays; `::the_retention_reaches_into_the_trash` -- the listing names the earlier date, and the retention erases; `ambre_server::routes::channels::tests::trash::the_pass_erases_a_channel_and_a_space_whole`; `ambre_server::routes::channels::tests::trash::emptying_the_trash_erases_a_channel_once` | none | verified |
 | `SRV-500` | `FAIL` | Given a delete, a restore or an erasure of a public channel, the relay MUST refuse it to anyone but an owner of its space. | this spec section 3, the trash; `SRV-429` | `ambre_server::routes::channels::tests::trash::a_channel_in_the_trash_shows_to_who_may_delete_it` -- database tier: an owner of the space who never joined it decides, and the owner of the channel is refused; `ambre_server::routes::channels::tests::a_delete_from_anyone_but_an_owner_is_refused` | none | verified |
 | `SRV-501` | `POST` | The trash of a user MUST list each channel they can restore, with the key of the space for a public one. | this spec section 3, the trash; `SRV-456`, `SRV-500` | `ambre_server::routes::channels::tests::trash::a_channel_in_the_trash_shows_to_who_may_delete_it` -- database tier: a private channel shows to its owner, then to the owner of the space once it holds none; `::a_space_in_the_trash_takes_its_channels_along` -- a space shows as one row | none | verified |
+| `SRV-506` | `POST` | The delete of a public channel MUST store the sealed name its body carries, with the date and in one write. | this spec section 3, the trash; `SRV-501`; `ambre-spec-sync.md`, `SYNC-436` | `ambre_server::routes::channels::tests::trash::a_public_channel_takes_its_name_to_the_trash` -- database tier: a second delete changes no name, and a private channel keeps the one it has | none | verified |
 | `SRV-502` | `POST` | The listing of the channels of a space MUST name its public channels in the trash apart from the live ones. | this spec section 3, the trash; `SRV-189` | `ambre_server::routes::channels::tests::trash::a_deleted_channel_waits_whole_and_comes_back`; `::the_pass_erases_a_channel_and_a_space_whole` -- database tier: an erased channel is in neither list | none | verified |
 | `SRV-503` | `POST` | A member who leaves a space MUST leave each channel of it that waits in the trash. | this spec section 3, the trash; `SRV-136`, `SRV-491` | `ambre_server::routes::channels::tests::trash::a_leave_of_the_space_reaches_a_channel_in_the_trash` -- database tier: a restore gives the leaver nothing back, and the private channel still owes its rotation | none | verified |
 | `SRV-460` | `POST` | A document in the trash MUST count against the storage cap of its owner until its erasure, and its row in the trash MUST name the bytes when the instance sets a cap. | this spec section 3, the trash; `SRV-383` | `ambre_server::trash::db_tests::the_trash_counts_against_the_cap_until_its_erasure` -- database tier: the count is unchanged by the delete, equals the figure of the row, and drops to zero at the erasure | none | verified |
@@ -335,7 +336,7 @@ The client writes a copy in several requests, and the relay sees each alone.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 223 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 224 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -419,6 +420,11 @@ waits, so a restore clears the date and needs no other write (`SRV-457`).
 | a Murmure space | waits, and each of its channels waits with it |
 | a Murmure channel | waits under the date of its `meta`, with each of its documents |
 | a settings document, a profile | no user deletes one |
+
+**The name of a channel in the trash.** The catalogue of the space names a public channel, so the
+relay holds no name of it. The trash opens no catalogue. The delete thus brings the name, sealed
+under the key of the space, as the relay holds that of any document (`SRV-506`). The relay learns
+its length, and nothing else (`ZK-071`). A channel deleted before this rule shows none.
 
 **A channel in the trash.** One date holds for all its documents: its own, or the one of its space. A
 channel deleted before its space keeps its own date, so a restore of the space leaves it there. A

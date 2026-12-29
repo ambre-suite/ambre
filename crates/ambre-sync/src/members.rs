@@ -962,6 +962,7 @@ mod tests {
             let kept = state.kept_names();
             crate::documents::ListedName {
                 document_id: DOC,
+                opened_by: DOC,
                 doc_key_enc: &doc_key_enc,
                 wrapper_signing_pub_key: None,
                 name_enc: sealed,

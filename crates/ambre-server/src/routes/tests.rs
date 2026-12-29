@@ -624,7 +624,7 @@ pub(super) mod handler_tests {
             .await
             .unwrap();
 
-        crate::db::trash_document(&state.db, &doc).await.unwrap();
+        crate::db::trash_document(&state.db, &doc, None).await.unwrap();
         let resp = app
             .oneshot(
                 Request::delete(format!("/api/trash/{doc_id}"))
@@ -805,7 +805,7 @@ pub(super) mod handler_tests {
         insert(other, 1).await;
         assert_eq!(rows(doc).await, 3);
 
-        crate::db::trash_document(&state.db, &doc).await.unwrap();
+        crate::db::trash_document(&state.db, &doc, None).await.unwrap();
         let resp = app
             .oneshot(
                 Request::delete(format!("/api/trash/{doc_id}"))
@@ -861,7 +861,7 @@ pub(super) mod handler_tests {
         let keys = crate::redis_keys::DocumentStateKeys::of(&doc);
         let [seq, ..] = keys.texts();
         down.redis.set(seq, 7).await.unwrap();
-        crate::db::trash_document(&down.db, &doc).await.unwrap();
+        crate::db::trash_document(&down.db, &doc, None).await.unwrap();
         let resp = build_test_router(down.clone())
             .oneshot(
                 Request::delete(format!("/api/trash/{doc_id}"))
