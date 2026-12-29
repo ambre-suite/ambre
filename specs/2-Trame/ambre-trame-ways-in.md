@@ -114,6 +114,7 @@ The palette lists none of these values.
 | :--- | :--- |
 | Axis | Context panel |
 | Bar gap | Context panel |
+| Bars from | Context panel |
 | Borders | Context panel |
 | Cells | Context panel |
 | Column width | Context panel |
