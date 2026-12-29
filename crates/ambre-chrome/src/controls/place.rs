@@ -82,7 +82,7 @@ pub(super) fn seen() -> Stretch {
 /// ancestor with a transform, a filter, a perspective or a containment holds
 /// its fixed descendants, as a floating bar centred by a transform does. The
 /// point is then the corner of what that ancestor scrolls.
-pub(super) fn fixed_origin(el: &web_sys::Element) -> Point<Px<Css>> {
+pub(crate) fn fixed_origin(el: &web_sys::Element) -> Point<Px<Css>> {
     let Some(window) = web_sys::window() else {
         return Point::default();
     };

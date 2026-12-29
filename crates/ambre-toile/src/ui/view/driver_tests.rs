@@ -3661,6 +3661,69 @@ fn the_bar_hides_during_a_move() {
     );
 }
 
+/// `TOILE-UI-603`: the panel and the bar wait for the data of each selected
+/// element, and no longer. One a peer deleted leaves the selection.
+#[test]
+fn the_panel_and_the_bar_wait_for_each_selected_element() {
+    use super::super::state::SelectionHeld;
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    let data = |ids: &[(&str, Rect)], missing: Vec<Id<Element>>| ToileEvent::SelectionData {
+        elements: ids.iter().map(|&(id, at)| sticky(id, at)).collect(),
+        framed: Vec::new(),
+        missing,
+        own: Default::default(),
+        texts: Vec::new(),
+    };
+    assert_eq!(
+        rig.view.selection_held(),
+        SelectionHeld::Whole,
+        "nothing is selected"
+    );
+    rig.view.selection = vec![eid("a")];
+    assert_eq!(rig.view.selection_held(), SelectionHeld::Part);
+    rig.answer(data(&[("a", A)], Vec::new()));
+    assert_eq!(rig.view.selection_held(), SelectionHeld::Whole);
+    rig.view.selection = vec![eid("a"), eid("b")];
+    assert_eq!(
+        rig.view.selection_held(),
+        SelectionHeld::Part,
+        "the data holds one of the two"
+    );
+    rig.answer(data(&[("a", A), ("b", B)], Vec::new()));
+    assert_eq!(rig.view.selection_held(), SelectionHeld::Whole);
+    rig.answer(data(&[("a", A)], vec![eid("b")]));
+    assert_eq!(
+        rig.view.selection_held(),
+        SelectionHeld::Whole,
+        "the lost one is waited for no more"
+    );
+}
+
+/// `TOILE-UI-597`: the bar goes once the canvas shows no part of the
+/// selection, and comes back with it.
+#[test]
+fn the_bar_leaves_with_its_selection() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.answer(ToileEvent::SelectionData {
+        elements: vec![sticky("a", A)],
+        framed: Vec::new(),
+        missing: Vec::new(),
+        own: Default::default(),
+        texts: Vec::new(),
+    });
+    let shows = |rig: &Rig| {
+        let bar = rig.view.float_bar_at(ambre_core::Point::default());
+        bar.is_some()
+    };
+    assert!(shows(&rig));
+    let home = rig.view.cam.center;
+    rig.view.cam.center.x += 5000.0;
+    assert!(!shows(&rig));
+    rig.view.cam.center = home;
+    assert!(shows(&rig));
+}
+
 /// `TOILE-UI-176`, `TOILE-UI-182`: a panel restyle sends the one field it
 /// changed to every selected id, the locked one included. It names no field
 /// the members hold mixed, and the selection stays.

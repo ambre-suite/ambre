@@ -42,6 +42,7 @@ mod switch;
 pub use icon_button::IconButton;
 pub use inputs::{ColorSwatch, Readout, SegmentBar, Slider, Stepper};
 pub use kinds::{ChoiceLook, ChoiceRow, ChoiceView, ControlSize, IconLook, TabStop};
+pub(crate) use place::fixed_origin;
 pub use select::Select;
 pub use switch::Switch;
 

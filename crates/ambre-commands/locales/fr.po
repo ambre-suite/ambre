@@ -1816,8 +1816,8 @@ msgid "By values"
 msgstr "Par valeurs"
 
 #: crates/ambre-app/src/home/screen.rs
-msgid "Calculate in a sheet, with formulas and filters."
-msgstr "Calculer dans une feuille, avec formules et filtres."
+msgid "Calculate in a sheet, with formulas, filters and charts."
+msgstr "Calculer dans une feuille, avec formules, filtres et graphiques."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -3580,6 +3580,10 @@ msgstr "intégration"
 #: crates/ambre-toile/src/chrome/choosers.rs
 msgid "Embed a document"
 msgstr "Intégrer un document"
+
+#: crates/ambre-toile/src/chrome/choosers.rs
+msgid "There is no other document yet."
+msgstr "Il n’y a pas encore d’autre document."
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Embed a document..."
@@ -11103,6 +11107,10 @@ msgstr "{paper}, {orientation}, marges de {margins}"
 #: crates/ambre-murmure/src/ui/read_aloud.rs
 msgid "{text}, selected"
 msgstr "{text}, sélectionné"
+
+#: crates/ambre-trame/src/ui/floating/tip.rs
+msgid "{name}: {value}"
+msgstr "{name} : {value}"
 
 #: crates/ambre-commands/src/interop.rs
 msgid "{verb}: {list}"

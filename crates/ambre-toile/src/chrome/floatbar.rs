@@ -51,6 +51,16 @@ fn property_title(id: StaticKey<ambre_core::Properties>) -> String {
         .into_string()
 }
 
+/// The space between the selection and the bar above it.
+const LIFT: ambre_core::Px<ambre_core::Css> = ambre_core::Px::<ambre_core::Css>::new(36.0);
+
+/// The box of the canvas, which holds the bar back (`TOILE-UI-596`). Without
+/// a canvas the window holds it.
+fn canvas_box() -> Option<web_sys::DomRect> {
+    let canvas = document().query_selector(".ambre-canvas").ok().flatten();
+    canvas.map(|el| el.get_bounding_client_rect())
+}
+
 /// The floating selection toolbar. `bar` is the per-frame published placement +
 /// flags (`None` hides it). `model` is the selection's common style: it seeds
 /// the text colour, and is the same model the context panel reads.
@@ -74,7 +84,7 @@ pub fn SelectionToolbar(
     use ambre_client_core::cover::Surface;
     let node = NodeRef::<leptos::html::Div>::new();
     let keyboard = ambre_chrome::keyboard::keyboard_inset_signal();
-    ambre_chrome::cover::watch_above(node, move || bar.get_untracked().map(|b| b.at.y), cover);
+    ambre_chrome::cover::watch_lifted(node, LIFT, cover);
     Effect::new(move |_| {
         if bar.with(Option::is_none) {
             ambre_chrome::cover::clear(cover, Surface::ContextBar);
@@ -187,13 +197,33 @@ pub fn SelectionToolbar(
         })
     };
 
+    // A bar that only moves keeps its elements (`TOILE-UI-602`).
+    let held = Memo::new(move |_| {
+        bar.get().map(|b| FloatBar {
+            at: Default::default(),
+            fill: None,
+            ..b
+        })
+    });
+    let at = Memo::new(move |last: Option<&ambre_core::Point<_>>| {
+        bar.with(|b| b.as_ref().map(|b| b.at))
+            .or(last.copied())
+            .unwrap_or_default()
+    });
+    let along = move || format!("{}px", at.get().x.get());
+    let down = move || format!("{}px", at.get().y.get());
+
     view! {
         {move || {
-            bar.get()
+            held.get()
                 .map(|b| {
                     // Anchor: fixed at the selection's top-edge midpoint; the CSS
-                    // lifts the bar above it with a gap (`.ambre-selbar` transform).
-                    let (left, top) = (format!("{}px", b.at.x.get()), format!("{}px", b.at.y.get()));
+                    // lifts the bar above it with a gap (`.ambre-selbar` transform),
+                    // and keeps it inside the canvas.
+                    let edge = move |of: fn(web_sys::DomRect) -> f64, none: &'static str| {
+                        at.track();
+                        canvas_box().map_or(none.to_owned(), |canvas| format!("{}px", of(canvas)))
+                    };
                     let text = kind.get() == panel::PanelKind::Text;
                     let lead = b.lead.and_then(lead_button);
                     let entries = if text {
@@ -264,8 +294,14 @@ pub fn SelectionToolbar(
                             }
                             data-sheet=move || sheet.get().as_str()
                             node_ref=node
-                            style:left=left
-                            style:top=top
+                            style=("--x", along)
+                            style=("--y", down)
+                            style=("--lift", format!("{}px", LIFT.get()))
+                            style=("--west", move || edge(|canvas| canvas.left(), "0px"))
+                            style=("--roof", move || edge(|canvas| canvas.top(), "0px"))
+                            style=("--east", move || edge(|canvas| canvas.right(), "100vw"))
+                            style:left=along
+                            style:top=down
                             style=("--keyboard", move || format!("{}px", keyboard.get().get()))
                         >
                             {lead}

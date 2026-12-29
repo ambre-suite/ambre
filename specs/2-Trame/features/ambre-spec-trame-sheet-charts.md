@@ -53,10 +53,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-375` | `OBS` | `Shift+F10` and the menu key MUST open the menu of the selected chart beside it. | this spec section 4; `TRAME-UI-188`; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::the_menu_keys_open_the_menu_of_the_chart`; `ambre_belt::trame_grid::tests::charts::a_chart_leaves_as_a_picture` -- browser tier | none | verified |
 | `TRAME-UI-376` | `OBS` | The selected chart MUST carry a bar above it, or below it where the grid leaves no room above: its kinds, Copy as a picture and Delete. | this spec section 4, ruled by the owner on 2026-12-27; `CHROME-208` | `ambre_trame::ui::view::view_tests::floating::the_bar_of_a_chart_follows_it`; `ambre_trame::tests::chrome_chart::the_bar_of_a_chart_changes_its_kind_and_copies_it` -- wasm tier; `ambre_trame::ui::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command` -- each entry is a control of the panel | none | verified |
 | `TRAME-UI-377` | `OBS` | On a phone, the quick sheet over a selected chart MUST show the entries of its bar in place of those of the cells. | this spec section 4; `CHROME-474`; `TRAME-UI-335` | `ambre_trame::tests::chrome_chart::the_quick_sheet_of_a_chart_names_no_cell` -- wasm tier | none | verified |
+| `TRAME-UI-378` | `OBS` | The context panel over the cells and the menu of a cell MUST each offer Insert a chart. | this spec section 4, ruled by the owner on 2026-12-26; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections` -- the "+" row of the panel; `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, the press; `ambre_belt::trame_grid::tests::charts::the_panel_and_the_menu_of_a_cell_insert_a_chart` -- browser tier | none | verified |
+| `TRAME-UI-379` | `OBS` | The pointer over a mark of a chart MUST open a bubble with its words, which closes when the pointer leaves the mark or the user presses, scrolls or types. | this spec section 4; `CHART-060`; `CANVAS-120` | `ambre_trame::ui::view::view_tests::floating::the_pointer_over_a_mark_says_its_value` | none | verified |
+| `TRAME-UI-380` | `OBS` | Cut and Copy over a selected chart MUST take the chart, and Paste in the same document MUST bring it back: beside the chart selected then, or with its corner on the active cell. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::floating::a_chart_is_cut_copied_and_pasted`; `ambre_trame::logic::floating::convergence_tests::two_peers_draw_the_same_objects` -- a cut and a paste among the other edits; `ambre_belt::trame_grid::tests::charts::a_chart_is_cut_and_pasted` -- browser tier | none | verified |
+| `TRAME-UI-381` | `OBS` | The clipboard MUST hold the cells a chart reads, and a paste in another document or as plain text MUST write them. | this spec section 4; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::a_chart_is_cut_copied_and_pasted`; `ambre_trame::ui::view::view_tests::floating::a_paste_that_is_no_chart_goes_to_the_cells` | none | verified |
 
 * **Budget.** none of its own: a chart draws and reduces inside `1-Foundations/ambre-spec-budgets.md`.
 * **Boundary.** none of its own: a chart is document content, sealed with it (`ZK-001`).
-* **Verification.** 19 `verified`.
+* **Verification.** 23 `verified`.
 
 ---
 
@@ -91,15 +95,17 @@ alone, so a peer who moves the chart meanwhile keeps the move.
 
 | Trigger | Behaviour |
 |---|---|
-| Insert a chart, in the creation bar, the Insert sheet of a phone and the palette | a chart of the selection, or of the block around a lone cell (`TRAME-UI-334`) |
+| Insert a chart, in the creation bar, the "+" row of the panel, the menu of a cell, the Insert sheet of a phone and the palette (`TRAME-UI-378`) | a chart of the selection, or of the block around a lone cell (`TRAME-UI-334`) |
 | a press on a chart | selects it, and says it to a screen reader (`TRAME-UI-335`, `CHART-027`) |
+| the pointer over a mark | a bubble with the series, the label and the value (`TRAME-UI-379`, `CHART-060`) |
 | a drag of the chart, or of a handle | moves or resizes it; Shift keeps the line or the shape (`TRAME-UI-323`, `TRAME-UI-324`) |
 | an arrow, with Shift | moves it one pixel of the sheet, or ten (`TRAME-UI-325`) |
 | Tab, Shift+Tab | the next chart, the one before, brought into view (`TRAME-UI-325`, `TRAME-UI-359`) |
 | Delete, Backspace | deletes it (`TRAME-UI-325`) |
+| Ctrl+X, Ctrl+C, Ctrl+V | cuts it, copies it, brings it back (`TRAME-UI-380`); elsewhere the paste writes its cells (`TRAME-UI-381`) |
 | Escape, or a press on a cell | leaves the chart, and the cells show their selection again (`TRAME-UI-335`) |
 | the bar beside a selected chart | its kinds, Copy as a picture, Delete (`TRAME-UI-376`); the quick sheet of a phone shows them (`TRAME-UI-377`) |
-| the secondary button, a long press, `Shift+F10` or the menu key (`TRAME-UI-375`) | Duplicate, Copy as a picture, Save as a picture, Switch rows and columns, Bring to front, Send to back, Delete (`TRAME-UI-335`, `TRAME-UI-374`) |
+| the secondary button, a long press, `Shift+F10` or the menu key (`TRAME-UI-375`) | Cut, Copy and Paste (`TRAME-UI-380`), Duplicate, Copy as a picture, Save as a picture, Switch rows and columns, Bring to front, Send to back, Delete (`TRAME-UI-335`, `TRAME-UI-374`) |
 | Kind, in the panel | the kind, and Apart, Stacked or 100% where the kind stacks (`TRAME-UI-332`) |
 | Cells, Switch rows and columns, Empty cells | what the chart reads, and how a line crosses a hole (`TRAME-UI-333`) |
 | the lines of the series, Add a series | the colour, the order, in or out; in a combined chart the shape and the axis too (`TRAME-UI-321`) |
@@ -113,6 +119,10 @@ colours of the theme.
 
 **Add a series** brings back the first series taken out. With none out, the range takes the next
 line of the sheet, and the control waits at the last line.
+
+**A chart on the clipboard** stays in the memory of its document. The system clipboard takes the cells
+alone, and none when they stand on another sheet than the chart. A chart cited by its cells means
+nothing in another document, so the values are what a paste there can use.
 
 **A new chart** stands on the right of its range. With no room there, it stands at the edge of the
 view, over the last columns.

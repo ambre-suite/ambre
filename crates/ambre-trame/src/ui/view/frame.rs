@@ -42,6 +42,7 @@ impl TrameView {
         self.prev_top_row = Pos::<Row>::ZERO;
         self.prev_left_col = Pos::<Col>::ZERO;
         self.cut_pending = None;
+        self.chart_held = None;
         // Retract any floating-toolbar anchor from the previous document.
         self.last_anchor = None;
         self.anchor.publish(None);
@@ -418,6 +419,8 @@ impl TrameView {
             self.theme.palette(),
             self.theme.chrome_palette(),
         );
+        self.state
+            .draw_mark_tip(surface, &renderer::chart_inks(self.theme), font_cx);
 
         // Publish the per-frame perf snapshot to the DOM status bar (the HUD no
         // longer paints on the wgpu overlay). Merge the driver timings (`stats`)
@@ -663,6 +666,7 @@ impl TrameView {
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
         }
+        self.follow_mark(ev);
         // The outbox holds a command the Logic thread has not taken, so the grid
         // stops accepting input until the queue drains (`BUS-016`). Consuming
         // the event is what makes the refusal visible: a key that fell through

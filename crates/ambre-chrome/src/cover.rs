@@ -185,6 +185,30 @@ pub fn watch_above<E>(
     on_cleanup(move || publish(cover, Surface::ContextBar, None));
 }
 
+/// As [`watch_above`], for a bar the edge of the canvas can hold back. It
+/// covers its own height and its `lift` above its anchor, wherever it stands
+/// now. A bar that no transform lifts lies under its anchor.
+pub fn watch_lifted<E>(node: NodeRef<E>, lift: Px<Css>, cover: RwSignal<Cover>)
+where
+    E: ElementType,
+    E::Output: JsCast + Clone + 'static,
+{
+    watch_box(node, move |rect| {
+        let lifted = node.try_get_untracked().flatten().is_some_and(|el| {
+            let el: web_sys::Element = el.unchecked_into();
+            window()
+                .get_computed_style(&el)
+                .ok()
+                .flatten()
+                .and_then(|style| style.get_property_value("transform").ok())
+                .is_some_and(|transform| transform != "none")
+        });
+        let reach = (lifted && shown(&rect)).then(|| Covered::Above(css(rect.height()) + lift));
+        publish(cover, Surface::ContextBar, reach);
+    });
+    on_cleanup(move || publish(cover, Surface::ContextBar, None));
+}
+
 /// Clear what `surface` covers: it is not on the page.
 pub fn clear(cover: RwSignal<Cover>, surface: Surface) {
     publish(cover, surface, None);
