@@ -7326,6 +7326,10 @@ msgctxt "sign"
 msgid "Registered sign"
 msgstr "Signe marque déposée"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Regular weight"
+msgstr "Graisse normale"
+
 #: crates/ambre-prose/src/chrome/annotations.rs
 msgid "Reject"
 msgstr "Rejeter"
@@ -13078,3 +13082,8 @@ msgstr "L'année d'une date."
 
 msgid "Functions"
 msgstr "Fonctions"
+msgid "Turn the anchors"
+msgstr "Changer les $ de la référence"
+
+msgid "Turn the anchors (F4)"
+msgstr "Changer les $ de la référence (F4)"

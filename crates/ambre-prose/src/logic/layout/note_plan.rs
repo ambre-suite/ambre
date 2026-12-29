@@ -103,8 +103,16 @@ impl NotePlan {
             .map(|(id, ordinal)| {
                 let block = note::block(document, roots, &id);
                 let shown = |value: &str| Some(refs.shown(document, roots, block?, value));
+                let named = block.and_then(|block| document::sheet::style_of_block(&tree, &block));
                 let (text, marks) = note::body(document, roots, &id)
-                    .map(|body| crate::logic::layout::measure::marked_text(&body, &sheet, &shown))
+                    .map(|body| {
+                        crate::logic::layout::measure::marked_text(
+                            &body,
+                            &sheet,
+                            named.as_ref(),
+                            &shown,
+                        )
+                    })
                     .unwrap_or_default();
                 let style = block.map(|block| {
                     EffectiveStyle::resolve(&defaults, &tree, &block, ambre_core::Weight::Regular)

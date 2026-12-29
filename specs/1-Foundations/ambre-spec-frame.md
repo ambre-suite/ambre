@@ -51,7 +51,8 @@ one numbering over the four documents the rendering layer produces.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `CANVAS-012` | `POST` | A paused loop MUST hold its last frame on screen. | this spec section 2; `ambre-spec-chrome.md`, `CHROME-011` | `ambre_canvas::frame::tests::a_paused_loop_relays_and_does_no_frame_work` -- no frame work while paused, so no present replaces the last frame | none | verified |
-| `CANVAS-058` | `FRAME` | A paused loop MUST NOT dispatch and MUST NOT render. | this spec section 2 | `ambre_canvas::frame::tests::a_paused_loop_relays_and_does_no_frame_work` -- the relay alone runs, dispatch and render both skipped; `ambre_belt::frame::tests::a_modal_stops_the_frames_and_escape_gives_them_back` -- the browser tier: behind an open modal the loop issues no WebGL draw call for a second, while the animation frames go on | none | verified |
+| `CANVAS-058` | `FRAME` | A paused loop MUST NOT render, and MUST NOT move a gesture, a caret or an editor on. | this spec section 2 | `ambre_canvas::frame::tests::a_paused_loop_relays_and_does_no_frame_work` -- the frame is skipped, with all it does; `ambre_trame::ui::view::view_tests::floating::an_answer_behind_a_modal_turns_a_command_on` -- the caret of an open editor does not blink; `ambre_belt::frame::tests::a_modal_stops_the_frames_and_escape_gives_them_back` -- the browser tier: behind an open modal the loop issues no WebGL draw call for a second, while the animation frames go on | none | verified |
+| `CANVAS-119` | `POST` | Behind a modal, a view MUST take the answers of the Logic thread and publish what the reasons of a command read. | this spec section 2; `CHROME-727` | `ambre_canvas::frame::tests::a_paused_loop_relays_and_does_no_frame_work` -- a hold hears, the launcher does not; `ambre_trame::ui::view::view_tests::floating::an_answer_behind_a_modal_turns_a_command_on`; `ambre_toile::ui::view::driver::view_tests::locked::an_answer_behind_a_modal_reaches_the_reasons` -- the view asks the data of the selection again; `ambre_app::host::prose::view::tests::an_answer_behind_a_modal_reaches_the_reasons` -- wasm tier; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` -- the browser tier: the palette opens right after an undo, and its row comes on | none | verified |
 | `CANVAS-075` | `POST` | A hidden page MUST still run the relay on a timer, since the browser gives it no animation frame. | this spec section 2 | `ambre_canvas::frame::tests::a_hidden_page_relays_on_its_timer_and_a_shown_one_does_not` -- the timer relays while the page is hidden, and leaves a shown page to its frames | none | verified |
 
 ### 1.4 A fatal condition is signalled
@@ -76,7 +77,7 @@ one numbering over the four documents the rendering layer produces.
 * **Boundary.** none: this loop opens no socket, holds no key and writes nothing. The one network
   path the layer opens is the same-origin font fetch of `ambre-spec-render-assets.md`, which
   `UI-THREAD-004` names as the single exception.
-* **Verification.** 22 `verified`, 2 `human-review`, 1 `unimplemented`. The frame's decisions are
+* **Verification.** 23 `verified`, 2 `human-review`, 1 `unimplemented`. The frame's decisions are
   pure functions a host test drives: the phases of each plan, the pause, the hidden page, the fatal
   screen, the clear. The browser tier drives the loop and the page beside the canvas. A count holds
   the content walk of a busy frame; the whole frame is timed by hand on the phone.
@@ -126,6 +127,16 @@ graph. The figures are the phase budgets of `ambre-spec-budgets.md section 2`.
 5. upload and encode the render pass, only when a layer was rebuilt or the canvas is stale
    (`CANVAS-010`). Otherwise the frame ends here (`CANVAS-093`).
 6. present.
+
+**A modal over the canvas.** The loop is held: the relay runs, and the view takes its answers and
+publishes what the reasons of a command read (`CANVAS-119`). The palette is a modal, so its rows
+follow an undo that lands while it is open. Nothing else of the frame runs (`CANVAS-058`): no
+drawing, no caret, no gesture, no editor that opens. The first frame after the close draws what the
+answers changed.
+
+A dialog keeps its subject. Its own state follows the answers through the relay, which no hold
+stops. What it writes waits for the first frame after the close, and that frame reads the answers
+first.
 
 **A frame that presents nothing.** The browser keeps the last frame the canvas presented, as it does
 behind a paused loop (`CANVAS-012`). So an idle frame costs the drain and the plan, and no GPU work
@@ -216,7 +227,7 @@ and the ping-pong pair. `crates/ambre-canvas/src/view.rs` holds the per-frame va
 | the content changed | the content layer is rebuilt, in full or over the strip a scroll exposed |
 | nothing changed | both layers are reused, nothing is presented, and the canvas holds its last frame |
 | the window is resized | the drawing buffer is resized, the GPU surface is reconfigured, and the view repaints in full |
-| a modal opens over the canvas | the loop is paused, the canvas holds its last frame, and a blur over it costs nothing |
+| a modal opens over the canvas | the loop is paused, the canvas holds its last frame, and a blur over it costs nothing. The commands of the palette still follow the document (`CANVAS-119`) |
 | the theme is switched | the content repaints at the next frame in the new palette |
 | a thread dies | the canvas is replaced by a terminal screen carrying the first message latched |
 | the developer opens the read-out | the frame time, the drain time and the GPU time, refreshed at most twice a second |

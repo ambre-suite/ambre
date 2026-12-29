@@ -951,7 +951,8 @@ mod word {
                 ambre_core::Weight::Regular,
             );
             let text = crate::logic::document::get_block_text(&state.doc, &block);
-            let (body, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, &|_| None);
+            let (body, spans) =
+                crate::logic::layout::marked::marked_text(&text, &sheet, None, &|_| None);
             let drawn =
                 crate::logic::layout::measure::drawn_text(&body, &spans, style.casing).into_owned();
             (body, drawn)
@@ -1064,7 +1065,8 @@ mod word {
         assert_eq!(style.weight, ambre_core::Weight::Bold, "the style is bold");
         let text = crate::logic::document::get_block_text(&state.doc, &block);
         let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
-        let (body, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, &|_| None);
+        let (body, spans) =
+            crate::logic::layout::marked::marked_text(&text, &sheet, None, &|_| None);
         let weight_at = |at: usize| {
             spans
                 .iter()

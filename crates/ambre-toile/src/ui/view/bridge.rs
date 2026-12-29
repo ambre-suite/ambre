@@ -337,7 +337,7 @@ impl ToileView {
     /// so a steady selection wakes nothing. A point a key placed the menu at
     /// stays as it was.
     #[cfg(target_arch = "wasm32")]
-    fn publish_panel_models(&self) {
+    pub(super) fn publish_panel_models(&self) {
         let model = self.panel_model();
         if self.style_model.get_untracked() != model {
             self.style_model.set(model);
@@ -350,6 +350,8 @@ impl ToileView {
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_float_bar(&self) {}
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_panel_models(&self) {}
 
     /// What the panel and the bar show: the text under edit, the selected
     /// elements, else the selected arrows. With both, the panel speaks of the

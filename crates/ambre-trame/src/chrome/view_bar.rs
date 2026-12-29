@@ -94,7 +94,7 @@ pub fn FilterViewBar(
                 )
             >
                 <leptos_icons::Icon icon=icondata::LuFunnel />
-                <span class="ambre-trame-view-name">{name}</span>
+                <span class="ambre-trame-view-name" title=name.clone()>{name.clone()}</span>
                 <span class="ambre-trame-view-note">
                     {ambre_commands::tr!("Nobody else sees this filter.")}
                 </span>

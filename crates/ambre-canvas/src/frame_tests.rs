@@ -2,20 +2,19 @@ use super::*;
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 use std::cell::Cell;
 
-/// A paused loop runs the relay and neither dispatches nor renders
-/// (`CANVAS-058`). It presents nothing, so the surface keeps the last frame
-/// (`CANVAS-012`).
-///
-/// Skipping the render alone would drain the inbound queue into a surface
-/// nobody repaints.
+/// A paused loop runs the relay and no frame (`CANVAS-058`). It presents
+/// nothing, so the surface keeps the last frame (`CANVAS-012`). Behind a modal
+/// the view hears its answers (`CANVAS-119`), and behind the launcher it does
+/// not.
 #[test]
 fn a_paused_loop_relays_and_does_no_frame_work() {
     let control = RafControl::new();
-    let (relayed, framed) = (Cell::new(0), Cell::new(0));
+    let (relayed, heard, framed) = (Cell::new(0), Cell::new(0), Cell::new(0));
     let tick = |c: &RafControl| {
         drive_frame(
             c,
             || relayed.set(relayed.get() + 1),
+            || heard.set(heard.get() + 1),
             || framed.set(framed.get() + 1),
         );
     };
@@ -23,10 +22,19 @@ fn a_paused_loop_relays_and_does_no_frame_work() {
     control.hold();
     tick(&control);
     tick(&control);
-    assert_eq!((relayed.get(), framed.get()), (3, 1), "paused: relay only");
+    let counts = || (relayed.get(), heard.get(), framed.get());
+    assert_eq!(counts(), (3, 2, 1), "held: no frame");
     control.release();
     tick(&control);
-    assert_eq!(framed.get(), 2, "a release takes effect on the next tick");
+    assert_eq!(
+        counts(),
+        (4, 2, 2),
+        "a release takes effect on the next tick"
+    );
+    control.hold();
+    control.set_cover(Cover::Launcher);
+    tick(&control);
+    assert_eq!(counts(), (5, 2, 2), "away: the relay alone");
 }
 
 /// Each tick drains the Logic to Sync queue once, before the draw
@@ -40,6 +48,7 @@ fn each_tick_relays_once_before_it_draws() {
         drive_frame(
             &control,
             || order.borrow_mut().push("relay"),
+            || order.borrow_mut().push("hear"),
             || order.borrow_mut().push("draw"),
         );
     }
@@ -69,25 +78,45 @@ fn a_hidden_page_relays_on_its_timer_and_a_shown_one_does_not() {
 fn a_closed_modal_resumes_only_what_it_suspended() {
     let control = RafControl::new();
     control.hold();
-    assert!(!control.is_running(), "a modal suspends the loop");
+    assert_eq!(
+        control.state(),
+        LoopState::Held,
+        "a modal suspends the loop"
+    );
     control.release();
-    assert!(control.is_running(), "its close resumes the loop");
+    assert_eq!(
+        control.state(),
+        LoopState::Running,
+        "its close resumes the loop"
+    );
 
     control.set_cover(Cover::Launcher);
-    assert!(!control.is_running(), "the launcher suspends the loop");
+    assert_eq!(
+        control.state(),
+        LoopState::Away,
+        "the launcher suspends the loop"
+    );
     control.hold();
     control.release();
-    assert!(!control.is_running(), "a modal closed at home");
+    assert_eq!(control.state(), LoopState::Away, "a modal closed at home");
     control.set_cover(Cover::Document);
-    assert!(control.is_running(), "back in a document");
+    assert_eq!(control.state(), LoopState::Running, "back in a document");
 
     control.hold();
     control.hold();
     control.release();
-    assert!(!control.is_running(), "one of two modals still open");
+    assert_eq!(
+        control.state(),
+        LoopState::Held,
+        "one of two modals still open"
+    );
     control.release();
     control.release();
-    assert!(control.is_running(), "an extra release stays at zero");
+    assert_eq!(
+        control.state(),
+        LoopState::Running,
+        "an extra release stays at zero"
+    );
 }
 
 /// Once fatal, the frame paints the terminal screen once, then idles

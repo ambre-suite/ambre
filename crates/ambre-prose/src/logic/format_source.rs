@@ -56,9 +56,11 @@ const SOURCE_FIELDS: [ParagraphField; 10] = [
 /// carries no value.
 fn mark_value(root: MarkRoot, stored: &Opaque<StoredMarkValues>) -> SourceValue {
     match root {
-        MarkRoot::Bold | MarkRoot::Italic | MarkRoot::Underline | MarkRoot::Strike => {
-            SourceValue::Mark(None)
-        }
+        MarkRoot::Bold
+        | MarkRoot::Regular
+        | MarkRoot::Italic
+        | MarkRoot::Underline
+        | MarkRoot::Strike => SourceValue::Mark(None),
         _ => SourceValue::Mark(mark::validate_value(&root.key(), Some(stored.as_str())).ok()),
     }
 }
@@ -138,24 +140,37 @@ impl Cascade<'_> {
     fn rows(&self) -> Vec<SourceRow> {
         let mut rows = Vec::new();
         for root in SOURCE_MARKS {
-            let key = root.key();
-            let found = |style: &document::sheet::NamedStyle| style.marks.get(&key).cloned();
-            let (value, level) = if let Some(stored) = self.direct.get(&key) {
-                (mark_value(root, stored), SourceLevel::Direct)
-            } else if let Some((style, (giver, stored))) = self
+            // The weight goes by two marks, and the nearest of them counts
+            // (`PROSE-FEAT-544`).
+            let roots: &[MarkRoot] = match root {
+                MarkRoot::Bold => &[MarkRoot::Bold, MarkRoot::Regular],
+                _ => std::slice::from_ref(&root),
+            };
+            let of = |marks: &StyleMarks| {
+                let mut roots = roots.iter();
+                roots.find_map(|root| Some((*root, marks.get(&root.key())?.clone())))
+            };
+            let found = |style: &document::sheet::NamedStyle| of(&style.marks);
+            let mut root = root;
+            let (value, level) = if let Some((by, stored)) = of(self.direct) {
+                root = by;
+                (mark_value(root, &stored), SourceLevel::Direct)
+            } else if let Some((style, (giver, (by, stored)))) = self
                 .char_style
                 .as_ref()
                 .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
             {
+                root = by;
                 (
                     mark_value(root, &stored),
                     SourceLevel::CharacterStyle { style, giver },
                 )
-            } else if let Some((style, (giver, stored))) = self
+            } else if let Some((style, (giver, (by, stored)))) = self
                 .named
                 .as_ref()
                 .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
             {
+                root = by;
                 (
                     mark_value(root, &stored),
                     SourceLevel::ParagraphStyle { style, giver },
@@ -172,7 +187,7 @@ impl Cascade<'_> {
                 continue;
             };
             rows.push(SourceRow {
-                property: SourceProperty::Mark(key),
+                property: SourceProperty::Mark(root.key()),
                 value,
                 level,
             });
@@ -294,19 +309,7 @@ impl ProseState {
         super::text::marked_runs(&body, Span::<DocChar>::from_usize_range(at..at + 1))
             .into_iter()
             .next()
-            .map(|run| {
-                let mut out = StyleMarks::new();
-                for (key, value) in run.marks {
-                    // A presence mark stores an empty string, which reads
-                    // as on.
-                    let text = match value {
-                        loro::LoroValue::String(text) => text.to_string(),
-                        _ => String::new(),
-                    };
-                    out.insert(key, Opaque::new(text));
-                }
-                out
-            })
+            .map(super::text::MarkedRun::stored_marks)
             .unwrap_or_default()
     }
 

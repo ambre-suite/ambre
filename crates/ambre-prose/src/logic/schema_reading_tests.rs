@@ -869,7 +869,7 @@ fn mark_reading(
         // (`PROSE-IO-161`).
         let text = crate::logic::document::get_block_text(&reader.doc, block);
         let sheet = crate::logic::document::sheet::read_sheet(&reader.doc, &reader.roots);
-        let (_, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, &|_| None);
+        let (_, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, None, &|_| None);
         if mark == crate::logic::document::mark::MarkRoot::Caps.as_str() {
             format!(
                 "drawn in capitals {}",

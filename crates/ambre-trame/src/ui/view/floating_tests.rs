@@ -612,3 +612,42 @@ fn a_chart_is_spoken_and_the_user_may_say_it_better() {
     let chart = wired.selected().expect("a chart");
     assert_eq!(crate::ui::floating::spoken(&chart), "The sales fall.");
 }
+
+/// `CANVAS-119`, `CANVAS-058`: an answer that lands behind a modal, such as
+/// the palette, turns on the command that waited for it. Nothing else moves:
+/// the caret of an open editor blinks again after the close alone.
+#[test]
+fn an_answer_behind_a_modal_turns_a_command_on() {
+    let mut wired = Wired::charted();
+    wired.run(cmd::DELETE_CHART);
+    let off = |wired: &Wired| wired.rig.view.place().why_off(cmd::NEXT_CHART).is_some();
+    assert!(off(&wired), "the sheet holds no chart");
+    assert!(wired.rig.type_text("a"), "an editor opens");
+    wired.rig.frame();
+    let caret = wired.rig.view.caret_on;
+
+    let control = ambre_canvas::RafControl::new();
+    control.hold();
+    let undone = wired.state.act(TrameCommand::Undo);
+    for ev in undone.display {
+        wired.rig.land(ev);
+    }
+    let later = wired.rig.clock.now().get() + BLINK_PERIOD.get();
+    wired.rig.clock.set(later);
+    let tick = |wired: &mut Wired| {
+        let view = std::cell::RefCell::new(&mut wired.rig.view);
+        ambre_canvas::drive_frame(
+            &control,
+            || {},
+            || view.borrow_mut().hear(),
+            || view.borrow_mut().update(),
+        );
+    };
+    assert!(off(&wired), "nothing read the answer yet");
+    tick(&mut wired);
+    assert!(!off(&wired), "the chart is back");
+    assert_eq!(wired.rig.view.caret_on, caret, "the caret stays still");
+    control.release();
+    tick(&mut wired);
+    assert_ne!(wired.rig.view.caret_on, caret);
+}
