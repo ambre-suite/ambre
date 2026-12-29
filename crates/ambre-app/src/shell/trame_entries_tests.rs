@@ -1058,6 +1058,8 @@ async fn a_user_filters_for_their_eyes_alone() {
     assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
 
     page.press_on(".ambre-trame-view-save").await;
+    assert_eq!(page.texts(".ambre-trame-view-name"), ["View 1"]);
+    assert!(page.all(".ambre-trame-view-save").is_empty(), "saved once");
     page.press_on(".ambre-trame-view-leave").await;
     assert!(page.all(BAR).is_empty(), "the view is left");
     page.press_on("[aria-label=\"Rename the view\"]").await;
@@ -1140,8 +1142,6 @@ async fn the_bar_of_a_view_fits_a_phone() {
     page.press_key("F2", NONE).await;
     holds(&page, "in an edit");
     page.press_on(".ambre-trame-view-save").await;
-    page.press_on(".ambre-trame-views .ambre-trame-rule button")
-        .await;
     assert_eq!(page.all(".ambre-trame-view-anchor").len(), 1, "it is open");
     holds(&page, "a saved view");
     page.press_on(".ambre-trame-view-leave").await;
