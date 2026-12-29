@@ -2468,6 +2468,71 @@ button.ambre-code-name:focus-visible {
     gap: var(--space-3);
 }
 
+/* A stepper keeps its two buttons inside its box, whatever room is left. */
+.ambre-prose-picker-steppers > .ambre-stepper {
+    flex: none;
+}
+
+.ambre-prose-picker-insert {
+    box-sizing: border-box;
+    height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    cursor: pointer;
+}
+
+.ambre-prose-picker-insert:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-prose-picker-insert:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+}
+
+/* The picker under the caret. */
+.ambre-prose-table-float {
+    position: fixed;
+    z-index: 61;
+}
+
+/* A sheet on a phone, with steps a finger can press. */
+@media (max-width: 599px) {
+    .ambre-prose-table-float {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+    }
+
+    .ambre-prose-table-float > .ambre-prose-table-picker {
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-prose-table-float .ambre-stepper {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+    }
+
+    .ambre-prose-table-float .ambre-stepper > input {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+
+    .ambre-prose-table-float .ambre-stepper > .ambre-stepper-step {
+        flex: none;
+        width: 44px;
+    }
+
+    .ambre-prose-table-float .ambre-prose-picker-insert {
+        height: 44px;
+    }
+}
+
 .ambre-prose-picker-bound:empty {
     display: none;
 }

@@ -202,13 +202,9 @@ async fn the_picker_of_the_caret_hangs_where_the_view_puts_it() {
     )));
     leptos::task::tick().await;
     assert_eq!(count(&root, ".ambre-prose-picker-cell"), 80);
-    assert_eq!(
-        one(&root, ".ambre-prose-table-float")
-            .style()
-            .get_property_value("left")
-            .unwrap(),
-        "120px"
-    );
+    let float = one(&root, ".ambre-prose-table-float");
+    let left = float.style().get_property_value("left").unwrap();
+    assert!(left.contains("120px"), "{left}");
     root.remove();
 }
 

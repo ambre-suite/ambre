@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-block-moves` | A key moves the paragraph, the item, the picture or the table of the caret past the block before it or after it. | implemented | 17 |  |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
-| `prose-code-blocks` | A code block names its language at its top left. | implemented | 17 |  |
+| `prose-code-blocks` | A code block names its language at its top left. | implemented | 18 |  |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 55 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 26 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
@@ -40,7 +40,7 @@
 | `prose-special-characters` | A sign the keyboard lacks is found by its name, and one press puts it in the text. | implemented | 12 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 88 |  |
-| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 86 |  |
+| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 87 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 23 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 66 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
@@ -55,4 +55,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 50 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**39 features: 34 implemented, 4 partial, 1 design-only. 1730 contract rows, 0 loose.**
+**39 features: 34 implemented, 4 partial, 1 design-only. 1732 contract rows, 0 loose.**
