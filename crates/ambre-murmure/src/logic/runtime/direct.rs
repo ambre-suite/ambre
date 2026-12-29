@@ -21,6 +21,20 @@ use ambre_bus::{Authored, DirectMember, Instant, Role};
 use super::channels::HeldCommand;
 use super::removals::{LeaveLine, Leaving, Removal};
 
+/// How long a leave of a direct message waits for the relay to hold its line,
+/// a row of `ambre-spec-budgets.md section 8`.
+const LEAVE_LINE_WAIT: ambre_core::TimeSpan<ambre_core::Ms> =
+    ambre_core::TimeSpan::<ambre_core::Ms>::new(5_000);
+
+/// A leave of a direct message that waits for its line to reach the relay.
+#[derive(Debug)]
+pub(crate) struct HeldLeave {
+    /// The delta that carries the line, which the relay sends back.
+    line: ambre_core::Payload<ambre_core::DeltaBytes>,
+    /// When the user asked to leave.
+    now: Instant<Authored>,
+}
+
 impl<D> Runtime<D> {
     /// Ask the relay for the direct message of this user and the draft's
     /// members. The channel it would create is built now, unnamed, and held
@@ -102,9 +116,10 @@ impl<D> Runtime<D> {
     /// Leave the direct message `channel_id`, which is open. Nothing is dropped
     /// before the relay answers.
     ///
-    /// The line for the members who stay goes first, on the same queue as the
-    /// leave. The relay takes no write of a member who left. A session
-    /// that cannot write yet leaves without it.
+    /// The relay takes no write of a member who left, and the line and the
+    /// leave travel on two connections. So the leave waits until the relay
+    /// sends the line back, or until [`LEAVE_LINE_WAIT`] ends. A session that
+    /// cannot write yet leaves without a line.
     pub(super) fn leave_direct(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
         if self.leaving.contains_key(&channel_id) {
             return;
@@ -124,17 +139,49 @@ impl<D> Runtime<D> {
             }
             _ => None,
         };
+        let (line, delta) = line.unzip();
         self.leaving.insert(channel_id, Leaving::Direct(line));
-        self.remove_from_channel(channel_id, Removal::Leave);
+        match delta {
+            Some(line) => {
+                self.leaves_held.insert(channel_id, HeldLeave { line, now });
+            }
+            None => self.remove_from_channel(channel_id, Removal::Leave),
+        }
     }
 
-    /// Write that `author` leaves `channel_id`, and answer where.
+    /// The relay numbered `delta`. A leave that waited on it goes now.
+    pub(super) fn line_held(&mut self, delta: &ambre_core::Payload<ambre_core::DeltaBytes>) {
+        self.release_leaves(|held| held.line == *delta);
+    }
+
+    /// Let go of each leave whose line the relay never sent back in time.
+    pub(super) fn release_late_leaves(&mut self, now: Instant<Authored>) {
+        self.release_leaves(|held| now.since(held.now) >= LEAVE_LINE_WAIT);
+    }
+
+    /// Ask the relay for each held leave that is `due`. One whose channel left
+    /// in the meantime asks for nothing.
+    fn release_leaves(&mut self, due: impl Fn(&HeldLeave) -> bool) {
+        let channels: Vec<Id<Channel>> = self
+            .leaves_held
+            .extract_if(|_, held| due(held))
+            .map(|(channel_id, _)| channel_id)
+            .collect();
+        for channel_id in channels {
+            if self.leaving.contains_key(&channel_id) && self.channels.contains_key(&channel_id) {
+                self.remove_from_channel(channel_id, Removal::Leave);
+            }
+        }
+    }
+
+    /// Write that `author` leaves `channel_id`. Answers where, and the delta
+    /// that carries it.
     fn write_leave(
         &mut self,
         channel_id: Id<Channel>,
         author: Id<User>,
         now: Instant<Authored>,
-    ) -> Option<LeaveLine> {
+    ) -> Option<(LeaveLine, ambre_core::Payload<ambre_core::DeltaBytes>)> {
         let channel = self.channels.get_mut(&channel_id)?;
         let sent = match channel.announce(Notice::MemberLeft, author, now) {
             Ok(sent) => sent,
@@ -151,6 +198,7 @@ impl<D> Runtime<D> {
             message: message.id,
             now,
         });
+        let line = line.map(|line| (line, sent.delta.clone()));
         self.ask(SyncCommand::SendUpdate {
             document_id: sent.segment.document_id(),
             payload: sent.delta,

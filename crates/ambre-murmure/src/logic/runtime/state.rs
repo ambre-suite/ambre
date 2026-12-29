@@ -6,7 +6,8 @@
 //! fans the outcome out once the handler returns ([`Runtime::take_outcome`]).
 
 use super::{
-    Effect, StoreWrite, UiEvent, calls, channels, removals, spaces, threads, unopened, vouching,
+    Effect, StoreWrite, UiEvent, calls, channels, direct, removals, spaces, threads, unopened,
+    vouching,
 };
 use crate::ChannelState;
 use crate::message::MurmureEvent;
@@ -138,6 +139,9 @@ pub struct Runtime<D> {
     pub(super) deleting: HashMap<Id<Channel>, (Id<Space>, ambre_bus::Instant<ambre_bus::Authored>)>,
     /// Channel leaves the relay has not answered yet, with what each leaves.
     pub(super) leaving: HashMap<Id<Channel>, removals::Leaving>,
+    /// The leaves of a direct message that wait for the relay to hold their
+    /// line (`MURMURE-989`).
+    pub(super) leaves_held: HashMap<Id<Channel>, direct::HeldLeave>,
     /// The removals from a channel that wait for it to open, so each leaves
     /// with the documents its sealed `meta` names (`SYNC-320`). Removed once
     /// the open ends, and on logout.
@@ -227,6 +231,7 @@ impl<D> Runtime<D> {
             joining: HashMap::new(),
             deleting: HashMap::new(),
             leaving: HashMap::new(),
+            leaves_held: HashMap::new(),
             removals: HashMap::new(),
             opened_for_removal: HashSet::new(),
             unproven: HashMap::new(),
@@ -288,6 +293,7 @@ impl<D> Runtime<D> {
         // engine spec).
         self.deleting.clear();
         self.leaving.clear();
+        self.leaves_held.clear();
         self.removals.clear();
         self.opened_for_removal.clear();
         self.unproven.clear();

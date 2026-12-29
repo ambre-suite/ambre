@@ -384,6 +384,7 @@ impl<D> Runtime<D> {
         let mut cues = Vec::new();
         for (delta, verdict) in deltas.iter().zip(verdicts) {
             let accepted = verdict.is_ok();
+            self.line_held(&delta.payload);
             if accepted && open.is_some() {
                 fresh = self.news_of(delta).map_or(fresh, |mention| {
                     Some(mention.max(fresh.unwrap_or_default()))

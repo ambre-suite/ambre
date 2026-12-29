@@ -489,8 +489,9 @@ fn leave(state: &mut LogicState, channel_id: Id<Channel>) {
 }
 
 /// Who leaves a direct message says so in it before the leave goes, since the
-/// relay takes no write of a member who left. The channel goes once the relay
-/// answers. A second press asks nothing more.
+/// relay takes no write of a member who left. The leave waits until the relay
+/// sends the line back. The channel goes once the relay answers. A second
+/// press asks nothing more.
 #[test]
 fn a_leave_of_a_direct_message_writes_its_line_first() {
     let (mut state, ui_rx, sync_rx) = harness();
@@ -502,15 +503,17 @@ fn a_leave_of_a_direct_message_writes_its_line_first() {
     leave(&mut state, channel_id);
     leave(&mut state, channel_id);
     let sent = drain(&sync_rx);
+    let [SyncCommand::SendUpdate { payload, .. }] = sent.as_slice() else {
+        panic!("the line alone: {sent:?}");
+    };
+    line_comes_back(&mut state, channel_id, segment, payload.clone());
+    let sent = drain(&sync_rx);
     assert!(
         matches!(
             sent.as_slice(),
-            [
-                SyncCommand::SendUpdate { document_id, .. },
-                SyncCommand::LeaveChannel { channel_id: id, .. },
-            ] if *document_id == segment.document_id() && *id == channel_id
+            [SyncCommand::LeaveChannel { channel_id: id, .. }] if *id == channel_id
         ),
-        "the line, then one leave: {sent:?}"
+        "one leave, once the relay holds the line: {sent:?}"
     );
     assert!(left_line(&drain(&ui_rx), channel_id).is_some());
     assert!(state.rt().channels().contains_key(&channel_id));
@@ -521,6 +524,56 @@ fn a_leave_of_a_direct_message_writes_its_line_first() {
         drain(&ui_rx).as_slice(),
         [UiEvent::Channel { channel_id: id, event: MurmureEvent::Left }] if *id == channel_id
     ));
+}
+
+/// The relay sends the line of a leave back to the session that wrote it.
+fn line_comes_back(
+    state: &mut LogicState,
+    channel_id: Id<Channel>,
+    segment: Id<Segment>,
+    payload: ambre_core::Payload<ambre_core::DeltaBytes>,
+) {
+    let document_id = segment.document_id();
+    let peer = state.rt().channels()[&channel_id]
+        .peer(document_id)
+        .expect("a session");
+    state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id,
+        delta: ambre_bus::SignedDelta {
+            seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            payload,
+            nonce: ambre_core::FixedBytes::from_array([0; 16]),
+            peer,
+            user: Some(crate::test_support::test_entry(peer).user),
+            summary: None,
+        },
+    });
+}
+
+/// A line the relay never sends back holds a leave for five seconds, and no
+/// longer. The leave then goes alone, once.
+#[test]
+fn a_leave_whose_line_is_lost_still_goes() {
+    let (mut state, _ui_rx, sync_rx) = harness();
+    let (channel_id, _, segment) = created_with(&mut state, &sync_rx, 2);
+    ready(&mut state, segment.document_id());
+    drain(&sync_rx);
+    leave(&mut state, channel_id);
+    let leaves = |sync_rx: &_| {
+        drain(sync_rx)
+            .iter()
+            .filter(|c| matches!(c, SyncCommand::LeaveChannel { .. }))
+            .count()
+    };
+    for (after, asked) in [(4_999, 0), (5_000, 1), (6_000, 0)] {
+        state.handle_logic_command(LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::Tick {
+                now: Instant::<Authored>::new(NOW.get() + after),
+            },
+        });
+        assert_eq!(leaves(&sync_rx), asked, "{after} ms after the press");
+    }
 }
 
 /// A leave the relay did not make takes its line back: the user is still in
@@ -558,9 +611,13 @@ fn a_leave_that_fails_takes_its_line_back() {
     ));
 
     leave(&mut state, channel_id);
-    assert!(
-        drain(&sync_rx)
-            .iter()
-            .any(|c| matches!(c, SyncCommand::LeaveChannel { .. }))
-    );
+    let sent = drain(&sync_rx);
+    let [SyncCommand::SendUpdate { payload, .. }] = sent.as_slice() else {
+        panic!("a new line: {sent:?}");
+    };
+    line_comes_back(&mut state, channel_id, segment, payload.clone());
+    assert!(matches!(
+        drain(&sync_rx).as_slice(),
+        [SyncCommand::LeaveChannel { .. }]
+    ));
 }

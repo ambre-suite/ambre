@@ -88,6 +88,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-467` | `POST` | Leaving a channel MUST drop it from the client of the member who leaves, with its documents and its keys. | this spec section 3; `MURMURE-059` | `ambre_logic::spaces::tests::a_left_channel_leaves_the_client_once_the_relay_answers` -- once the relay answers, the channel goes, the session of each of its documents ends, and the catalogue keeps it; `ambre_logic::spaces::tests::a_refused_leave_keeps_the_channel_whole` -- a refusal keeps it; `ambre_sync::sharing::tests::leaving_a_channel_posts_this_users_removal_on_its_meta` -- the leave is a signed removal on `meta`, with no rotation; `ambre_sync::updates::tests::closing_a_document_forgets_its_keys` -- an ended session takes its keys with it | none | verified |
 | `MURMURE-468` | `POST` | Leaving a channel MUST drop it from every other client of the member who leaves. | this spec section 3; `MURMURE-467`; `ambre-spec-server.md`, `SRV-187` | `ambre_logic::spaces::tests::a_leave_from_another_client_drops_the_channel_here` -- the relay's notice to this user ends each session of the channel and tells the view, where a removal of someone else or of a segment drops nothing. A leave asked here ends on the notice, and an answer lost after it shows no failure | none | verified |
 | `MURMURE-989` | `POST` | Leaving a direct message from its menu MUST write a line that says so before the leave. | this spec section 3, a direct message left; `MURMURE-467` | `ambre_logic::direct::tests::a_leave_of_a_direct_message_writes_its_line_first` -- the line, then one leave; `ambre_murmure::ui::channel_menu::tests::a_direct_message_offers_a_name_and_a_leave` -- the entry of the menu; `ambre_murmure::logic::channel_tests::a_notice_reads_the_same_for_every_member` -- the other member reads it; `ambre_app::departure_form_state::tests::a_direct_message_is_left_with_no_heir` -- the dialog asks for no next owner; `ambre_app::shell::departure::tests::a_direct_message_is_left_or_hidden` -- wasm tier: the dialog says who keeps it, and offers to hide it; `ambre_belt::murmure::tests::a_direct_message_outlives_the_leave_of_its_creator` -- browser tier | none | verified |
+| `MURMURE-1002` | `POST` | A leave of a direct message MUST go once the relay holds its line, or five seconds after the press. | this spec section 3, a direct message left; `ambre-spec-budgets.md` section 8 | `ambre_logic::direct::tests::a_leave_of_a_direct_message_writes_its_line_first` -- the line alone, then the leave once the relay sent the line back; `ambre_logic::direct::tests::a_leave_whose_line_is_lost_still_goes` -- none at 4999 ms, one at 5000 ms | none | verified |
 | `MURMURE-469` | `FAIL` | Given a channel whose open the relay refuses for want of membership, the client MUST drop it. | this spec section 3; `SRV-047`; `ambre-spec-server.md`, `SRV-103` | `ambre_logic::channels::tests::a_channel_the_relay_refuses_to_open_is_dropped` -- the opening ends and the view learns the channel is gone, not that it failed; `ambre_sync::channels::tests::a_listing_refused_for_want_of_membership_reads_as_refused` -- only a 403 with the forbidden code reads so; `ambre_sync::http::tests::only_a_forbidden_refusal_reads_as_one` | none | verified |
 | `MURMURE-993` | `FAIL` | Given a leave of a direct message that the relay did not make, the client MUST delete its line and tell the user. | this spec section 3, a direct message left; `MURMURE-989` | `ambre_logic::direct::tests::a_leave_that_fails_takes_its_line_back` -- the channel stays, and can be left again; `ambre_app::shell::departure::tests::a_direct_message_is_left_or_hidden` -- wasm tier: the dialog says it | none | verified |
 | `MURMURE-061` | `FRAME` | The leave of a public channel by a member of its space MUST NOT rotate its key, and the channel MUST open after it. | this spec section 3; `ambre-spec-membership.md`, `SYNC-222` | `ambre_server::routes::channels::tests::a_leave_owes_a_rotation_on_a_private_channel_only` -- the public channel owes no rotation after the leave; `ambre_belt::murmure::tests::a_public_channel_opens_for_everyone_after_a_member_left_it` -- browser tier: Bob leaves by Hide, then Leave instead. Ada still sends, Bob reloads and joins again, Ada reloads, and each reads the latest message | none | verified |
@@ -158,7 +159,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotation costs one close and one wrap per remaining member.
 * **Boundary.** the relay learns the members of each channel, which `ambre-spec-zero-knowledge.md`
   accepts as the membership graph. The name of a direct message is sealed in `meta`.
-* **Verification.** 65 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
+* **Verification.** 66 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
   its delete and its key links. A client creates, deletes and leaves one, and learns its user's
   channels. A direct message opens, is reused, takes a name and is left; an invite opens a channel, and
   announces a third member. A rotation closes the active segment and locks the ones it leaves;
@@ -315,10 +316,10 @@ public one leaves the catalogue its members see (`MURMURE-247`). Every other mem
 on the relay's word to each member (`ambre-spec-server.md`, `SRV-188`, `MURMURE-465`).
 
 **A direct message left.** The leaver writes a notice, `member_left`, in the active segment, then
-leaves (`MURMURE-989`). The relay takes no write of a member who left, so the line goes first. It is
-best effort: the line and the leave travel on two connections, and the relay may take the leave
-first. A segment that takes no write then gives no line, and the leave goes on. A build that does
-not know the word skips the message.
+leaves (`MURMURE-989`). The relay takes no write of a member who left, and the two travel on two
+connections. So the leave waits until the relay sends the line back, for five seconds at most
+(`MURMURE-1002`). A segment that takes no write gives no line, and the leave goes on. A build that
+does not know the word skips the message.
 
 **Nobody left to read.** Once everybody else left, the client takes no message (`MURMURE-990`). It
 learns this from the list of members of the open channel, or from the relay's listing, which names
