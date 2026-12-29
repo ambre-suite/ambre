@@ -19,8 +19,8 @@ Two devices with the same document then show the same figures, on three conditio
 
 1. **The labels sort by a fixed order** (section 2.2), never by the language of the reader. A formula can read a figure by its
    place, so an order that changes with the reader would change the result.
-2. **The numbers add up in the order of the rows.** A sum of floating numbers depends on its order. A change
-   sums its group again from the start, and never subtracts the old value.
+2. **The sums are exact.** A plain sum of floating numbers depends on its order. The table takes the sum that
+   `SUM` takes, rounded once from the exact total (`TRAME-199`). So it answers as a `SUMIF` over the same rows.
 3. **The months are numbers in the engine.** Their names are words of the screen, in the language of the reader.
 
 ## 2. What the document holds: schema step 21
@@ -59,6 +59,21 @@ A range taken from the filled cells carries `grows`. A range typed by hand does 
 counts while it holds a filled cell in a column of the source. The first empty row ends the walk. Every device
 walks the same cells, so every device counts the same rows. A keystroke writes nothing more than its cell.
 
+**A total ends the walk too.** A `SUM` typed right under a list is the most common habit there is, and it would
+double every figure in silence. A row is a total when a formula in one of its cells reads two rows or more of
+the source above it, and nothing of its own row. The walk looks at the columns of the source and at what the
+formula reads, never at its value.
+
+| The formula in the row 14, under `B2:B13` | The row |
+|---|---|
+| `=SUM(B2:B13)`, `=SUBTOTAL(9,B2:B13)`, `=B2+B3` | a total: the walk ends |
+| `=SUM(B:B)` in another column, a whole column that spans the row 14 with no bound | a total |
+| `=B14*C14` | data: it reads its own row alone |
+| `=D13+B14`, a running balance | data: it reads its own row |
+| `=B14/SUM(B:B)`, a share | data: it reads its own row |
+
+The range is also taken without its total, when the filled cells around the user end with one.
+
 * **A filled cell is a stored one.** A figure of a pivot table does not count, else a table placed right under
   its source would count itself.
 * **A gap keeps the rows past it.** A user can insert an empty row, or empty one, among the added rows. The
@@ -66,8 +81,8 @@ walks the same cells, so every device counts the same rows. A keystroke writes n
   the range down to the last row still filled, in the same step of the history. Such an edit is rare.
 * **Two users at once.** One makes that gap while the other fills a row at the end. The range then reaches the
   old end, and the walk goes on from there.
-* **A total typed right under the source counts as a row.** Excel does the same with its own tables. The panel
-  shows the range with its added rows, so the user can see it. A fixed range answers it.
+* **A total typed as a plain figure counts as a row**, since nothing tells it from data. The panel shows the
+  range with its added rows, so the user can see it. A fixed range answers it.
 * **A wholly empty row inside the range** is no row of the source. It makes no "(empty)" group.
 
 ### 2.2 Which labels are one, and their order
@@ -96,6 +111,12 @@ when the pass before finds them equal:
 The table of accents is the one of Unicode, which the first download already holds for the addresses of links.
 The order of the sheet's own sort is left as it is: it puts `É` after `Z` today. A story of its own can give it
 these passes.
+
+### 2.3 What a formula reads in a title
+
+A title shows in the language of the reader, and a formula must read one value on every device. So a formula
+reads the English words, "Total" or "Sum of Amount". It reads a month as its number, and "(empty)" as an empty
+cell. The labels of the source are read as they are.
 
 ## 3. Where the figures live
 
