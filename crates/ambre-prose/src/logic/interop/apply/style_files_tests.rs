@@ -511,3 +511,66 @@ fn the_items_of_a_new_document_leave_under_the_list_style() {
         assert_eq!(items(&imported(bytes, import_as)), [(None, true)]);
     }
 }
+
+/// `PROSE-IO-210`: an item leaves where the page sets it. One item names its
+/// own left indent, and the style of the other names one. A file would take
+/// the hanging of its list level beside the first, and its step over the
+/// second, so each item writes both indents.
+#[test]
+fn an_item_placed_by_its_indents_leaves_where_the_page_sets_it() {
+    use crate::message::{ListEdit, ListStyle, ParagraphStyle, StyleEdit};
+    use ambre_core::PrintLength;
+    let left = |points: f32| ParagraphStyle {
+        indent_left: Some(PrintLength::new(points)),
+        ..ParagraphStyle::default()
+    };
+    for (export_as, import_as) in formats() {
+        let (mut state, first, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let lead = made_style(&mut state, focus, focus, "Lead");
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+            style: lead,
+            edit: StyleEdit::SetParagraph(left(30.0)),
+        }));
+        state.handle_command(ProseCommand::SetSelectionList {
+            anchor,
+            focus,
+            edit: ListEdit::On {
+                style: ListStyle::Bullet,
+                marker: None,
+            },
+        });
+        state.handle_command(ProseCommand::SetParagraphStyle {
+            block_id: first,
+            style: left(50.0),
+        });
+        let bytes = export(&mut state, export_as);
+        if import_as == ImportFormat::Word {
+            let read = ambre_docx::read(&bytes).expect("reads").document;
+            let placed: Vec<_> = read
+                .body
+                .iter()
+                .filter_map(|block| match block {
+                    ambre_docx::model::Block::Paragraph(p) if p.list.is_some() => Some((
+                        p.format.indent_left.map(|l| l.get()),
+                        p.format.indent_first.map(|l| l.get()),
+                    )),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(placed, [(Some(50.0), Some(0.0)), (Some(30.0), Some(0.0))]);
+        }
+        let again = imported(bytes, import_as);
+        let own: Vec<_> = again
+            .root_blocks()
+            .iter()
+            .filter(|b| again.block_type_of(b) == Some(crate::message::BlockType::ListItem))
+            .map(|b| again.paragraph_style_of(b).indent_left.map(|l| l.get()))
+            .collect();
+        assert_eq!(
+            own,
+            [Some(50.0), None],
+            "{import_as:?}: the style gives the second"
+        );
+    }
+}

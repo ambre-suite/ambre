@@ -161,15 +161,8 @@ impl Reader {
         // The list level's indents stand under the paragraph's own. Those
         // the writer gives a level of no indent of its own read as none, so a
         // written list reads back as it left.
-        let depth = paragraph
-            .list
-            .map_or(0.0, |list| f32::from(list.level.get()));
-        let written = |level: &ListLevel| {
-            level.indent_left == Some(PrintLength::new(36.0 * (depth + 1.0)))
-                && level.indent_first == Some(PrintLength::new(-18.0))
-        };
-        if let Some((_, level)) = listed
-            && !written(&level)
+        if let Some((member, level)) = listed
+            && !crate::model::is_stepped(member.level, level.indent_left, level.indent_first)
             && paragraph.format.indent_left.is_none()
             && paragraph.format.indent_first.is_none()
         {
@@ -369,7 +362,7 @@ impl Reader {
                 kind,
                 // The marker the writer gives a list of no marker of its own
                 // reads as none.
-                marker: crate::model::MarkerText::own(defined.marker, kind),
+                marker: crate::model::MarkerText::own(defined.marker, kind, level),
             },
             defined,
         ))
