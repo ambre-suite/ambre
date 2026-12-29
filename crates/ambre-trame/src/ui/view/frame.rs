@@ -25,6 +25,7 @@ impl TrameView {
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
         self.pick = None;
+        self.offering = None;
         self.editor_field = None;
         self.seed = None;
         self.lost_edits.clear();
@@ -690,7 +691,7 @@ impl TrameView {
         }
         // An open edit session owns text, IME and the editing keys.
         if self.editor.is_some() {
-            if let Some(consumed) = self.handle_pick(ev) {
+            if let Some(consumed) = self.handle_offers(ev).or_else(|| self.handle_pick(ev)) {
                 return consumed;
             }
             return self.handle_input_editing(ev);

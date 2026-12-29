@@ -2532,6 +2532,7 @@ button.ambre-code-name:focus-visible {
    `TRAME-UI-203`). The row is 32 px with its border; the content and the name
    box take the platform's monospace face, as the chrome loads no web face. */
 .ambre-formulabar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -2605,6 +2606,81 @@ button.ambre-code-name:focus-visible {
 .ambre-formulabar .formula-field[data-live="formula"] > .formula-input {
     color: transparent;
     caret-color: var(--text);
+}
+
+/* The functions a typed name starts, then the arguments of the call, under
+   the bar and over the grid (`TRAME-UI-371`). */
+.ambre-formula-help {
+    position: absolute;
+    top: 100%;
+    left: 110px;
+    z-index: 40;
+    box-sizing: border-box;
+    width: min(340px, calc(100% - 118px));
+    margin-top: var(--space-1);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-mid);
+    font-family: var(--font-sans);
+    font-size: var(--font-ui);
+    color: var(--text);
+}
+
+.ambre-formula-offer {
+    display: block;
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-formula-offer:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-formula-offer[aria-selected="true"] {
+    background: var(--accent-soft);
+}
+
+.ambre-formula-offer > b,
+.ambre-formula-offer > small {
+    display: block;
+}
+
+.ambre-formula-offer > small {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-formula-call {
+    padding: var(--space-2) var(--space-4);
+    font-family: ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+
+/* The arguments are read, never pressed: a press on a header under them picks
+   its line. */
+.ambre-formula-help:has(> .ambre-formula-call) {
+    pointer-events: none;
+}
+
+.ambre-formula-call > [data-on] {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+@media (max-width: 599px) {
+    .ambre-formula-help {
+        left: var(--space-4);
+        width: calc(100% - 2 * var(--space-4));
+    }
 }
 
 /* The `$` button turns the anchors of the reference at the caret. A phone has

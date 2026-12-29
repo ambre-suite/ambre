@@ -139,7 +139,7 @@ pub(super) fn trame_signals(
         sheet_setup: RwSignal::new(None),
         formula_text: RwSignal::new(String::new()),
         formula_action: RwSignal::new(None),
-        live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
+        live_edit: RwSignal::new(ambre_trame::ui::completion::LiveEdit::Closed),
         sel_stats: RwSignal::new(None),
         ctx_scope: RwSignal::new(Default::default()),
         zoom: RwSignal::new(Scale::ONE),

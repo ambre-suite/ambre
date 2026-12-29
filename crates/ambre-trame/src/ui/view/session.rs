@@ -456,13 +456,13 @@ impl TrameView {
         // An action of the bar is of its text too, when the focus left before
         // the frame that reads it (`TRAME-UI-169`).
         // So is a text typed just before the focus left (`TRAME-UI-278`).
-        // The `$` button turns the text of the editor, wherever it is.
+        // The `$` button and the list act on the text of the editor.
         if self.formula.focused == BarFocus::Focused
             || self
                 .formula
                 .action
                 .as_ref()
-                .is_some_and(|action| *action != FormulaAction::TurnAnchors)
+                .is_some_and(|action| !action.is_of_editor())
             || self.formula.text != self.formula.shown
         {
             let text = self.formula.text.clone();
@@ -568,6 +568,9 @@ impl TrameView {
                 self.text_input.focus();
             }
             FormulaAction::TurnAnchors => self.turn_anchors(),
+            FormulaAction::TakeOffer(place) => self.take_offer(place),
+            FormulaAction::StepOffer(step) => self.step_offer(step),
+            FormulaAction::DismissOffers => self.dismiss_offers(),
             FormulaAction::Leave => self.text_input.focus(),
         }
     }

@@ -142,9 +142,12 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-057` | `POST` | A function name being typed in a formula MUST offer its completions. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-UI-057` | `POST` | A function name being typed in a formula MUST offer the functions it starts, each with one line on what it answers. | this spec section 4, the help with a formula; section 5 | `ambre_trame::ui::completion::tests::a_typed_name_offers_the_functions_it_starts`; `ambre_trame::ui::completion::tests::nothing_is_offered_where_no_function_starts`; `ambre_trame::logic::formula::functions::tests::the_offered_functions_are_the_dispatched_ones` -- the list offers what the engine answers, and nothing else | none | verified |
 | `TRAME-UI-058` | `POST` | A cell reference being typed in a formula MUST offer its completions. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-UI-170` | `FRAME` | Offering a completion MUST NOT ask the Logic thread. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-UI-170` | `FRAME` | Offering a completion MUST NOT ask the Logic thread. | this spec section 5 | `ambre_trame::ui::view::view_tests::offering::a_list_asks_the_logic_thread_nothing` | none | verified |
+| `TRAME-UI-371` | `POST` | A list of functions MUST hold six at most, the most used first. A name typed whole comes before them. | this spec section 4, the help with a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::completion::tests::a_list_offers_six_functions_at_most`; `ambre_trame::ui::completion::tests::a_typed_name_offers_the_functions_it_starts` | none | verified |
+| `TRAME-UI-372` | `POST` | With a list open, `Tab` or a press MUST take a function with its parenthesis, and `Enter` MUST end the formula. The first `Escape` MUST close the list alone. | this spec section 4, the help with a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::offering::tab_takes_the_function_the_arrows_chose`; `ambre_trame::ui::view::view_tests::offering::tab_before_the_paint_reads_the_last_key`; `ambre_trame::ui::view::view_tests::offering::enter_ends_the_formula_whatever_the_list_offers`; `ambre_trame::ui::view::view_tests::offering::escape_closes_the_list_before_the_formula`; `ambre_trame::ui::view::view_tests::offering::a_press_on_a_function_takes_it`; `ambre_trame::ui::completion::tests::a_function_taken_opens_its_parenthesis_once`; `ambre_trame::tests::chrome_ui::the_bar_takes_a_function_by_tab_alone` -- wasm tier, with the focus in the bar | none | verified |
+| `TRAME-UI-373` | `POST` | With the caret in a call, the arguments of the function MUST show, with a mark on the one at the caret. | this spec section 4, the help with a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::completion::tests::the_call_around_the_caret_names_its_argument`; `ambre_trame::tests::chrome_ui::the_arguments_of_the_open_call_show` -- wasm tier | none | verified |
 
 ### 1.10 List the data rules of the selection
 
@@ -200,7 +203,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 101 `verified`, 4 `unimplemented`. What holds is the commit path into the
+* **Verification.** 106 `verified`, 2 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate and the protections hold through a write, a commit and a merged delta.
@@ -253,6 +256,7 @@ seed: Option<EditSeed>,                 // the text the session started from (`T
 pending_commit: Option<PendingCommit>,  // a commit deferred to the paint flush (`TRAME-UI-051`)
 editor_text_drag: bool,                 // a pointer drag selecting text inside the cell
 pick: Option<Pick>,                     // the reference the last press or arrow wrote (`TRAME-UI-367`)
+offering: Option<Offering>,             // the choice in the list of functions (`TRAME-UI-372`)
 editor_field: Option<Rect>,             // where the last paint drew the edit field (`TRAME-UI-365`)
 ```
 
@@ -335,6 +339,10 @@ A text typed on the grid replaces the cell, so its session carries no `seen`.
 * `logic/edit_anchor.rs` -- the pin, `begin_cell_edit`, `commit_cell_edit`, `follow_edit_anchor`;
 * `chrome/commands.rs` -- the toast for a lost edit;
 * `ui/view/editing.rs` -- the whole edit-mode input routing;
+* `ui/functions.rs` -- every function, with its arguments and its line in two languages;
+* `ui/completion.rs` -- the functions a name starts, and the call at the caret;
+* `ui/view/offering.rs` -- the list of an open session, and its keys;
+* `chrome/formula_help.rs` -- the box under the bar;
 * `ui/view/picking.rs` -- the presses, the drags and the arrows that write a reference;
 * `ui/formula_refs.rs` -- the references of a formula, their cells, their colours and their text;
 * `ui/renderer/edit.rs` -- `lay_edit`, the field and the flush, before anything is drawn over the grid;
@@ -482,6 +490,7 @@ session is open. The two undo chords are read before that split and reach the do
 | `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) (`TRAME-UI-157`) |
 | `Ctrl+Enter` | writes the value into every selected cell and keeps the selection (`TRAME-UI-053`) |
 | `Escape` | cancels: nothing leaves the UI thread (`TRAME-UI-015`) |
+| `Tab`, `Up`, `Down`, `Escape`, with a list of functions open | take a function, choose another, close the list (`TRAME-UI-372`) |
 | a bare arrow, in Enter mode | commits and moves one cell that way (`TRAME-UI-214`) |
 | `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell (`TRAME-UI-159`) |
 | `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis (`TRAME-UI-159`) |
@@ -537,6 +546,22 @@ other text wraps to the width of its cell, as the cell will show it.
 
 A `$` button stands beside the formula while one is edited (`TRAME-UI-364`). It does what `F4` does,
 which a phone has not.
+
+**The help with a formula.** A box stands under the formula bar, over the grid, whether the cell or
+the bar has the focus. It has two contents.
+
+While a function name is typed, the box lists at most six functions that start with it. Each has its
+name and one line (`TRAME-UI-371`). The names stay English in every language, for they are what the
+file stores. The lines follow the language of the user.
+
+`Up` and `Down` choose a function, around the ends. `Tab` or a press takes it, and the caret stands
+after its parenthesis (`TRAME-UI-372`). `Enter` always ends the formula, so a name typed whole needs
+no list. The first `Escape` closes the list, and the next one cancels the edit. Another letter opens
+the list again.
+
+With the caret in a call, the box shows the arguments of the function, and marks the one at the
+caret (`TRAME-UI-373`). An argument in brackets can be left out. Three dots repeat the ones before
+them. In a call inside another, the inner one shows.
 
 **A command of the chrome.** The palette and the creation bar hand a view command to the grid, such
 as the function that opens the editor on `=`. The grid runs it at its next frame or before its next
@@ -639,9 +664,10 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **`Ctrl+Enter` shifts no formula.** Each selected cell takes the text as typed, so `=A1` over three
   rows reads `A1` three times. Excel shifts each relative axis by the offset from the active cell, as
   a fill does (`TRAME-367`). No rule says which one Trame wants.
-* **Autocompletion** (`TRAME-UI-057`, `TRAME-UI-058`). Neither exists in the code. There is no
-  completion module, no static function list, no dropdown, and no function of either name anywhere
-  in the workspace. What exists is a design, and the path it names is empty.
+* **The completion of a reference** (`TRAME-UI-058`). It waits for the surface after V1. A press on
+  the grid writes the reference already (`TRAME-UI-367`).
+* **The names of a workbook are not offered.** The list holds functions alone, and no rule says
+  where a named range would stand in it.
 * **A structural delete passes no validation.** A cell write, an edit commit, a paste, a fill and a
   replace-all take the gate. A delete of a row moves values under a rule, and no rule states whether
   it must.
