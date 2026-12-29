@@ -176,7 +176,7 @@ async fn the_plan_says_what_the_deletion_asks_of_each_document(pool: sqlx::PgPoo
     add(&state, trashed, bob.id, Role::Editor, alice.id)
         .await
         .unwrap();
-    db::trash_document(&state.db, &trashed).await.unwrap();
+    db::trash_document(&state.db, &trashed, None).await.unwrap();
     let held = space(&state, alice.id, Visibility::Private).await;
     add(&state, held.space, bob.id, Role::Editor, alice.id)
         .await
@@ -366,7 +366,7 @@ async fn the_documents_of_a_deleted_account_go_without_waiting(pool: sqlx::PgPoo
     let (state, stub, alice, _bob) = world(pool).await;
     let alone = create_test_document(&state.db, alice.id, "prose").await;
     let trashed = create_test_document(&state.db, alice.id, "prose").await;
-    db::trash_document(&state.db, &trashed).await.unwrap();
+    db::trash_document(&state.db, &trashed, None).await.unwrap();
     let held = space(&state, alice.id, Visibility::Private).await;
     let all = [alone, trashed, held.space, held.meta, held.segment];
     for doc in all {
@@ -585,7 +585,9 @@ async fn a_member_leaves_a_document_in_the_trash(pool: sqlx::PgPool) {
     add(&state, document, alice.id, Role::Editor, bob.id)
         .await
         .unwrap();
-    db::trash_document(&state.db, &document).await.unwrap();
+    db::trash_document(&state.db, &document, None)
+        .await
+        .unwrap();
     assert_eq!(
         alice.standing(document).await,
         Some(DeletionStanding::Leave)

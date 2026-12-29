@@ -272,7 +272,7 @@ async fn a_document_in_the_trash_leaves_every_socket(pool: sqlx::PgPool) {
     let (doc_id, editor) = shared_document(&pool).await;
     let key = FixedBytes::<PublicKey>::from_array([36u8; 32]);
     let mut conn = conn_of(editor, key, doc_id, Duration::ZERO);
-    db::trash_document(&pool, &doc_id).await.unwrap();
+    db::trash_document(&pool, &doc_id, None).await.unwrap();
 
     sweep_revoked(&state, &mut conn, &ConnectionId::new()).await;
 

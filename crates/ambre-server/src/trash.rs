@@ -8,7 +8,7 @@
 
 use ambre_core::id::{Document, Id, User};
 use ambre_core::trash::TRASH_DELAY;
-use ambre_core::{Instant, RefusalCode, Relayed, Sec, TimeSpan, UnixSec};
+use ambre_core::{Encoded, Instant, RefusalCode, Relayed, SealedName, Sec, TimeSpan, UnixSec};
 use ambre_protocol::ws::WsServerMsg;
 use futures_util::StreamExt as _;
 
@@ -43,16 +43,21 @@ pub fn erased_at(trashed: Instant<Relayed>) -> Instant<Relayed> {
 
 /// Puts `document` in the trash, fences its writes and tells each member. The
 /// register is the state: a fence or a notice that fails is logged, and the
-/// next access check refuses all the same.
+/// next access check refuses all the same. A `name` takes the place of the one
+/// the relay holds: a public channel has none before (`SRV-506`).
 ///
 /// # Errors
 ///
 /// [`AppError::Database`] when the register cannot be written.
-pub async fn put(state: &AppState, document: &Id<Document>) -> Result<(), AppError> {
+pub async fn put(
+    state: &AppState,
+    document: &Id<Document>,
+    name: Option<&Encoded<SealedName>>,
+) -> Result<(), AppError> {
     // Read before the write, while a channel of the space that waits alone
     // still differs from the others.
     let reach = crate::db::trash_reach(&state.db, document).await?;
-    crate::db::trash_document(&state.db, document).await?;
+    crate::db::trash_document(&state.db, document, name).await?;
     each(&reach.documents, |one| async move {
         if let Err(e) = crate::redis_ops::mark_document_gone(&state.redis, &one, FENCE_TTL).await {
             tracing::warn!(error = %e, "the fence of a trashed document failed");

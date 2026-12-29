@@ -84,7 +84,7 @@ pub fn notify_read<S>(
     ev: &ambre_bus::UiEvent<S, crate::message::Murmure>,
 ) {
     if matches!(ev, ambre_bus::UiEvent::EverythingRead) {
-        toasts.success(ambre_commands::tr!("Everything is marked read.").to_owned());
+        toasts.say(ambre_commands::tr!("Everything is marked read.").to_owned());
     }
 }
 

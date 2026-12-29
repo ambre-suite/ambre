@@ -73,13 +73,18 @@ impl Device {
         uri: &str,
         body: Option<Value>,
     ) -> (StatusCode, axum::body::Bytes) {
-        let mut request = Request::builder()
+        let request = Request::builder()
             .method(method)
             .uri(uri)
-            .header("authorization", format!("Bearer {}", self.access))
-            .header("content-type", "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
+            .header("authorization", format!("Bearer {}", self.access));
+        // As the client does: a request with no body names no type.
+        let mut request = match body {
+            Some(body) => request
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string())),
+            None => request.body(Body::empty()),
+        }
+        .unwrap();
         // The limiter counts per peer, so each request comes from its own.
         let [a, b, c, ..] = *uuid::Uuid::new_v4().as_bytes();
         let peer = std::net::SocketAddr::from(([10, a, b, c], 0));
@@ -400,9 +405,10 @@ async fn a_sign_out_closes_the_sockets_of_its_session(pool: sqlx::PgPool) {
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn a_renewal_that_races_the_end_leaves_no_live_session(pool: sqlx::PgPool) {
     let state = test_app_state(pool.clone()).await;
-    let alice = create_test_user(&pool, "alice@ambre.app").await;
-    let laptop = Device::signed_in(&state, alice).await;
-    for _ in 0..20 {
+    // An account per round, since the relay counts renewals by account.
+    for round in 0..20 {
+        let alice = create_test_user(&pool, &format!("alice{round}@ambre.app")).await;
+        let laptop = Device::signed_in(&state, alice).await;
         let mut racer = Device::signed_in(&state, alice).await;
         let target = racer.id().await;
         let ((renewed, _), (done, _)) = tokio::join!(racer.renew(), laptop.end(&target));
@@ -417,6 +423,8 @@ async fn a_renewal_that_races_the_end_leaves_no_live_session(pool: sqlx::PgPool)
     }
     // The order the race above may miss: the end lands after the renewal read
     // the session, and before it mints.
+    let alice = create_test_user(&pool, "alice@ambre.app").await;
+    let laptop = Device::signed_in(&state, alice).await;
     let mut late = Device::signed_in(&state, alice).await;
     let target = late.id().await;
     let token = ambre_core::Credential::new(late.refresh.clone());
@@ -441,8 +449,9 @@ async fn a_renewal_that_races_the_end_leaves_no_live_session(pool: sqlx::PgPool)
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn two_devices_that_end_each_other_leave_one(pool: sqlx::PgPool) {
     let state = test_app_state(pool.clone()).await;
-    let alice = create_test_user(&pool, "alice@ambre.app").await;
+    // An account per round, since the relay counts renewals by account.
     for round in 0..20 {
+        let alice = create_test_user(&pool, &format!("alice{round}@ambre.app")).await;
         let mut one = Device::signed_in(&state, alice).await;
         let mut two = Device::signed_in(&state, alice).await;
         let (first, second) = (one.id().await, two.id().await);

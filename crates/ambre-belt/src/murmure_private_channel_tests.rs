@@ -172,6 +172,34 @@ async fn the_only_owner_names_the_next_one_who_deletes_and_restores_the_channel(
     read_latest(&bob_page, CHANNEL, "I read on").await;
 }
 
+/// `SYNC-436`: Ada deletes a public channel. The trash of her home names it, on
+/// a page that never opened the space.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_deleted_public_channel_keeps_its_name_in_the_trash() {
+    let relay = Arc::new(Relay::start().await);
+    let ada = user();
+    let page = murmure(relay, &ada).await;
+    prompt(&page, "body", "murmure-new-space", "Belt").await;
+    prompt(&page, ".murmure-space", "murmure-new-channel", "roadmap").await;
+    open(&page, "roadmap").await;
+    channel_act(&page, "delete").await;
+    page.wait_toast("is in the trash").await;
+    page.browser.goto(&format!("{}/", page.origin)).await;
+    tap(&page, "button.ambre-home-nav:last-of-type").await;
+    page.browser
+        .wait_for(
+            "the name of the channel in the trash",
+            "return [...document.querySelectorAll('.ambre-home-name')] \
+               .map(e => e.textContent).join() === 'roadmap';",
+            STEP,
+        )
+        .await;
+}
+
 /// Types `topic` in the dialog of the topic and the category, picks the
 /// category at `choice` in its list, and saves.
 async fn place(page: &Page, topic: &str, choice: &str) {
