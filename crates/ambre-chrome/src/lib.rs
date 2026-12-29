@@ -120,8 +120,8 @@ pub use avatar::{
     Avatar, AvatarBook, HeldPicture, NotAPictureSource, PictureSource, avatar_face, avatar_initials,
 };
 pub use color::{
-    AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour, SwatchSet, place_popover,
-    popover_behaviour,
+    AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour, SwatchSet, place_on_open,
+    place_popover, popover_behaviour,
 };
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;

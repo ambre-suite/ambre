@@ -9,11 +9,14 @@
 //! `PROSE-UI-076`).
 
 use ambre_client_core::MeasureSystem;
+use ambre_core::index::Pos;
 use ambre_core::{Doc, Px, View};
 use ambre_core::{Mm, PrintLength, Pt};
 
 use crate::logic::outcome::tree_id;
-use crate::message::{ParagraphStyle, ProseCommand, TabAlignment, TabLeader, TabStop};
+use crate::message::{
+    Page, PageMargin, ParagraphStyle, ProseCommand, SectionEdit, TabAlignment, TabLeader, TabStop,
+};
 use crate::ui::state::ProseUiState;
 
 /// One key or stop of the ruler.
@@ -516,46 +519,45 @@ impl ProseUiState {
     /// (`PROSE-UI-065`).
     #[must_use]
     pub fn ruler(&self) -> RulerState {
-        let layout = &self.shaped.layout;
         let zoom = self.viewport.zoom;
-        let sheet_left = self.column.left(&self.viewport);
+        let (across, down) = self.ruler_pages();
+        let sheet = self.part(across).sheet;
+        let upright = self.part(down).sheet;
+        let sheet_left = self.column.sheet_left(&self.viewport, across);
         let mut ruler = RulerState {
             visible: RulerHandles::Hidden,
             canvas_width: self.viewport.width,
-            page_left: sheet_left + layout.margin_left.zoomed(zoom),
-            content_width: layout.content_width.zoomed(zoom),
+            page_left: sheet_left + sheet.margin_left.zoomed(zoom),
+            content_width: sheet.content_width.zoomed(zoom),
             sheet_left,
-            sheet_width: layout.page_width.zoomed(zoom),
+            sheet_width: sheet.page_width.zoomed(zoom),
             point_width: PrintLength::<Pt>::new(1.0).to_doc_px().zoomed(zoom),
             measure: self.shaped.measure,
             indent_first: PrintLength::<Pt>::ZERO,
             indent_left: PrintLength::<Pt>::ZERO,
             indent_right: PrintLength::<Pt>::ZERO,
             tab_stops: Vec::new(),
-            sheets: if layout.flow.is_some() {
+            sheets: if self.shaped.layout.flow.is_some() {
                 RulerSheets::Flow
             } else {
                 RulerSheets::Pages
             },
             canvas_height: self.viewport.height,
             sheet_top: Px::<View>::ZERO,
-            sheet_height: layout.page_height.zoomed(zoom),
-            body_top: layout.margin_top.zoomed(zoom),
-            body_height: layout.content_height.zoomed(zoom),
+            sheet_height: upright.page_height.zoomed(zoom),
+            body_top: upright.margin_top.zoomed(zoom),
+            body_height: upright.content_height.zoomed(zoom),
         };
         // The vertical ruler measures the sheet that fills most of the
         // canvas, and follows it down the column (`PROSE-UI-458`). A flow
         // shows none, so its scroll changes nothing here (`PROSE-UI-459`).
-        let page = (ruler.sheets == RulerSheets::Pages)
-            .then(|| self.column.page_in_view(&self.viewport))
-            .flatten();
-        if let Some(page) = page {
+        if ruler.sheets == RulerSheets::Pages && !self.column.page_count.is_zero() {
             let top = self
                 .column
-                .doc_to_screen(&self.viewport, page, Px::<Doc>::ZERO, Px::<Doc>::ZERO)
+                .doc_to_screen(&self.viewport, down, Px::<Doc>::ZERO, Px::<Doc>::ZERO)
                 .y;
             ruler.sheet_top = top;
-            ruler.body_top = top + layout.margin_top.zoomed(zoom);
+            ruler.body_top = top + upright.margin_top.zoomed(zoom);
         }
         let style = self
             .cursor
@@ -574,6 +576,15 @@ impl ProseUiState {
             ruler.tab_stops = style.tab_stops;
         }
         ruler
+    }
+
+    /// The pages the two rulers measure. The one across measures the page of
+    /// the caret, whose indents it shows. The one down measures the page that
+    /// fills most of the canvas (`PROSE-UI-458`).
+    fn ruler_pages(&self) -> (Pos<Page>, Pos<Page>) {
+        let shown = self.column.page_in_view(&self.viewport).unwrap_or_default();
+        let caret = self.cursor.and_then(|cursor| self.page_of(cursor.block_id));
+        (caret.unwrap_or(shown), shown)
     }
 
     /// The one command a released handle stands for. An indent carries the
@@ -641,9 +652,10 @@ impl ProseUiState {
 }
 
 impl ProseUiState {
-    /// The one page format a released margin edge stands for. It is the
+    /// The one change of a page a released margin edge stands for. It is the
     /// format the page is laid out on, that margin alone changed. The margin
-    /// field of the context panel sends the same command (`PROSE-UI-460`). A release on
+    /// field of the context panel sends the same command (`PROSE-UI-460`). The
+    /// page of a later part changes the margin of that part alone. A release on
     /// the snapped value the margin started from writes nothing, and a flow
     /// takes no margin drag (`PROSE-UI-459`, `PROSE-UI-463`).
     fn margin_release(&self, release: RulerRelease) -> Option<ProseCommand> {
@@ -651,18 +663,33 @@ impl ProseUiState {
         if ruler.sheets == RulerSheets::Flow || !release.points.is_finite() {
             return None;
         }
-        let mut format = self.shaped.layout.format;
-        let margin = match release.handle {
-            RulerHandle::MarginLeft => &mut format.margin_left,
-            RulerHandle::MarginRight => &mut format.margin_right,
-            RulerHandle::MarginTop => &mut format.margin_top,
-            RulerHandle::MarginBottom => &mut format.margin_bottom,
+        let (across, down) = self.ruler_pages();
+        let (page, margin) = match release.handle {
+            RulerHandle::MarginLeft => (across, PageMargin::Left),
+            RulerHandle::MarginRight => (across, PageMargin::Right),
+            RulerHandle::MarginTop => (down, PageMargin::Top),
+            RulerHandle::MarginBottom => (down, PageMargin::Bottom),
             _ => return None,
         };
-        if snapped(margin.in_unit::<Pt>(), ruler.measure) == release.points {
+        let part = self.part(page);
+        let mut format = part.sheet.format;
+        let held = match margin {
+            PageMargin::Left => &mut format.margin_left,
+            PageMargin::Right => &mut format.margin_right,
+            PageMargin::Top => &mut format.margin_top,
+            PageMargin::Bottom => &mut format.margin_bottom,
+        };
+        if snapped(held.in_unit::<Pt>(), ruler.measure) == release.points {
             return None;
         }
-        *margin = release.points.in_unit::<Mm>();
+        let to = release.points.in_unit::<Mm>();
+        if let Some(opened_by) = part.opened_by {
+            return Some(ProseCommand::SetSection {
+                block_id: crate::logic::outcome::block_id(opened_by),
+                edit: SectionEdit::Margin { margin, to },
+            });
+        }
+        *held = to;
         Some(ProseCommand::SetPageFormat { format })
     }
 }

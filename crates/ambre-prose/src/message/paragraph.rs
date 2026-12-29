@@ -200,9 +200,18 @@ ambre_core::define_flag! {
         /// widow control off (`PROSE-164`).
         Allowed,
     }
+
+    /// Whether a paragraph keeps its space toward a neighbour of its own
+    /// style, as the contextual spacing of Word asks (`PROSE-UI-752`).
+    pub enum SameStyleGap {
+        /// Its spaces stand between any two paragraphs.
+        Kept,
+        /// It adds no space between itself and a neighbour of its style.
+        Closed,
+    }
 }
 
-/// The nine paragraph properties, each one optional.
+/// The paragraph properties, each one optional.
 ///
 /// `None` is "leave this property alone", never "clear it". The command is
 /// coarse and the storage is one key per property (`PROSE-030`). The handler
@@ -220,6 +229,7 @@ pub struct ParagraphStyle {
     pub keep_together: Option<KeepTogether>,
     pub keep_with_next: Option<KeepWithNext>,
     pub lone_lines: Option<LoneLines>,
+    pub same_style_gap: Option<SameStyleGap>,
     /// The text a list item draws around its number, or its bullet.
     pub list_marker: Option<ListMarker>,
 }

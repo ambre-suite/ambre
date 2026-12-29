@@ -614,7 +614,9 @@ impl TrameState {
         } = *job;
         self.file_jobs.ask(
             ambre_bus::next_request(),
-            Conversion::WritePdf { document },
+            Conversion::WritePdf {
+                document: Box::new(document),
+            },
             super::interop::FileJob::WritePdf { filename },
         );
         TrameOutcome::display_only(Vec::new())

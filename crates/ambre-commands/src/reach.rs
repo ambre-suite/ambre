@@ -128,7 +128,8 @@ pub fn bar_defects(
 /// Every defect of a context menu (`CHROME-179`, `CHROME-182`). Its clipboard
 /// entries come first, and cut, copy and paste keep that order among those
 /// the menu shows. Every other entry is a declared property, or a command
-/// whose home is the context panel.
+/// whose home is the context panel. A command of the creation bar joins them
+/// when it makes its object from the selection, such as a chart of a range.
 pub fn menu_defects(
     menu: &[Reach],
     commands: &[Command],
@@ -150,7 +151,8 @@ pub fn menu_defects(
         menu.iter()
             .skip(lead)
             .filter(|e| !clipboard(e))
-            .filter_map(|&entry| panel_defect(entry, commands, properties)),
+            .filter_map(|&entry| panel_defect(entry, commands, properties))
+            .filter(|d| !matches!(d, ReachDefect::NotPanelHomed(_, Home::CreationBar))),
     );
     defects
 }

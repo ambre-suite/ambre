@@ -74,7 +74,7 @@ impl ProseUiState {
         self.shaped
             .layout
             .flow
-            .map(|_| self.shaped.layout.page_width)
+            .map(|_| self.shaped.layout.first_part.sheet.page_width)
     }
 
     /// What to ask the Logic thread when the canvas wants another flow than
@@ -99,7 +99,7 @@ impl ProseUiState {
     /// The block under the top of the canvas, and how far down it.
     fn top_anchor(&self) -> Option<FlowAnchor> {
         let (page, y) = self.column.doc_y_to_page(self.viewport.scroll_y)?;
-        let y = y - self.shaped.layout.body_top();
+        let y = y - self.part(page).body_top();
         let mut chosen = None;
         for index in self.blocks_on(page) {
             let Some(block) = self.shaped.block(*index) else {
@@ -161,10 +161,7 @@ impl ProseUiState {
         } else {
             Px::<Doc>::ZERO
         };
-        let top = self.column.page_top_y(block.page_start)
-            + self.shaped.layout.body_top()
-            + block.y_in_page
-            + down;
+        let top = self.text_corner(block.page_start).y + block.y_in_page + down;
         self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, top);
     }
 }

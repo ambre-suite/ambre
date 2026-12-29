@@ -295,8 +295,8 @@ fn every_layout_row_resolves_in_the_registry() {
 
 /// `CHROME-215`, `TRAME-UI-225`: the cell menu lists the rows of the
 /// mockup in its groups. The clipboard comes first, then the rows and
-/// columns, then the sort, the filter and the merge, then the data tools,
-/// then the comment.
+/// columns, then the sort, the filter and the merge. The chart
+/// (`TRAME-UI-378`), the data tools and the comment close it.
 #[test]
 fn the_cell_menu_lists_the_rows_of_the_mockup() {
     use MenuRow::{Command as C, Separator as S};
@@ -324,6 +324,7 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
             C(FILTER_COLUMN),
             C(MERGE),
             S,
+            C(INSERT_CHART),
             C(DATA_VALIDATION),
             C(COND_FORMAT),
             C(PROTECT),

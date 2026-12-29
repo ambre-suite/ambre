@@ -325,12 +325,11 @@ fn a_layout_the_view_drops_is_freed_by_the_logic_thread() {
 fn a_layout(version: u64, pages: u32) -> ShapedLayout {
     ShapedLayout::new(
         ambre_core::Seq::nth(version),
-        Arc::new(PageLayout {
-            page_width: Px::<Doc>::new(800.0),
-            page_height: Px::<Doc>::new(1000.0),
-            page_count: Len::<Page>::new(pages),
-            ..PageLayout::default()
-        }),
+        Arc::new(PageLayout::blank(
+            Px::<Doc>::new(800.0),
+            Px::<Doc>::new(1000.0),
+            Len::<Page>::new(pages),
+        )),
         HashMap::new(),
         HashMap::new(),
         HashMap::new(),
@@ -413,7 +412,7 @@ fn a_scroll_moves_by_the_gesture_up_to_the_ends_and_nothing_else() {
     let mut ui = a_view();
     ui.apply_layout(a_layout(1, 10));
     ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(2.0);
-    let (column, version) = (ui.column, ui.layout_version);
+    let (column, version) = (ui.column.clone(), ui.layout_version);
     ui.scroll_by(down(300.0));
     assert_eq!(ui.viewport.scroll_y, Px::<Doc>::new(150.0));
     ui.scroll_by(down(-100.0));
@@ -450,10 +449,12 @@ fn following_an_entry_brings_its_heading_to_the_top_and_sends_nothing() {
         level: crate::message::HeadingLevel::H1,
         text: String::new(),
         heading_number: None,
-        page: Some(far.page_start.number()),
+        page: Some(ui.shaped.layout.number_of(far.page_start)),
     };
     ui.follow_toc_entry(&entry);
-    let top = ui.column.page_top_y(far.page_start) + ui.shaped.layout.body_top() + far.y_in_page;
+    let top = ui.column.page_top_y(far.page_start)
+        + ui.shaped.layout.first_part.body_top()
+        + far.y_in_page;
     assert_eq!(
         ui.viewport.scroll_y,
         ui.column.clamp_scroll(&ui.viewport, top)

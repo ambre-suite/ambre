@@ -251,13 +251,6 @@ pub enum TrameEvent {
         text: String,
     },
 
-    /// The workbook was written by a newer client and was refused whole (`SCHEMA-008`).
-    /// Nothing was applied, and the grid on screen is the one that was already open.
-    /// Distinct from [`Error`](Self::Error), which reports a rejected *command*. This one
-    /// reports a document the build cannot read at all, and the remedy is to update the
-    /// client.
-    DocumentRefused { refusal: ambre_core::SchemaRefusal },
-
     /// At least one record in the workbook could not be decoded and lost its formatting
     /// (`SCHEMA-003`). A fact rather than a count. The same unreadable register is met
     /// again on every later reseed. Any number reported here would be an artefact of how

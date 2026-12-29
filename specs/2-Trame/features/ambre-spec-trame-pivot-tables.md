@@ -133,13 +133,8 @@ stands on the cell it was written at.
 |---|---|
 | one reads a cell the other could cover | it goes after it. The place of a table is known late, so it could cover any cell right of its corner and below it |
 | both stand on one sheet | the smaller id goes first |
-| each one could reach the other | they start with no figure and run in the order of their ids, until a run changes nothing |
+| each one could reach the other | they start with no figure and run in the order of their ids, until a run changes nothing. They settle in one go, since a slice would show figures that are not final: over long sources, no edit passes before the end. It takes a table left of its own source or above it |
 | a table reads its own cells, or never comes to rest | it shows the circular error, and the others settle again without it |
-
-**The limit of a loop.** The pass over a long source runs in slices, and a key typed meanwhile does not
-wait. Tables that could reach each other settle in one go instead, since a slice would show figures
-that are not final. Over long sources, the Logic thread takes no edit until they come to rest. It takes
-a table placed left of its own source or above it, so it is rare.
 
 **What a formula reads in a title.** A title shows in the language of the reader, and a formula reads
 its English words. It reads a month as its number, and the empty label as an empty cell.

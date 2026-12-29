@@ -38,6 +38,21 @@ impl TrameState {
                 };
                 return self.add_floating(&record);
             }
+            FloatingWrite::Cut { ticket, id } => {
+                let mut answer = self.copy_chart(ticket, &id);
+                if !self.holds_chart(ticket) {
+                    return answer;
+                }
+                let mut gone = self.write_floating(FloatingWrite::Remove { id });
+                gone.display.append(&mut answer.display);
+                return gone;
+            }
+            FloatingWrite::Paste { ticket, near, at } => {
+                let Some(record) = self.pasted(ticket, near.as_ref(), at) else {
+                    return TrameOutcome::display_only(Vec::new());
+                };
+                return self.add_floating(&record);
+            }
             FloatingWrite::Remove { id } => {
                 let map = self.sheet_map(SheetRoot::Floating, &self.active_sheet);
                 match map.get(id.as_str()) {
@@ -233,7 +248,7 @@ impl TrameState {
         self.edit_floating(id, |entry| put_source(&Fields::new(entry), &chart))
     }
 
-    fn record_of(&self, id: &Id<Floating>) -> Option<FloatingRecord> {
+    pub(super) fn record_of(&self, id: &Id<Floating>) -> Option<FloatingRecord> {
         let held = self.floating_records(&self.active_sheet);
         held.into_iter()
             .find(|(held, _)| held == id)

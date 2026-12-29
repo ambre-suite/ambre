@@ -310,8 +310,8 @@ fn letter_marks(marks: &[MarkedSpan], end: Pos<Byte>, cap: &DropCap) -> Vec<Mark
         .map(|span| MarkedSpan {
             end: span.end.min(end),
             size: None,
-            underline: ambre_core::Underline::default(),
-            strike: ambre_core::Strikethrough::default(),
+            underline: None,
+            strike: None,
             highlight: None,
             family: if cap.font.is_some() {
                 None

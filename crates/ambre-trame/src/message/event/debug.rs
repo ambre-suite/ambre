@@ -115,7 +115,6 @@ impl std::fmt::Debug for TrameEvent {
                 .field("session", session)
                 .field("text", &RedactedChars::of(text))
                 .finish(),
-            Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
             Self::UndecodableRecords => f.write_str("UndecodableRecords"),
             Self::SortComplete => f.write_str("SortComplete"),
             Self::SortRange { r1, c1, r2, c2 } => fields!("SortRange", r1, c1, r2, c2),

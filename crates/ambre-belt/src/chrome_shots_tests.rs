@@ -1420,7 +1420,7 @@ async fn seed_frames(page: &Page) {
 }
 
 /// The ink of the arrow of the mockup: its muted token of the light theme.
-const ARROW_INK: &str = "#6f675c";
+const ARROW_INK: &str = "#595248";
 
 /// The face and the size the seed sets on the note, as the panel names
 /// them.

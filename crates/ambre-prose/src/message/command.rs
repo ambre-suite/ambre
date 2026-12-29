@@ -542,13 +542,12 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         level: HeadingLevel,
     },
-    /// Make every block a selection covers a list item of `style`, drawing
-    /// `marker`, in one commit.
+    /// Put every block a selection covers in a list, or take it out, in one
+    /// commit. The named style of each stays (`PROSE-STYLE-087`).
     SetSelectionList {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
-        style: ListStyle,
-        marker: super::ListMarker,
+        edit: super::ListEdit,
     },
     /// Give every block a selection covers the named style `style` of the
     /// document, in one commit (`PROSE-UI-398`).

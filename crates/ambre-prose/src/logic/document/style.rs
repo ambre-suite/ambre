@@ -25,7 +25,7 @@ use crate::message::BlockType;
 use crate::message::MarkKey;
 use crate::message::{
     Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, LoneLines,
-    ParagraphStyle, StyleId,
+    ParagraphStyle, SameStyleGap, StyleId,
 };
 use ambre_core::Flag as _;
 use ambre_core::crdt::CrdtName as _;
@@ -221,7 +221,7 @@ pub fn resolve(
 /// paragraph names no left indent of its own.
 pub const QUOTE_INDENT: PrintLength<Pt> = PrintLength::<Pt>::new(24.0);
 
-/// The nine built-in styles. A document written by an older client renders
+/// The ten built-in styles. A document written by an older client renders
 /// them from the client rather than from stale copies of its own
 /// (`PROSE-093`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -230,11 +230,14 @@ pub enum BuiltInStyle {
     Heading(HeadingLevel),
     Code,
     Quote,
+    /// The style of a list item. It reads on through Body, so it gives what
+    /// Body gives save what it sets itself (`PROSE-STYLE-086`).
+    List,
 }
 
 impl BuiltInStyle {
-    /// The nine, body first.
-    pub const ALL: [Self; 9] = [
+    /// The ten, body first.
+    pub const ALL: [Self; 10] = [
         Self::Body,
         Self::Heading(HeadingLevel::H1),
         Self::Heading(HeadingLevel::H2),
@@ -244,6 +247,7 @@ impl BuiltInStyle {
         Self::Heading(HeadingLevel::H6),
         Self::Code,
         Self::Quote,
+        Self::List,
     ];
 
     /// The name the tree stores for it.
@@ -259,6 +263,7 @@ impl BuiltInStyle {
             Self::Heading(HeadingLevel::H6) => "heading-6",
             Self::Code => "code",
             Self::Quote => "quote",
+            Self::List => "list",
         }
     }
 
@@ -271,7 +276,7 @@ impl BuiltInStyle {
     }
 }
 
-/// Whether `style_id` is one of the nine names every build compiles in.
+/// Whether `style_id` is one of the ten names every build compiles in.
 #[must_use]
 pub fn is_built_in_style(style_id: &StyleId) -> bool {
     BuiltInStyle::of(style_id).is_some()
@@ -329,6 +334,9 @@ pub(crate) fn write_paragraph_style(
     if let Some(lone) = style.lone_lines {
         node.insert(NodeKey::LoneLines, lone.as_bool())?;
     }
+    if let Some(gap) = style.same_style_gap {
+        node.insert(NodeKey::CloseGap, gap.as_bool())?;
+    }
     if let Some(marker) = style.list_marker {
         node.insert(NodeKey::ListMarker, marker_template(marker))?;
     }
@@ -371,6 +379,7 @@ pub(crate) fn changed_paragraph_style(
         keep_together: kept(stored.keep_together, wanted.keep_together),
         keep_with_next: kept(stored.keep_with_next, wanted.keep_with_next),
         lone_lines: kept(stored.lone_lines, wanted.lone_lines),
+        same_style_gap: kept(stored.same_style_gap, wanted.same_style_gap),
         list_marker: kept(stored.list_marker, wanted.list_marker),
     }
 }
@@ -487,6 +496,7 @@ pub(crate) fn read_paragraph_fields(node: &Fields<NodeKey>) -> ParagraphStyle {
         keep_together: read_bool(node, NodeKey::KeepTogether).map(KeepTogether::from_bool),
         keep_with_next: read_bool(node, NodeKey::KeepWithNext).map(KeepWithNext::from_bool),
         lone_lines: read_bool(node, NodeKey::LoneLines).map(LoneLines::from_bool),
+        same_style_gap: read_bool(node, NodeKey::CloseGap).map(SameStyleGap::from_bool),
         list_marker: node.get(NodeKey::ListMarker).and_then(|value| match value {
             loro::ValueOrContainer::Value(loro::LoroValue::String(text)) => marker_of(&text),
             _ => None,

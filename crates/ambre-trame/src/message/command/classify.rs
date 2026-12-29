@@ -54,6 +54,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestUsedRange
             | Self::RequestColumnContent { .. }
             | Self::CopyRange(_)
+            | Self::CopyChart(..)
             | Self::CutRange(_)
             | Self::ApplyFilterToActiveColumn { .. }
             | Self::ClearActiveFilter
@@ -184,6 +185,7 @@ impl TrameCommand {
                 | Self::RequestUsedRange
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange(_)
+                | Self::CopyChart(..)
                 | Self::CutRange(_)
                 | Self::FindNext { .. }
                 // It releases the pin of a session, and writes nothing.

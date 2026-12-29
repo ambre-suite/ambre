@@ -76,7 +76,6 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::LinesMoved { .. }
             | TrameEvent::EditTargetGone { .. }
             | TrameEvent::EditSeedStale { .. }
-            | TrameEvent::DocumentRefused { .. }
             | TrameEvent::UndecodableRecords
             | TrameEvent::SortComplete
             | TrameEvent::SortRange { .. }
@@ -154,11 +153,6 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         TrameEvent::EditTargetGone { .. } => toasts.warning(ambre_commands::tr!(
             "A collaborator deleted the cell you were editing. Your text is still in the editor: copy it, or press Escape."
         )),
-        // The workbook was written by a newer client (`SCHEMA-008`). An error,
-        // not a warning: nothing opened, and the remedy is not in this workbook.
-        TrameEvent::DocumentRefused { refusal } => {
-            toasts.error(ambre_commands::failure::schema(refusal))
-        }
         // Part of the workbook could not be read and lost its formatting
         // (`SCHEMA-003`). The document is open and usable, so this is a
         // warning. But it must be said: a register that silently reads as

@@ -101,10 +101,19 @@ impl TrameState {
         // The whole selection: the bounding box is the payload shape, and every
         // deduplicated cell fills it (`TRAME-UI-129`). Gaps in a disjoint
         // selection stay blank, which paste leaves untouched.
-        let bounds = self.selection_bounds();
+        let payload = self.payload_of(self.selection_bounds(), self.selected_cells());
+        TrameOutcome::display_only(vec![TrameEvent::Clipboard(ticket, payload)])
+    }
+
+    /// The payload of `positions` of the active sheet, inside `bounds`.
+    pub(super) fn payload_of(
+        &self,
+        bounds: CellRect,
+        positions: impl IntoIterator<Item = CellPos>,
+    ) -> ClipboardPayload {
         let first = bounds.top_left;
         let mut cells = Vec::new();
-        for pos in self.selected_cells() {
+        for pos in positions {
             let raw = self.cell_source(pos);
             // A figure of a pivot table leaves as its value, a title as its
             // words.
@@ -130,14 +139,13 @@ impl TrameState {
                 style: face.style,
             });
         }
-        let payload = ClipboardPayload {
+        ClipboardPayload {
             src_row: first.row,
             src_col: first.col,
             rows: bounds.row_count(),
             cols: bounds.col_count(),
             cells,
-        };
-        TrameOutcome::display_only(vec![TrameEvent::Clipboard(ticket, payload)])
+        }
     }
 
     /// Write a pasted cell's formatting into the single `cellstyle_{sheet}`

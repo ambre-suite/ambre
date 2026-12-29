@@ -22,11 +22,12 @@ pub enum ParagraphField {
     KeepTogether,
     KeepWithNext,
     LoneLines,
+    SameStyleGap,
 }
 
 impl ParagraphField {
     /// Every field, in the order of the edit view.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Align,
         Self::IndentFirst,
         Self::IndentLeft,
@@ -37,6 +38,7 @@ impl ParagraphField {
         Self::KeepTogether,
         Self::KeepWithNext,
         Self::LoneLines,
+        Self::SameStyleGap,
     ];
 }
 

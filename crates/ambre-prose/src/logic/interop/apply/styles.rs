@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use ambre_core::Flag as _;
 use ambre_core::{Alpha, FontFamily, Opaque};
 use ambre_prose_form::style_model::{
-    Alignment, KeepLines, KeepNext, ListKind, NumberFormat, ParagraphFormat, RunFormat,
-    VerticalPosition, WidowControl, WordStyle, WordStyleKind,
+    Alignment, ContextualSpacing, KeepLines, KeepNext, ListKind, NumberFormat, ParagraphFormat,
+    RunFormat, VerticalPosition, WidowControl, WordStyle, WordStyleKind,
 };
 use loro::LoroValue;
 
@@ -22,7 +22,7 @@ use crate::logic::document::{BuiltInStyle, WriteError};
 use crate::logic::interop::{IrLook, IrRun, Warnings};
 use crate::message::{
     Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, ListStyle,
-    LoneLines, MarkKey, OrderedStyle, ParagraphStyle, StyleId, UnsupportedFeature,
+    LoneLines, MarkKey, OrderedStyle, ParagraphStyle, SameStyleGap, StyleId, UnsupportedFeature,
 };
 use ambre_prose_form::style_model::LineSpacing;
 use ambre_prose_form::{IrStyles, Subscript, Superscript};
@@ -77,6 +77,8 @@ struct Named {
     kind: StyleKind,
     /// The marks the style sets, its parents' below its own.
     marks: StyleMarks,
+    /// The built-in the style takes the place of.
+    overrides: Option<BuiltInStyle>,
 }
 
 impl ImportStyles {
@@ -114,15 +116,13 @@ impl ImportStyles {
         let named = file
             .keys()
             .map(|id| {
-                let kind = sheet
-                    .get(id)
-                    .or_else(|| file.get(id))
-                    .map_or(StyleKind::Paragraph, |s| s.kind);
+                let entry = sheet.get(id).or_else(|| file.get(id));
                 (
                     id.clone(),
                     Named {
-                        kind,
+                        kind: entry.map_or(StyleKind::Paragraph, |s| s.kind),
                         marks: chain_marks(id, &file, sheet),
+                        overrides: entry.and_then(|s| s.overrides),
                     },
                 )
             })
@@ -157,12 +157,15 @@ impl ImportStyles {
     /// brought into a document of its own keeps its look under its own
     /// styles, and restyles no paragraph around it (`PROSE-IO-197`).
     pub(super) fn yield_to(&mut self, sheet: &StyleSheet) {
-        for (_, style) in &mut self.written {
+        for (id, style) in &mut self.written {
             if style
                 .overrides
                 .is_some_and(|built_in| sheet.override_of(built_in).is_some())
             {
                 style.overrides = None;
+                if let Some(named) = self.named.get_mut(id) {
+                    named.overrides = None;
+                }
             }
         }
     }
@@ -211,6 +214,20 @@ impl ImportStyles {
     /// as a paragraph style.
     pub(super) fn paragraph(&self, id: Option<&ambre_core::Redacted<String>>) -> Option<StyleId> {
         self.of_kind(id, StyleKind::Paragraph)
+    }
+
+    /// The style an item of the file stores (`PROSE-IO-208`). An item under
+    /// the list style of the file stores none, and so does each item of a
+    /// format with no styles: it reads List. An item under no style of a
+    /// file that has styles stands in the body style, and says so.
+    pub(super) fn item(&self, id: Option<&ambre_core::Redacted<String>>) -> Option<StyleId> {
+        let body =
+            || (!self.named.is_empty()).then(|| StyleId::new(BuiltInStyle::Body.name().to_owned()));
+        let Some(style) = self.paragraph(id) else {
+            return body();
+        };
+        let role = self.named.get(&style).and_then(|named| named.overrides);
+        (role != Some(BuiltInStyle::List)).then_some(style)
     }
 
     /// The style a run names, when the document holds it as a character
@@ -283,7 +300,7 @@ fn entry_of(style: &WordStyle) -> NamedStyle {
         based_on: style.based_on.clone().map(StyleId::new),
         next: style.next.clone().map(StyleId::new),
         overrides: (kind == StyleKind::Paragraph)
-            .then(|| built_in_of(&style.id))
+            .then(|| built_in_of(&style.id).or_else(|| list_by_name(&style.name)))
             .flatten(),
         paragraph: paragraph_of(&style.paragraph),
         marks: marks_of(&style.run),
@@ -312,6 +329,7 @@ fn built_in_of(id: &str) -> Option<BuiltInStyle> {
     match id {
         "Normal" | "Standard" => Some(BuiltInStyle::Body),
         "Quote" | "Quotations" => Some(BuiltInStyle::Quote),
+        "ListParagraph" | "List_20_Paragraph" => Some(BuiltInStyle::List),
         "SourceCode" | "Preformatted_20_Text" => Some(BuiltInStyle::Code),
         _ => id
             .strip_prefix("Heading_20_")
@@ -319,6 +337,13 @@ fn built_in_of(id: &str) -> Option<BuiltInStyle> {
             .and_then(level)
             .map(BuiltInStyle::Heading),
     }
+}
+
+/// The list style of a file, by its name. Word spells the id of a style in
+/// the language it runs in, and its name in English (`PROSE-IO-208`).
+fn list_by_name(name: &str) -> Option<BuiltInStyle> {
+    name.eq_ignore_ascii_case("List Paragraph")
+        .then_some(BuiltInStyle::List)
 }
 
 /// The paragraph fields of a Word paragraph format.
@@ -346,6 +371,9 @@ pub(super) fn paragraph_of(format: &ParagraphFormat) -> ParagraphStyle {
             WidowControl::On => LoneLines::Guarded,
             WidowControl::Off => LoneLines::Allowed,
         }),
+        same_style_gap: format
+            .contextual
+            .map(|gap| SameStyleGap::from_bool(gap.as_bool())),
         list_marker: None,
     }
 }
@@ -430,6 +458,9 @@ pub(super) fn format_of(paragraph: &ParagraphStyle) -> ParagraphFormat {
             LoneLines::Guarded => WidowControl::On,
             LoneLines::Allowed => WidowControl::Off,
         }),
+        contextual: paragraph
+            .same_style_gap
+            .map(|gap| ContextualSpacing::from_bool(gap.as_bool())),
         line: paragraph.line_height.map(line_spacing_of),
     }
 }

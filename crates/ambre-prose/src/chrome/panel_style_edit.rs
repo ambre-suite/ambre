@@ -76,6 +76,7 @@ pub(super) enum Inheritable {
     KeepNext,
     KeepLines,
     LoneLines,
+    SameStyleGap,
 }
 
 impl Inheritable {
@@ -93,6 +94,7 @@ impl Inheritable {
             Self::KeepNext => panel::KEEP_NEXT,
             Self::KeepLines => panel::KEEP_LINES,
             Self::LoneLines => panel::LONE_LINES,
+            Self::SameStyleGap => panel::SAME_STYLE_GAP,
         })
     }
 
@@ -121,6 +123,9 @@ impl Inheritable {
                 MarkRoot::Italic,
                 MarkRoot::Underline,
                 MarkRoot::Strike,
+                MarkRoot::Upright,
+                MarkRoot::NoUnderline,
+                MarkRoot::NoStrike,
             ]),
             Self::Colour => marks(&[MarkRoot::Ink, MarkRoot::Highlight]),
             Self::Align => fields(&[F::Align]),
@@ -130,6 +135,7 @@ impl Inheritable {
             Self::KeepNext => fields(&[F::KeepWithNext]),
             Self::KeepLines => fields(&[F::KeepTogether]),
             Self::LoneLines => fields(&[F::LoneLines]),
+            Self::SameStyleGap => fields(&[F::SameStyleGap]),
         }
     }
 }
@@ -349,16 +355,23 @@ pub(super) fn general_section(signals: ProseSignals) -> AnyView {
         };
         let parent = {
             let write = write.clone();
-            style_select(
-                STYLE_PARENT,
-                pickable(signals, &style, shown.kind),
-                shown.parent.clone(),
-                move |id| {
-                    if let Some(id) = id {
-                        write(StyleEdit::SetParent(id));
-                    }
-                },
-            )
+            // No edit takes a parent off, so "None" shows only where it is
+            // true (`PROSE-STYLE-085`).
+            let mut choices: Vec<_> = shown
+                .parent
+                .is_none()
+                .then(|| Pickable {
+                    id: None,
+                    label: ambre_commands::tr!("None").to_owned(),
+                })
+                .into_iter()
+                .collect();
+            choices.extend(pickable(signals, &style, shown.kind));
+            style_select(STYLE_PARENT, choices, shown.parent.clone(), move |id| {
+                if let Some(id) = id {
+                    write(StyleEdit::SetParent(id));
+                }
+            })
         };
         // A paragraph style alone names a next style; `None` keeps the
         // style (`PROSE-STYLE-007`).

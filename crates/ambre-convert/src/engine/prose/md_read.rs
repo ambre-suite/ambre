@@ -371,8 +371,8 @@ impl Reader {
         let run = IrRun {
             text: text.to_owned(),
             bold: (self.bold > 0).then_some(Weight::Bold),
-            italic: Slant::from_bool(self.italic > 0),
-            strikethrough: Strikethrough::from_bool(self.strike > 0),
+            italic: (self.italic > 0).then_some(Slant::Italic),
+            strikethrough: (self.strike > 0).then_some(Strikethrough::Struck),
             code: InlineCode::from_bool(inline == Inline::Code),
             link: self.links.last().cloned(),
             ..IrRun::default()

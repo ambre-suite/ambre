@@ -47,20 +47,14 @@ pub(super) fn style_looks(
         .map(|style| {
             let built_in = BuiltInStyle::of(&style);
             let context = document::style::BlockContext::of_built_in(built_in);
-            let look = document::style::resolve(&sheet.marks_of(&style), context, defaults);
-            // The quote is italic by its built-in, not by a mark
-            // (`PROSE-UI-263`).
-            let slant = if built_in == Some(BuiltInStyle::Quote) {
-                ambre_core::Slant::Italic
-            } else {
-                look.italic
-            };
+            let marks = sheet.marks_of(&style);
+            let look = document::style::resolve(&marks, context, defaults);
             crate::message::StyleLook {
                 style,
                 family: look.font_family,
                 size: look.font_size,
                 weight: look.bold,
-                slant,
+                slant: super::shown::slant_of(&marks, built_in),
                 ink: look.color,
             }
         })

@@ -144,11 +144,26 @@ const TREE_READERS: [Reader; 12] = [
         assert!(crate::logic::document::xref::resolve_all(document, roots, None).is_empty());
     }),
     ("toc::all", |document, roots| {
-        assert!(crate::logic::document::toc::all(document, roots, &[]).is_empty());
+        assert!(
+            crate::logic::document::toc::all(
+                document,
+                roots,
+                &crate::logic::layout::pass::PageLayout::default()
+            )
+            .is_empty()
+        );
     }),
     ("toc::one", |document, roots| {
         let toc = loro::TreeID::new(1, 0);
-        assert!(crate::logic::document::toc::one(document, roots, &[], &toc).is_none());
+        assert!(
+            crate::logic::document::toc::one(
+                document,
+                roots,
+                &crate::logic::layout::pass::PageLayout::default(),
+                &toc
+            )
+            .is_none()
+        );
     }),
 ];
 

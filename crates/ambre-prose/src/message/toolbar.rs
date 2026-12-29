@@ -105,6 +105,9 @@ pub struct SelectionValues {
     /// Whether a break may leave one line of the paragraphs alone on a page
     /// (`PROSE-164`).
     pub lone_lines: ambre_commands::Reading<super::LoneLines>,
+    /// Whether the paragraphs add no space toward a neighbour of their style
+    /// (`PROSE-UI-752`).
+    pub same_style_gap: ambre_commands::Reading<super::SameStyleGap>,
     /// Whether the paragraphs may split across a page break.
     pub keep_together: ambre_commands::Reading<super::KeepTogether>,
     /// Whether the paragraphs stay on the page of the next one.
@@ -185,6 +188,7 @@ impl Default for SelectionValues {
             space_before: Uniform(PrintLength::<Pt>::ZERO),
             space_after: Uniform(PrintLength::<Pt>::ZERO),
             lone_lines: Uniform(super::LoneLines::Guarded),
+            same_style_gap: Uniform(super::SameStyleGap::Kept),
             keep_together: Uniform(super::KeepTogether::Splittable),
             keep_with_next: Uniform(super::KeepWithNext::Free),
             text_kind: Uniform(crate::logic::layout::measure::TextKind::Prose),

@@ -277,9 +277,8 @@ impl fmt::Debug for ProseCommand {
             Self::SetSelectionList {
                 anchor,
                 focus,
-                style,
-                marker,
-            } => fields!("SetSelectionList", anchor, focus, style, marker),
+                edit,
+            } => fields!("SetSelectionList", anchor, focus, edit),
             Self::SetSelectionStyle {
                 anchor,
                 focus,

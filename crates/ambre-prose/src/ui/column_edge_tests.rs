@@ -49,7 +49,7 @@ impl Board {
             )
             .expect("the first cell is laid out");
         let ui = &self.ui;
-        let x = ui.shaped.layout.margin_left
+        let x = ui.shaped.layout.first_part.sheet.margin_left
             + ui.shaped.tables[&self.table].col_x[Pos::<Col>::new(edge)];
         let scale = ui.viewport.scale();
         Point::new(

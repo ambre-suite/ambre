@@ -147,6 +147,19 @@ pub enum FloatingWrite {
     Remove {
         id: Id<Floating>,
     },
+    /// Copy the chart as [`CopyChart`](super::TrameCommand::CopyChart) does,
+    /// then delete it.
+    Cut {
+        ticket: ambre_bus::CopyTicket,
+        id: Id<Floating>,
+    },
+    /// Bring back the chart cut or copied under `ticket`: beside `near`, or
+    /// with its corner on the cell `at`.
+    Paste {
+        ticket: ambre_bus::CopyTicket,
+        near: Option<Id<Floating>>,
+        at: CellPos,
+    },
 }
 
 /// No text a user wrote reaches a log.
@@ -156,6 +169,10 @@ impl std::fmt::Debug for FloatingWrite {
             Self::AddChart { range, .. } => {
                 return f.debug_tuple("AddChart").field(range).finish();
             }
+            Self::Paste { ticket, at, .. } => {
+                return f.debug_tuple("Paste").field(ticket).field(at).finish();
+            }
+            Self::Cut { id, .. } => ("Cut", id),
             Self::Place { id, .. } => ("Place", id),
             Self::Stack { id, .. } => ("Stack", id),
             Self::Describe { id, .. } => ("Describe", id),

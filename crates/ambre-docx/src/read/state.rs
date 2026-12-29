@@ -293,9 +293,9 @@ impl RunProps {
     pub(super) fn into_format(self) -> RunFormat {
         RunFormat {
             bold: self.bold,
-            italic: self.italic.unwrap_or_default(),
-            underline: self.underline.unwrap_or_default(),
-            strike: self.strike.unwrap_or_default(),
+            italic: self.italic,
+            underline: self.underline,
+            strike: self.strike,
             casing: ambre_core::Casing::from_bool(self.caps == Some(true)),
             position: self.position.unwrap_or_default(),
             size: self.size,
@@ -329,9 +329,6 @@ pub(super) struct StyleDef {
     pub(super) align: Option<Alignment>,
     /// The `w:tabs` entries of the style's paragraph properties.
     pub(super) tabs: Vec<crate::read::tabs::TabEntry>,
-    /// Whether the style's `w:contextualSpacing` drops the space between
-    /// two paragraphs of one style (`ambre-spec-prose-import-export.md section 3`).
-    pub(super) contextual: Option<bool>,
     pub(super) run: RunProps,
     /// A character style that draws a structure the model already holds: a
     /// link, a note call, a comment mark. Its look stays off the run.

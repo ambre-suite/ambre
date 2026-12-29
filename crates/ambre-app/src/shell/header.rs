@@ -439,7 +439,7 @@ pub(crate) fn FileRows(
             class="ambre-menu-item ambre-menu-duplicate"
             disabled=move || duplicate.is_none_or(|(_, status)| {
                 let now = status.get();
-                !now.connected.is_connected() || now.gone.is_some()
+                !now.connected.is_connected() || now.shows() == crate::chrome_status::Shows::Card
             })
             on:click=move |_| if let Some((run, _)) = duplicate { run.run(()) }
         >

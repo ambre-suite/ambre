@@ -8,7 +8,7 @@
 //! grapheme cluster, which is a rule of the view and not of this plane.
 
 use ambre_core::index::{Axis, MapsTo, MeasuresAs, Numbered, Pos, Shown};
-use ambre_core::{Ordinal, OrdinalKind};
+use ambre_core::{Ordinal, OrdinalKind, RankKind};
 
 /// A code-point offset into the body of one block, as the CRDT counts it
 /// (`PROSE-FEAT-006`). Every offset this plane carries is one. The view
@@ -64,7 +64,8 @@ impl ambre_core::seq::Wire for TextAck {}
 // =============================================================================
 
 /// A page of one layout, counted from zero. The layout, the window and
-/// the view count pages this way. A reader sees an [`Ordinal<Page>`].
+/// the view count pages this way. A reader sees a
+/// [`Rank<Page>`](ambre_core::Rank).
 #[derive(PartialEq, Eq)]
 pub enum Page {}
 
@@ -77,19 +78,24 @@ impl Axis for Page {
 impl MeasuresAs<ambre_draw::list::PrintedPages> for Page {}
 impl MapsTo<ambre_draw::list::PrintedPages> for Page {}
 
-/// A page as a reader sees it: counted from one (`PROSE-FEAT-060`).
-///
-/// A table of contents and a page-number field show it. The layout counts
-/// pages from zero in a [`Pos<Page>`], and [`Pos::number`] is the one way
-/// from that count to this one. Zero is not a page number, so "no page
-/// known" is an `Option` and never a zero.
+/// A page of the document counted from one, as the status bar names it.
 impl OrdinalKind for Page {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("PageNumber");
 }
 
-/// The number a reader sees for a page: its index plus one. The one
-/// conversion from a page index to a page number. It saturates at the last
+/// The number a reader sees on a page (`PROSE-FEAT-060`, `PROSE-FEAT-548`).
+///
+/// A table of contents, a reference and a page-number field show it. A part
+/// may start its numbers where it likes, zero included, so two pages may
+/// carry one number. The layout alone answers it.
+impl RankKind for Page {
+    type Repr = u32;
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ShownPageNumber");
+}
+
+/// The place of a page in the document: its index plus one. It saturates at the last
 /// number the axis holds.
 impl Numbered for Page {
     type Number = Ordinal<Page>;

@@ -32,6 +32,17 @@ pub(super) struct ChromeStatus {
     /// What the relay said of the open document: in the trash, or erased.
     /// `None` while it opens and writes as usual (`CHROME-662`).
     pub(super) gone: Option<ambre_bus::TrashState>,
+    /// Why this build shows nothing of the open document (`CHROME-756`).
+    pub(super) refused: Option<ambre_core::SchemaRefusal>,
+}
+
+/// What the page of the open document shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Shows {
+    /// The document, or its loading screen.
+    Document,
+    /// A card in its place: nothing on the page reads or edits it.
+    Card,
 }
 
 /// Whether the storage cap holds a change of the open document.
@@ -85,6 +96,14 @@ impl CapHold {
 }
 
 impl ChromeStatus {
+    pub(super) fn shows(self) -> Shows {
+        if self.gone.is_some() || self.refused.is_some() {
+            Shows::Card
+        } else {
+            Shows::Document
+        }
+    }
+
     #[cfg(target_arch = "wasm32")]
     /// Localized header label for the current state (`-chrome.md` 2.G). While the
     /// document is hydrating the link state is irrelevant -- the user reads it as
@@ -109,7 +128,7 @@ impl ChromeStatus {
     #[cfg(target_arch = "wasm32")]
     /// CSS modifier for the status dot colour (paired with `.dot` in styles.css).
     pub(super) fn dot_class(self) -> &'static str {
-        if self.gone.is_some() {
+        if self.shows() == Shows::Card {
             return "dot offline";
         }
         match (self.hydrating, self.connected) {

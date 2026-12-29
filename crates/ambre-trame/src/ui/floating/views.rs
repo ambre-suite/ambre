@@ -2,10 +2,10 @@
 
 use ambre_chart::{Laid, Shaper};
 use ambre_core::id::{Floating, Id};
-use ambre_core::{Doc, Px, Size, Surface};
+use ambre_core::{Doc, Flag as _, Px, Size, Surface};
 use ambre_draw::{FontContext, LayoutContext, ParleyBrush};
 
-use super::FloatingDrag;
+use super::{FloatingDrag, Pointed, PointedNews};
 use crate::message::{FloatingPlace, FloatingSheet, FloatingView};
 use crate::render::lay_object;
 
@@ -34,6 +34,8 @@ pub struct FloatingViews {
     layout_cx: LayoutContext<ParleyBrush>,
     /// Whether the selected object changed since the panel last read it.
     news: PanelNews,
+    /// The mark the pointer rests on.
+    pointed: Option<Pointed>,
 }
 
 impl FloatingViews {
@@ -51,6 +53,8 @@ impl FloatingViews {
             Some(known.swap_remove(at))
         };
         self.news = PanelNews::Waiting;
+        // The value the bubble says may be an old one.
+        self.pointed = None;
         self.held = sheet.order.iter().filter_map(&mut held).collect();
         self.dropped = None;
         if sheet.made.is_some() {
@@ -68,10 +72,28 @@ impl FloatingViews {
     /// The view left the sheet.
     pub fn clear(&mut self) {
         self.held.clear();
+        self.pointed = None;
         self.selected = None;
         self.drag = None;
         self.dropped = None;
         self.news = PanelNews::Waiting;
+    }
+
+    /// The mark the pointer rests on.
+    pub(crate) const fn pointed(&self) -> Option<&Pointed> {
+        self.pointed.as_ref()
+    }
+
+    /// The pointer rests on `mark`, or on none.
+    pub(crate) fn point(&mut self, mark: Option<Pointed>) -> PointedNews {
+        let news = PointedNews::from_bool(self.pointed != mark);
+        self.pointed = mark;
+        news
+    }
+
+    /// What a text over the charts is shaped with.
+    pub(super) const fn layout_cx(&mut self) -> &mut LayoutContext<ParleyBrush> {
+        &mut self.layout_cx
     }
 
     /// Whether the panel must read the selected object again, once per change.

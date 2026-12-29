@@ -27,6 +27,7 @@ async fn the_badge_follows_the_link_after_a_tick() {
         connected: ambre_core::LinkState::Connected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     });
     let container = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&container).unwrap();
@@ -42,6 +43,7 @@ async fn the_badge_follows_the_link_after_a_tick() {
         connected: ambre_core::LinkState::Disconnected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Offline");
@@ -60,6 +62,7 @@ async fn a_change_the_cap_refused_reads_not_saved_until_the_hold_clears() {
         connected: ambre_core::LinkState::Connected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     };
     let status = RwSignal::new(ChromeStatus {
         held: crate::CapHold::Mine,
@@ -122,6 +125,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         connected: ambre_core::LinkState::Connected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     });
     let container = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&container).unwrap();
@@ -140,6 +144,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         connected: ambre_core::LinkState::Disconnected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Offline");
@@ -148,6 +153,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         connected: ambre_core::LinkState::Connected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Syncing");
@@ -156,6 +162,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         connected: ambre_core::LinkState::Connected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     });
     leptos::task::tick().await;
     assert!(container.query_selector(".ambre-sync").unwrap().is_none());

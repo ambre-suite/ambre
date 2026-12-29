@@ -121,6 +121,7 @@ impl TrameState {
             | C::RequestCellList
             | C::RequestFilterViews { .. }
             | C::CopyRange(_)
+            | C::CopyChart(..)
             | C::CutRange(_)
             | C::FindNext { .. }
             | C::ActivateSheet { .. }

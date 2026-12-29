@@ -44,7 +44,7 @@ pub(super) fn section(
         ),
     ];
     view! {
-        {rows.row(panel::LAYOUT, faces)}
+        <div class="ambre-kit-row">{rows.row(panel::LAYOUT, faces)}</div>
         {move || match direction.get() {
             None => view! {
                 <p class="toile-hint">{ambre_commands::tr!("Each element stays where it is put.")}</p>

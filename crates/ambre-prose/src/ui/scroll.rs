@@ -183,9 +183,7 @@ impl ProseUiState {
     /// force does not carry.
     pub(super) fn block_offset(&self, block: BlockId) -> Option<Px<Doc>> {
         let layout = self.block_layout(block)?;
-        let top = self.column.page_top_y(layout.page_start)
-            + self.shaped.layout.body_top()
-            + layout.y_in_page;
+        let top = self.text_corner(layout.page_start).y + layout.y_in_page;
         Some(self.column.clamp_scroll(&self.viewport, top))
     }
 

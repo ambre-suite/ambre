@@ -105,14 +105,15 @@ pub fn sections(
         .collect()
 }
 
-/// The entries of the "+" row: one per section of [`ADDABLE`] the panel
+/// The entries of the "+" row. A chart of the selection comes first, and
+/// always (`TRAME-UI-378`). Then comes one per section of [`ADDABLE`] the panel
 /// does not show (`TRAME-UI-234`). Each is also an entry of the cell menu.
 pub fn add_offers(shown: &[StaticKey<PanelSections>]) -> Vec<StaticKey<Commands>> {
-    ADDABLE
+    let sections = ADDABLE
         .into_iter()
         .filter(|(section, _)| !shown.contains(section))
-        .map(|(_, command)| command)
-        .collect()
+        .map(|(_, command)| command);
+    std::iter::once(cmd::INSERT_CHART).chain(sections).collect()
 }
 
 /// The sections the "+" row opens empty, each with its command, in the

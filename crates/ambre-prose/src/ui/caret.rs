@@ -484,8 +484,7 @@ impl ProseUiState {
             top + Px::<Doc>::new(caret.y1 as f32),
         );
         let (page, piece) = self.flow_piece(index, y0)?;
-        let body_top = self.shaped.layout.body_top();
-        let base = self.column.page_top_y(page) + body_top + piece.top - piece.run_top;
+        let base = self.text_corner(page).y + piece.top - piece.run_top;
         Some((base + y0, base + y1))
     }
 
@@ -675,19 +674,19 @@ impl ProseUiState {
         if matches!(offset, HitOffset::Drawn(_)) || self.run_of(block).is_some() {
             return Some((block, self.doc_of_hit(block, offset)));
         }
-        let x_in_page =
-            Px::<Doc>::new((at.x - self.column.left(&self.viewport)).get() / self.viewport.scale());
+        let x = self.column_point(at).x;
+        let page = self.page_of(block)?;
         // Beside a picture, the side is that of its box, which the alignment
         // moves across the page (`PROSE-UI-496`).
         let content = self
             .shaped
             .pictures
             .get(&tree_id(block))
-            .map_or(self.shaped.layout.content_width / 2.0, |picture| {
+            .map_or(self.part(page).sheet.content_width / 2.0, |picture| {
                 picture.x + picture.width / 2.0
             });
-        let middle = self.shaped.layout.margin_left + content;
-        let (side, other) = if x_in_page >= middle {
+        let middle = self.text_corner(page).x + content;
+        let (side, other) = if x >= middle {
             (StepDirection::Forward, StepDirection::Backward)
         } else {
             (StepDirection::Backward, StepDirection::Forward)

@@ -16,10 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Bounded;
 use ambre_core::index::Pos;
-use ambre_core::{
-    Alpha, Authored, FontFamily, Instant, Ordinal, Slant, Strikethrough, ThreadState, Underline,
-    Validated,
-};
+use ambre_core::{Alpha, Authored, FontFamily, Instant, Ordinal, ThreadState, Validated};
 use ambre_docx::WordConstruct;
 use ambre_docx::model::WordDate;
 use ambre_docx::model::{
@@ -36,7 +33,7 @@ use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
     IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrImageWrap, IrListStyle, IrLook, IrMeta,
     IrOrderedStyle, IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr,
-    StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    StoredLevel, Subscript, SuggestionKind, Superscript, TodoMark, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -309,8 +306,12 @@ impl Reader<'_> {
 
     fn list_item(&mut self, paragraph: &Paragraph) -> Option<(Bounded<ListDepth>, IrBlock)> {
         let list = paragraph.list?;
+        // A bullet that is a box reads as a to-do item (`PROSE-IO-211`).
+        let ticked = (list.kind == ListKind::Bullet)
+            .then(|| list.marker?.before.and_then(TodoMark::of_glyph))
+            .flatten();
         let style = match list.kind {
-            ListKind::Bullet => IrListStyle::Bullet,
+            ListKind::Bullet => ticked.map_or(IrListStyle::Bullet, IrListStyle::Todo),
             ListKind::Numbered(format) => IrListStyle::Ordered(match format {
                 NumberFormat::Decimal => IrOrderedStyle::Decimal,
                 NumberFormat::LowerLetter => IrOrderedStyle::LowerAlpha,
@@ -335,7 +336,7 @@ impl Reader<'_> {
                 runs,
                 children: images,
                 format: self.word_lines(paragraph),
-                marker: list.marker,
+                marker: list.marker.filter(|_| ticked.is_none()),
                 // The item keeps the style its paragraph names
                 // (`PROSE-STYLE-082`).
                 paragraph_style: paragraph.style.clone(),
@@ -585,21 +586,9 @@ impl Reader<'_> {
         let format = &run.format;
         let mut out = IrRun {
             bold: format.bold,
-            italic: if format.italic == Slant::Italic {
-                Slant::Italic
-            } else {
-                Slant::Upright
-            },
-            underline: if format.underline == Underline::Underlined {
-                Underline::Underlined
-            } else {
-                Underline::Plain
-            },
-            strikethrough: if format.strike == Strikethrough::Struck {
-                Strikethrough::Struck
-            } else {
-                Strikethrough::Plain
-            },
+            italic: format.italic,
+            underline: format.underline,
+            strikethrough: format.strike,
             casing: format.casing,
             superscript: if format.position == VerticalPosition::Superscript {
                 Superscript::Raised

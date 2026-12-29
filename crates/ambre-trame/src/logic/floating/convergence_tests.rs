@@ -57,6 +57,12 @@ enum Op {
     Remove {
         chart: usize,
     },
+    CutChart {
+        chart: usize,
+    },
+    PasteChart {
+        at: CellPos,
+    },
     Text {
         at: CellPos,
         text: &'static str,
@@ -119,7 +125,9 @@ fn op() -> impl Strategy<Value = Op> {
         1 => (chart.clone(), block(), lines)
             .prop_map(|(chart, range, series_in)| Op::Source { chart, range, series_in }),
         1 => chart.clone().prop_map(|chart| Op::Duplicate { chart }),
-        1 => chart.prop_map(|chart| Op::Remove { chart }),
+        1 => chart.clone().prop_map(|chart| Op::Remove { chart }),
+        1 => chart.prop_map(|chart| Op::CutChart { chart }),
+        2 => cell().prop_map(|at| Op::PasteChart { at }),
         3 => (cell(), prop_oneof![Just("7"), Just("x"), Just("=A2*2"), Just("")])
             .prop_map(|(at, text)| Op::Text { at, text }),
         1 => (0..8u32).prop_map(Op::InsertRow),
@@ -233,6 +241,17 @@ fn commands(state: &mut TrameState, op: Op) -> gestures::Gesture {
         .into(),
         Op::Duplicate { chart } => write(FloatingWrite::Duplicate { id: id(chart) }).into(),
         Op::Remove { chart } => write(FloatingWrite::Remove { id: id(chart) }).into(),
+        Op::CutChart { chart } => write(FloatingWrite::Cut {
+            ticket: ambre_bus::CopyTicket::FIRST,
+            id: id(chart),
+        })
+        .into(),
+        Op::PasteChart { at } => write(FloatingWrite::Paste {
+            ticket: ambre_bus::CopyTicket::FIRST,
+            near: None,
+            at,
+        })
+        .into(),
         Op::Text { at, text } => gestures::enter(at.row, at.col, text),
         Op::InsertRow(row) => gestures::insert(Pos::<Row>::new(row)),
         Op::DeleteRow(row) => gestures::delete(Pos::<Row>::new(row)),

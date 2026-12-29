@@ -202,9 +202,9 @@ impl RunProps {
     pub(super) fn format(&self) -> RunFormat {
         RunFormat {
             bold: self.bold,
-            italic: self.italic.unwrap_or_default(),
-            underline: self.underline.unwrap_or_default(),
-            strike: self.strike.unwrap_or_default(),
+            italic: self.italic,
+            underline: self.underline,
+            strike: self.strike,
             casing: ambre_core::Casing::from_bool(self.caps == Some(true)),
             position: self.position.unwrap_or_default(),
             size: self.size,

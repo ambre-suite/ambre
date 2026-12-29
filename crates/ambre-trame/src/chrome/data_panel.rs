@@ -297,7 +297,8 @@ pub fn data_section(
     })
 }
 
-/// The "+" row: one button per section the panel hides (`TRAME-UI-234`).
+/// The "+" row: a chart of the selection (`TRAME-UI-378`), then one button per
+/// section the panel hides (`TRAME-UI-234`).
 pub fn add_row(
     shown: Memo<Vec<StaticKey<PanelSections>>>,
     data: DataSignals,

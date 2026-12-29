@@ -299,3 +299,35 @@ fn a_sheet_reads_a_bounded_set_of_styles_and_marks() {
         .collect();
     assert_eq!(kept, ["b"]);
 }
+
+/// `PROSE-STYLE-086`: List reads on through Body, in a document with no List
+/// entry and in one whose List sets a field of its own.
+#[test]
+fn list_reads_on_through_body() {
+    let body = NamedStyle {
+        overrides: Some(BuiltInStyle::Body),
+        paragraph: ParagraphStyle {
+            space_after: Some(PrintLength::<Pt>::new(30.0)),
+            ..ParagraphStyle::default()
+        },
+        ..NamedStyle::default()
+    };
+    let list = NamedStyle {
+        overrides: Some(BuiltInStyle::List),
+        paragraph: ParagraphStyle {
+            same_style_gap: Some(crate::message::SameStyleGap::Closed),
+            ..ParagraphStyle::default()
+        },
+        ..NamedStyle::default()
+    };
+    let older = StyleSheet::of([(id("o:body"), body.clone())]);
+    let newer = StyleSheet::of([(id("o:body"), body), (id("o:list"), list)]);
+    for (sheet, gap) in [
+        (older, None),
+        (newer, Some(crate::message::SameStyleGap::Closed)),
+    ] {
+        let read = sheet.paragraph_of(&id("list"));
+        assert_eq!(read.space_after, Some(PrintLength::<Pt>::new(30.0)));
+        assert_eq!(read.same_style_gap, gap);
+    }
+}

@@ -136,6 +136,10 @@ mod prose_ref;
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]
 mod prose_review;
+/// The browser-tier tests of the parts of a text document.
+#[cfg(test)]
+#[path = "prose_section_tests.rs"]
+mod prose_section;
 /// The browser-tier tests of the picker of a special character.
 #[cfg(test)]
 #[path = "prose_sign_tests.rs"]
@@ -167,6 +171,10 @@ mod test_mount;
 #[cfg(test)]
 #[path = "text_chord_tests.rs"]
 mod text_chord;
+/// What a board lays out stays inside its canvas, its group or its window.
+#[cfg(test)]
+#[path = "toile_edges_tests.rs"]
+mod toile_edges;
 /// The browser-tier tests of each entry of a board, from its press.
 #[cfg(test)]
 #[path = "toile_entries_tests.rs"]

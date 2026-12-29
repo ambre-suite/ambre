@@ -258,7 +258,7 @@ fn the_caret_of_a_band_stays_in_view_sideways() {
     rig.ui
         .resize(Px::<View>::new(370.0), Px::<View>::new(700.0));
     rig.input(ProseInput::Format(INSERT_HEADER));
-    let left = rig.ui.shaped.layout.margin_left - Px::<Doc>::new(24.0);
+    let left = rig.ui.shaped.layout.first_part.sheet.margin_left - Px::<Doc>::new(24.0);
     assert_eq!(rig.ui.viewport.scroll_x, left);
     rig.type_text(" and a longer title that runs far to the right");
     rig.settle();
@@ -266,7 +266,8 @@ fn the_caret_of_a_band_stays_in_view_sideways() {
     let header = rig.caret().block_id;
     let run = rig.ui.run_of(header).expect("a run");
     let at = rig.ui.to_laid(header, rig.caret().offset);
-    let caret = rig.ui.shaped.layout.margin_left + Px::<Doc>::new(run.caret_box(at).x0 as f32);
+    let caret = rig.ui.shaped.layout.first_part.sheet.margin_left
+        + Px::<Doc>::new(run.caret_box(at).x0 as f32);
     assert!(caret < shown, "{caret:?} is past {shown:?}");
 }
 

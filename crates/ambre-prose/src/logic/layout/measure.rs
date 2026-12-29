@@ -454,11 +454,7 @@ fn families_of<'a>(
     let (weight, slant) = (style.weight, style.slant);
     let spans = marks.iter().map(move |span| {
         let bold = span_weight(weight, span);
-        let italic = if span.italic == ambre_core::Slant::Italic {
-            ambre_core::Slant::Italic
-        } else {
-            slant
-        };
+        let italic = span.italic.unwrap_or(slant);
         let face = span.family.unwrap_or(family);
         (face, ambre_draw::MetricStyle::of(bold, italic))
     });

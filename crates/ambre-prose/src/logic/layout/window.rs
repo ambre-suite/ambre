@@ -65,7 +65,7 @@ impl Paginator {
         pass::reshape(
             &mut self.measurer,
             (document, roots, &self.refs),
-            (self.page_box.content_width, &self.defaults),
+            (&self.parts, &self.defaults),
             &self.toc_pages,
             &self.notes,
             &rooms,
@@ -120,12 +120,26 @@ impl Paginator {
                 .contains(document::CARRIER)
         };
         for page in self.clamp(pages) {
-            let (header, footer) = self.layout.bands_on_page(page);
+            let part = *self.layout.part_on(page);
+            let width = part.sheet.content_width;
+            let (header, footer) = part.bands_on_page(page);
             for band in [header, footer].into_iter().flatten() {
-                let Some(id) = band.block.filter(|id| holds_field(id)) else {
+                let Some(id) = band.block else {
                     continue;
                 };
-                let on = document::band::BandPage { page, count, name };
+                // The run of the layout was shaped at the width of the first
+                // part that draws this band. A page of another width carries
+                // its own.
+                let shaped = self.parts.shapes(&id);
+                let reshaped = shaped.is_some_and(|plan| plan.sheet.content_width != width);
+                if !reshaped && !holds_field(&id) {
+                    continue;
+                }
+                let on = document::band::BandPage {
+                    page: part.number_of(page),
+                    count,
+                    name,
+                };
                 let shown = document::band::resolve(document, roots, &self.refs, &id, on);
                 let mut style = crate::logic::layout::effective::EffectiveStyle::resolve(
                     &self.defaults,
@@ -134,9 +148,7 @@ impl Paginator {
                     ambre_core::Weight::Regular,
                 );
                 style.align = band.align;
-                let (_, run) =
-                    self.measurer
-                        .measure_run(&shown.text, &style, self.page_box.content_width);
+                let (_, run) = self.measurer.measure_run(&shown.text, &style, width);
                 let fields = shown.fields.into();
                 out.insert((id, page), super::shaped::BandRun { run, fields });
             }
@@ -166,7 +178,7 @@ impl Paginator {
             .iter()
             .filter_map(|block| Some((block.block_id, block.run.clone()?)))
             .chain(extra)
-            .chain(self.bands.runs.iter().cloned())
+            .chain(self.parts.band_runs())
             .chain(
                 self.notes
                     .texts
@@ -246,7 +258,7 @@ impl Paginator {
         let runs = pass::reshape(
             &mut self.measurer,
             (document, roots, &self.refs),
-            (self.page_box.content_width, &self.defaults),
+            (&self.parts, &self.defaults),
             &self.toc_pages,
             &self.notes,
             &wanted,
