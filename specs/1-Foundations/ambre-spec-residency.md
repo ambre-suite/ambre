@@ -40,6 +40,7 @@ prefix is `RESID`, and it belongs to this document alone.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `RESID-006` | `POST` | An evicted document MUST reach the local store before its memory is freed. | this spec section 3 | `ambre_logic::residency::tests::a_closed_document_reaches_the_store_then_leaves_memory` -- the snapshot write is queued before the release reaches Sync | none | verified |
+| `RESID-055` | `POST` | A session row MUST be durable in the local store, or lost, before any later write of the page lands. | this spec section 3; `RESID-044`; `AUTHOR-028`; `BUS-048` | `ambre_logic::seal_queue::tests::nothing_passes_a_session_row_on_its_way_to_the_store` -- the copy and the answer behind the row wait, sealed or not; `ambre_app::local_store::tests::a_created_document_is_answered_once_its_session_row_landed` -- wasm tier: no answer and no copy before the row; `ambre_belt::unsent::tests::a_board_drawn_on_as_it_was_made_opens_for_every_member` -- browser tier: what the launcher wrote reaches the other member | none | verified |
 | `RESID-007` | `POST` | Eviction MUST take a document its application marks immutable before any other. | this spec section 3 | `ambre_core::residency::tests::an_immutable_document_leaves_before_any_other` -- an immutable copy leaves before an older mutable one | none | verified |
 | `RESID-008` | `POST` | Among the documents of one rank, eviction MUST take the least recently viewed first. | this spec section 3 | `ambre_core::residency::tests::the_least_recently_viewed_leaves_first` -- the order survives a restore; `ambre_logic::store_ledger::tests::a_reload_keeps_the_order_of_the_views` -- the ledger row round-trips; `ambre_logic::persistence::store::wasm_tests::ledger_rows_come_back_until_the_copy_leaves` -- wasm tier, a real browser database | none | verified |
 | `RESID-009` | `FRAME` | Evicting a document MUST NOT drop a local change the relay has not acknowledged. | this spec section 3; `ambre-spec-sync.md` | `ambre_sync::light::tests::a_release_waits_for_the_echo_of_every_frame_sent` -- the full session stays while a sent frame waits on its echo, and leaves with it; `ambre_sync::light::tests::a_release_waits_on_every_frame_not_yet_sent` -- an update queued before the session, a creation in flight and a pending frame each hold the release, and another document's queue does not | none | verified |
@@ -122,7 +123,7 @@ An owner may delete a document that this device shows, holds or edited while off
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 54 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 55 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -281,6 +282,9 @@ behind every write before it.
 
 A session row keeps a PeerID and a nonce. A PeerID is a lasting pseudonym, so the row is sealed
 under the tag of its document. Its key holds that tag and the tag of the session (`RESID-044`).
+
+The row lands first (`RESID-055`). A copy with no row for the session that wrote it can send
+nothing of that session, and every member then waits for it.
 
 **Pins.** The keys pinned for a contact sit under the tag of that contact, sealed (`RESID-038`).
 The seal binds the kind of the record and its tag. A pin served under another contact, or as an

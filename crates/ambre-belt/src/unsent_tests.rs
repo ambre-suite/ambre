@@ -349,7 +349,7 @@ async fn draw_at(page: &Page, left: f64) {
     deselect(page).await;
 }
 
-/// `AUTHOR-057`: Ada creates a board from the home and draws on it
+/// `AUTHOR-057`, `RESID-055`: Ada creates a board from the home and draws on it
 /// before the relay answered for it. The launcher wrote the board in the page
 /// before, so two sessions wrote it. Bob opens it and sees the shape, and the
 /// one she draws after.

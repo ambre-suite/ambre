@@ -362,6 +362,9 @@ impl LocalStore {
         }
         self.publish_copies();
         let Some(tag) = self.tag_of(id) else {
+            if matches!(write, PersistWrite::Session { .. }) {
+                self.session_settled(id, Commit::Lost);
+            }
             return;
         };
         if observed.record == RowChange::Changed

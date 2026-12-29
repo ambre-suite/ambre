@@ -430,9 +430,20 @@ async fn sessions_are_kept_until_forgotten() {
     let store = fresh("ambre-test-sessions").await;
     let (doc, other) = (tag(7), tag(8));
     let (eleven, twenty_two, thirty_three) = (tag(11), tag(22), tag(33));
-    store.save_session(&doc, &eleven, &row(b"one"));
-    store.save_session(&doc, &twenty_two, &row(b"two"));
-    store.save_session(&other, &thirty_three, &row(b"one"));
+    assert_eq!(
+        store.save_session(&doc, &eleven, &row(b"one")).await,
+        Ok(Commit::Landed)
+    );
+    assert_eq!(
+        store.save_session(&doc, &twenty_two, &row(b"two")).await,
+        Ok(Commit::Landed)
+    );
+    assert_eq!(
+        store
+            .save_session(&other, &thirty_three, &row(b"one"))
+            .await,
+        Ok(Commit::Landed)
+    );
     let mut sessions = store.load_sessions(&doc).await.unwrap();
     sessions.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
     assert_eq!(sessions, vec![row(b"one"), row(b"two")]);
@@ -461,7 +472,10 @@ async fn an_upgrade_adds_deltas_and_sessions() {
     assert_eq!(store.load_snapshot(&doc).await.unwrap(), Some(row(&[1, 2])));
     assert_eq!(store.save_delta(&doc, &row(&[4])).await, Ok(Stored::Done));
     assert_eq!(store.load_deltas(&doc).await.unwrap(), vec![row(&[4])]);
-    store.save_session(&doc, &tag(5), &row(b"session"));
+    assert_eq!(
+        store.save_session(&doc, &tag(5), &row(b"session")).await,
+        Ok(Commit::Landed)
+    );
     assert_eq!(
         store.load_sessions(&doc).await.unwrap(),
         vec![row(b"session")]
