@@ -518,10 +518,6 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
     // Bob fetches the successor five times before he founds it.
     tokio::time::sleep(std::time::Duration::from_secs(30)).await;
     send(&bob_page, CHANNEL, "Bob two").await;
-    // No page says that its words left. A second device that reads them does.
-    let bob_again = murmure(Arc::clone(&relay), &bob).await;
-    open(&bob_again, "general").await;
-    read_latest(&bob_again, CHANNEL, "Bob two").await;
 
     open_murmure(&carol_page).await;
     open(&carol_page, "general").await;

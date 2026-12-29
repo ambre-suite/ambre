@@ -222,10 +222,13 @@ async fn write_the_story_shots() {
     send(&page, CHANNEL, "The budget is due on Friday.").await;
     invite_into(&page, &other, "leadership").await;
     create_private(&page, "budget-2027").await;
+    // The first message to a member confirms their key, and the invite that
+    // follows then asks nothing.
+    message_member(&other, &lea).await;
+    assert_eq!(wait_direct(&page).await, karim);
     create_private(&other, "reading").await;
     invite_into(&other, &page, "reading").await;
-    message_member(&page, &karim).await;
-    assert_eq!(wait_direct(&page).await, karim);
+    open(&page, &karim).await;
     send(&page, CHANNEL, "Can you look at the two options?").await;
     // Two channels hold something new for the sidebar.
     open(&other, "leadership").await;
