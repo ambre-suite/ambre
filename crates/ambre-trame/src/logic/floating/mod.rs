@@ -13,6 +13,8 @@ mod commands;
 mod files;
 /// The lines of a range as the series and the places of a chart.
 mod lines;
+/// One chart as a picture.
+mod picture;
 /// The place of an object among the lines of now.
 mod place;
 /// The object as the document holds it, and its read.
@@ -25,6 +27,7 @@ mod views;
 mod write;
 
 pub(in crate::logic) use files::ImportedChart;
+pub(in crate::logic) use picture::picture_written;
 #[cfg(test)]
 pub(in crate::logic) use record::Corner;
 pub(in crate::logic) use views::ToldFloating;

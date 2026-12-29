@@ -140,7 +140,11 @@ impl TrameView {
 
     /// Publish the scope of the menu, and the point a key named for it or
     /// `None` for a pointer. Off-wasm only the fields are written.
-    fn publish_menu(&mut self, scope: crate::ui::grid::CtxScope, keyed: Option<Point<Px<View>>>) {
+    pub(super) fn publish_menu(
+        &mut self,
+        scope: crate::ui::grid::CtxScope,
+        keyed: Option<Point<Px<View>>>,
+    ) {
         self.menu_scope = scope;
         if keyed.is_some() {
             self.menu_key_at = keyed;
@@ -206,10 +210,21 @@ impl TrameView {
         // The edges hold for a range scrolled out of the grid area too. The
         // clamp then pins the menu at the edge the range lies past.
         let right = s.col_x(last.col) + s.col_width_of(last.col);
+        self.menu_beside(right, s.row_y(first.row))
+    }
+
+    /// The point past the edge `right` of what is selected, at its `top`, held
+    /// inside the grid area.
+    pub(super) fn menu_beside(
+        &self,
+        right: Px<ambre_core::Surface>,
+        top: Px<ambre_core::Surface>,
+    ) -> Point<Px<View>> {
+        let s = &self.state;
         // A grid pixel is a view pixel: the grid fills the canvas.
         let gap = Px::<ambre_core::Surface>::new(f64::from(ambre_commands::shared::MENU_GAP.get()));
         let x = (right + gap).clamp(s.header_w(), s.canvas_width.max(s.header_w()));
-        let y = s.row_y(first.row).clamp(s.header_h(), s.grid_bottom());
+        let y = top.clamp(s.header_h(), s.grid_bottom());
         super::view_point(ambre_draw::Point::new(x.get(), y.get()))
     }
 

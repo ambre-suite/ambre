@@ -22,6 +22,7 @@ use leptos::prelude::*;
 use super::panel::{label, property, reach, title};
 use crate::message::{SeriesChange, SeriesView, TrameCommand};
 use crate::ui::chart_axis_form_state as axis_form;
+use crate::ui::chart_commands::CHART_ACTS;
 use crate::ui::chart_panel::{AxisFormat, ChartPanel, ChartParts, Named, written};
 use crate::ui::chart_range_form_state as range_form;
 use crate::ui::chart_sections as ids;
@@ -30,10 +31,10 @@ use crate::ui::floating::kind_name;
 
 /// The chart on show, and where a command of the panel goes.
 #[derive(Clone, Copy)]
-struct Wires {
-    chart: RwSignal<Option<ChartPanel>>,
-    theme: RwSignal<ambre_canvas::Theme>,
-    on_data: Callback<TrameCommand>,
+pub(super) struct Wires {
+    pub(super) chart: RwSignal<Option<ChartPanel>>,
+    pub(super) theme: RwSignal<ambre_canvas::Theme>,
+    pub(super) on_data: Callback<TrameCommand>,
 }
 
 impl Wires {
@@ -91,11 +92,11 @@ pub(super) fn chart_sections(
         icondata::LuChartColumn,
         move || kind_section(wires, on_command),
     );
-    let data = section(
+    let data = PanelSection::new(
         ids::CHART_DATA,
         ambre_commands::tr!("Data"),
         icondata::LuTable,
-        data_section,
+        move || data_section(wires, on_command),
     );
     let look = section(
         ids::CHART_LOOK,
@@ -196,29 +197,38 @@ fn text_field(
     }
 }
 
-/// The eight kinds, the stacking of the ones that stack, and the delete.
+/// The eight kinds, one icon each.
+pub(super) fn kind_picker(wires: Wires) -> impl IntoView {
+    let kind = wires.read(|chart| chart.choices.look.kind);
+    view! {
+        <SegmentBar
+            label=label(ids::CHART_KIND)
+            choices=ChartKind::ALL
+                .into_iter()
+                .map(|kind| ChoiceView::icon(kind_name(kind).to_owned(), kind_icon(kind)))
+                .collect()
+            selected=Signal::derive(move || {
+                kind.get().and_then(|kind| place_in(&ChartKind::ALL, &kind))
+            })
+            on_pick=Callback::new(move |at: Pos<ChoiceRow>| {
+                if let Some(kind) = at.to_index().and_then(|at| ChartKind::ALL.get(at)) {
+                    wires.set(ChartSetting::Kind(*kind));
+                }
+            })
+            reach=Reach::Property(ids::CHART_KIND)
+        />
+    }
+}
+
+/// The eight kinds, the stacking of the ones that stack, and the commands on
+/// the whole chart.
 fn kind_section(wires: Wires, on_command: Callback<StaticKey<Commands>>) -> AnyView {
     let kind = wires.read(|chart| chart.choices.look.kind);
     let stacks = move || kind.get().is_some_and(ChartKind::stacks);
-    let delete = ambre_chrome::commands::find(registry::COMMANDS, registry::DELETE_CHART);
+    let acts = CHART_ACTS.map(|id| ambre_chrome::commands::find(registry::COMMANDS, id));
     view! {
         <div class="ambre-trame-kinds">
-            <SegmentBar
-                label=label(ids::CHART_KIND)
-                choices=ChartKind::ALL
-                    .into_iter()
-                    .map(|kind| ChoiceView::icon(kind_name(kind).to_owned(), kind_icon(kind)))
-                    .collect()
-                selected=Signal::derive(move || {
-                    kind.get().and_then(|kind| place_in(&ChartKind::ALL, &kind))
-                })
-                on_pick=Callback::new(move |at: Pos<ChoiceRow>| {
-                    if let Some(kind) = at.to_index().and_then(|at| ChartKind::ALL.get(at)) {
-                        wires.set(ChartSetting::Kind(*kind));
-                    }
-                })
-                reach=Reach::Property(ids::CHART_KIND)
-            />
+            {kind_picker(wires)}
         </div>
         <Show when=stacks>
             {choices(
@@ -228,22 +238,21 @@ fn kind_section(wires: Wires, on_command: Callback<StaticKey<Commands>>) -> AnyV
                 ChartSetting::Stacking,
             )}
         </Show>
-        {delete.map(|command| view! {
-            <div class="ambre-trame-rule">
+        <div class="ambre-trame-rule ambre-trame-acts">
+            {acts.into_iter().flatten().map(|command| view! {
                 <ambre_chrome::CommandButton
                     command=command
                     icon=super::icons::of(command)
                     on_command=on_command
-                    labelled=ambre_chrome::Labelled::Text
                 />
-            </div>
-        })}
+            }).collect_view()}
+        </div>
     }
     .into_any()
 }
 
 /// The cells, the way they are read, the series and the empty cells.
-fn data_section(wires: Wires) -> AnyView {
+fn data_section(wires: Wires, on_command: Callback<StaticKey<Commands>>) -> AnyView {
     let source = wires.read(|chart| chart.source.is_some());
     let lone = Memo::new(move |_| source.get() != Some(true));
     let left_out = wires.read(ChartPanel::left_out);
@@ -265,11 +274,11 @@ fn data_section(wires: Wires) -> AnyView {
         <button
             type="button"
             class="ambre-btn-secondary ambre-trame-protect-add"
-            data-reach=reach(ids::CHART_LINES)
+            data-reach=Reach::Command(registry::SWITCH_CHART).marker()
             disabled=move || lone.get()
-            on:click=move |_| wires.send(ChartPanel::swapped)
+            on:click=move |_| on_command.run(registry::SWITCH_CHART)
         >
-            {title(ids::CHART_LINES)}
+            {ambre_commands::tr!("Switch rows and columns")}
         </button>
         {move || notes.get().into_iter().flatten().map(|words| view! {
             <p class="ambre-trame-protect-note">{words}</p>

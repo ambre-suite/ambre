@@ -113,6 +113,11 @@ impl TrameView {
         self.copies.publish()
     }
 
+    /// The steps of the copies of a chart as a picture since the last frame.
+    pub fn take_picture_steps(&mut self) -> Vec<ambre_bus::PictureStep> {
+        std::mem::take(&mut self.picture_steps)
+    }
+
     /// Service a paste from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport (`trame-clipboard`). Fidelity order: an open in-cell edit takes
     /// the plain text to the caret. Else, when the source `Own` says the synchronous
