@@ -19,13 +19,13 @@ pub struct PictureWords {
     pub block: BlockId,
     pub alt: Validated<AltText>,
     pub caption: Validated<Caption>,
-    /// Whether text runs beside it (`PROSE-UI-738`).
+    /// Whether text runs beside it (`PROSE-UI-743`).
     pub beside: TextBeside,
     pub distance: PrintLength<Pt>,
 }
 
 /// The one value a field of the section writes (`PROSE-UI-581`,
-/// `PROSE-UI-642`, `PROSE-UI-738`).
+/// `PROSE-UI-642`, `PROSE-UI-743`).
 #[derive(Clone, Debug, PartialEq)]
 pub enum PictureEdit {
     Alt(Validated<AltText>),
@@ -94,7 +94,7 @@ impl ProseUiState {
     }
 
     /// What puts the text beside the selected picture, or back under it
-    /// (`PROSE-UI-738`).
+    /// (`PROSE-UI-743`).
     pub(crate) fn turn_beside(&self) -> Option<ProseCommand> {
         let picture = self.picture_words()?;
         Some(PictureEdit::Beside(asked(picture.beside).other()).on(picture.block))

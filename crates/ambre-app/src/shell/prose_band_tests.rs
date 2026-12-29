@@ -72,6 +72,27 @@ async fn a_double_press_in_the_margin_writes_a_header() {
     assert_eq!(page.state.text_of(&body).as_deref(), Some("Hello!"));
 }
 
+/// `PROSE-UI-723`: the panel offers the date in its three formats, and each
+/// lands at the caret.
+#[wasm_bindgen_test]
+async fn the_panel_inserts_a_date_in_each_format() {
+    use ambre_prose::message::DateFieldFormat::{Iso, Long, Short};
+    let mut page = Page::with(&["Hello"]).await;
+    enter(&mut page, "Header").await;
+    page.sent.clear();
+    for label in ["Long date", "Short date", "YYYY-MM-DD"] {
+        page.press_labelled(".ambre-ctx-panel button", label).await;
+    }
+    let fields = page.sent.iter().filter_map(|command| match command {
+        ProseCommand::InsertHeaderField { field, .. } => Some(*field),
+        _ => None,
+    });
+    let dates = [Long, Short, Iso].map(HeaderField::Date);
+    assert_eq!(fields.collect::<Vec<_>>(), dates);
+    let text = page.state.text_of(&header(&page));
+    assert_eq!(text, Some(CARRIER.to_string().repeat(3)));
+}
+
 /// `PROSE-UI-605`: the veil over the body has the colour of the sheet the
 /// canvas paints, on the light ground and on the dark one.
 #[wasm_bindgen_test]

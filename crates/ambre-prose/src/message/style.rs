@@ -46,16 +46,15 @@ impl ParagraphField {
 pub enum StyleEdit {
     /// Set each paragraph field the value names, and no other.
     SetParagraph(ParagraphStyle),
-    /// Take one paragraph field back to the parent.
-    ResetParagraph(ParagraphField),
     /// Set one character default, in the grammar of its mark. A key whose
     /// presence is the format carries `None`.
     SetMark {
         key: MarkKey,
         value: Option<MarkValue>,
     },
-    /// Take one character default back to the parent.
-    ResetMark(MarkKey),
+    /// Take these fields and character defaults back to the parent
+    /// (`PROSE-STYLE-052`).
+    Reset(Vec<super::SourceProperty>),
     /// Base the style on another one of its kind (`PROSE-STYLE-054`).
     SetParent(StyleId),
     /// Name the style of the paragraph a split at the end opens, or none
@@ -173,13 +172,13 @@ pub enum StyleCommand {
     /// Take the deletion marker off stored entry `style`, as the Undo of the
     /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
     RestoreStyle { style: StyleId },
-    /// Remove one property that the text or the paragraphs of a selection
+    /// Remove the properties that the text or the paragraphs of a selection
     /// set themselves. The clear of a direct row of the format source sends
-    /// it (`PROSE-STYLE-075`).
+    /// one (`PROSE-STYLE-075`), and the cross of a field each one it shows.
     ClearSourceProperty {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
-        property: super::SourceProperty,
+        properties: Vec<super::SourceProperty>,
     },
 }
 

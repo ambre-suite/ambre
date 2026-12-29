@@ -12,7 +12,7 @@ use leptos::prelude::*;
 use super::data_panel::DataSignals;
 use super::panel::reach;
 use super::style::StyleState;
-use crate::message::{CellPos, CellRect, PatternRefusal, PatternShown, TrameCommand};
+use crate::message::{CellPos, CellRect, PatternMarks, PatternRefusal, PatternShown, TrameCommand};
 use crate::ui::data_forms::a1;
 use crate::ui::number_pattern_form_state::{Msg, READY, State};
 use crate::ui::panel;
@@ -22,6 +22,7 @@ use crate::ui::panel;
 #[derive(Clone, Copy)]
 pub(super) struct PatternForm {
     form: RwSignal<State>,
+    marks: RwSignal<PatternMarks>,
     send: Callback<Msg>,
 }
 
@@ -40,6 +41,8 @@ impl PatternForm {
                 on_data.run(command);
             }
         });
+        let marks = style.marks;
+        Effect::new(move |_| send.run(Msg::MarksShown(marks.get())));
         Effect::new(move |_| {
             moved.track();
             send.run(Msg::CellShown(style.format.get()));
@@ -49,12 +52,12 @@ impl PatternForm {
                 send.run(Msg::Tried(answer));
             }
         });
-        Self { form, send }
+        Self { form, marks, send }
     }
 
     /// The ready patterns, the field, its result and the two buttons.
     pub(super) fn view(self) -> impl IntoView {
-        let Self { form, send } = self;
+        let Self { form, marks, send } = self;
         let ready = READY
             .into_iter()
             .zip(ready_words())
@@ -64,8 +67,8 @@ impl PatternForm {
                         type="button"
                         class="ambre-btn-secondary"
                         data-reach=reach(panel::NUMBER_FORMAT)
-                        title=pattern
-                        on:click=move |_| send.run(Msg::Typed(pattern.to_owned()))
+                        title=move || marks.with(|marks| marks.shown(pattern))
+                        on:click=move |_| send.run(Msg::ReadyPressed(pattern))
                     >
                         {words}
                     </button>
@@ -76,24 +79,26 @@ impl PatternForm {
             form.with(|s| matches!(s.result(), Some((_, PatternShown::Refused(_)))))
         });
         view! {
-            <Field label=ambre_commands::tr!("Your own pattern")>
-                <input
-                    class="ambre-kit-text ambre-trame-pattern"
-                    type="text"
-                    spellcheck="false"
-                    autocomplete="off"
-                    aria-label=ambre_commands::tr!("Your own pattern")
-                    aria-invalid=move || refused.get().to_string()
-                    data-reach=reach(panel::NUMBER_FORMAT)
-                    prop:value=move || form.with(|s| s.pattern().to_owned())
-                    on:input=move |ev| send.run(Msg::Typed(event_target_value(&ev)))
-                    on:keydown=move |ev| {
-                        if ambre_chrome::typed_key(&ev) == "Enter" {
-                            send.run(Msg::ApplyPressed);
+            <div class="ambre-trame-form">
+                <Field label=ambre_commands::tr!("Your own pattern")>
+                    <input
+                        class="ambre-kit-text ambre-trame-pattern"
+                        type="text"
+                        spellcheck="false"
+                        autocomplete="off"
+                        aria-label=ambre_commands::tr!("Your own pattern")
+                        aria-invalid=move || refused.get().to_string()
+                        data-reach=reach(panel::NUMBER_FORMAT)
+                        prop:value=move || form.with(State::pattern)
+                        on:input=move |ev| send.run(Msg::Typed(event_target_value(&ev)))
+                        on:keydown=move |ev| {
+                            if ambre_chrome::typed_key(&ev) == "Enter" {
+                                send.run(Msg::ApplyPressed);
+                            }
                         }
-                    }
-                />
-            </Field>
+                    />
+                </Field>
+            </div>
             <p class="ambre-trame-protect-note ambre-trame-pattern-result" role="status">
                 {move || form.with(result_words)}
             </p>

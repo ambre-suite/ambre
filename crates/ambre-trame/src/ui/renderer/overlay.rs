@@ -568,15 +568,6 @@ pub fn draw_overlay<S: DrawSurface>(
             still,
         );
     }
-    if of_cells && let Some(r) = state.fill_handle_rect() {
-        surface.fill_rect(r, palette.selection);
-        surface.stroke_rect(
-            r,
-            palette.content_bg,
-            ambre_core::Px::<ambre_core::Surface>::new(1.0),
-        );
-    }
-
     super::floating::draw_floating_selection(surface, state, palette);
 
     // -- 2d. Header resize guide (`trame-resize`): a full-height/width line at the
@@ -652,4 +643,24 @@ pub fn draw_overlay<S: DrawSurface>(
     // plain text. We never shape debug glyphs on the GPU. Only the timing the
     // view feeds the snapshot is recorded.
     stats.headers = t_after_hdrs - t0;
+}
+
+/// Draw the handle that fills the cells beside the selection, once the overlay
+/// is drawn. The caller leaves it out while a cell is edited: a drag there
+/// writes a reference or selects text.
+pub(crate) fn draw_fill_handle<S: DrawSurface>(
+    surface: &mut S,
+    state: &TrameUiState,
+    palette: &Palette,
+) {
+    if state.floating.selected().is_none()
+        && let Some(r) = state.fill_handle_rect()
+    {
+        surface.fill_rect(r, palette.selection);
+        surface.stroke_rect(
+            r,
+            palette.content_bg,
+            ambre_core::Px::<ambre_core::Surface>::new(1.0),
+        );
+    }
 }

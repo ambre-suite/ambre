@@ -190,7 +190,7 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
         ProseCommand::Style(StyleCommand::ClearSourceProperty {
             anchor,
             focus,
-            property: m::SourceProperty::Mark(bold()),
+            properties: vec![m::SourceProperty::Mark(bold())],
         }),
         ProseCommand::IndentSelection {
             anchor,
@@ -202,6 +202,7 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             focus,
             step: m::MoveStep::Up,
         },
+        ProseCommand::DeleteBlocks { anchor, focus },
         ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             block_id: block,
             range,

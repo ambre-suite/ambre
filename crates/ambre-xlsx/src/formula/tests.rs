@@ -270,3 +270,86 @@ fn f4_leaves_what_is_no_reference() {
         assert_eq!(cycled(typed), None, "{typed}");
     }
 }
+
+/// `formula` with each reference between brackets, its sheet before a `|`.
+fn marked(formula: &str) -> String {
+    let mut out = formula.to_owned();
+    for found in typed_references(formula).into_iter().rev() {
+        out.insert(found.cells.end.to_usize(), ']');
+        if !found.sheet.is_empty() {
+            out.insert(found.cells.start.to_usize(), '|');
+        }
+        out.insert(found.whole().start.to_usize(), '[');
+    }
+    out
+}
+
+#[test]
+fn the_references_of_a_typed_formula_are_found_where_they_stand() {
+    for (typed, found) in [
+        ("=A1+b2", "=[A1]+[b2]"),
+        ("=SUM(A1:$B$2,C3)", "=SUM([A1:$B$2],[C3])"),
+        ("=SUM(A:C)+SUM(2:$5)", "=SUM([A:C])+SUM([2:$5])"),
+        ("=Rates!B2:B4*2", "=[Rates!|B2:B4]*2"),
+        ("='Q3 é'!B2", "=['Q3 é'!|B2]"),
+        // A function, a name, a number and a string are no reference.
+        ("=LOG10(2)&\"A1\"&rate", "=LOG10(2)&\"A1\"&rate"),
+        // What a person has not closed yet hides nothing before it.
+        ("=A1&\"B2", "=[A1]&\"B2"),
+        ("=A1:", "=[A1]:"),
+        ("A1", "A1"),
+        ("", ""),
+    ] {
+        assert_eq!(marked(typed), found);
+    }
+}
+
+#[test]
+fn a_reference_stands_after_a_sign_a_parenthesis_or_a_separator() {
+    let place = |drawn: &str| {
+        let at = |c: char| drawn.find(c);
+        let (from, to) = match (at('|'), at('[').zip(at(']'))) {
+            (Some(caret), _) => (caret, caret),
+            (_, Some((from, to))) => (from, to - 1),
+            _ => panic!("no selection in {drawn}"),
+        };
+        let plain: String = drawn.chars().filter(|c| !"|[]".contains(*c)).collect();
+        reference_place(&plain, Span::from_usize_range(from..to)).is_some()
+    };
+    for stands in [
+        "=|",
+        "=2*|",
+        "=2* |",
+        "=SUM(|",
+        "=SUM(|)",
+        "=SUM(A1,|",
+        "=SUM(A1, |, 3)",
+        "=A1:|",
+        "=1-|",
+        "=A1>=|",
+        "=A1&|",
+        "=2*[B4]",
+        "=2*[B4]+1",
+    ] {
+        assert!(place(stands), "{stands}");
+    }
+    for ends in [
+        "|",
+        "12|",
+        "a+|",
+        "=A1|",
+        "=A1 |",
+        "=SUM|",
+        "=SUM(A1)|",
+        "=\"a|",
+        "=\"a\"|",
+        "=2|",
+        "=|A1",
+        "=|SUM(A1)",
+        "=50%|",
+        "=[A]1",
+        "|=1",
+    ] {
+        assert!(!place(ends), "{ends}");
+    }
+}

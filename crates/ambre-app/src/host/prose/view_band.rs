@@ -5,7 +5,7 @@
 use ambre_bus::{Authored, Instant as Dated, Outbox};
 use ambre_chrome::Writing;
 use ambre_core::id::{Document, Id};
-use ambre_core::{Flag as _, Name, Validated};
+use ambre_core::{Flag as _, Name, Point, Px, Validated, View};
 use ambre_prose::message::ProseCommand;
 use ambre_prose::ui::band::ReadsOnly;
 use ambre_prose::ui::input::ProseInput;
@@ -30,6 +30,9 @@ pub(super) struct Session {
     /// The name told last, `None` before the first one.
     named: Option<Option<Validated<Name>>>,
     wrote: Wrote,
+    /// Where the pointer is over the page, until a key hides the handle of
+    /// the block there (`PROSE-UI-724`).
+    pub(super) pointed: Option<Point<Px<View>>>,
 }
 
 impl Session {
@@ -146,6 +149,14 @@ impl ProseView {
         let names = self.state.code_names();
         if shown.code_names.with_untracked(|told| *told != names) {
             shown.code_names.set(names);
+        }
+        let handle = self.state.shown_handle(self.session.pointed);
+        if shown.handle.get_untracked() != handle {
+            shown.handle.set(handle);
+        }
+        let ghost = self.state.block_ghost();
+        if shown.ghost.with_untracked(|told| *told != ghost) {
+            shown.ghost.set(ghost);
         }
         let words = self.state.picture_words();
         if shown.picture_words.with_untracked(|told| *told != words) {

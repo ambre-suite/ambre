@@ -9,7 +9,7 @@ use loro::{LoroTree, TreeID, TreeParentId};
 use super::ProseState;
 use super::table_selection::CellSelection;
 use super::tables::{Grid, descendants};
-use crate::logic::document::{self, RefusalCause, WriteError};
+use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{BlockType, DocChar, LineAxis, LineSide, ProseEvent};
 
@@ -212,6 +212,7 @@ impl ProseState {
             Err(refused) => return refused,
         };
         let tree = document::blocks(&self.doc);
+        let space = self.tight_space();
         for position in selection.rect.cells() {
             let Some(cell) = selection.grid.cell(position) else {
                 continue;
@@ -221,8 +222,8 @@ impl ProseState {
                     return Self::err_write(e);
                 }
             }
-            if document::create_block(&self.doc, Some(cell), BlockType::Paragraph).is_none() {
-                return Self::err_write(WriteError::Refused(RefusalCause::TreeRefusedBlock));
+            if let Err(e) = self.refill_cell(&cell, space) {
+                return Self::err_write(e);
             }
         }
         // The paragraph the caret stood in is gone: the caret goes to the

@@ -130,7 +130,7 @@ impl Scene {
     }
 }
 
-/// `PROSE-UI-739`: a press in the box of the picture selects it. A press
+/// `PROSE-UI-744`: a press in the box of the picture selects it. A press
 /// beside it puts the caret in the text there, even under its last line.
 #[test]
 fn a_press_beside_a_picture_goes_to_the_text_there() {
@@ -148,7 +148,7 @@ fn a_press_beside_a_picture_goes_to_the_text_there() {
     }
 }
 
-/// `PROSE-UI-740`: what the view draws of a text typed beside a picture
+/// `PROSE-UI-745`: what the view draws of a text typed beside a picture
 /// stands where the document puts it. The block under the picture waits for
 /// the text to pass the foot of the picture.
 #[test]
@@ -169,7 +169,7 @@ fn the_block_under_a_picture_moves_only_when_the_text_passes_it() {
     assert_eq!(moved, [false, false, true, true]);
 }
 
-/// `PROSE-UI-740`: a line typed over the picture moves the picture, its text
+/// `PROSE-UI-745`: a line typed over the picture moves the picture, its text
 /// and the block under it by the same height.
 #[test]
 fn a_text_that_grows_above_moves_the_picture_and_its_text() {
@@ -187,7 +187,7 @@ fn a_text_that_grows_above_moves_the_picture_and_its_text() {
     }
 }
 
-/// `PROSE-UI-740`: the paragraph that Enter opens beside a picture is drawn
+/// `PROSE-UI-745`: the paragraph that Enter opens beside a picture is drawn
 /// as the document lays it, with its short lines first.
 #[test]
 fn the_paragraph_enter_opens_beside_a_picture_keeps_its_place() {

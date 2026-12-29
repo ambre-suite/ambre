@@ -410,7 +410,7 @@ impl ProseUiState {
         }
         let mut chosen: Option<&crate::ui::provisional::Piece> = None;
         // A picture with text beside it answers for its own box alone: the
-        // rest of its height is that text (`PROSE-UI-739`).
+        // rest of its height is that text (`PROSE-UI-744`).
         let at_x = x_in_page - layout.margin_left;
         let taken = |piece: &&crate::ui::provisional::Piece| {
             let Some(picture) = piece.picture.as_ref() else {

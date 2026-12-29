@@ -6,6 +6,9 @@ use ambre_core::{Doc, Px};
 /// Cell text left padding (also the caret's x origin inside a cell).
 pub const CELL_PAD_X: Px<Doc> = Px::<Doc>::new(4.0);
 
+/// The room between a bar and the edges of its cell (`TRAME-UI-347`).
+pub(super) const BAR_INSET: Px<Doc> = Px::<Doc>::new(2.0);
+
 /// The room above and below the text of a row that fits it. The default row
 /// is one line of the default font and this room twice (`TRAME-UI-197`).
 pub const ROW_PAD_Y: Px<Doc> = Px::<Doc>::new(3.0);

@@ -42,6 +42,8 @@ mod palette;
 mod view;
 /// The headers and the footers, the name of the document and its date.
 mod view_band;
+/// The handle beside a block: its drag and its menu.
+mod view_handle;
 /// The headings list: what it shows, and what a press of it asks for.
 mod view_headings;
 

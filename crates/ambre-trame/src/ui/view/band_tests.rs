@@ -351,3 +351,73 @@ fn a_merged_number_takes_the_grouping() {
         }
     }
 }
+
+/// `TRAME-UI-338`: a sort and the borders of a column take its used rows, and
+/// its filter lists every value.
+#[test]
+fn a_column_sorts_filters_and_takes_borders_over_its_used_rows() {
+    let mut table = Table::numbered();
+    table.press_col(2);
+    let out = table
+        .state
+        .handle_command(TrameCommand::RequestActiveColumnValues);
+    assert!(
+        out.display.iter().any(|e| matches!(
+            e,
+            TrameEvent::ColumnValues { col: listed, values }
+                if *listed == col(2) && values.contains(&"15".to_owned())
+        )),
+        "{:?}",
+        out.display
+    );
+    table.view_sends(TrameCommand::SetCellStyle {
+        patch: crate::message::StylePatch {
+            border: Some(crate::message::BorderEdit {
+                preset: crate::BorderPreset::Outline,
+                pen: crate::message::BorderPen::default(),
+            }),
+            ..Default::default()
+        },
+    });
+    table.settle();
+    let drawn = |r: u32, c: u32| table.rig.view.state.cell_cache[&at(r, c)].borders;
+    for r in 0..ROWS {
+        let borders = drawn(r, 2);
+        assert!(borders.left.is_some() && borders.right.is_some(), "row {r}");
+        assert_eq!(borders.top.is_some(), r == 0, "row {r}");
+        assert_eq!(borders.bottom.is_some(), r == ROWS - 1, "row {r}");
+        assert!(drawn(r, 3).right.is_none(), "row {r}");
+    }
+    table.view_sends(TrameCommand::SortSelectionDesc);
+    table.settle();
+    let shown: Vec<String> = (0..ROWS)
+        .map(|r| table.rig.view.cell_seed(at(r, 2)))
+        .collect();
+    assert_eq!(shown, ["c2", "15", "14", "13", "12", "11"]);
+}
+
+/// `TRAME-UI-336`: a chart of a column reads the whole column, and an insert
+/// beside two columns adds two.
+#[test]
+fn a_chart_and_an_insert_read_the_columns() {
+    let mut table = Table::numbered();
+    table.press_col(2);
+    table.rig.view.insert_chart();
+    table.collect();
+    let asked = table.to_logic.iter().find_map(|note| match note {
+        Note::Says(TrameCommand::Floating {
+            write: crate::message::FloatingWrite::AddChart { range, .. },
+            ..
+        }) => Some(*range),
+        _ => None,
+    });
+    assert_eq!(asked, Some(WHOLE_C));
+    let mut table = Table::numbered();
+    table.press_col(2);
+    let next = table.rig.col_header_mid(3);
+    table.press(next, ModifierKeys::SHIFT);
+    assert_eq!(table.reference(), "C:D");
+    table.view_sends(TrameCommand::InsertColLeft);
+    table.settle();
+    assert_eq!(table.rig.view.cell_seed(at(1, 4)), "11");
+}

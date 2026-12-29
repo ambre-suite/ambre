@@ -632,7 +632,9 @@ impl ToileState {
             return ToileOutcome::display_only(Vec::new());
         }
         let pending = self.pending_imports.remove(pos);
-        self.finish_import(pending.batch)
+        // No command carries this write, so it announces itself (`UNDO-006`).
+        let outcome = self.finish_import(pending.batch);
+        self.announce_write(outcome)
     }
 
     /// Handle a service-plane failure routed back to this document

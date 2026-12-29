@@ -1,11 +1,11 @@
 use ambre_bus::RestEvent;
 use ambre_bus::rest::Request;
-use ambre_core::{ContentHash, PeerId, Seq, Validated};
+use ambre_core::{Availability, ContentHash, PeerId, Seq, Validated};
 
 use crate::logic::ProseState;
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::pictures::tests::{record, refusal, uploaded, uploads};
-use crate::logic::tests::{hash_of, png};
+use crate::logic::tests::{hash_of, history_of, png};
 use crate::message::{BlockId, BlockInit, DropPlace, ProseCommand, ProseRefusal};
 use crate::ui::tests::append;
 
@@ -43,7 +43,7 @@ fn addresses(state: &ProseState) -> Vec<Option<Validated<ContentHash>>> {
 
 /// `PROSE-FEAT-494`: the pictures of a drop land in the order of the files, on
 /// the side of the block named. The uploads may answer in another order. One
-/// undo takes them all back.
+/// undo takes them all back, and the answer offers it (`UNDO-006`).
 #[test]
 fn the_pictures_of_a_drop_land_in_their_order_in_one_step() {
     let (a, b) = (hash_of('a'), hash_of('b'));
@@ -68,6 +68,8 @@ fn the_pictures_of_a_drop_land_in_their_order_in_one_step() {
             .handle_media_event(ids[0], uploaded(&a))
             .expect("ours");
         assert!(landed.update.is_some());
+        let undo = (Availability::Enabled, Availability::Disabled);
+        assert_eq!(history_of(&landed), [undo]);
         let mut expected = vec![None; 3];
         expected.splice(at..at, [first.clone(), second.clone()]);
         assert_eq!(addresses(&state), expected, "beside block {block}");

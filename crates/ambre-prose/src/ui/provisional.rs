@@ -415,7 +415,7 @@ impl ProseUiState {
                 continue;
             };
             // A block under the picture moves with the lower of the two: the
-            // picture, or the text beside it (`PROSE-UI-740`).
+            // picture, or the text beside it (`PROSE-UI-745`).
             if let Some(group) = beside
                 && block.opened.is_none()
             {

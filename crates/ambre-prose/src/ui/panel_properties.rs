@@ -21,6 +21,9 @@ pub const HIGHLIGHT: StaticKey<Properties> = StaticKey::new("prose.text.highligh
 pub const ALIGN: StaticKey<Properties> = StaticKey::new("prose.paragraph.align");
 /// The line spacing of the paragraphs of the selection.
 pub const LINE_SPACING: StaticKey<Properties> = StaticKey::new("prose.paragraph.line_spacing");
+/// The height of a line, in points, while the spacing is a fixed height
+/// (`PROSE-UI-718`).
+pub const LINE_HEIGHT: StaticKey<Properties> = StaticKey::new("prose.paragraph.line_height");
 /// The left indent of the paragraphs of the selection.
 pub const INDENT_LEFT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_left");
 /// The first-line indent of the paragraphs of the selection.
@@ -29,6 +32,22 @@ pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 pub const SPACE_BEFORE: StaticKey<Properties> = StaticKey::new("prose.paragraph.space_before");
 /// The space under the paragraphs of the selection.
 pub const SPACE_AFTER: StaticKey<Properties> = StaticKey::new("prose.paragraph.space_after");
+/// Whether the paragraphs of the selection stay on the page of the next one
+/// (`PROSE-UI-720`).
+pub const KEEP_NEXT: StaticKey<Properties> = StaticKey::new("prose.paragraph.keep_next");
+/// Whether every line of a paragraph of the selection stays on one page
+/// (`PROSE-UI-720`).
+pub const KEEP_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.keep_lines");
+/// Where a tab stop stands (`PROSE-UI-721`).
+pub const STOP_AT: StaticKey<Properties> = StaticKey::new("prose.paragraph.stop_at");
+/// The side of a tab stop the text stands on (`PROSE-UI-721`).
+pub const STOP_ALIGN: StaticKey<Properties> = StaticKey::new("prose.paragraph.stop_align");
+/// What fills the gap before a tab stop (`PROSE-UI-721`).
+pub const STOP_LEADER: StaticKey<Properties> = StaticKey::new("prose.paragraph.stop_leader");
+/// One more tab stop (`PROSE-UI-721`).
+pub const STOP_ADD: StaticKey<Properties> = StaticKey::new("prose.paragraph.stop_add");
+/// A tab stop taken away (`PROSE-UI-721`).
+pub const STOP_REMOVE: StaticKey<Properties> = StaticKey::new("prose.paragraph.stop_remove");
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
@@ -78,7 +97,7 @@ pub const CONTENTS_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.conten
 pub const PICTURE_ALT: StaticKey<Properties> = StaticKey::new("prose.picture.alt");
 /// The caption under a picture (`PROSE-UI-642`).
 pub const PICTURE_CAPTION: StaticKey<Properties> = StaticKey::new("prose.picture.caption");
-/// Whether text runs beside a picture (`PROSE-UI-738`).
+/// Whether text runs beside a picture (`PROSE-UI-743`).
 pub const PICTURE_BESIDE: StaticKey<Properties> = StaticKey::new("prose.picture.beside");
 /// The distance between a picture and the text beside it.
 pub const PICTURE_DISTANCE: StaticKey<Properties> = StaticKey::new("prose.picture.distance");
@@ -119,11 +138,19 @@ properties! {
     HIGHLIGHT: HIGHLIGHT, words!("Highlight");
     ALIGN: ALIGN, words!("Alignment");
     LINE_SPACING: LINE_SPACING, words!("Line spacing");
+    LINE_HEIGHT: LINE_HEIGHT, words!("Height of a line");
     INDENT_LEFT: INDENT_LEFT, words!("Left indent");
     INDENT_FIRST: INDENT_FIRST, words!("First-line indent");
     SPACE_BEFORE: SPACE_BEFORE, words!("Space before");
     SPACE_AFTER: SPACE_AFTER, words!("Space after");
-    LONE_LINES: LONE_LINES, words!("Widows and orphans");
+    KEEP_NEXT: KEEP_NEXT, words!("Keep with the next paragraph");
+    KEEP_LINES: KEEP_LINES, words!("Keep the lines together");
+    LONE_LINES: LONE_LINES, words!("Avoid lone lines");
+    STOP_AT: STOP_AT, words!("Position of the tab stop");
+    STOP_ALIGN: STOP_ALIGN, words!("Alignment of the tab stop");
+    STOP_LEADER: STOP_LEADER, words!("Leader of the tab stop");
+    STOP_ADD: STOP_ADD, words!("Add a tab stop");
+    STOP_REMOVE: STOP_REMOVE, words!("Remove the tab stop");
     DROP_CAP: DROP_CAP, words!("Drop cap");
     DROP_CAP_LINES: DROP_CAP_LINES, words!("Drop cap lines");
     DROP_CAP_FONT: DROP_CAP_FONT, words!("Drop cap font");

@@ -51,6 +51,8 @@ mod commands;
 mod comments;
 /// The conditional formats: the store, and the override a window draws.
 mod cond_formats;
+/// The scales, the bars and the rankings: one pass over a range.
+mod cond_spread;
 /// The cut and its paste, which move a block with its references.
 mod cut;
 /// What the panel lists of the data rules, and the values of a list.

@@ -30,7 +30,7 @@ impl Words {
     }
 }
 
-/// The fields of the selected picture (`PROSE-UI-644`, `PROSE-UI-738`).
+/// The fields of the selected picture (`PROSE-UI-644`, `PROSE-UI-743`).
 pub(super) fn picture_section(
     signals: ProseSignals,
     editing: Memo<Option<StyleId>>,
@@ -53,7 +53,7 @@ pub(super) fn picture_section(
 }
 
 /// Whether text runs beside the picture, then its distance, and why the text
-/// stands under it when no room is left (`PROSE-UI-738`).
+/// stands under it when no room is left (`PROSE-UI-743`).
 fn beside_field(signals: ProseSignals, on_write: Callback<TextValue>) -> AnyView {
     let picture = signals.picture_words;
     let beside = Memo::new(move |_| picture.with(|p| p.as_ref().map(|p| p.beside)));

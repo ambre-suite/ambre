@@ -49,7 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-155` | `INV` | A stored display side MUST be read inside the display bound, whatever number a peer stored. | this spec section 3; `PROSE-FEAT-059`; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::document::picture::tests::a_stored_picture_side_reads_inside_the_display_bound` -- a width of 1e300 reads at the bound, and a height below zero reads as zero | none | verified |
 | `PROSE-FEAT-539` | `INV` | A line shortened by a picture MUST stand on the page of that picture. | this spec section 3; `PROSE-014` | `ambre_prose::logic::layout::beside::tests::a_shortened_line_stays_on_the_page_of_its_picture` -- property | none | verified |
 | `PROSE-FEAT-540` | `OBS` | The caption of a picture with text beside it MUST keep to the width of that picture. | this spec section 3 | `ambre_prose::logic::layout::beside::tests::the_caption_keeps_to_the_width_of_the_picture` | none | verified |
-| `PROSE-UI-740` | `OBS` | A text typed beside a picture MUST be drawn, before the document answers, where the document lays it. | this spec section 4; `PROSE-UI-134` | `ambre_prose::ui::beside_tests::the_block_under_a_picture_moves_only_when_the_text_passes_it`; `ambre_prose::ui::beside_tests::a_text_that_grows_above_moves_the_picture_and_its_text`; `ambre_prose::ui::beside_tests::the_paragraph_enter_opens_beside_a_picture_keeps_its_place` | none | verified |
+| `PROSE-UI-745` | `OBS` | A text typed beside a picture MUST be drawn, before the document answers, where the document lays it. | this spec section 4; `PROSE-UI-134` | `ambre_prose::ui::beside_tests::the_block_under_a_picture_moves_only_when_the_text_passes_it`; `ambre_prose::ui::beside_tests::a_text_that_grows_above_moves_the_picture_and_its_text`; `ambre_prose::ui::beside_tests::the_paragraph_enter_opens_beside_a_picture_keeps_its_place` | none | verified |
 
 ### 1.2 Insert a picture
 
@@ -210,8 +210,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-541` | `POST` | A block that is no text, and a paragraph with a drop cap, MUST start under the picture. | this spec section 3 | `ambre_prose::logic::layout::beside::tests::a_block_that_is_no_text_starts_under_the_picture` | none | verified |
 | `PROSE-FEAT-542` | `POST` | Text put beside a centred picture MUST move that picture to the left, in the same step of the history. | this spec section 3 | `ambre_prose::logic::pictures::tests::the_text_beside_a_centred_picture_moves_it_to_the_left` | none | verified |
 | `PROSE-FEAT-543` | `FRAME` | Putting the text beside a picture MUST NOT change its address, its size, its texts or its distance. | this spec section 3 | `ambre_prose::logic::pictures::tests::the_text_beside_a_centred_picture_moves_it_to_the_left` | none | verified |
-| `PROSE-UI-738` | `POST` | The panel and the context menu of a picture MUST each put the text beside it and back under it. | this spec section 4 | `ambre_app::shell::prose_picture::the_panel_and_the_menu_put_the_text_beside_a_picture` -- wasm tier; `ambre_app::shell::prose_picture::the_panel_says_why_the_text_stays_under_a_wide_picture` -- wasm tier | none | verified |
-| `PROSE-UI-739` | `POST` | A press beside a picture MUST put the caret in the text there, and a press on its box MUST select it. | this spec section 4; `PROSE-UI-241` | `ambre_prose::ui::beside_tests::a_press_beside_a_picture_goes_to_the_text_there` | none | verified |
+| `PROSE-UI-743` | `POST` | The panel and the context menu of a picture MUST each put the text beside it and back under it. | this spec section 4 | `ambre_app::shell::prose_picture::the_panel_and_the_menu_put_the_text_beside_a_picture` -- wasm tier; `ambre_app::shell::prose_picture::the_panel_says_why_the_text_stays_under_a_wide_picture` -- wasm tier | none | verified |
+| `PROSE-UI-744` | `POST` | A press beside a picture MUST put the caret in the text there, and a press on its box MUST select it. | this spec section 4; `PROSE-UI-241` | `ambre_prose::ui::beside_tests::a_press_beside_a_picture_goes_to_the_text_there` | none | verified |
 
 * **Budget.** the PDF export with pictures and one decode are rows of
   `ambre-spec-budgets.md section 1`. The cache, the export bytes and the edges are of section 6.
@@ -505,8 +505,8 @@ it names cites the reason the table gives.
 | a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free (`PROSE-UI-243`) |
 | an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing (`PROSE-UI-494`, `PROSE-UI-498`) |
 | the Alternative text and the Caption fields, in the Picture section of the panel | Enter writes the text on that picture, and so does leaving the field. A letter writes nothing, and Escape brings back the text the picture has (`PROSE-UI-581`, `PROSE-UI-642`, `PROSE-UI-643`, `PROSE-UI-646`) |
-| On its own lines, or Text beside it, in the Picture section of the panel | puts the text beside the picture or back under it. The Distance field shows with the text beside it. With under 4 cm of room, a line says why the text stays under (`PROSE-UI-738`) |
-| a press beside a picture | the caret goes in the text there, under its last line too (`PROSE-UI-739`) |
+| On its own lines, or Text beside it, in the Picture section of the panel | puts the text beside the picture or back under it. The Distance field shows with the text beside it. With under 4 cm of room, a line says why the text stays under (`PROSE-UI-743`) |
+| a press beside a picture | the caret goes in the text there, under its last line too (`PROSE-UI-744`) |
 | the context menu of a picture: a secondary press, a long press or the menu key | the clipboard, the text beside or under, the two fields, then the removal (`PROSE-UI-645`, `PROSE-UI-647`, `PROSE-UI-648`) |
 
 **The handles.** A handle grabs a press within 8 screen pixels at every zoom, and the whole of a

@@ -1094,8 +1094,9 @@ writes! { ids;
     DeleteStyle => ProseCommand::Style(StyleCommand::DeleteStyle { style: ids.style.clone() }),
     RestoreStyle => ProseCommand::Style(StyleCommand::RestoreStyle { style: ids.style.clone() }),
     ClearSourceProperty => over!(ids, in Style StyleCommand, ClearSourceProperty,
-        property: SourceProperty::Mark(MarkRoot::Underline.key())),
+        properties: vec![SourceProperty::Mark(MarkRoot::Underline.key())]),
     IndentSelection => over!(ids, IndentSelection, step: IndentStep::In),
+    DeleteBlocks => over!(ids, DeleteBlocks),
     MoveSelection => over!(ids, MoveSelection, step: crate::message::MoveStep::Down),
     SetDefaultFont => ProseCommand::SetDefaultFont {
         font: DefaultFont::Body(ambre_core::FontFamily::Serif),
@@ -1276,6 +1277,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Style(StyleCommand::ClearSourceProperty { .. }) => Covered::ClearSourceProperty,
         C::IndentSelection { .. } => Covered::IndentSelection,
         C::MoveSelection { .. } => Covered::MoveSelection,
+        C::DeleteBlocks { .. } => Covered::DeleteBlocks,
         C::SetDefaultFont { .. } => Covered::SetDefaultFont,
         C::Find(FindCommand::ReplaceOne { .. }) => Covered::ReplaceOne,
         C::Find(FindCommand::ReplaceAll { .. }) => Covered::ReplaceAll,

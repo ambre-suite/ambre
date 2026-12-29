@@ -192,7 +192,7 @@ fn beside(page: &Page) -> (TextBeside, usize) {
     )
 }
 
-/// `PROSE-UI-738`: the panel puts the text beside the picture and back, and
+/// `PROSE-UI-743`: the panel puts the text beside the picture and back, and
 /// so does the menu. The distance shows with the text beside it alone. A
 /// picture that leaves too little room says why its text stands under it.
 #[wasm_bindgen_test]
@@ -229,7 +229,7 @@ async fn the_panel_and_the_menu_put_the_text_beside_a_picture() {
     assert_eq!(beside(&page), (TextBeside::Alone, 0));
 }
 
-/// `PROSE-UI-738`: see above, for a picture near the width of the page.
+/// `PROSE-UI-743`: see above, for a picture near the width of the page.
 #[wasm_bindgen_test]
 async fn the_panel_says_why_the_text_stays_under_a_wide_picture() {
     let mut page = picture_page_of(580.0).await;
@@ -241,4 +241,31 @@ async fn the_panel_says_why_the_text_stays_under_a_wide_picture() {
         said.contains("Less than 4 cm is left beside this picture"),
         "{said}"
     );
+}
+
+/// `PROSE-UI-739`: with a picture selected, the creation bar and the palette
+/// show Cross reference off and say why. The caret back in the text, the entry
+/// opens its picker.
+#[wasm_bindgen_test]
+async fn a_selected_picture_takes_no_cross_reference_and_says_so() {
+    const WHY: &str = "Put the caret in a text first";
+    const REFERENCE: &str = ".ambre-creation-bar [aria-label='Cross reference']";
+    let mut page = picture_page().await;
+    select(&mut page, PointerButton::Primary).await;
+    // An entry that is off reads its reason in place of its name. The entry
+    // of the special characters gives the same reason.
+    let off = format!(".ambre-creation-bar button[aria-label='{WHY}']:disabled");
+    assert_eq!((page.count(REFERENCE), page.count(&off)), (0, 2));
+    page.choose_in_palette("Cross reference").await;
+    assert_eq!(page.texts(".ambre-palette-said"), [WHY]);
+    let asked = |page: &Page| {
+        let mut sent = page.sent.iter();
+        sent.any(|command| matches!(command, ProseCommand::ListRefTargets))
+    };
+    assert!(!asked(&page), "{:?}", page.sent);
+    page.press_key_in(".ambre-palette-query", "Escape", NONE)
+        .await;
+    page.press_key("ArrowUp", NONE).await;
+    page.press_on(REFERENCE).await;
+    assert!(asked(&page), "{:?}", page.sent);
 }

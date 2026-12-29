@@ -84,6 +84,8 @@ mod sections;
 mod selection;
 /// A conversion applied one slice per pass of the Logic thread.
 mod sliced;
+/// The space after the paragraphs of a new document.
+mod spacing;
 /// Spell checking over the document text.
 mod spelling;
 /// The engine state: the document, its history and the caches beside it.

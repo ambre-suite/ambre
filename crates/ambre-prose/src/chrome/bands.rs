@@ -18,11 +18,27 @@ use crate::ui::commands::{BAND_MENU, COMMANDS};
 use crate::ui::panel;
 
 /// The fields a band takes, in the order the panel offers them.
-const FIELDS: [HeaderField; 4] = [
+const FIELDS: [HeaderField; 6] = [
     HeaderField::PageNumber,
     HeaderField::PageCount,
-    HeaderField::Date(DateFieldFormat::Long),
     HeaderField::Title,
+    HeaderField::Date(DateFieldFormat::Long),
+    HeaderField::Date(DateFieldFormat::Short),
+    HeaderField::Date(DateFieldFormat::Iso),
+];
+
+/// The fields of the phone bar, which has the room of one date
+/// (`PROSE-UI-617`).
+const PHONE_FIELDS: [(HeaderField, ambre_commands::TitleWords); 3] = [
+    (
+        HeaderField::PageNumber,
+        ambre_commands::words!("Page number"),
+    ),
+    (HeaderField::PageCount, ambre_commands::words!("Page count")),
+    (
+        HeaderField::Date(DateFieldFormat::Long),
+        ambre_commands::words!("Date"),
+    ),
 ];
 
 /// The name of a field, in the interface language.
@@ -30,7 +46,9 @@ fn field_name(field: HeaderField) -> &'static str {
     match field {
         HeaderField::PageNumber => ambre_commands::tr!("Page number"),
         HeaderField::PageCount => ambre_commands::tr!("Page count"),
-        HeaderField::Date(_) => ambre_commands::tr!("Date"),
+        HeaderField::Date(DateFieldFormat::Long) => ambre_commands::tr!("Long date"),
+        HeaderField::Date(DateFieldFormat::Short) => ambre_commands::tr!("Short date"),
+        HeaderField::Date(DateFieldFormat::Iso) => ambre_commands::tr!("YYYY-MM-DD"),
         HeaderField::Title => ambre_commands::tr!("Title"),
     }
 }
@@ -177,9 +195,15 @@ pub(super) fn band_switches(signals: ProseSignals) -> AnyView {
 /// The controls of the phone bar while a band holds the caret: three fields,
 /// the next alignment and the way back (`PROSE-UI-617`).
 pub(super) fn phone_controls(signals: ProseSignals) -> AnyView {
-    let fields = FIELDS[..3]
+    let fields = PHONE_FIELDS
         .iter()
-        .map(|&field| pick_button(signals, field_name(field), BandPick::Field(field)))
+        .map(|(field, label)| {
+            pick_button(
+                signals,
+                ambre_commands::shown(label),
+                BandPick::Field(*field),
+            )
+        })
         .collect_view();
     let turn = move |_| {
         let next = match signals.band.get_untracked().map(|band| band.align) {

@@ -4,7 +4,7 @@
 // Submodule of `render`; reaches sibling helpers, constants and imports through
 // the `use super::*` glob (the parent re-exports every renderer item).
 
-use super::content::{TextFit, cell_alignment, cell_v_offset, rgb};
+use super::content::{TextFit, Under, cell_alignment, cell_v_offset};
 use super::narrow::{FIT_SLACK, narrow_number};
 use super::*;
 use crate::message::Overwide;
@@ -53,8 +53,11 @@ where
 
         // 1. Fill the whole span with the master's fill (or the themed bg),
         // hiding the interior separators drawn through the covered cells.
-        let bg = content.bg.map(rgb).unwrap_or(palette.content_bg);
-        surface.fill_rect(rect, bg);
+        let under = Under::of(&content, palette);
+        surface.fill_rect(rect, under.fill);
+        if let Some(bar) = &content.bar {
+            draw_bar(surface, layout, rect, bar, under);
+        }
         // Re-stroke the span perimeter in the grid-line colour so the block reads
         // as one cell (the fill above paints over the perimeter separators). A
         // user-set border draws on top of this in the dedicated border pass.
@@ -111,7 +114,6 @@ where
                 Alignment::End | Alignment::Right => (avail - text_w).max(0.0),
                 _ => 0.0,
             };
-            let fg = content.fg.map(rgb).unwrap_or(palette.cell_text);
             surface.push_clip(rect);
             let origin_x = rect.x0 + layout.pad_x().get() + x_off;
             draw_layout_runs_decorated(
@@ -119,7 +121,7 @@ where
                 layout_text,
                 text,
                 Point::new(origin_x, rect.y0 + y_off),
-                fg,
+                under.ink,
                 font_size,
                 Decoration::of(&content),
             );

@@ -49,7 +49,12 @@ pub(super) fn styles(
             WordStyleKind::Paragraph => "paragraph",
             WordStyleKind::Character => "character",
         };
-        xml.open("w:style", &[("w:type", kind), ("w:styleId", &style.id)]);
+        let mut attrs = vec![("w:type", kind), ("w:styleId", style.id.as_str())];
+        // The style a paragraph that names none reads.
+        if style.kind == WordStyleKind::Paragraph && style.id == "Normal" {
+            attrs.push(("w:default", "1"));
+        }
+        xml.open("w:style", &attrs);
         xml.empty("w:name", &[("w:val", &style.name)]);
         if let Some(parent) = &style.based_on {
             xml.empty("w:basedOn", &[("w:val", parent)]);
@@ -516,3 +521,8 @@ pub(super) fn numbering(
     xml.close("w:numbering");
     xml.finish()
 }
+
+/// The unit tests of the `styles` module.
+#[cfg(test)]
+#[path = "styles_tests.rs"]
+mod tests;
