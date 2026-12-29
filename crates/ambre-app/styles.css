@@ -2543,6 +2543,13 @@ button.ambre-code-name:focus-visible {
 .ambre-selbar {
     position: fixed;
     z-index: 60;
+    /* What the bar holds until it writes its place on itself. */
+    --x: 0px;
+    --y: 0px;
+    --lift: 0px;
+    --west: 0px;
+    --roof: 0px;
+    --east: 100vw;
     /* Centre horizontally on the anchor, sit above the selection's top edge with
        a gap. `left`/`top` are the selection's top-edge midpoint, which the bar
        also writes as `--x` and `--y`. The edges of the canvas hold it back
