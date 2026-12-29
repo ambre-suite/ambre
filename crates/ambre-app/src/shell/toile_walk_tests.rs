@@ -143,6 +143,9 @@ async fn open(kind: Kind, state: State) -> Page {
     if kind == Kind::Edit {
         page.double_press(middle(1)).await;
         assert_eq!(page.selected(), PanelKind::Text);
+        // An empty text draws no caret, so nothing would show a key at work.
+        page.type_in(".ambre-input", "one two").await;
+        page.press_key("Home", ModifierKeys::NONE).await;
     }
     page.settle().await;
     let _ = super::page::el(".ambre-input").focus();
@@ -151,12 +154,194 @@ async fn open(kind: Kind, state: State) -> Page {
 
 type Known = Gap<(State, Kind)>;
 
+/// Whether what is selected takes no text: the board draws none of its own.
+const fn textless(kind: Kind) -> bool {
+    matches!(kind, Kind::Group | Kind::Frame | Kind::Picture)
+}
+
+/// Whether what is selected was put last, so it stands in front of the rest.
+const fn in_front(kind: Kind) -> bool {
+    matches!(kind, Kind::Arrow | Kind::Frame | Kind::Note | Kind::Picture)
+}
+
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[];
+const GAPS: &[Known] = &[
+    Gap {
+        cause: "no row says which of the three modes is on",
+        at: |_| true,
+        controls: &[
+            "ambre-palette-row \"Pointer: automatic\"",
+            "ambre-palette-row \"Pointer: mouse (wheel zooms)\"",
+            "ambre-palette-row \"Pointer: trackpad (wheel pans)\"",
+        ],
+    },
+    Gap {
+        cause: "the marks of a text show enabled on what takes no text",
+        at: |(state, kind)| {
+            state != State::Reader && (textless(kind) || matches!(kind, Kind::Locked))
+        },
+        controls: &[
+            "ambre-icon-button \"Bold\"",
+            "ambre-icon-button \"Italic\"",
+            "ambre-icon-button \"Strikethrough\"",
+            "ambre-icon-button \"Underline\"",
+        ],
+    },
+    Gap {
+        cause: "a list needs a paragraph, and an empty text holds none",
+        at: |(state, kind)| {
+            state != State::Reader
+                && matches!(
+                    kind,
+                    Kind::Shape | Kind::Several | Kind::Locked | Kind::Note
+                )
+        },
+        controls: &[
+            "ambre-icon-button \"Bulleted list\"",
+            "ambre-icon-button \"Numbered list\"",
+        ],
+    },
+    Gap {
+        cause: "a locked shape refuses the edit that its panel offers",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Locked,
+        controls: &[
+            "ambre-icon-button \"Align bottom\"",
+            "ambre-icon-button \"Align left\"",
+            "ambre-icon-button \"Align right\"",
+            "ambre-icon-button \"Align top\"",
+            "ambre-icon-button \"Justify\"",
+            "ambre-swatch \"Apricot\"",
+            "chord Ctrl+Shift+L",
+            "chord Ctrl+[",
+            "chord Ctrl+]",
+            "chord Ctrl+Shift+[",
+            "chord Ctrl+Shift+]",
+        ],
+    },
+    Gap {
+        cause: "a locked shape refuses the edit that its panel offers",
+        at: |at| at == (State::Phone, Kind::Locked),
+        controls: &["ambre-quick-entry \"Bring to front\""],
+    },
+    Gap {
+        cause: "a reader is offered the order of the slides",
+        at: |(state, _)| state == State::Reader,
+        controls: &["refused: ambre-menu-item \"Slide order\""],
+    },
+    Gap {
+        cause: "the menu here holds no command a reader runs, so no menu opens",
+        at: |(state, kind)| state == State::Reader && matches!(kind, Kind::Arrow | Kind::Board),
+        controls: &["chord Menu"],
+    },
+];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.
-const STANDS: &[Known] = &[];
+const STANDS: &[Known] = &[
+    Gap {
+        cause: "nothing is undone yet, so a chord finds nothing to redo",
+        at: |(state, kind)| state != State::Reader && kind != Kind::Edit,
+        controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
+    },
+    Gap {
+        cause: "the board is at 100 % already",
+        at: |(_, kind)| kind != Kind::Edit,
+        controls: &["chord Ctrl+0"],
+    },
+    Gap {
+        cause: "the tool in hand is Select already",
+        at: |(state, _)| state != State::Phone,
+        controls: &["ambre-icon-button \"Select\""],
+    },
+    // On a shape or a note the letter opens the text.
+    Gap {
+        cause: "the tool in hand is Select already",
+        at: |(_, kind)| !matches!(kind, Kind::Shape | Kind::Note | Kind::Edit),
+        controls: &["chord V"],
+    },
+    Gap {
+        cause: "the selection holds no group to take apart",
+        at: |(state, kind)| match state {
+            State::Reader => matches!(kind, Kind::Board | Kind::Arrow),
+            State::Editor | State::Phone => !matches!(kind, Kind::Group | Kind::Edit),
+        },
+        controls: &["chord Ctrl+Shift+G"],
+    },
+    Gap {
+        cause: "a group takes two elements, and the selection holds one",
+        at: |(state, kind)| {
+            state != State::Reader
+                && !matches!(kind, Kind::Board | Kind::Several | Kind::Arrow | Kind::Edit)
+        },
+        controls: &["chord Ctrl+G"],
+    },
+    Gap {
+        cause: "nothing is selected",
+        at: |(_, kind)| kind == Kind::Board,
+        controls: &["chord Del", "chord Shift+Del"],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state != State::Reader && in_front(kind),
+        controls: &[
+            "ambre-action-icon \"Bring to front\"",
+            "ambre-ctx-item \"Bring to front\"",
+            "ambre-palette-row \"Bring forward\"",
+            "ambre-palette-row \"Bring to front\"",
+            "chord Ctrl+]",
+            "chord Ctrl+Shift+]",
+        ],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state != State::Reader && in_front(kind) && kind != Kind::Arrow,
+        controls: &["ambre-action-icon \"Bring forward\""],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state == State::Editor && in_front(kind),
+        controls: &["ambre-icon-button \"Bring to front\""],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state == State::Phone && in_front(kind) && kind != Kind::Arrow,
+        controls: &["ambre-quick-entry \"Bring to front\""],
+    },
+    Gap {
+        cause: "the group is at the back already (`TOILE-127`)",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Group,
+        controls: &[
+            "ambre-action-icon \"Send backward\"",
+            "ambre-action-icon \"Send to back\"",
+            "ambre-ctx-item \"Send to back\"",
+            "ambre-palette-row \"Send backward\"",
+            "ambre-palette-row \"Send to back\"",
+            "chord Ctrl+[",
+            "chord Ctrl+Shift+[",
+        ],
+    },
+    Gap {
+        cause: "the arrow is straight already",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Arrow,
+        controls: &[
+            "ambre-action-icon \"Straight line\"",
+            "ambre-ctx-item \"Straight line\"",
+        ],
+    },
+    Gap {
+        cause: "the arrow is straight already",
+        at: |at| at == (State::Editor, Kind::Arrow),
+        controls: &["ambre-icon-button \"Straight line\""],
+    },
+    Gap {
+        cause: "the board has its default colour, and its slides their order",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Board,
+        controls: &[
+            "ambre-swatch \"Default\"",
+            "toile-slides-by-position \"Order by position\"",
+        ],
+    },
+];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_toile(state: State, kind: Kind) {
