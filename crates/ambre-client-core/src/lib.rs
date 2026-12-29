@@ -33,6 +33,8 @@ pub mod invite_link;
 pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;
+/// A special character a user inserts, and the last ones they used.
+pub mod signs;
 
 pub use cell_float::CellFloat;
 pub use channel_settings::{
@@ -62,3 +64,4 @@ pub use settings::{
     RulerShown, Setting, SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection,
     SidebarFold, SnapToGrid, ThemeChoice, TypedPunctuation, UserSettings,
 };
+pub use signs::{LastSigns, NotASign, Sign};

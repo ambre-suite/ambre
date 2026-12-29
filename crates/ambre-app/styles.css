@@ -1038,6 +1038,31 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     line-height: 1.45;
 }
 
+/* In a panel, the button has the height of the marks beside it, and its menu
+   opens under it, against the end of the section (`PROSE-UI-727`). */
+.ambre-ctx-section-body .ambre-kit-control > .ambre-creation-menu > .ambre-icon-button[data-size] {
+    flex-direction: row;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-2);
+}
+
+.ambre-ctx-section-body .ambre-creation-menu {
+    position: static;
+}
+
+.ambre-ctx-section-body .ambre-kit-control:has(> .ambre-creation-menu) {
+    position: relative;
+}
+
+.ambre-ctx-section-body .ambre-creation-menu-list {
+    top: calc(100% + var(--space-2));
+    right: 0;
+    bottom: auto;
+    left: auto;
+    transform: none;
+}
+
 .ambre-creation-menu[data-split] .ambre-creation-menu-list:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1776,6 +1801,115 @@ button.ambre-code-name:focus-visible {
     .ambre-ref-body button,
     .ambre-ref-body .ambre-select-option {
         min-height: 44px;
+    }
+}
+
+/* The picker of a special character: the signs in rows, their name under
+   them. */
+.ambre-sign-picker {
+    position: fixed;
+    z-index: 900;
+    box-sizing: border-box;
+    width: 340px;
+    max-height: 400px;
+    overflow: auto;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+    color: var(--text);
+}
+
+.ambre-sign-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.ambre-sign-tab {
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-sign-tab[aria-pressed="true"],
+.ambre-sign[aria-selected="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.ambre-signs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    align-content: start;
+    gap: var(--space-2);
+    max-height: 190px;
+    overflow: auto;
+}
+
+.ambre-signs > .ambre-code-none {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.ambre-sign {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--font-large);
+    cursor: pointer;
+}
+
+.ambre-sign-blank {
+    grid-column: span 4;
+    font-size: var(--font-small);
+    text-align: center;
+}
+
+.ambre-sign-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.ambre-sign-name {
+    overflow: hidden;
+    color: var(--text-dim);
+    text-overflow: ellipsis;
+}
+
+/* A sheet on a phone, with signs a finger can press. */
+@media (max-width: 599px) {
+    .ambre-sign-picker {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+        width: auto;
+        max-height: 80dvh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-signs {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        max-height: 250px;
+    }
+
+    .ambre-sign,
+    .ambre-sign-tab {
+        min-height: 44px;
+    }
+
+    .ambre-sign-blank {
+        grid-column: span 3;
     }
 }
 

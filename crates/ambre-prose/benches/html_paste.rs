@@ -42,6 +42,7 @@ fn paste(html: &str) -> impl FnMut() -> (ProseState, ProseCommand) + '_ {
             text: String::new(),
             html: Some(html.to_owned()),
             payload: None,
+            held: ambre_prose::message::HeldMarks::default(),
         };
         (state, command)
     }

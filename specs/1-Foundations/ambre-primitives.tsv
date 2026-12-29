@@ -1958,7 +1958,7 @@ ambre-prose | src/logic/typography.rs | crate::logic::typography | NARROW | cons
 ambre-prose | src/logic/typography.rs | crate::logic::typography | WIDE | const | char	generic	the no-break space, a character of Unicode the forms write and read back
 ambre-prose | src/message/typeset.rs | crate::message::typeset | Typeset.form | field | &'static str	free-text	the typographic form that replaces what the user typed; Debug prints its length alone
 ambre-prose | src/message/typeset.rs | crate::message::typeset | Typeset.typed | field | String	free-text	the characters the user typed, compared with the body; Debug prints their length alone
-ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | ProseUiState::draw_ahead(text) | param | Option<&str>	free-text	the text an insertion carries, drawn in the draft; None draws a deletion
+ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | ProseUiState::draw_ahead(typed) | param | Option<(&str,HeldMarks)>	free-text	the text an insertion carries, drawn in the draft; None draws a deletion
 ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::put_form(before) | param | &mut String	free-text	the text before the caret, whose end the form replaces
 ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::text_before() | ret | String	free-text	the text before the caret, taken from what the view shows
 ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::type_formed(text) | param | &str	free-text	text the user typed, whose punctuation takes its typographic form
@@ -2120,7 +2120,7 @@ ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Float.0 | field | f64	
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Int.0 | field | i64	generic	an integer mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Text.0 | field | String	generic	a mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipPicture::words() | ret | &str	free-text	the caption, or the alternative text, that stands for a picture where none can land
-ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, read when no richer half is usable
+ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste((text,held)) | param | (&str,HeldMarks)	free-text	the plain-text half of the clipboard, read when no richer half is usable
 ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | ProseState::covers_whole() | ret | bool	generic	yes/no fact: whether a block holds no text, so an end of a range covers it whole
 ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | retain_pictures(keep) | param | impl FnMut(&mut ClipPicture)->bool	generic	predicate result: whether a paste keeps a picture, as Vec::retain_mut asks it
 ambre-prose | src/chrome/notify.rs | crate::chrome::notify | refused_paste() | ret | Option<String>	free-text	the translated sentence of a toast
@@ -2187,7 +2187,7 @@ ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_own
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_registered() | ret | bool	generic	whether a command may write a mark under this key
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | Counters.0 | field | [u32;LEVELS]	newtype-inner	newtype inner field
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | LEVELS | const | usize	local	the length of the constant array of heading levels, which sizes the private counters
-ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
+ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | Sent::Text.1 | field | Option<(String,HeldMarks)>	free-text	the text an insertion sent, held until it confirms; None for a deletion
 ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::spoken() | ret | String	free-text	a display label: the words a screen reader hears, the page in view out of the page count, in the interface language
 ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::text() | ret | String	free-text	a display label: the bare number of the page in view, as the label shows it
 ambre-prose | src/ui/probe.rs | crate::ui::probe | lays_out() | ret | bool	generic	whether an event lays the document out again, when a moved caret can first be drawn
@@ -7491,12 +7491,69 @@ ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | row_label()
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | words_of() | ret | String	free-text	the user's words of a block, on one line
 ambre-prose | src/message/annotation.rs | crate::message::annotation | RefTarget.words | field | String	free-text	user content
 ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::leaves_a_table() | ret | bool	generic	predicate result: whether a join would leave a table
+ambre-prose | src/logic/catchup.rs | crate::logic::catchup | CatchUp::insertion(text) | param | &str	free-text	the text an insertion carries, counted to move its place
+ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertHeld.text | field | String	free-text	text the user typed or composed
+ambre-prose | src/message/held.rs | crate::message::held | HeldMarks::is_empty() | ret | bool	generic	predicate result
+ambre-prose | src/ui/cell_selection.rs | crate::ui::cell_selection | CellRange::holds() | ret | bool	generic	predicate result: whether a range takes a cell in
+ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::push_held((text,held)) | param | (&str,HeldMarks)	free-text	text the user typed and sent, held until the Logic thread confirms it
+ambre-prose | src/ui/held.rs | crate::ui::held | ProseUiState::holds_here() | ret | bool	generic	predicate result: whether the caret stands where the marks held apply
+ambre-prose | src/ui/held.rs | crate::ui::held | ProseUiState::selects_no_letter() | ret | bool	generic	predicate result: whether a mark has no letter to cover
+ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | Sent::typed(text) | param | &str	free-text	the text an insertion sent, held until it confirms
 ambre-prose | src/ui/object.rs | crate::ui::object | ObjectSelected::said() | ret | &'static str	free-text	the words a screen reader says of a selected object, which no code matches back
 ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::names_break() | ret | bool	generic	predicate result
 ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::object_announcement() | ret | Option<(BlockId,String)>	free-text	the words a screen reader says of the selected object, beside its block
 ambre-prose | src/ui/object.rs | crate::ui::object | RULE_ROOM | const | f64	generic	a drawing measure of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item((left,right)) | param | (f64,f64)	generic	the ends of a horizontal rule in pixels of the page, handed to the surface as kurbo coordinates
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item(y) | param | f64	generic	the height of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::capital() | ret | String	free-text	what a character of the document text becomes, several characters for some letters
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::capital(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::lower() | ret | String	free-text	what a character of the document text becomes, several characters for some letters
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::lower(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::upper() | ret | String	free-text	what a character of the document text becomes, several characters for some letters
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::upper(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | Sentence::after(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | letters() | ret | Vec<String>	free-text	each character of the document text in another case
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | letters(text) | param | &str	free-text	the document text of a paragraph, walked by word
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | next_case(recased) | param | impl FnMut(LetterCase)->String	free-text	the maker of the selected text in a case
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | next_case(text) | param | &str	free-text	the selected text, compared with itself in each case
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos() | ret | Option<char>	free-text	a character of the document text, or none for an accent alone
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.c | field | char	free-text	a character of the document text
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.run | field | usize	local	the index of a run of marks in the delta of one paragraph, compared for equality alone
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph.chosen | field | Range<usize>	local	indexes into the letters of the same value
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph.text | field | String	free-text	the document text of a paragraph, without the text proposed for deletion
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::changes() | ret | bool	generic	predicate result
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::changes(at) | param | usize	local	an index into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::changes(cased) | param | &[String]	free-text	each character of the document text in another case
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::chosen_in() | ret | String	free-text	the selected text in another case
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::chosen_text() | ret | String	free-text	the selected text
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::word_at() | ret | Range<usize>	local	indexes into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::words() | ret | impl Iterator<Item=Range<usize>>	local	indexes into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | ProseState::rewrite_marked(text) | param | &str	free-text	the document text written over a run
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | rewrite_plain(text) | param | &str	free-text	the document text written over a run
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.letters | field | Range<usize>	local	indexes into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.text | field | String	free-text	the document text written over a run
+ambre-client-core | src/signs.rs | crate::signs | <Sign as TryFrom<char>>::try_from(c) | param | char	generic	the raw character a rule checks at the door of a sign
+ambre-client-core | src/signs.rs | crate::signs | KEPT | const | usize	generic	how many signs the list of the last ones keeps, the length of an array
+ambre-client-core | src/signs.rs | crate::signs | Sign.0 | field | char	newtype-inner	the character a sign holds, checked at its door
+ambre-client-core | src/signs.rs | crate::signs | Sign::get() | ret | char	generic	the character of a sign, which the text takes
+ambre-client-core | src/signs.rs | crate::signs | Sign::new(c) | param | char	generic	the raw character a rule checks at the door of a sign
+ambre-client-core | src/signs.rs | crate::signs | Sign::of_code(text) | param | &str	free-text	what the user typed, read as the code of a sign
+ambre-draw | src/text.rs | crate::text | EMOJI_SYMBOLS | const | [u64;7]	generic	one bit per code point of two Unicode blocks, set for a symbol the emoji face draws
+ambre-draw | src/text.rs | crate::text | Fallback::face_name() | ret | &'static str	foreign-api	the family name a face registers under in fontique
+ambre-draw | src/text.rs | crate::text | is_emoji_symbol() | ret | bool	generic	predicate: whether the emoji face draws a symbol
+ambre-draw | src/text.rs | crate::text | is_emoji_symbol(code) | param | u32	foreign-api	a Unicode code point
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | Msg::Typed.0 | field | String	free-text	what the user typed to find a sign; the message has no Debug
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | State.query | field | String	free-text	what the user typed to find a sign; the state has no Debug
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | State::name() | ret | Option<String>	free-text	the line that names a sign, in the language of the page
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | State::searches() | ret | bool	generic	predicate: whether the field holds a query
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | cells() | ret | Vec<(usize,usize)>	generic	the row and the column each sign of a grid starts at, compared among themselves alone
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | is_blank() | ret | bool	generic	predicate: whether a sign draws nothing
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | code_of() | ret | String	free-text	the code of a sign as the picker shows it
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | name_of() | ret | String	free-text	the name of a sign in the language of the page
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | plain() | ret | String	free-text	a name or a query with no accent, compared alone
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | plain(text) | param | &str	free-text	a name or a query, folded before it is compared
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | search(query) | param | &str	free-text	what the user typed to find a sign
 ambre-xlsx | src/book/block.rs | crate::book::block | COPIED_MAX | const | usize	generic	a cap on the length of a list the module builds
 ambre-xlsx | src/book/block.rs | crate::book::block | LINES_MAX | const | u32	generic	a cap on a count of lines of either axis
 ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::cell(along) | param | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
