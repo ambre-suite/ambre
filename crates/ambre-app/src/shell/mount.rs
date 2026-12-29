@@ -362,6 +362,7 @@ pub(crate) fn mount_shell(
                     zoom: board_zoom,
                     board: toile_board,
                 },
+                murmure_relay,
             ),
             to_logic: to_logic.clone(),
             canvas: StoredValue::new_local(None),

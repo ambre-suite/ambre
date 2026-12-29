@@ -36,7 +36,7 @@ mod float;
 #[cfg(feature = "chrome-gallery")]
 mod shots;
 
-pub(super) use controls::{CallBar, PhoneCallControls, run};
+pub(super) use controls::{CallBar, PhoneCallControls, run, standing};
 
 use controls::CallIcon;
 use controls::CameraButton;

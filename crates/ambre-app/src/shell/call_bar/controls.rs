@@ -14,6 +14,27 @@ use ambre_murmure::ui::commands::{call_command, pin_command};
 use leptos::prelude::*;
 use leptos_icons::Icon;
 
+/// Which controls the header holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Held {
+    /// None.
+    Nothing,
+    /// The call button, or the join.
+    Start,
+    /// The pill of a call.
+    During,
+}
+
+impl Held {
+    const fn of(controls: CallControls) -> Self {
+        match controls {
+            CallControls::None => Self::Nothing,
+            CallControls::Start(_) => Self::Start,
+            CallControls::During(_) => Self::During,
+        }
+    }
+}
+
 /// The call controls of the header: the call button, or mute and hang up in the channel of a
 /// call. Another channel offers none during a call, and the call bubble holds them. Each
 /// is a button with an icon and an accessible name, and mute carries its pressed state. A
@@ -30,7 +51,7 @@ pub(in crate::shell) fn CallBar(
 ) -> impl IntoView {
     let from = crate::call::where_from();
     let shut = relay.shown_shut();
-    let controls = Signal::derive(move || {
+    let controls = Memo::new(move |_| {
         let call = from.get().map(|(channel, _)| channel);
         match CallControls::of(phase.get(), pane.get().shown_channel(), call) {
             // Nobody is there to answer.
@@ -38,10 +59,12 @@ pub(in crate::shell) fn CallBar(
             controls => controls,
         }
     });
-    let controls = move || controls.get();
+    // Which controls the header holds, without the channel and the microphone they show: a
+    // button keeps its element while those change under it (`CHROME-753`).
+    let held = Memo::new(move |_| Held::of(controls.get()));
     // The device panel opens from the chevrons beside mute and the camera, during a call alone
     // (the Murmure calls spec, the devices). Out of a call, Settings holds it.
-    let in_pill = move || matches!(controls(), CallControls::During(_));
+    let in_pill = move || held.get() == Held::During;
     let open = RwSignal::from(crate::call_stage::devices());
     let fallback: Signal<Option<ambre_murmure::ui::call_devices::Fallback>> =
         Signal::from(call_devices::fallback());
@@ -58,11 +81,21 @@ pub(in crate::shell) fn CallBar(
     });
     view! {
         <span class="murmure-call">
-            {move || match controls() {
-                CallControls::None => ().into_any(),
-                CallControls::Start(channel) => view! { <StartOrJoin channel=channel relay=relay /> }
-                .into_any(),
-                CallControls::During(microphone) => view! {
+            {move || match (held.get(), controls.get_untracked()) {
+                (_, CallControls::None) => ().into_any(),
+                (_, CallControls::Start(first)) => {
+                    let channel = Memo::new(move |last| match controls.get() {
+                        CallControls::Start(channel) => channel,
+                        _ => last.copied().unwrap_or(first),
+                    });
+                    view! { <StartOrJoin channel=channel relay=relay /> }.into_any()
+                }
+                (_, CallControls::During(first)) => {
+                    let microphone = Memo::new(move |last| match controls.get() {
+                        CallControls::During(microphone) => microphone,
+                        _ => last.copied().unwrap_or(first),
+                    });
+                    view! {
                     <PageButtons relay=relay />
                     <span
                         class="murmure-call-pill"
@@ -71,7 +104,7 @@ pub(in crate::shell) fn CallBar(
                         aria-label=ambre_chrome::commands::tr!("Call in progress")
                     >
                         <CallClock />
-                        <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                        <MuteButton microphone=microphone.into() relay=relay />
                         <DevicesChevron relay=relay of=ChevronOf::Microphone />
                         <CameraButton relay=relay />
                         <DevicesChevron relay=relay of=ChevronOf::Camera />
@@ -80,8 +113,9 @@ pub(in crate::shell) fn CallBar(
                         <RosterButton relay=relay />
                         <LeaveButton relay=relay />
                     </span>
+                    }
+                    .into_any()
                 }
-                .into_any(),
             }}
             {move || (in_pill() && open.get() == ambre_chrome::Openness::Open)
                 .then(|| view! { <DevicePanel phase=phase relay=relay /> })}
@@ -138,11 +172,19 @@ pub(in crate::shell) fn PhoneCallControls(
             _ => None,
         }
     });
+    // The dock keeps its buttons as the microphone changes (`CHROME-753`).
+    let shown = Memo::new(move |_| microphone.get().is_some());
+    let microphone = Memo::new(move |last| {
+        microphone
+            .get()
+            .or(last.copied())
+            .unwrap_or(Microphone::Live)
+    });
     view! {
-        <div class="murmure-call-dock" class:murmure-call-dock-shown=move || microphone.get().is_some()>
-            {move || microphone.get().map(|microphone| view! {
+        <div class="murmure-call-dock" class:murmure-call-dock-shown=move || shown.get()>
+            {move || shown.get().then(|| view! {
                 <div class="murmure-call-dock-row" role="group" aria-label=ambre_chrome::commands::tr!("Call in progress")>
-                    <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                    <MuteButton microphone=microphone.into() relay=relay />
                     <CameraButton relay=relay />
                     <ShareButton relay=relay />
                     <CallIcon
@@ -166,31 +208,35 @@ pub(in crate::shell) fn PhoneCallControls(
 #[component]
 fn StartOrJoin(
     /// The channel the header shows.
-    channel: ambre_core::id::Id<ambre_core::id::Channel>,
+    #[prop(into)]
+    channel: Signal<ambre_core::id::Id<ambre_core::id::Channel>>,
     /// The live calls of the page, and the members a start rings.
     relay: MurmureRelay,
 ) -> impl IntoView {
     use ambre_murmure::ui::call_controls::CallOffer;
-    let offer = Signal::derive(move || relay.calls.with(|calls| CallOffer::of(calls, channel)));
-    move || match offer.get() {
-        CallOffer::Start => view! {
-            <CallIcon
-                verb=Signal::stored(CallVerb::Start(channel))
-                icon=icondata::MdiPhone
-                relay=relay
-                class="murmure-call-start"
-            />
-        }
-        .into_any(),
-        CallOffer::Join(count) => {
-            let count = count.get();
+    let offer = Memo::new(move |_| {
+        relay
+            .calls
+            .with(|calls| CallOffer::of(calls, channel.get()))
+    });
+    // A member who joins the call changes the count, and not the button.
+    let phase = crate::call::phase();
+    let asked = Memo::new(move |_| phase.get() == CallPhase::Asking);
+    let joins = Memo::new(move |_| matches!(offer.get(), CallOffer::Join(_)));
+    let count = move || match offer.get() {
+        CallOffer::Start => 0,
+        CallOffer::Join(count) => count.get(),
+    };
+    move || {
+        if joins.get() {
             view! {
                 <button
                     type="button"
                     class="murmure-call-join"
-                    aria-label=ambre_chrome::commands::trf!(
-                        "Join the call, {count} in it", count = count)
-                    on:click=move |_| run(CallVerb::Start(channel), relay)
+                    aria-label=move || ambre_chrome::commands::trf!(
+                        "Join the call, {count} in it", count = count())
+                    aria-disabled=move || asked.get().then_some("true")
+                    on:click=move |_| run(CallVerb::Start(channel.get_untracked()), relay)
                 >
                     <Icon icon=icondata::LuPhone />
                     <span class="murmure-call-join-word">
@@ -201,7 +247,47 @@ fn StartOrJoin(
                 </button>
             }
             .into_any()
+        } else {
+            view! {
+                <CallIcon
+                    verb=Signal::derive(move || CallVerb::Start(channel.get()))
+                    icon=icondata::MdiPhone
+                    relay=relay
+                    class="murmure-call-start"
+                />
+            }
+            .into_any()
         }
+    }
+}
+
+/// What the page holds now, as far as the commands of Murmure depend on it. It tracks each
+/// signal it reads, so a list of commands follows the call (`CHROME-727`).
+pub(in crate::shell) fn standing(relay: MurmureRelay) -> ambre_murmure::ui::commands::Standing {
+    use ambre_murmure::ui::commands::{Aimed, Callee, Rings, Standing};
+    let participants = call_volumes::participants().get();
+    Standing {
+        aimed: if relay.target.with(Option::is_some) {
+            Aimed::AtMessage
+        } else {
+            Aimed::Nowhere
+        },
+        callee: match relay.pane.get().shown_channel() {
+            None => Callee::NoChannel,
+            Some(_) if relay.reads_shut() => Callee::Nobody,
+            Some(_) => Callee::Channel,
+        },
+        spaces: ambre_core::index::Len::of(relay.sidebar.with(|s| s.spaces().len())),
+        call: crate::call::phase().get(),
+        camera: crate::call::camera().get(),
+        share: crate::call::share().get(),
+        audio_only: crate::call_devices::audio_only().get(),
+        fill: crate::call_stage::fill().get(),
+        paging: crate::call_stage::paging(&participants),
+        rings: match crate::call_ring::ring().get() {
+            Ring::Incoming(_) => Rings::Here,
+            Ring::Quiet | Ring::Outgoing(_) => Rings::Quiet,
+        },
     }
 }
 
@@ -307,19 +393,24 @@ pub(super) fn CallIcon(
     /// Whether the list or the panel the icon opens is open.
     #[prop(optional_no_strip)]
     expanded: Option<Signal<ambre_chrome::Openness>>,
-    /// Whether a press acts: a button waits while the browser is asked.
-    #[prop(optional, into)]
-    availability: Option<Signal<Availability>>,
 ) -> impl IntoView {
+    // An icon that cannot act says why, as the palette does (`CHROME-727`).
+    let off = Memo::new(move |_| standing(relay).why_off(call_command(verb.get()).id));
+    // The start keeps the focus while the browser asks for the microphone, and a disabled
+    // button drops it. A press then does nothing.
+    let availability = Signal::derive(move || match (off.get(), verb.get()) {
+        (None, _) | (_, CallVerb::Start(_)) => Availability::Enabled,
+        (Some(_), _) => Availability::Disabled,
+    });
     view! {
         <IconButton
             icon=icon
-            tip=Signal::derive(move || CommandTip::of(call_command(verb.get())))
+            tip=Signal::derive(move || CommandTip::of(call_command(verb.get())).off(off.get()))
             look=IconLook::Ghost
             class=class
             pressed=pressed
             expanded=expanded
-            availability=availability.unwrap_or_else(|| Signal::stored(Availability::Enabled))
+            availability=availability
             on_press=Callback::new(move |()| run(verb.get_untracked(), relay))
         />
     }
@@ -540,32 +631,24 @@ fn PageButtons(
             Turn::Previous => icondata::MdiChevronLeft,
             Turn::Next => icondata::MdiChevronRight,
         };
-        let availability = Signal::derive(move || {
-            let paging = paging.get();
-            if paging.turned(way) == paging.page {
-                Availability::Disabled
-            } else {
-                Availability::Enabled
-            }
-        });
         view! {
             <CallIcon
                 verb=Signal::stored(way.verb())
                 icon=icon
                 relay=relay
                 class=class
-                availability=availability
             />
         }
     };
+    // A turn changes the number, and the buttons keep their elements (`CHROME-753`).
+    let several = Memo::new(move |_| paging.get().pages > ambre_core::index::Len::<GridPages>::ONE);
     move || {
-        let paging = paging.get();
-        (paging.pages > ambre_core::index::Len::<GridPages>::ONE).then(|| {
+        several.get().then(|| {
             view! {
                 <span class="murmure-call-pages" role="group" aria-label=ambre_chrome::commands::tr!("Pages of the call")>
                     {button(Turn::Previous, "murmure-call-page-previous")}
                     <span class="murmure-call-page-number">
-                        {format!("{} / {}", paging.page.number(), paging.pages)}
+                        {move || paging.with(|paging| format!("{} / {}", paging.page.number(), paging.pages))}
                     </span>
                     {button(Turn::Next, "murmure-call-page-next")}
                 </span>
@@ -612,8 +695,7 @@ pub(super) fn CameraButton(
 ) -> impl IntoView {
     let camera = crate::call::camera();
     let named = camera.clone();
-    let (pressed, waits, icon) = (camera.clone(), camera.clone(), camera);
-    let audio_only = crate::call_devices::audio_only();
+    let (pressed, icon) = (camera.clone(), camera);
     view! {
         <CallIcon
             verb=Signal::derive(move || named.get().verb())
@@ -623,14 +705,6 @@ pub(super) fn CameraButton(
             relay=relay
             class="murmure-call-camera"
             pressed=Some(Signal::derive(move || ambre_chrome::Pressed::from_bool(pressed.get().sends())))
-            availability=Signal::derive(move || {
-                // The audio-only switch holds the camera off (the Murmure calls spec, audio only).
-                if waits.get() == Camera::Asking || audio_only.get().is_on() {
-                    Availability::Disabled
-                } else {
-                    Availability::Enabled
-                }
-            })
         />
     }
 }
@@ -646,7 +720,7 @@ pub(super) fn ShareButton(
 ) -> impl IntoView {
     let share = crate::call::share();
     let named = share.clone();
-    let (pressed, waits, icon) = (share.clone(), share.clone(), share);
+    let (pressed, icon) = (share.clone(), share);
     view! {
         <CallIcon
             verb=Signal::derive(move || named.get().verb())
@@ -656,9 +730,6 @@ pub(super) fn ShareButton(
             relay=relay
             class="murmure-call-share"
             pressed=Some(Signal::derive(move || ambre_chrome::Pressed::from_bool(pressed.get().sends())))
-            availability=Signal::derive(move || {
-                if waits.get() == Share::Asking { Availability::Disabled } else { Availability::Enabled }
-            })
         />
     }
 }

@@ -1069,6 +1069,7 @@ async fn a_phone_keeps_the_fill_in_its_header_and_the_round_controls_at_its_foot
     );
     // The messages button brings back the band.
     crate::call_stage::fill().set(Fill::Region);
+    leptos::task::tick().await;
     frame
         .query(".murmure-call-dock-row .murmure-call-messages")
         .unwrap()
@@ -3632,14 +3633,16 @@ async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
     frame.relay.pane.set(MurmurePane::channel(acme.board));
     let root = frame.inner.create_element("div").unwrap();
     frame.inner.body().unwrap().append_child(&root).unwrap();
-    let phase = RwSignal::new(CallPhase::InCall(Microphone::Live));
+    let phase = crate::call::phase();
+    phase.set(CallPhase::InCall(Microphone::Live));
+    let shown = Signal::from(phase.clone());
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
     let (pane, relay) = (frame.relay.pane, frame.relay);
     let (lea, karim) = (Id::<User>::mint(), Id::<User>::mint());
     let participants = crate::call_volumes::participants();
     crate::call::where_from().set(Some((acme.sales, crate::host::now())));
     let handle = mount_to(root.clone().unchecked_into(), move || {
-        view! { <CallFloat pane=pane phase=Signal::from(phase) relay=relay cover=cover /> }
+        view! { <CallFloat pane=pane phase=shown relay=relay cover=cover /> }
     });
     crate::call_stage::heard(karim);
     participants.set(vec![lea, karim]);
@@ -3713,6 +3716,7 @@ async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
     );
     participants.set(Vec::new());
     crate::call::where_from().set(None);
+    phase.set(CallPhase::Idle);
     drop(handle);
 }
 
