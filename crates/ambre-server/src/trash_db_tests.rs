@@ -329,7 +329,9 @@ async fn a_restore_and_an_erasure_at_once_never_both_win(pool: sqlx::PgPool) {
     let s = shared(pool).await;
     for _ in 0..20 {
         let doc = create_test_document(&s.state.db, s.owner, "trame").await;
-        crate::db::trash_document(&s.state.db, &doc).await.unwrap();
+        crate::db::trash_document(&s.state.db, &doc, None)
+            .await
+            .unwrap();
         let (restored, erased) = tokio::join!(
             crate::db::restore_document(&s.state.db, &doc, &s.owner),
             crate::db::begin_erasure(

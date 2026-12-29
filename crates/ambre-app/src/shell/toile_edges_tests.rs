@@ -122,7 +122,7 @@ async fn the_bar_and_the_panel_keep_their_buttons_over_another_shape() {
 /// bar, and takes no other out of it than those a lock holds.
 #[wasm_bindgen_test]
 async fn an_entry_of_the_bar_stays_while_others_come_and_go() {
-    let _styled = Styled::of(Width::Desktop);
+    let _styled = Styled::whole(Width::Desktop).await;
     let mut page = Page::open().await;
     page.select_shapes(&[0]).await;
     let of = |label: &str| labelled(&format!("{BAR} button"), label);
@@ -140,7 +140,7 @@ async fn an_entry_of_the_bar_stays_while_others_come_and_go() {
 /// its ground in the deck and in both themes.
 #[wasm_bindgen_test]
 async fn the_title_of_a_frame_reads_in_the_deck() {
-    let _styled = Styled::of(Width::Desktop);
+    let _styled = Styled::whole(Width::Desktop).await;
     let mut page = Page::open().await;
     page.put_frame((-100.0, 100.0), (200.0, 120.0)).await;
     page.choose_in_palette("Order the deck").await;

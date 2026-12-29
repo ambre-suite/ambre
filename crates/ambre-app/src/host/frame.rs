@@ -254,6 +254,13 @@ impl FrameHost {
         if let Some(consumed) = self.cells.route(ev) {
             return consumed;
         }
+        // A key reads the letters typed since the last frame, so they are
+        // shaped first.
+        if let (InputEvent::Key { .. }, AppView::Prose(view), Some(gpu)) =
+            (ev, &mut self.view, self.gpu.as_mut())
+        {
+            view.shape_typed(&mut gpu.font_cx);
+        }
         // The top-level view runs first: it settles embed focus and decides
         // whether this event belongs to a focused child ("Input focus").
         let consumed = self.view.handle_input(ev);

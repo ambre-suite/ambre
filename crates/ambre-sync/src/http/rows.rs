@@ -696,6 +696,34 @@ pub(crate) struct DocumentEntry {
     /// The bytes it counts against the cap from the trash (`SRV-460`).
     #[serde(default)]
     pub stored_bytes: Option<ambre_core::Count<ambre_core::Octets>>,
+    /// The channel a `meta` in the trash stands for (`SRV-501`).
+    #[serde(default)]
+    pub channel: Option<TrashedChannel>,
+}
+
+/// The channel of a `meta` in the trash.
+#[derive(Deserialize)]
+pub(crate) struct TrashedChannel {
+    #[serde(default, with = "ambre_core::serde_id::text::option")]
+    pub space_id: Option<Id<Space>>,
+    #[serde(rename = "public", with = "ambre_core::serde_enums::visibility_flag")]
+    pub visibility: ambre_core::Visibility,
+}
+
+impl TrashedChannel {
+    /// The space whose key the row carries: that of a public channel. A
+    /// private one carries its own key.
+    pub(crate) fn space_of_public(&self) -> Option<Id<Space>> {
+        self.space_id
+            .filter(|_| self.visibility == ambre_core::Visibility::Public)
+    }
+}
+
+/// `DELETE /api/channels/{id}`: the name of a public channel, sealed for the
+/// trash of the owners of its space (`SYNC-436`).
+#[derive(Serialize)]
+pub(crate) struct DeleteChannelRequest {
+    pub name_enc: ambre_core::Encoded<ambre_core::SealedName>,
 }
 
 /// The cap the relay answers with the bytes it counts for the caller

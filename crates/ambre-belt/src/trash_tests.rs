@@ -199,7 +199,8 @@ async fn a_deleted_document_waits_in_the_trash_and_comes_back() {
 }
 
 /// `CHROME-662`, `CHROME-668`: the owner who holds the document open on another page reads
-/// the card of the trash there, and restores it from the card.
+/// the card of the trash there, and restores it from the card. No scroll bar of the
+/// document shows over the card (`CHROME-768`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -224,6 +225,8 @@ async fn the_owner_restores_from_the_page_of_the_document() {
     )
     .await;
     until(&open, "no Share, no insertion bar", &format!("!{EDITS}")).await;
+    let scrolls = "(document.querySelector('.ambre-prose-scrollbar')?.getClientRects().length > 0)";
+    until(&open, "no scroll bar", &format!("!{scrolls}")).await;
     // Select all, then bold: two real chords, and letters between them.
     ctrl(&open, "a").await;
     open.type_keys("lost").await;
@@ -236,6 +239,7 @@ async fn the_owner_restores_from_the_page_of_the_document() {
         &format!("!document.querySelector('.ambre-gone-card, .ambre-doc-loading') && {EDITS}"),
     )
     .await;
+    until(&open, "its scroll bar", scrolls).await;
     counted(&open, "9 characters").await;
     write(&open, "more", "13 characters").await;
 }

@@ -13898,3 +13898,6 @@ msgstr "Valeurs du graphique"
 #: crates/ambre-toile/src/ui/chart_panel.rs
 msgid "“{text}” is no number, so its point is missing."
 msgstr "« {text} » n’est pas un nombre, son point est donc absent."
+
+msgid "You have a new invitation in Murmure"
+msgstr "Vous avez une nouvelle invitation dans Murmure"

@@ -1,9 +1,12 @@
 //! The walk over every control of a sheet, for each state of the user and
 //! each kind of selection.
 
+use super::kept::Stir;
 use super::trame_page::{Page, cell, col_header, corner, follows, row_header};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
+use ambre_chrome::commands::ModifierKeys;
+use ambre_core::index::Pos;
 use ambre_trame::ui::commands::COMMANDS;
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -43,6 +46,24 @@ impl Walked for Page {
             self.drawn()
         )
     }
+
+    async fn stir(&mut self, how: Stir) {
+        match how {
+            Stir::Move => self.press_key("ArrowDown", ModifierKeys::NONE).await,
+            Stir::Widen => self.press_key("ArrowDown", ModifierKeys::SHIFT).await,
+            Stir::Member => self.member(|peer| write(peer, 8, 3)),
+            Stir::MemberHere => self.member(|peer| write(peer, 1, 1)),
+        }
+    }
+}
+
+/// Write a figure in the cell at `row` and `col`.
+fn write(peer: &mut ambre_trame::TrameState, row: u32, col: u32) {
+    let _ = peer.enter_text(
+        Pos::<ambre_trame::Row>::new(row),
+        Pos::<ambre_trame::Col>::new(col),
+        "7",
+    );
 }
 
 /// What is selected when a walk starts.
@@ -109,8 +130,7 @@ async fn open(kind: Kind, state: State) -> Page {
         page.give_role(Role::Viewer).await;
     }
     if kind == Kind::Edit {
-        page.press_key("F2", ambre_chrome::commands::ModifierKeys::NONE)
-            .await;
+        page.press_key("F2", ModifierKeys::NONE).await;
     }
     page.settle().await;
     let _ = super::page::el(".ambre-input").focus();
@@ -136,18 +156,24 @@ const STANDS: &[Known] = &[
     },
     Gap {
         cause: "the active cell is in General, and the others may not be",
-        at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Chart | Kind::Sheet),
+        at: |(state, kind)| {
+            state != State::Reader
+                && !matches!(kind, Kind::Chart | Kind::Sheet)
+                && !(state == State::Phone && kind == Kind::Cell)
+        },
         controls: &["ambre-btn-secondary \"General\""],
     },
 ];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_trame(state: State, kind: Kind) {
-    let _styled = Styled::of(match state {
+    let width = match state {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
-    });
+    };
+    let _styled = Styled::whole(width).await;
     let visit = Visit {
+        width,
         reads: state == State::Reader,
         common: kind == Kind::Cell,
         head: None,
@@ -158,7 +184,28 @@ async fn walk_trame(state: State, kind: Kind) {
         visit,
     ))
     .await;
+    super::kept::say("trame", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
+    super::look::settle_look("trame", width, &report);
+}
+
+/// The writes of another member reach the view, so a walk compares the page
+/// after them and not before. A page left alone draws nothing new. A figure
+/// draws only once the page has its letters.
+#[wasm_bindgen_test]
+async fn the_page_a_walk_holds_draws_the_write_of_a_member() {
+    let mut page = Box::pin(open(Kind::Range, State::Editor)).await;
+    page.load_letters().await;
+    page.settle().await;
+    let mut before = page.drawn().to_owned();
+    page.settle().await;
+    assert_eq!(page.drawn(), before);
+    for how in [Stir::MemberHere, Stir::Member] {
+        page.stir(how).await;
+        page.settle().await;
+        assert_ne!(page.drawn(), before, "{}", how.name());
+        page.drawn().clone_into(&mut before);
+    }
 }
 
 /// Declare the walks of the night, each a test of its own.

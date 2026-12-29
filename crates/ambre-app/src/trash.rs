@@ -163,6 +163,19 @@ impl Trash {
         self.awaited.push((id, ask));
     }
 
+    /// Whether a row shows no name, or the first listing may show one so
+    /// (`CHROME-767`).
+    fn lacks_names(&self) -> bool {
+        match &self.held {
+            Held::Listed(docs) => docs.iter().any(|doc| doc.name.is_none()),
+            Held::Unread => self
+                .awaited
+                .iter()
+                .any(|(_, ask)| *ask == Ask::Trash(TrashAct::List)),
+            Held::Failed => false,
+        }
+    }
+
     /// Whether the listing `id` may miss a press on a row. The relay may have
     /// read its rows before that press reached it, so they decide nothing
     /// (`CHROME-710`). The answer of the press reads the trash again.
@@ -207,6 +220,9 @@ impl Trash {
                     }
                     Vec::new()
                 }
+                // The document list is read again behind the logs this client
+                // kept (`SYNC-336`), and a row read before them shows no name.
+                RestEvent::DocumentList { .. } if self.lacks_names() => vec![Follow::ListTrash],
                 RestEvent::TrashChanged => {
                     self.settle(*id);
                     vec![Follow::ListDocuments, Follow::ListTrash]

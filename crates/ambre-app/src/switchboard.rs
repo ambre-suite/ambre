@@ -407,6 +407,15 @@ impl Notice {
         }
     }
 
+    /// A result the page shows already, said to a screen reader alone
+    /// (`CHROME-765`).
+    fn spoken(text: impl Into<String>) -> Self {
+        Self {
+            voice: ToastVoice::Spoken,
+            ..Self::new(ToastKind::Success, text)
+        }
+    }
+
     /// A notice whose words a live line of the page already announces, so
     /// the toast stays visual alone (`CHROME-136`).
     fn visual(kind: ToastKind, text: impl Into<String>) -> Self {
@@ -849,10 +858,16 @@ impl Switchboard {
             }
             // A document was shared with us: refresh the landing list so it
             // appears without a manual reload, and notify the user.
-            UiEvent::DocumentShared { .. } => {
+            // The word of the relay names no space, channel or direct message
+            // apart, so one line serves the three (`CHROME-766`).
+            UiEvent::DocumentShared { doc_type, .. } => {
                 effects.push(Effect::Notice(Notice::new(
                     ToastKind::Info,
-                    ambre_chrome::commands::tr!("A document was shared with you"),
+                    if *doc_type == ambre_bus::DocType::Murmure {
+                        ambre_chrome::commands::tr!("You have a new invitation in Murmure")
+                    } else {
+                        ambre_chrome::commands::tr!("A document was shared with you")
+                    },
                 )));
                 effects.push(Effect::Send(list_documents()));
             }
@@ -1159,10 +1174,9 @@ impl Switchboard {
             }
             // Revocation done (key rotation complete): confirm and refresh.
             RestEvent::RevocationComplete { document_id } => {
-                effects.push(Effect::Notice(Notice::new(
-                    ToastKind::Success,
-                    ambre_chrome::commands::tr!("Member revoked"),
-                )));
+                effects.push(Effect::Notice(Notice::spoken(ambre_chrome::commands::tr!(
+                    "Member revoked"
+                ))));
                 effects.push(self.list_members(*document_id));
             }
             // A role change took effect: refresh the member list.

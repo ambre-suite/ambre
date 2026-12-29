@@ -29,9 +29,14 @@ pub(in crate::shell) fn CallBar(
     relay: MurmureRelay,
 ) -> impl IntoView {
     let from = crate::call::where_from();
+    let shut = relay.shown_shut();
     let controls = Signal::derive(move || {
         let call = from.get().map(|(channel, _)| channel);
-        CallControls::of(phase.get(), pane.get().shown_channel(), call)
+        match CallControls::of(phase.get(), pane.get().shown_channel(), call) {
+            // Nobody is there to answer.
+            CallControls::Start(_) if shut.get() => CallControls::None,
+            controls => controls,
+        }
     });
     let controls = move || controls.get();
     // The device panel opens from the chevrons beside mute and the camera, during a call alone

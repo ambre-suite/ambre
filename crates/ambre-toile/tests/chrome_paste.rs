@@ -30,6 +30,26 @@ fn bar(lead: Option<StaticKey<Commands>>) -> FloatBar {
     }
 }
 
+/// The style of one selected note.
+fn note() -> ambre_toile::ui::style::StyleModel {
+    ambre_toile::ui::style::StyleModel {
+        chart: None,
+        wire: None,
+        base: ambre_toile::message::ElementStyle::default(),
+        mixed: Default::default(),
+        on: ambre_toile::ui::style::Styled::Elements(Vec::new()),
+        placement: None,
+        lone: None,
+        kinds: vec![ambre_toile::message::ElementKind::Sticky],
+        drawn_size: None,
+        text: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
+    }
+}
+
 /// `TOILE-UI-532`: right after a paste, the split leads the bar with its label,
 /// and a press fires it. The bar holds no such entry at another time.
 #[wasm_bindgen_test]
@@ -45,7 +65,7 @@ async fn the_split_leads_the_bar_with_its_label() {
         view! {
             <SelectionToolbar
                 bar=shown
-                model=RwSignal::new(None)
+                model=RwSignal::new(Some(note()))
                 on_command=Callback::new(move |id| fired.set(Some(id)))
                 edits=RwSignal::new(Vec::new())
                 cover=RwSignal::default()
@@ -90,24 +110,7 @@ async fn the_split_leads_the_bar_with_its_label() {
 fn the_split_leads_the_quick_sheet() {
     Owner::new().set();
     let shown = RwSignal::new(Some(bar(Some(menu::SPLIT_LINES))));
-    let mut model = ambre_toile::ui::style::StyleModel {
-        chart: None,
-        wire: None,
-        base: ambre_toile::message::ElementStyle::default(),
-        mixed: Default::default(),
-        on: ambre_toile::ui::style::Styled::Elements(Vec::new()),
-        placement: None,
-        lone: None,
-        kinds: Vec::new(),
-        drawn_size: None,
-        text: None,
-        marks: Default::default(),
-        layout: None,
-        combines: Default::default(),
-        locks: Default::default(),
-    };
-    model.kinds.push(ambre_toile::message::ElementKind::Sticky);
-    let entries = quick_entries(shown, RwSignal::new(Some(model)));
+    let entries = quick_entries(shown, RwSignal::new(Some(note())));
     let first = || entries.with_untracked(|all| all.first().map(|entry| entry.reach));
     assert_eq!(first(), Some(Reach::Command(menu::SPLIT_LINES)));
     shown.set(Some(bar(None)));

@@ -177,6 +177,10 @@ impl ProseUiState {
             return;
         };
         let block = cursor.block_id;
+        if let Some(to) = self.step_in_draft((block, cursor.offset), direction) {
+            self.apply_caret(to, Affinity::Downstream, None, mode);
+            return;
+        }
         let laid = self.to_laid(block, cursor.offset);
         let affinity = self.caret_affinity;
         let vertical = matches!(
