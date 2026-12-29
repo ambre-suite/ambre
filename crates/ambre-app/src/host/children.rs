@@ -53,8 +53,8 @@ pub(super) fn reconcile_children<C>(
 ///
 /// `None` when a positional event cannot be mapped -- the focused embed left the
 /// culled frame between the event and this call. The event is then dropped rather
-/// than handed over with a coordinate from the board's own space
-/// (`TOILE-UI-328`). That would land a click at whatever the raw screen point
+/// than handed over with a coordinate from the board's own space.
+/// That would land a click at whatever the raw screen point
 /// happens to address inside the child.
 pub(super) fn remap_for_child(view: &AppView, ev: &InputEvent) -> Option<InputEvent> {
     remap_with(ev, |p| view.embed_to_child_space(p))
