@@ -1518,16 +1518,48 @@ fn a_self_join_extends_the_log_the_join_head_names() {
 /// sends nothing.
 #[test]
 fn the_activity_answer_reaches_logic() {
+    use crate::channels::ActivityFetch;
     let (state, rx) = bare_state();
-    state.activity_fetched(Ok(Vec::new()));
+    state.activity_fetched(ActivityFetch::Plain, Ok(Vec::new()));
     assert!(matches!(
         rx.try_iter().collect::<Vec<_>>().as_slice(),
         [LogicEvent::ChannelActivity { documents }] if documents.is_empty()
     ));
-    state.activity_fetched(Err(crate::http::HttpError::Local(
-        ambre_core::LocalFailure::NoRelay,
-    )));
+    let refused = || crate::http::HttpError::Local(ambre_core::LocalFailure::NoRelay);
+    state.activity_fetched(ActivityFetch::Plain, Err(refused()));
     assert_eq!(rx.try_iter().count(), 0);
+}
+
+/// `SYNC-423`: the user who marks everything read hears of either end. The marks
+/// come first, then the word that the relay moved every cursor. A failure
+/// names the request, and claims nothing.
+#[test]
+fn marking_everything_read_says_how_it_ended() {
+    use crate::channels::ActivityFetch::MarkAllReadFirst;
+    let (state, rx) = bare_state();
+    state.activity_fetched(MarkAllReadFirst, Ok(Vec::new()));
+    assert!(matches!(
+        rx.try_iter().collect::<Vec<_>>().as_slice(),
+        [
+            LogicEvent::ChannelActivity { .. },
+            LogicEvent::EverythingRead
+        ]
+    ));
+    let refused = crate::http::HttpError::Local(ambre_core::LocalFailure::NoRelay);
+    state.activity_fetched(MarkAllReadFirst, Err(refused));
+    state.handle_mark_all_read();
+    let heard: Vec<_> = rx.try_iter().collect();
+    assert_eq!(heard.len(), 2, "a refusal, then no transport: {heard:?}");
+    for event in heard {
+        assert!(matches!(
+            event,
+            LogicEvent::ApiError {
+                id: None,
+                request: ambre_bus::ApiRequest::MarkAllRead,
+                ..
+            }
+        ));
+    }
 }
 
 /// A member whose key the relay now serves differently is refused: no

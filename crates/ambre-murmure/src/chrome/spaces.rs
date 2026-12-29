@@ -61,7 +61,7 @@ pub fn head_name(head: &SpaceHead) -> String {
 /// (`MURMURE-755`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
 /// opens the screen (`MURMURE-756`).
 #[component]
-pub fn SpaceList(relay: MurmureRelay) -> impl IntoView {
+pub fn SpaceList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
     relay.take_pending_join();
     let heads = relay.space_heads();
     let shown = relay.shown_space();
@@ -265,7 +265,7 @@ pub fn SpaceList(relay: MurmureRelay) -> impl IntoView {
                     </div>
                 </Show>
             </div>
-            <super::Shortcuts relay=relay />
+            <super::Shortcuts relay=relay send=send />
             <EmptySpace relay=relay head=head_shown />
         </section>
     }

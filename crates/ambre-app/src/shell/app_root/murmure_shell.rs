@@ -87,7 +87,7 @@ pub(crate) fn MurmureShell(
                 <MessageSearch relay=relay send=send />
             </Toolbar>
             <Sidebar slot label=ambre_chrome::commands::tr!("Channels")>
-                <SpaceList relay=relay />
+                <SpaceList relay=relay send=send />
                 <ChannelList
                     relay=relay
                     send=send

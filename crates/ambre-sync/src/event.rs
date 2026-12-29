@@ -415,6 +415,8 @@ pub(super) enum SyncEvent {
     /// The relay's activity answer (`SyncCommand::FetchActivity`,
     /// `SyncCommand::MarkAllRead`).
     ActivityFetched {
+        /// Whether the cursors moved first.
+        fetch: channels::ActivityFetch,
         result: Result<Vec<ambre_bus::DocumentActivity>, http::HttpError>,
     },
     /// The converter module's bytes, or why none came

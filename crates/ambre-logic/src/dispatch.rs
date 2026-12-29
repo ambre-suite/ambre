@@ -944,6 +944,7 @@ impl LogicState {
             LogicEvent::ChannelActivity { documents } => {
                 self.route(|m| m.channel_activity(&documents))
             }
+            LogicEvent::EverythingRead => self.send_to_ui(UiEvent::EverythingRead),
             LogicEvent::ChannelCreated { channel_id, key } => {
                 self.route(|m| m.channel_created(channel_id, key));
             }

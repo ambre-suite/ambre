@@ -4807,6 +4807,75 @@ async fn a_file_picked_by_the_threads_attach_joins_the_threads_draft() {
     assert_eq!(field.value(), "", "the field forgets it");
 }
 
+/// `MURMURE-1000`, `MURMURE-1001`: a control past the count of `Unread` marks
+/// everything read. It stands with no hover, on a phone too, and leaves with the
+/// count. The page says it is done once the relay holds it, and not before.
+#[wasm_bindgen_test]
+async fn a_control_beside_the_unread_count_marks_everything_read() {
+    let mark = ".murmure-unread-row .murmure-mark-all";
+    let acme = Acme::new();
+    for width in [1025, 390] {
+        let frame = acme.frame_at(width).await;
+        assert!(frame.query(mark).is_none(), "nothing unread, no control");
+        let waiting = activity(acme.sales, ambre_bus::Activity::Active, Some((3, 1)));
+        frame.absorb(waiting).await;
+        let control = frame.query(mark).expect("the control stands by the count");
+        let label = control.get_attribute("aria-label").unwrap_or_default();
+        assert!(label.starts_with("Mark everything read"), "{label}");
+        let (box_of, row) = (
+            control.get_bounding_client_rect(),
+            frame
+                .query(".murmure-shortcut-unread .murmure-count")
+                .unwrap()
+                .get_bounding_client_rect(),
+        );
+        assert!(row.right() <= box_of.left(), "the count is not covered");
+        let sent = frame.sent.get_untracked().len();
+        frame.click(mark).await;
+        assert!(matches!(
+            frame.sent.get_untracked()[sent..],
+            [LogicCommand::MarkAllRead]
+        ));
+        assert_eq!(
+            frame
+                .query(".murmure-shortcut-unread")
+                .unwrap()
+                .get_attribute("aria-pressed")
+                .as_deref(),
+            Some("false"),
+            "the press narrows nothing"
+        );
+
+        let owner = Owner::new();
+        owner.set();
+        let toasts = ambre_chrome::Toasts::new();
+        let host = document().create_element("div").unwrap();
+        document().body().unwrap().append_child(&host).unwrap();
+        let mount: web_sys::HtmlElement = host.clone().dyn_into().unwrap();
+        let _shown = leptos::mount::mount_to(
+            mount,
+            move || view! { <ambre_chrome::ToastHost toasts=toasts /> },
+        );
+        let quiet = activity(acme.sales, ambre_bus::Activity::Quiet, Some((0, 0)));
+        for (ev, said) in [(quiet, 0), (UiEvent::EverythingRead, 1)] {
+            ambre_murmure::chrome::notify_read(toasts, &ev);
+            frame.absorb(ev).await;
+            leptos::task::tick().await;
+            let shown = host.query_selector_all(".ambre-toast-message").unwrap();
+            assert_eq!(shown.length(), said);
+        }
+        assert_eq!(
+            host.query_selector(".ambre-toast-message")
+                .unwrap()
+                .and_then(|m| m.text_content())
+                .as_deref(),
+            Some("Everything is marked read.")
+        );
+        assert!(frame.query(mark).is_none(), "the control goes with the count");
+        host.remove();
+    }
+}
+
 /// Three shortcuts head the channel list, above its groups (`MURMURE-818`). `Unread` counts
 /// the channels with unread messages (`MURMURE-819`). A press narrows the list to them and the
 /// channel shown, and a second press shows the whole list again (`MURMURE-820`). `Followed

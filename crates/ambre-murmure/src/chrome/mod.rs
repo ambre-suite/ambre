@@ -54,7 +54,7 @@ pub use header::{ChannelHeader, InviteControl, ThreadHeader};
 pub use member_list::MemberList;
 pub use message_link::LinkPage;
 pub use new_channel::{ChannelReady, NewChannelDialog};
-pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};
+pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts, notify_read};
 pub use pins::{PinList, notify_pin};
 pub use placing::{PlacingDialog, notify_placed};
 pub use quiet::ChannelQuiet;

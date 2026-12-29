@@ -2,7 +2,7 @@ use super::*;
 
 /// What an activity fetch does before it asks the relay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ActivityFetch {
+pub(crate) enum ActivityFetch {
     /// Ask for the activity alone.
     Plain,
     /// Move every read cursor to its last number first.

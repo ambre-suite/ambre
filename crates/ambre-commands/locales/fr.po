@@ -10135,3 +10135,6 @@ msgstr "Le reste de {space} n'apprend pas que le canal existe."
 
 msgid "{name} is now in {category}."
 msgstr "{name} est maintenant dans {category}."
+
+msgid "Everything is marked read."
+msgstr "Tout est marqué comme lu."

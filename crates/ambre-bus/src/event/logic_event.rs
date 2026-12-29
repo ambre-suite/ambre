@@ -299,6 +299,10 @@ pub enum LogicEvent {
     ///
     /// [`SyncCommand::FetchActivity`]: crate::SyncCommand::FetchActivity
     ChannelActivity { documents: Vec<DocumentActivity> },
+    /// The relay moved every read cursor of the user, and the activity that
+    /// follows was sent just before. It answers
+    /// [`SyncCommand::MarkAllRead`](crate::SyncCommand::MarkAllRead).
+    EverythingRead,
     /// The relay holds the new channel, answering
     /// [`SyncCommand::CreateChannel`](crate::SyncCommand::CreateChannel).
     /// `key` is the channel key sealed under the space key, for the catalogue

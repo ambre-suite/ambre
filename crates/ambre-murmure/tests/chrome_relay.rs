@@ -2342,7 +2342,7 @@ impl Spaces {
         let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
         let handle = leptos::mount::mount_to(mount, move || {
             view! {
-                <SpaceList relay=relay />
+                <SpaceList relay=relay send=send />
                 <NewChannelDialog relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
                 <SpaceScreen relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
             }

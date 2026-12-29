@@ -3265,6 +3265,23 @@ button.ambre-code-name:focus-visible {
     margin: var(--space-4) calc(var(--space-4) - var(--space-5)) 0;
 }
 
+/* The control that marks everything read lies on the row of the count, past it
+   (`MURMURE-1000`). It never waits for a hover, so a phone reaches it. */
+.murmure-unread-row {
+    position: relative;
+}
+
+.murmure-unread-row:has(.murmure-mark-all) > .murmure-shortcut {
+    padding-right: calc(var(--space-4) + 32px);
+}
+
+.murmure-unread-row > .murmure-mark-all {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    transform: translateY(-50%);
+}
+
 .murmure-shortcut[aria-disabled="true"] {
     cursor: default;
 }
