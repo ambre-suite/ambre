@@ -2590,6 +2590,7 @@ async fn the_formula_bar_takes_the_row_of_the_mockup() {
                         content=RwSignal::new("2400".to_owned())
                         on_action=Callback::new(|_| {})
                         locale=RwSignal::new(None)
+                        live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
                     />
                 </FormulaBar>
             </AppShell>
@@ -2817,16 +2818,23 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
     container.remove();
 }
 
-/// The rule the owner replaced. Under the shell sheets, a frame of a phone shows no
-/// formula bar, and a desktop frame shows it.
+/// `TRAME-UI-208`: under the shell sheets, a frame of a phone shows the formula
+/// bar while a cell is edited alone. A desktop frame always shows it.
 #[wasm_bindgen_test]
-async fn a_phone_shows_no_formula_bar() {
+async fn a_phone_shows_the_formula_bar_while_a_cell_is_edited() {
     use ambre_chrome::{AppShell, FormulaBar, Header, Toolbar};
     use leptos::mount::mount_to;
     /// The shell and token sheets, as the page loads them.
     const STYLES: &str = include_str!("../../ambre-app/styles.css");
     const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
-    for (width, shown) in [(400, false), (1280, true)] {
+    use ambre_trame::render::LiveEdit;
+    for (width, live, shown) in [
+        (400, LiveEdit::Closed, false),
+        (400, LiveEdit::Text, true),
+        (400, LiveEdit::Formula, true),
+        (1280, LiveEdit::Closed, true),
+        (1280, LiveEdit::Formula, true),
+    ] {
         let frame: web_sys::HtmlIFrameElement = document()
             .create_element("iframe")
             .unwrap()
@@ -2856,6 +2864,7 @@ async fn a_phone_shows_no_formula_bar() {
                             content=RwSignal::new("2400".to_owned())
                             on_action=Callback::new(|_| {})
                             locale=RwSignal::new(None)
+                            live=RwSignal::new(live)
                         />
                     </FormulaBar>
                 </AppShell>
@@ -2868,7 +2877,11 @@ async fn a_phone_shows_no_formula_bar() {
             .unwrap()
             .expect("the shell lays the row out");
         let height = bar.get_bounding_client_rect().height();
-        assert_eq!(height > 0.0, shown, "a frame of {width} px: {height} px");
+        assert_eq!(
+            height > 0.0,
+            shown,
+            "a frame of {width} px, {live:?}: {height} px"
+        );
         drop(handle);
         frame.remove();
     }
@@ -4512,6 +4525,7 @@ impl Grid {
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,
+                    live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
                     sel_stats: RwSignal::new(None),
                     ctx_scope: RwSignal::new(ambre_trame::ui::grid::MenuScope::default()),
                     zoom: RwSignal::new(ambre_core::Scale::ONE),
@@ -4655,6 +4669,7 @@ async fn a_composition_in_the_bar_keeps_its_keys() {
                 content=RwSignal::new(String::new())
                 on_action=Callback::new(move |a| action.set(Some(a)))
                 locale=RwSignal::new(None)
+                live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
             />
         }
     });
@@ -4696,6 +4711,7 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
                     content=content
                     on_action=Callback::new(move |a| action.set(Some(a)))
                     locale=RwSignal::new(None)
+                    live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
                 />
             }
         });
@@ -4734,6 +4750,88 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
         assert_eq!(grid.commits(), [wanted]);
         container.remove();
     }
+}
+
+/// The formula bar over `text`, while a formula is edited.
+async fn formula_bar_over(
+    text: &str,
+    action: RwSignal<Option<ambre_trame::render::FormulaAction>>,
+) -> (web_sys::Element, web_sys::HtmlInputElement) {
+    let content = RwSignal::new(text.to_owned());
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::FormulaBar
+                content=content
+                on_action=Callback::new(move |a| action.set(Some(a)))
+                locale=RwSignal::new(None)
+                live=RwSignal::new(ambre_trame::render::LiveEdit::Formula)
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let input = container.query_selector("input").unwrap();
+    let input = input.expect("the content field").dyn_into().unwrap();
+    (container, input)
+}
+
+/// `TRAME-UI-366`: the letters under the field are the formula, each reference
+/// in its colour. The two that name one cell share it.
+#[wasm_bindgen_test]
+async fn the_bar_colours_the_references_of_a_formula() {
+    let (container, input) = formula_bar_over("=A1+B2+$A$1", RwSignal::new(None)).await;
+    let layer = container.query_selector(".formula-ink").unwrap();
+    let layer = layer.expect("the layer under the field");
+    assert_eq!(layer.text_content().as_deref(), Some("=A1+B2+$A$1"));
+    assert_eq!(input.value(), "=A1+B2+$A$1");
+    let spans = layer.query_selector_all("span[style]").unwrap();
+    let styles: Vec<_> = (0..spans.length())
+        .filter_map(|i| spans.get(i)?.dyn_into::<web_sys::Element>().ok())
+        .map(|el| (el.text_content(), el.get_attribute("style")))
+        .collect();
+    let inks: Vec<_> = styles
+        .iter()
+        .filter_map(|(_, ink)| ink.clone())
+        .filter(|ink| ink.contains("--ref-"))
+        .collect();
+    assert_eq!(inks.len(), 3, "{styles:?}");
+    assert_eq!(inks[0], inks[2]);
+    assert_ne!(inks[0], inks[1]);
+    container.remove();
+}
+
+/// `TRAME-UI-364`: with the focus in the bar the `$` button turns the
+/// reference at its caret, and the focus stays. With the focus elsewhere it
+/// asks the grid.
+#[wasm_bindgen_test]
+async fn the_anchor_button_turns_the_reference_in_the_bar() {
+    let action = RwSignal::new(None);
+    let (container, input) = formula_bar_over("=A1+B2", action).await;
+    let button = container.query_selector(".formula-anchors").unwrap();
+    let button: web_sys::HtmlElement = button.expect("the button").dyn_into().unwrap();
+    button.click();
+    assert_eq!(
+        action.get_untracked(),
+        Some(ambre_trame::render::FormulaAction::TurnAnchors)
+    );
+    action.set(None);
+    input.focus().unwrap();
+    input.set_selection_range(3, 3).unwrap();
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let press = web_sys::PointerEvent::new_with_event_init_dict("mousedown", &init).unwrap();
+    button.dispatch_event(&press).unwrap();
+    assert!(press.default_prevented(), "the press takes no focus");
+    button.click();
+    leptos::task::tick().await;
+    assert_eq!(input.value(), "=$A$1+B2");
+    assert_eq!(action.get_untracked(), None);
+    assert_eq!(
+        document().active_element().as_ref(),
+        Some(input.as_ref()),
+        "the bar lost the focus"
+    );
+    container.remove();
 }
 
 /// `CHROME-720`: no control of the panel leaves it sideways, over one cell

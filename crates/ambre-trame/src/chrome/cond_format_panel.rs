@@ -20,11 +20,9 @@ use super::color::{theme_bg_default, theme_fg_default};
 use super::data_panel::DataSignals;
 use super::panel::{label, reach};
 use crate::message::{RuleScope, TrameCommand, Weight};
-use crate::ui::cond_format_form_state::{
-    Draft, Form, Msg, Operand, Place, Refused, Row, State, Toward,
-};
-use crate::ui::data_forms::format_line;
-use crate::ui::data_tools::{CONDITIONS, Condition, StyleChoice};
+use crate::ui::cond_format_form_state::{Draft, Msg, Operand, Place, Refused, Row, State, Toward};
+use crate::ui::data_forms::{format_line, swatch};
+use crate::ui::data_tools::{CONDITIONS, Colours, Condition, Stop, StyleChoice};
 use crate::ui::panel;
 
 /// The scopes the section lists, in the order of its list.
@@ -167,27 +165,18 @@ fn line_view(id: Id<CondFormat>, form: RwSignal<State>, send: Callback<Msg>) -> 
         Memo::new(move |_| form.with(|s| s.line(&id)))
     };
     let access = ambre_chrome::PageAccess::here();
-    let swatch = move || {
-        line.with(|l| l.as_ref().and_then(|l| l.entry.style.bg))
-            .map_or_else(
-                || "transparent".to_owned(),
-                |c| format!("#{:06x}", c.bits()),
-            )
-    };
+    let face = move || line.with(|l| l.as_ref().map(|l| swatch(&l.entry)));
     let words = Memo::new(move |_| {
         let language = ambre_chrome::language();
         line.with(|l| l.as_ref().map(|l| format_line(&l.entry, &language)))
             .unwrap_or_default()
     });
     let place = move || line.with(|l| l.as_ref().map_or(Place::Alone, |l| l.place));
-    let closed = move || {
-        access.writing() != ambre_chrome::Writing::Allowed
-            || line.with(|l| l.as_ref().is_none_or(|l| l.form == Form::None))
-    };
+    let closed = move || access.writing() != ambre_chrome::Writing::Allowed;
     let opened = id.clone();
     view! {
         <div class="ambre-trame-rule" data-rule=rule data-reach=reach(panel::COND_FORMAT_RULES)>
-            <span class="ambre-trame-rule-swatch" style:background=swatch></span>
+            <span class="ambre-trame-rule-swatch" style:background=move || face().unwrap_or_default()></span>
             <button
                 type="button"
                 class="ambre-trame-name-go"
@@ -245,12 +234,16 @@ fn refusal(why: Refused) -> Option<&'static str> {
             "These cells do not exist. Write them as C2:C8."
         )),
         Refused::Values => Some(ambre_commands::tr!("Fill in each value.")),
+        Refused::Ranks => Some(ambre_commands::tr!("Write a whole number above 0.")),
+        Refused::Share => Some(ambre_commands::tr!(
+            "Write a percentage above 0, and 100 at most."
+        )),
         Refused::Style => Some(ambre_commands::tr!("Pick a fill, a text colour or bold.")),
     }
 }
 
 /// The form of the format being written: its cells, a condition with its
-/// values (`TRAME-UI-236`), and a style. The style is a preset, or Custom with
+/// values (`TRAME-UI-236`), then its colours (`TRAME-UI-345`) or a style. The style is a preset, or Custom with
 /// a fill, a text colour and a bold (`TRAME-UI-242`).
 fn fields(
     form: RwSignal<State>,
@@ -302,7 +295,7 @@ fn fields(
     let wrong_cells = Signal::derive(move || refused.get() == Refused::Cells);
     let sound = Signal::stored(false);
     view! {
-        <span class="ambre-kit-control" data-reach=reach(panel::COND_FORMAT_NEW)>
+        <div class="ambre-trame-form" data-reach=reach(panel::COND_FORMAT_NEW)>
             <Field label=ambre_commands::tr!("Cells")>
                 {typed(ambre_commands::tr!("Cells"), form, |d| d.cells.clone(), wrong_cells, Callback::new(move |v| send.run(Msg::CellsTyped(v))))}
             </Field>
@@ -330,15 +323,26 @@ fn fields(
                     })}
                 }
             }}
-            <Field label=ambre_commands::tr!("Style")>
-                <Select
-                    label=ambre_commands::tr!("Style")
-                    choices=styles
-                    selected=choice_at
-                    on_pick=pick_choice
-                />
-            </Field>
-            {move || (choice.get() == Some(StyleChoice::Custom)).then(|| custom_style(form, theme, send))}
+            {move || {
+                let stops = condition.get().stops();
+                if stops.is_empty() {
+                    let styles = styles.clone();
+                    view! {
+                        <Field label=ambre_commands::tr!("Style")>
+                            <Select
+                                label=ambre_commands::tr!("Style")
+                                choices=styles
+                                selected=choice_at
+                                on_pick=pick_choice
+                            />
+                        </Field>
+                        {move || (choice.get() == Some(StyleChoice::Custom)).then(|| custom_style(form, theme, send))}
+                    }.into_any()
+                } else {
+                    let colours = stops.iter().map(|stop| stop_colour(*stop, form, send)).collect_view();
+                    view! { <div class="ambre-trame-stops">{colours}</div> }.into_any()
+                }
+            }}
             {move || refusal(refused.get()).map(|words| view! {
                 <p class="ambre-trame-protect-note" role="alert">{words}</p>
             })}
@@ -356,7 +360,7 @@ fn fields(
                     on_press=Callback::new(move |()| send.run(Msg::CancelPressed))
                 />
             </div>
-        </span>
+        </div>
     }
     .into_any()
 }
@@ -379,6 +383,27 @@ fn typed(
             prop:value=move || form.with(|s| s.draft().map(shown).unwrap_or_default())
             on:input=move |ev| on_typed.run(event_target_value(&ev))
         />
+    }
+}
+
+/// The field of one colour of a scale or of a bar (`TRAME-UI-345`).
+fn stop_colour(stop: Stop, form: RwSignal<State>, send: Callback<Msg>) -> impl IntoView {
+    let label = ambre_commands::shown(&stop.label());
+    let current = Signal::derive(move || form.with(|s| s.draft().map(|d| d.colours.at(stop))));
+    view! {
+        <Field label=label>
+            <span class="ambre-kit-control ambre-trame-cf-custom">
+                <ColorPopover
+                    title=label
+                    icon=icondata::LuPaintBucket
+                    face=ambre_chrome::ColourFace::Dot
+                    current=current
+                    default=Signal::stored(Colours::default().at(stop))
+                    reset_label=ambre_commands::tr!("The usual colour")
+                    on_pick=Callback::new(move |c: Option<Rgb>| send.run(Msg::ColourPicked(stop, c)))
+                />
+            </span>
+        </Field>
     }
 }
 

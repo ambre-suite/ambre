@@ -90,7 +90,8 @@ impl std::fmt::Debug for TrameEvent {
                 active,
                 page,
                 frozen,
-            } => fields!("SheetList", sheets, hidden, active, page, frozen),
+                editing,
+            } => fields!("SheetList", sheets, hidden, active, page, frozen, editing),
             Self::LocaleState { document, reader } => fields!("LocaleState", document, reader),
             Self::Error { refusal } => fields!("Error", refusal),
             Self::LinesMoved {

@@ -277,9 +277,18 @@ impl TrameState {
         let rules = self.cond_formats_of(sheet.id, sheet.index);
         let mut written = Vec::with_capacity(rules.len());
         for rule in &rules {
+            let outcome = super::xlsx_conditions::excel_outcome(&rule.rule);
             let rank = u32::try_from(written.len() + 1).unwrap_or(u32::MAX);
             match super::xlsx_conditions::excel_condition(rule, rank, &excel_formula) {
-                Some(excel) => written.push(excel),
+                Some(excel) => {
+                    written.push(excel);
+                    if outcome == Outcome::Approximated {
+                        report.record(
+                            TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
+                            outcome,
+                        );
+                    }
+                }
                 None => report.record(
                     TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
                     Outcome::Dropped,

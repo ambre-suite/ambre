@@ -2636,7 +2636,57 @@ button.ambre-code-name:focus-visible {
     user-select: none;
 }
 
+.ambre-formulabar .formula-field {
+    position: relative;
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    min-width: 0;
+}
+
+/* The text of a formula, its references in the colours the grid frames their
+   cells in (`TRAME-UI-366`). It stands under the field, letter for letter. */
+.ambre-formulabar .formula-ink {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: pre;
+    color: var(--text);
+    pointer-events: none;
+}
+
+.ambre-formulabar .formula-ink > span {
+    flex-shrink: 0;
+}
+
+.ambre-formulabar .formula-field[data-live="formula"] > .formula-input {
+    color: transparent;
+    caret-color: var(--text);
+}
+
+/* The `$` button turns the anchors of the reference at the caret. A phone has
+   no `F4` (`TRAME-UI-364`). */
+.ambre-formulabar .formula-anchors {
+    flex-shrink: 0;
+    min-width: var(--control-sm);
+    height: var(--control-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-formulabar .formula-anchors:hover {
+    background: var(--surface-hover);
+}
+
 .ambre-formulabar .formula-input {
+    position: relative;
     flex: 1;
     align-self: stretch;
     border: none;
@@ -2659,15 +2709,15 @@ button.ambre-code-name:focus-visible {
 .ambre-shell > .ambre-tabstrip { grid-row: 5; }
 .ambre-shell > .ambre-statusbar { grid-row: 6; }
 
-/* A phone shows no formula bar, as the phone mockup draws none: the cell
-   edits in place, and its row of the shell collapses (TRAME-UI-208). The
-   narrow layout is the base, and a wider window adds the bar. */
-.ambre-shell > .ambre-formulabar {
+/* A phone shows the formula bar while a cell is edited, and its row of the
+   shell collapses otherwise (TRAME-UI-208). The narrow layout is the base,
+   and a wider window keeps the bar. */
+.ambre-shell > .ambre-formulabar:not(:has([data-live])) {
     display: none;
 }
 
 @media (min-width: 600px) {
-    .ambre-shell > .ambre-formulabar {
+    .ambre-shell > .ambre-formulabar:not(:has([data-live])) {
         display: flex;
     }
 }
@@ -5307,13 +5357,35 @@ button.ambre-code-name:focus-visible {
 
 .ambre-btn-secondary.ambre-trame-protect-add {
     padding: var(--space-2) var(--space-4);
+    font-family: inherit;
     font-size: var(--font-small);
+}
+
+/* A form of the panel: each label above its field, both as wide as the
+   section (`TRAME-UI-330`, `TRAME-UI-345`). */
+.ambre-trame-form {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+/* The colours of a scale, side by side from the lowest to the highest. */
+.ambre-trame-stops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+}
+
+.ambre-trame-stops > .ambre-kit-field {
+    display: grid;
+    gap: var(--space-2);
 }
 
 /* The number pattern of the panel, its result and its buttons
    (`TRAME-UI-330`). The line of the result keeps its height while the answer
    is on its way. */
-.ambre-trame-pattern {
+.ambre-kit-text.ambre-trame-pattern {
     font-family: ui-monospace, monospace;
 }
 
@@ -5330,6 +5402,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-pattern-row button {
     padding: var(--space-2) var(--space-3);
+    font-family: inherit;
     font-size: var(--font-small);
 }
 
@@ -6199,6 +6272,9 @@ button.ambre-code-name:focus-visible {
 
 .ambre-select-list {
     position: fixed;
+    /* The height the list measures is the one it is cut to, frame included
+       (`CHROME-740`). */
+    box-sizing: border-box;
     z-index: 900;
     min-width: 160px;
     max-height: 280px;

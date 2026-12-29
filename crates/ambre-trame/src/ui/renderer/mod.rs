@@ -42,15 +42,19 @@ mod floating;
 mod layout;
 /// The overlay layer: headers, selection, marching ants, badges, filter buttons.
 mod overlay;
+/// The frames of the cells an open formula reads.
+mod references;
 /// The timings of the phases of one frame.
 mod stats;
 
 pub use cells::draw_cells;
 pub(crate) use cells::{Pane, sheet_axes};
-pub use edit::draw_edit;
+pub use edit::{draw_edit, edit_origin, lay_edit};
 pub use floating::draw_floating;
 use layout::{CellSpan, DIRTY_VEIL_ALPHA, ERROR_MARK_SIZE, rows_cols_in_strip, screen_layout};
+pub(crate) use overlay::draw_fill_handle;
 pub use overlay::draw_overlay;
+pub(crate) use references::draw_references;
 pub use stats::DrawStats;
 // Exposed to the test module (which calls it as `super::lu_funnel_polyline`).
 #[cfg(test)]

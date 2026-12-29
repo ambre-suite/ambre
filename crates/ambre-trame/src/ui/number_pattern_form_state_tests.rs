@@ -82,3 +82,29 @@ fn general_clears_the_format_and_the_field() {
     assert_eq!(given(sent), Some(CellFormat::General));
     assert_eq!(state.pattern(), "");
 }
+
+/// `TRAME-436`: the field shows and takes the marks of the document, and the
+/// commands carry the stored form.
+#[test]
+fn the_field_takes_the_marks_of_the_document() {
+    let french = ambre_client_core::DocumentLocale::parse("fr").expect("a language");
+    let marks = PatternMarks::of(&french.forms());
+    let mut state = State::default();
+    state.update(Msg::MarksShown(marks));
+    state.update(Msg::CellShown(custom("0.0%")));
+    assert_eq!(state.pattern(), "0,0%");
+    let asked = state.update(Msg::Typed("# ##0,00".to_owned()));
+    assert!(matches!(
+        asked,
+        Some(TrameCommand::TryPattern { pattern }) if pattern.as_str() == "#,##0.00"
+    ));
+    let shown = PatternShown::Number(Redacted::new("5,00".to_owned()));
+    state.update(answer("#,##0.00", shown.clone()));
+    assert_eq!(state.result(), Some((CellPos::default(), &shown)));
+    assert_eq!(
+        given(state.update(Msg::ApplyPressed)),
+        Some(custom("#,##0.00"))
+    );
+    state.update(Msg::ReadyPressed(READY[0]));
+    assert_eq!(state.pattern(), "#\u{202f}##0,00");
+}

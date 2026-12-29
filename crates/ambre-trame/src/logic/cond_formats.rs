@@ -5,6 +5,7 @@
 // viewport merges over the stored style, and never a write: the stored style
 // stays the author's (`TRAME-FEAT-028`).
 
+use super::cond_spread::{Painted, Spread};
 use super::following::FollowingRange;
 use super::repaint::Repaint;
 use super::*;
@@ -48,7 +49,7 @@ pub(in crate::logic) enum StoredCondRule {
     IsNotEmpty,
     IsError,
     /// The colour of each value between the lowest and the highest one of the
-    /// range. No command writes this kind or one below it yet.
+    /// range (`TRAME-431`).
     ColorScale2 {
         min_color: Rgb,
         max_color: Rgb,
@@ -301,8 +302,7 @@ impl TrameState {
     }
 
     /// The stored form of `rule`, each formula operand bound to the lines it
-    /// names. `None` for a kind this build does not store: the scales, the
-    /// bar and the top-N wait for the second pass of the data tools.
+    /// names. `None` when an operand names a sheet no tab carries.
     fn stored_cond_rule(&self, rule: &CondFormatKind) -> Option<StoredCondRule> {
         let lines = self.sheet_lines();
         let operand = |text: &str| -> Option<String> {
@@ -331,13 +331,27 @@ impl TrameState {
             CondFormatKind::IsEmpty => StoredCondRule::IsEmpty,
             CondFormatKind::IsNotEmpty => StoredCondRule::IsNotEmpty,
             CondFormatKind::IsError => StoredCondRule::IsError,
-            CondFormatKind::ColorScale2 { .. }
-            | CondFormatKind::ColorScale3 { .. }
-            | CondFormatKind::DataBar { .. }
-            | CondFormatKind::TopN(_)
-            | CondFormatKind::BottomN(_)
-            | CondFormatKind::TopNPercent(_)
-            | CondFormatKind::BottomNPercent(_) => return None,
+            CondFormatKind::ColorScale2 {
+                min_color,
+                max_color,
+            } => StoredCondRule::ColorScale2 {
+                min_color: *min_color,
+                max_color: *max_color,
+            },
+            CondFormatKind::ColorScale3 {
+                min_color,
+                mid_color,
+                max_color,
+            } => StoredCondRule::ColorScale3 {
+                min_color: *min_color,
+                mid_color: *mid_color,
+                max_color: *max_color,
+            },
+            CondFormatKind::DataBar { color } => StoredCondRule::DataBar { color: *color },
+            CondFormatKind::TopN(count) => StoredCondRule::TopN(*count),
+            CondFormatKind::BottomN(count) => StoredCondRule::BottomN(*count),
+            CondFormatKind::TopNPercent(share) => StoredCondRule::TopNPercent(*share),
+            CondFormatKind::BottomNPercent(share) => StoredCondRule::BottomNPercent(*share),
         })
     }
 
@@ -452,7 +466,13 @@ impl TrameState {
                     CondFormatKind::IsEmpty => Test::IsEmpty,
                     CondFormatKind::IsNotEmpty => Test::IsNotEmpty,
                     CondFormatKind::IsError => Test::IsError,
-                    _ => Test::Never,
+                    CondFormatKind::ColorScale2 { .. }
+                    | CondFormatKind::ColorScale3 { .. }
+                    | CondFormatKind::DataBar { .. }
+                    | CondFormatKind::TopN(_)
+                    | CondFormatKind::BottomN(_)
+                    | CondFormatKind::TopNPercent(_)
+                    | CondFormatKind::BottomNPercent(_) => Test::Spread(self.spread_of(&rule)),
                 };
                 (rule, test)
             })
@@ -465,15 +485,20 @@ impl TrameState {
     }
 
     /// `repaint`, widened to every rule whose result can move with another
-    /// cell than the one it colours: a formula, or an operand that is one.
-    /// A value written anywhere then repaints the cells such a rule colours.
+    /// cell than the one it colours. A value written anywhere repaints the
+    /// cells a formula colours. One written in the range of a scale, a bar or
+    /// a ranking repaints that range (`TRAME-357`).
     pub(super) fn widen_for_cond_formats(&self, repaint: Repaint) -> Repaint {
-        if !matches!(repaint, Repaint::Cells(Some(_))) {
+        let Repaint::Cells(Some(written)) = repaint else {
             return repaint;
-        }
+        };
         self.cond_formats()
             .into_iter()
-            .filter(|rule| rule.rule.reads_other_cells())
+            .filter(|rule| match rule.rule.reads() {
+                Reads::Itself => false,
+                Reads::ItsRange => rule.rect.overlaps(written),
+                Reads::AnyCell => true,
+            })
             .fold(repaint, |held, rule| held.with_rect(rule.rect))
     }
 }
@@ -499,7 +524,18 @@ enum Test {
     IsEmpty,
     IsNotEmpty,
     IsError,
-    Never,
+    /// The place of the number in the range, `None` when the rule marks none.
+    Spread(Option<Spread>),
+}
+
+/// The cells the result of a rule moves with.
+enum Reads {
+    /// The one it colours.
+    Itself,
+    /// Every cell of its range.
+    ItsRange,
+    /// Any cell: a formula, or an operand that is one.
+    AnyCell,
 }
 
 /// One operand of a rule: a value, or a formula moved to each cell tested.
@@ -511,15 +547,28 @@ enum Operand {
 }
 
 impl CondTests<'_> {
-    /// The style of the first rule that matches the cell `at`, which shows
-    /// `shown` (`TRAME-FEAT-018`). `None` when no rule covers the cell or
-    /// none matches.
-    pub(super) fn style_at(&self, at: CellPos, shown: &str) -> Option<CondStyle> {
+    /// What the first rule that matches the cell `at`, which shows `shown`,
+    /// draws over it (`TRAME-FEAT-018`). `None` when no rule covers the cell
+    /// or none matches.
+    pub(super) fn style_at(&self, at: CellPos, shown: &str) -> Option<Painted> {
         self.rules
             .iter()
             .filter(|(rule, _)| rule.rect.contains(at))
-            .find(|(rule, test)| self.matches(test, rule.rect.top_left, at, shown))
-            .map(|(rule, _)| rule.style)
+            .find_map(|(rule, test)| match test {
+                Test::Spread(spread) => spread.as_ref()?.paint(self.number_at(at)?, rule.style),
+                _ => self
+                    .matches(test, rule.rect.top_left, at, shown)
+                    .then_some(Painted::plain(rule.style)),
+            })
+    }
+
+    /// The finite number the cell `at` holds.
+    fn number_at(&self, at: CellPos) -> Option<f64> {
+        let state = self.state;
+        match state.engine.evaluated_value(state.active_cell_id(at)) {
+            Some(CellValue::Number(n)) if n.is_finite() => Some(n),
+            _ => None,
+        }
     }
 
     /// Whether `test` holds for the cell `at` of a rule anchored at `anchor`.
@@ -557,7 +606,8 @@ impl CondTests<'_> {
             Test::IsEmpty => matches!(value, CellValue::Empty),
             Test::IsNotEmpty => !matches!(value, CellValue::Empty),
             Test::IsError => matches!(value, CellValue::Error(_)),
-            Test::Never => false,
+            // `style_at` places a number itself.
+            Test::Spread(_) => false,
         }
     }
 
@@ -588,19 +638,34 @@ impl CondTests<'_> {
 }
 
 impl CondFormatKind {
-    /// Whether the rule's result can move with a cell other than the one it
-    /// colours: a formula, or an operand that is one.
-    fn reads_other_cells(&self) -> bool {
-        let formula = |text: &str| text.starts_with('=');
+    /// The cells the rule's result moves with.
+    fn reads(&self) -> Reads {
+        let formula = |text: &str| {
+            if text.starts_with('=') {
+                Reads::AnyCell
+            } else {
+                Reads::Itself
+            }
+        };
         match self {
             Self::GreaterThan(v)
             | Self::LessThan(v)
             | Self::Equal(v)
             | Self::Contains(v)
             | Self::StartsWith(v) => formula(v),
-            Self::Between { low, high } => formula(low) || formula(high),
-            Self::Formula(_) => true,
-            _ => false,
+            Self::Between { low, high } => match formula(low) {
+                Reads::Itself => formula(high),
+                reads => reads,
+            },
+            Self::Formula(_) => Reads::AnyCell,
+            Self::IsEmpty | Self::IsNotEmpty | Self::IsError => Reads::Itself,
+            Self::ColorScale2 { .. }
+            | Self::ColorScale3 { .. }
+            | Self::DataBar { .. }
+            | Self::TopN(_)
+            | Self::BottomN(_)
+            | Self::TopNPercent(_)
+            | Self::BottomNPercent(_) => Reads::ItsRange,
         }
     }
 }

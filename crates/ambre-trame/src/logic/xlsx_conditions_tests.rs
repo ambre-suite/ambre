@@ -88,8 +88,53 @@ fn a_trame_rule_leaves_as_excel_states_it() {
     assert_eq!(rule.priority, 7);
     assert_eq!(rule.ranges[0].to_string(), "B2:B5");
     assert_eq!(rule.highlight.weight, Weight::Bold);
-    let bar = CondFormatKind::DataBar {
-        color: ambre_core::Rgb::from_bits(1),
+}
+
+/// `TRAME-IO-134`, `TRAME-IO-133`: a scale, a bar and a ranking leave as Excel
+/// states them and come back the same. A share Excel cannot state is rounded
+/// and says so.
+#[test]
+fn a_rule_over_a_range_leaves_and_comes_back() {
+    use ambre_core::Rgb;
+    let share = |n| Bounded::<Percent>::new(n).expect("a share");
+    let (low, middle, high) = (Rgb::from_bits(1), Rgb::from_bits(2), Rgb::from_bits(3));
+    let there_and_back = |rule: CondFormatKind| {
+        let outcome = excel_outcome(&rule);
+        let excel = excel_condition(&placed(rule), 1, &|_| None).expect("a rule");
+        (trame_kind(&excel.test, at("B2"), at("B2")), outcome)
     };
-    assert!(excel_condition(&placed(bar), 1, &formula).is_none());
+    for rule in [
+        CondFormatKind::ColorScale2 {
+            min_color: low,
+            max_color: high,
+        },
+        CondFormatKind::ColorScale3 {
+            min_color: low,
+            mid_color: middle,
+            max_color: high,
+        },
+        CondFormatKind::DataBar { color: low },
+        CondFormatKind::TopN(Count::new(3)),
+        CondFormatKind::BottomN(Count::new(1_000)),
+        CondFormatKind::TopNPercent(share(10.0)),
+        CondFormatKind::BottomNPercent(share(100.0)),
+    ] {
+        assert_eq!(there_and_back(rule.clone()), (Some(rule), Outcome::Carried));
+    }
+    for (rule, near) in [
+        (
+            CondFormatKind::TopNPercent(share(12.5)),
+            CondFormatKind::TopNPercent(share(13.0)),
+        ),
+        (
+            CondFormatKind::BottomNPercent(share(0.2)),
+            CondFormatKind::BottomNPercent(share(1.0)),
+        ),
+        (
+            CondFormatKind::TopN(Count::new(2_000)),
+            CondFormatKind::TopN(Count::new(1_000)),
+        ),
+    ] {
+        assert_eq!(there_and_back(rule), (Some(near), Outcome::Approximated));
+    }
 }

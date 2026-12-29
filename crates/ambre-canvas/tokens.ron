@@ -59,6 +59,14 @@ Tokens(
             mark_green:  "#3f8a2f",
             mark_ochre:  "#8f6a00",
             mark_slate:  "#5b6472",
+            // The cells a typed formula reads, one colour a reference, in the
+            // gestures mockup (`research/mockups/trame-daily-gestures.html`).
+            ref_1:       "#1f6fb5",
+            ref_2:       "#b02a6b",
+            ref_3:       "#2f7d3a",
+            ref_4:       "#8a4fc2",
+            ref_5:       "#a65a00",
+            ref_6:       "#0f7c80",
             // The tag of each home region in the command palette, as the
             // shared chrome mockup colours it. The context panel takes the
             // accent, as the mockup does.
@@ -102,6 +110,14 @@ Tokens(
             mark_green:  "#3f8a2f",
             mark_ochre:  "#8f6a00",
             mark_slate:  "#5b6472",
+            // The cells a typed formula reads, one colour a reference, in the
+            // gestures mockup (`research/mockups/trame-daily-gestures.html`).
+            ref_1:       "#6db3f2",
+            ref_2:       "#f08ab8",
+            ref_3:       "#7fce8b",
+            ref_4:       "#c49bf0",
+            ref_5:       "#f0b060",
+            ref_6:       "#5fd0d4",
             home_status_bar:   "#3fc2bd",
             home_creation_bar: "#7cc46a",
             home_context_menu: "#d9b040",

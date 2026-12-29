@@ -13,14 +13,16 @@ use super::xlsx_export::excel_ref;
 use super::xlsx_rules::clipped;
 use crate::logic::formula::text::{CellText, SourceForm};
 use crate::logic::formula::types::finite_number;
-use crate::message::{CondFormatKind, CondFormatPriority, CondStyle, literal_of};
+use crate::message::{CondFormatKind, CondFormatPriority, CondStyle, Percent, Ranks, literal_of};
 use crate::message::{TrameConstruct, TrameReport};
 use ambre_bus::interop::{Occurrences, Outcome};
 use ambre_core::index::Delta;
-use ambre_core::{Count, Rank};
+use ambre_core::{Bounded, Count, Rank};
 use ambre_xlsx::book::QUOTE_PREFIX;
 use ambre_xlsx::cellref::{CellRange, CellRef};
-use ambre_xlsx::conditional::{CellIs, Condition, ConditionalFormat, Highlight, quoted, unquoted};
+use ambre_xlsx::conditional::{
+    CellIs, Condition, ConditionalFormat, Highlight, RankEnd, RankUnit, quoted, unquoted,
+};
 use ambre_xlsx::formula::{Formula, shift};
 use ambre_xlsx::report::XlsxConstruct;
 
@@ -120,6 +122,34 @@ fn trame_kind(test: &Condition, origin: CellRef, at: CellRef) -> Option<CondForm
         Condition::Blank => CondFormatKind::IsEmpty,
         Condition::NotBlank => CondFormatKind::IsNotEmpty,
         Condition::Error => CondFormatKind::IsError,
+        Condition::Scale {
+            low,
+            middle: None,
+            high,
+        } => CondFormatKind::ColorScale2 {
+            min_color: *low,
+            max_color: *high,
+        },
+        Condition::Scale {
+            low,
+            middle: Some(middle),
+            high,
+        } => CondFormatKind::ColorScale3 {
+            min_color: *low,
+            mid_color: *middle,
+            max_color: *high,
+        },
+        Condition::Bar(color) => CondFormatKind::DataBar { color: *color },
+        Condition::Ranking { end, unit, rank } => match (end, unit) {
+            (RankEnd::Highest, RankUnit::Cells) => CondFormatKind::TopN(Count::new(rank.get())),
+            (RankEnd::Lowest, RankUnit::Cells) => CondFormatKind::BottomN(Count::new(rank.get())),
+            (RankEnd::Highest, RankUnit::Percent) => {
+                CondFormatKind::TopNPercent(Bounded::<Percent>::new(rank.get() as f32)?)
+            }
+            (RankEnd::Lowest, RankUnit::Percent) => {
+                CondFormatKind::BottomNPercent(Bounded::<Percent>::new(rank.get() as f32)?)
+            }
+        },
     })
 }
 
@@ -138,6 +168,46 @@ fn literal(text: &str) -> String {
         format!("{QUOTE_PREFIX}{text}")
     } else {
         text.to_owned()
+    }
+}
+
+/// The highest rank a `top10` rule of Excel takes.
+const TOP_RANK: u32 = 1_000;
+
+/// The Excel ranking of `count` cells.
+fn ranking(end: RankEnd, count: Count<Ranks>) -> Condition {
+    Condition::Ranking {
+        end,
+        unit: RankUnit::Cells,
+        rank: Count::new(count.get().clamp(1, TOP_RANK)),
+    }
+}
+
+/// The Excel ranking of `share` percent, which Excel takes whole.
+fn share_ranking(end: RankEnd, share: Bounded<Percent>) -> Condition {
+    Condition::Ranking {
+        end,
+        unit: RankUnit::Percent,
+        rank: Count::new(share.get().round().max(1.0) as u32),
+    }
+}
+
+/// How faithfully Excel states `rule`. Its rankings take a whole percentage,
+/// and a thousand cells at most (`TRAME-IO-133`).
+pub(super) fn excel_outcome(rule: &CondFormatKind) -> Outcome {
+    let whole = match rule {
+        CondFormatKind::TopN(count) | CondFormatKind::BottomN(count) => {
+            (1..=TOP_RANK).contains(&count.get())
+        }
+        CondFormatKind::TopNPercent(share) | CondFormatKind::BottomNPercent(share) => {
+            share.get() >= 1.0 && share.get().fract() == 0.0
+        }
+        _ => true,
+    };
+    if whole {
+        Outcome::Carried
+    } else {
+        Outcome::Approximated
     }
 }
 
@@ -202,7 +272,28 @@ pub(super) fn excel_condition(
         CondFormatKind::IsEmpty => Condition::Blank,
         CondFormatKind::IsNotEmpty => Condition::NotBlank,
         CondFormatKind::IsError => Condition::Error,
-        _ => return None,
+        CondFormatKind::ColorScale2 {
+            min_color,
+            max_color,
+        } => Condition::Scale {
+            low: *min_color,
+            middle: None,
+            high: *max_color,
+        },
+        CondFormatKind::ColorScale3 {
+            min_color,
+            mid_color,
+            max_color,
+        } => Condition::Scale {
+            low: *min_color,
+            middle: Some(*mid_color),
+            high: *max_color,
+        },
+        CondFormatKind::DataBar { color } => Condition::Bar(*color),
+        CondFormatKind::TopN(count) => ranking(RankEnd::Highest, *count),
+        CondFormatKind::BottomN(count) => ranking(RankEnd::Lowest, *count),
+        CondFormatKind::TopNPercent(share) => share_ranking(RankEnd::Highest, *share),
+        CondFormatKind::BottomNPercent(share) => share_ranking(RankEnd::Lowest, *share),
     };
     Some(ConditionalFormat {
         ranges: vec![range],

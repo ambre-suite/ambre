@@ -81,7 +81,7 @@ fn a_stored_rule_fills_the_form() {
 /// its values and its range.
 #[test]
 fn a_format_reads_on_one_line() {
-    let entry = CondFormatEntry {
+    let mut entry = CondFormatEntry {
         id: Id::mint_from(ambre_core::PeerId::new(1), ambre_core::IdCounter::new(0)),
         range: CellRect::spanning(at(1, 2), at(5, 4)),
         rule: CondFormatKind::Between {
@@ -96,6 +96,40 @@ fn a_format_reads_on_one_line() {
         "Between 1 \u{2013} 9 \u{b7} C2:E6"
     );
     assert_eq!(a1(CellRect::cell(at(0, 27))), "AB1");
+    assert_eq!(swatch(&entry), "#ffc7ce");
+    let (low, high) = (
+        ambre_core::Rgb::from_bits(0xF8_69_6B),
+        ambre_core::Rgb::from_bits(0x0A),
+    );
+    for (rule, line, face) in [
+        (
+            CondFormatKind::ColorScale2 {
+                min_color: low,
+                max_color: high,
+            },
+            "Scale of two colours",
+            "linear-gradient(to right, #f8696b, #00000a)",
+        ),
+        (
+            CondFormatKind::ColorScale3 {
+                min_color: low,
+                mid_color: high,
+                max_color: low,
+            },
+            "Scale of three colours",
+            "linear-gradient(to right, #f8696b, #00000a, #f8696b)",
+        ),
+        (CondFormatKind::DataBar { color: high }, "Bars", "#00000a"),
+        (
+            CondFormatKind::TopN(ambre_core::Count::new(3)),
+            "Highest values 3",
+            "#ffc7ce",
+        ),
+    ] {
+        entry.rule = rule;
+        assert_eq!(format_line(&entry, &en), format!("{line} \u{b7} C2:E6"));
+        assert_eq!(swatch(&entry), face);
+    }
 }
 
 /// `TRAME-UI-241`: the list of views opens a view, leaves the one open,

@@ -1154,6 +1154,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A user edits a conditional format | MVP | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[x]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
 | `[x]` A user types a number format | MVP | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
+| `[x]` A sheet colours its cells by their values | MVP | the engine stores scales of two and three colours, bars in the cells and the highest or lowest values, and an import alone brings one. The panel of the conditional formats creates and edits each. Done when a row binding each reads `verified` |
 
 ### Toile
 

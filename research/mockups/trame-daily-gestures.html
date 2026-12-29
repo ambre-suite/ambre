@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trame: seven gestures of every day</title>
+<meta name="claude:search" content="An interactive mockup of a spreadsheet. Seven tabs: references of a formula in colour and picked on the grid, function completion, the cursors of colleagues, special paste, duplicate rows, a text split into columns, and pictures over the cells. It ends on seven questions.">
+<style>
+/* The tokens are those of shared-chrome.html. Layout: a story per tab, a live sheet beside its panel, then the notes of the story. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#8a8174;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --ok:#2f8f5b; --paper:#fffdf9; --sheet-border:#d6d0c4;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --scrim:#1f1b1640;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);padding:20px 16px 48px}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.mock{display:grid;grid-template-columns:minmax(0,1fr) 284px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden;min-height:470px}
+.left{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.fb{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);position:relative}
+.fb .fx{flex:1;min-width:0;color:var(--muted);font:13px ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--accent-soft);font-size:13px;flex-wrap:wrap}.vbar b{flex:1}
+.gridbox{overflow:auto;flex:1}
+table{border-collapse:collapse;font-size:13px;width:100%;min-width:420px}
+th{background:var(--sunken);color:var(--muted);font-weight:500;font-size:12px;padding:3px 8px;border:1px solid var(--line)}
+td{border:1px solid var(--line);padding:4px 8px;cursor:cell;height:28px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.in{background:var(--accent-soft)}td.at{outline:2px solid var(--accent);outline-offset:-2px}
+td.lock{background-image:repeating-linear-gradient(135deg,var(--line) 0 1px,transparent 1px 7px)}
+.toast{margin:8px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;font-size:13px;background:var(--surface)}
+.sel,.num{height:30px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);padding:0 8px;width:100%;min-width:0}
+.side{padding:12px 14px;display:grid;gap:10px;align-content:start;font-size:13px}
+.side h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0}
+.side label{display:grid;gap:3px;color:var(--muted);font-size:12px}.side label .sel,.side label .num{font-size:13px;color:var(--ink)}
+.li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 9px;min-height:36px}
+.li .t{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}.li small{display:block;color:var(--faint);font-size:11px}
+.li.on{border-color:var(--accent);background:var(--accent-soft)}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid var(--line-strong)}
+.ib{width:26px;height:26px;border-radius:6px;color:var(--muted);flex:none}.ib:hover{background:var(--sunken);color:var(--ink)}.ib:disabled{opacity:.3}
+.btn{border:1px solid var(--line-strong);border-radius:8px;padding:5px 11px;font-weight:600;font-size:13px}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.warn{border-left:3px solid var(--accent);padding:2px 0 2px 9px;color:var(--muted);font-size:12px;margin:0}
+.ck{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:13px!important}.ck input{accent-color:var(--accent)}
+.tw{overflow-x:auto}.cmp{min-width:0}.cmp th,.cmp td{text-align:left;padding:6px 9px;cursor:auto;height:auto;vertical-align:top}
+@media (max-width:700px){.mock{grid-template-columns:minmax(0,1fr)}.left{border-right:0;border-bottom:1px solid var(--line)}}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 8px}.card ul,.card ol{margin:0;padding-left:18px}.card li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.btn:disabled{opacity:.35;cursor:default}table{table-layout:fixed}th:first-child{width:38px}td{white-space:nowrap}td.home{overflow:visible;z-index:3}td.home span.f{background:var(--surface);padding-right:6px}
+/* This page: the references of a formula, the lists, the peers and the pictures. */
+:root{--r0:#1f6fb5;--r1:#b02a6b;--r2:#2f7d3a;--r3:#8a4fc2;--r4:#a65a00;--r5:#0f7c80}
+:root[data-theme="dark"]{--r0:#6db3f2;--r1:#f08ab8;--r2:#7fce8b;--r3:#c49bf0;--r4:#f0b060;--r5:#5fd0d4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--r0:#6db3f2;--r1:#f08ab8;--r2:#7fce8b;--r3:#c49bf0;--r4:#f0b060;--r5:#5fd0d4}}
+.fx2{position:relative;flex:1;min-width:0;height:30px;font:13px/28px ui-monospace,monospace}
+.fx2 .ink,.fx2 input{position:absolute;inset:0;margin:0;padding:0 8px;border:1px solid var(--line);border-radius:8px;font:inherit;white-space:pre;overflow:hidden;width:100%;letter-spacing:0}
+.fx2 .ink{background:var(--sunken);pointer-events:none}.fx2 input{background:none;color:transparent;caret-color:var(--ink)}
+.fx2 .ink b{font-weight:600;border-radius:3px}
+.list{position:absolute;top:44px;left:126px;z-index:5;width:min(330px,calc(100% - 134px));border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);padding:4px;font-size:13px}
+.list button{display:block;width:100%;text-align:left;padding:5px 8px;border-radius:6px}.list button[aria-selected="true"]{background:var(--accent-soft)}
+.list small{display:block;color:var(--muted);font-size:12px}.list .sig{padding:5px 8px;font:12px ui-monospace,monospace}
+td{position:relative}th.in{background:var(--accent-soft);color:var(--accent);font-weight:600}
+td.ref{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--rc) 13%,transparent)}
+td .ed{position:absolute;pointer-events:none;inset:-1px;border:0 solid var(--rc)}
+td .grip{position:absolute;right:-5px;bottom:-5px;width:11px;height:11px;border-radius:3px;background:var(--rc);border:2px solid var(--surface);z-index:3;cursor:nwse-resize;touch-action:none}
+td .peer{position:absolute;inset:-1px;border:2px solid var(--pc);pointer-events:none;z-index:2}
+td .peer i{position:absolute;left:-2px;bottom:100%;background:var(--pc);color:#fff;font:600 11px/16px var(--font-ui);padding:0 5px;border-radius:4px 4px 4px 0;white-space:nowrap}
+td.gone{text-decoration:line-through;color:var(--faint);background:var(--sunken)}td.new{background:color-mix(in srgb,var(--ok) 18%,transparent)}td.bad{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.tabs{display:flex;gap:4px;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}.tabs button{padding:4px 11px;border-radius:7px;color:var(--muted)}.tabs button[aria-pressed="true"]{background:var(--sunken);color:var(--ink);font-weight:600}
+.gridbox{position:relative}.pic{position:absolute;border:2px solid var(--accent);z-index:4;cursor:move;touch-action:none;line-height:0}.pic svg{width:100%;height:100%}
+.pic .grip{--rc:var(--accent);position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;border-radius:3px;background:var(--accent);border:2px solid var(--surface);cursor:nwse-resize}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}legend{padding:0 0 3px;color:var(--muted);font-size:12px}
+@media (max-width:700px){table{min-width:340px}th:first-child{width:24px}td,th{padding:4px 5px}.list{left:8px;width:calc(100% - 16px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Trame: seven gestures of every day</h1>
+    <p class="lead">One tab a gesture. The sheet works: type, press, drag. This page is a proposal and states no rule: the specs are normative. The pivot tables have a page of their own.</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div id="stage"></div>
+  <div class="notes" id="notes"></div>
+  <section class="card"><h2>Seven questions for the owner</h2><p class="lead">The first answer of each is the one proposed.</p><ol>
+    <li><b>References.</b> While a formula is typed, a press on the grid writes a reference only where one may stand, after <code>=</code>, <code>(</code>, a separator or a sign. Elsewhere it ends the formula, as in Excel. <b>Yes</b>, or refuse the press and keep the formula open?</li>
+    <li><b>Anchors on a phone.</b> A phone has no F4. A <b>$ button</b> beside the formula turns the anchors, on a desktop too. Or on a phone alone?</li>
+    <li><b>Functions.</b> Tab takes the function, and Enter always ends the formula. <b>Yes</b>, as in Excel. Or Enter takes it too, as in Google Sheets?</li>
+    <li><b>Colleagues.</b> The name stands over the cell for <b>three seconds after a move</b>, then the frame alone stays. Or the name stays always?</li>
+    <li><b>Special paste.</b> Four choices: values, formulas, formats, rows turned into columns. The fourth brings the content and the format. <b>Those four</b>. Or a dialog that adds operations, as Excel has?</li>
+    <li><b>Split.</b> When a filled cell stands in the way, the button is <b>replaced by "Replace 2 cells"</b> and nothing is written before that press. Or insert columns instead?</li>
+    <li><b>Pictures.</b> A picture <b>floats over the cells</b> and follows them, as a chart does. A picture inside one cell waits for V1. Or both now?</li>
+  </ol></section>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const COL="ABCDE",name=(r,c)=>COL[c]+(r+1);
+const COSTS=[["Item","Team","Cost","Rate","Total"],["Paint","North","120","1.2","=C2*D2"],["Wood","South","480","1.2","=C3*D3"],["Screws","North","35","1.1","=C4*D4"],["Rent","South","900","1","=C5*D5"],["Lamps","North","210","1.2",""],["Gloves","South","48","1.1",""],["Sum","","","",""],["","","","",""]];
+const RATES=[["Kind","Rate","","",""],["Normal","1.2","","",""],["Reduced","1.1","","",""],["None","1","","",""],["","","","",""]];
+const DUPS=[["Name","Town","Mail","",""],["Lea Martin","Lyon","lea@acme.fr","",""],["Noe Petit","Lille","noe@acme.fr","",""],["Lea Martin","Lyon","lea@acme.fr","",""],["Ines Roy","Paris","ines@acme.fr","",""],["Noe Petit","Nantes","noe@acme.fr","",""],["Lea Martin","Lyon","lea@acme.fr","",""],["","","","",""]];
+const LINES=[["Contact","","","",""],["Martin, Lea, Lyon","","","",""],["Petit, Noe, Lille","","old note","",""],["Roy, Ines","","","",""],["Diaz, Tom, Nice","","draft","",""],["","","","",""]];
+const FN=[["SUM","SUM(values, ...)","Adds the numbers."],["SUMIF","SUMIF(range, test, [values])","Adds the numbers that pass a test."],["SUMIFS","SUMIFS(values, range, test, ...)","Adds the numbers that pass every test."],["SUBSTITUTE","SUBSTITUTE(text, old, new, [which])","Replaces a text inside a text."],["SEARCH","SEARCH(find, text, [start])","The place of a text inside another."],["AVERAGE","AVERAGE(values, ...)","The mean of the numbers."],["COUNT","COUNT(values, ...)","How many cells hold a number."],["IF","IF(test, then, [else])","One value or the other."],["MAX","MAX(values, ...)","The largest number."],["ROUND","ROUND(number, places)","Rounds to a number of places."],["XLOOKUP","XLOOKUP(key, keys, values, [none])","Finds a key and gives the value beside it."]];
+const S={tab:"refs",theme:"",sheet:0,cells:null,rates:RATES,at:[1,4],end:[1,4],fx:null,caret:0,pick:null,drag:null,sel:0,toast:"",
+ clip:"E2:E4",sep:"Comma",keep:[true,true,true],head:true,done:false,pic:null,move:0};
+const CTL=[["Gesture","tab",[["refs","Formula references"],["fn","Functions"],["peers","Colleagues"],["paste","Special paste"],["dup","Duplicate rows"],["split","Split a text"],["pic","Pictures"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+const sheets=()=>["Costs","Rates"],grid=()=>S.sheet?S.rates:S.cells;
+const REF=/(?:([A-Za-z]+)!)?(\$?)([A-E])(\$?)(\d)(?::(\$?)([A-E])(\$?)(\d))?(?![\w(])/g;
+function refs(t){const out=[];if(!t||t[0]!=="=")return out;for(const m of t.matchAll(REF)){const s=m[1]?sheets().indexOf(m[1]):0;if(s<0)continue;const a=[m[5]-1,COL.indexOf(m[3])],b=m[7]?[m[9]-1,COL.indexOf(m[7])]:a;
+ const text=m[0].replaceAll("$",""),same=out.find(o=>o.key===text);out.push({key:text,i:m.index,n:m[0].length,s,r:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],k:same?same.k:new Set(out.map(o=>o.key)).size%6});}return out;}
+const num=(s,r,c,d)=>{const v=(s?S.rates:S.cells)[r]?.[c]??"";return v[0]==="="?value(v,d+1):v===""?0:isNaN(v)?NaN:+v;};
+function value(t,d=0){if(!t||t[0]!=="=")return t;if(d>8)return NaN;
+ let e=t.slice(1).toUpperCase().replace(/RATES!/g,"@").replace(/COSTS!/g,"").replace(/\$/g,"");const cells=(s,a,b)=>{const o=[];for(let r=Math.min(a[0],b[0]);r<=Math.max(a[0],b[0]);r++)for(let c=Math.min(a[1],b[1]);c<=Math.max(a[1],b[1]);c++)o.push(num(s,r,c,d));return o.filter(x=>!isNaN(x));};
+ e=e.replace(/(SUM|AVERAGE|MAX|COUNT)\((@?)([A-E])(\d)(?::([A-E])(\d))?\)/g,(_,f,s,c,r,C,R)=>{const v=cells(s?1:0,[r-1,COL.indexOf(c)],C?[R-1,COL.indexOf(C)]:[r-1,COL.indexOf(c)]),z=v.reduce((a,b)=>a+b,0);return f==="SUM"?z:f==="COUNT"?v.length:f==="MAX"?Math.max(...v,0):z/(v.length||1);});
+ e=e.replace(/(@?)([A-E])(\d)/g,(_,s,c,r)=>`(${num(s?1:0,r-1,COL.indexOf(c),d)})`);
+ if(!/^[\d+\-*/().\sNa]+$/.test(e))return NaN;try{return Function("return "+e)();}catch{return NaN;}}
+const shown=t=>{if(t.includes("#REF!"))return "#REF!";const v=value(t);return typeof v==="number"?isNaN(v)?"#VALUE!":String(+v.toFixed(2)):v;};
+const mayRef=()=>{const b=S.fx.slice(0,S.caret).trimEnd();return b!==""&&"=(,;+-*/^<>&".includes(b.at(-1));};
+const word=()=>/(?:^=|[(,;+\-*/^<>&=\s])([A-Za-z]{1,12})$/.exec((S.fx??"").slice(0,S.caret))?.[1]??"";
+const offers=()=>{const w=word().toUpperCase();return !S.shut&&w&&S.fx?.[0]==="="?FN.filter(f=>f[0].startsWith(w)).slice(0,6):[];};
+const inCall=()=>{const m=/([A-Z]+)\([^()]*$/i.exec((S.fx??"").slice(0,S.caret));return m&&FN.find(f=>f[0]===m[1].toUpperCase());};
+const box=()=>[Math.min(S.at[0],S.end[0]),Math.min(S.at[1],S.end[1]),Math.max(S.at[0],S.end[0]),Math.max(S.at[1],S.end[1])];
+const boxText=(b=box())=>name(b[0],b[1])+(b[0]===b[2]&&b[1]===b[3]?"":":"+name(b[2],b[3]));
+const inB=(b,r,c)=>r>=b[0]&&r<=b[2]&&c>=b[1]&&c<=b[3];
+const PEERS=[["Lea","#2f6fb0",[[2,2],[3,2],[5,1]]],["Noe","#8a3f9c",[[5,3],[4,3],[4,4]]]];
+const SEPS={Comma:",",Semicolon:";",Space:" ",Tab:"\t"};
+const dupKey=r=>r.filter((_,c)=>S.keep[c]).join("|").toLowerCase();
+function repeated(){const seen=new Set(),out=[];if(!S.keep.some(Boolean))return out;S.cells.forEach((r,i)=>{if((S.head&&!i)||!r.slice(0,3).some(Boolean))return;const k=dupKey(r);seen.has(k)?out.push(i):seen.add(k);});return out;}
+function parts(){const out=[];S.cells.forEach((r,i)=>{if(!i||!r[0])return;r[0].split(SEPS[S.sep]).map(x=>x.trim()).forEach((t,c)=>c<5&&out.push([i,c,t,c>0&&S.cells[i][c]!==""]));});return out;}
+function ink(t){const rs=refs(t);let h="",at=0;for(const r of rs){h+=esc(t.slice(at,r.i))+`<b style="color:var(--r${r.k})">${esc(t.slice(r.i,r.i+r.n))}</b>`;at=r.i+r.n;}return h+esc(t.slice(at));}
+function sheet(){
+ const b=box(),g=grid(),live=S.fx!==null,rs=live?refs(S.fx).filter(r=>r.s===S.sheet):[],of=live?offers():[],call=live&&!of.length&&inCall(),dup=S.tab==="dup"&&!S.done?repeated():[],cut=S.tab==="split"&&!S.done?parts():[];
+ const t=live?S.fx:g[S.at[0]][S.at[1]];
+ let h=`<div class="fb"><input class="num" style="width:110px" aria-label="Cell or name" value="${boxText()}" readonly><div class="fx2"><div class="ink" aria-hidden="true">${ink(t)}</div><input id="fx" aria-label="Formula" autocomplete="off" spellcheck="false" value="${esc(t)}" ${of.length?'aria-expanded="true"':""}></div>${S.tab!=="refs"&&S.tab!=="fn"?"":`<button class="btn" data-act="anchor" title="Turn the anchors (F4)" aria-label="Turn the anchors" ${live&&hereRef()?"":"disabled"}>$</button>`}
+ ${of.length?`<div class="list" role="listbox" aria-label="Functions">${of.map((f,i)=>`<button role="option" data-act="take.${i}" aria-selected="${i===S.sel}"><b>${f[0]}</b><small>${f[2]}</small></button>`).join("")}</div>`:call?`<div class="list"><div class="sig">${call[1]}</div></div>`:""}</div><div class="gridbox"><table aria-label="${sheets()[S.sheet]}"><tr><th></th>${[...COL].map((c,i)=>`<th class="${!(live&&S.sheet)&&i>=b[1]&&i<=b[3]?"in":""}">${c}</th>`).join("")}</tr>`;
+ g.forEach((row,r)=>{h+=`<tr><th class="${!(live&&S.sheet)&&r>=b[0]&&r<=b[2]?"in":""}">${r+1}</th>${row.map((v,c)=>{let cl="",st="",x="",text=S.sheet===0&&live&&r===S.home?.[0]&&c===S.home?.[1]?S.fx:shown(v);
+  if(!isNaN(text)&&text!=="")cl+="n ";if(!live&&inB(b,r,c))cl+="in ";if(!live&&r===S.at[0]&&c===S.at[1])cl+="at ";if(live&&S.sheet===0&&r===S.home[0]&&c===S.home[1])cl+="at home ";
+  for(const q of rs)if(inB(q.r,r,c)){cl+="ref ";st=`--rc:var(--r${q.k});`;x+=`<span class="ed" style="--rc:var(--r${q.k});border-width:${r===q.r[0]?2:0}px ${c===q.r[3]?2:0}px ${r===q.r[2]?2:0}px ${c===q.r[1]?2:0}px"></span>`;if(r===q.r[2]&&c===q.r[3])x+=`<span class="grip" data-grip="${q.i}" style="--rc:var(--r${q.k})" title="Drag to resize"></span>`;}
+  if(S.tab==="peers"&&!S.sheet)for(const p of PEERS){const q=p[2][S.move%3];if(q[0]===r&&q[1]===c)x+=`<span class="peer" style="--pc:${p[1]}">${S.quiet?"":`<i>${p[0]}</i>`}</span>`;}
+  if(dup.includes(r)&&c<3)cl+="gone ";const k=cut.find(k=>k[0]===r&&k[1]===c);if(k){text=k[2];cl+=k[3]?"bad ":"new ";}
+  if(S.tab==="paste"&&inB([1,4,3,4],r,c)){x+=`<span class="ed" style="--rc:var(--accent);border-style:dashed;border-width:${r===1?2:0}px 2px ${r===3?2:0}px 2px"></span>`;if(S.fmt!==0)st+="font-weight:600;color:#1f1b16;background:#bfe3c8;";}
+  const f=S.styled?.[r+"."+c];if(f)st+="font-weight:600;color:#1f1b16;background:#bfe3c8;";
+  return `<td class="${cl}" style="${st}" data-cell="${r}.${c}">${cl.includes("home")?`<span class="f">${ink(S.fx)}</span>`:r?esc(text):`<b>${esc(text)}</b>`}${x}</td>`;}).join("")}</tr>`;});
+ h+=`</table>${S.tab==="pic"&&S.pic?`<div class="pic" data-pic="move" style="left:${S.pic[0]}px;top:${S.pic[1]}px;width:${S.pic[2]}px;height:${S.pic[3]}px" role="img" aria-label="${esc(S.alt)}"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><rect width="160" height="100" fill="#cfe3ee"/><circle cx="122" cy="26" r="12" fill="#f3c56b"/><path d="M0 100 52 38l34 40 22-24 52 46z" fill="#7a9b76"/></svg><span class="grip" data-pic="size"></span></div>`:""}</div>`;
+ if(S.tab==="refs"||S.tab==="fn")h+=`<div class="tabs" role="group" aria-label="Sheets">${sheets().map((s,i)=>`<button data-act="sheet.${i}" aria-pressed="${S.sheet===i}">${s}</button>`).join("")}</div>`;
+ return h+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:"");
+}
+const btn=(a,l,p="",d=false)=>`<button class="btn ${p}" data-act="${a}" ${d?"disabled":""}>${l}</button>`;
+const PANEL={
+ refs(){const rs=refs(S.fx);const seen=[...new Map(rs.map(r=>[r.key,r])).values()];return `<h3>Formula of ${S.home?name(...S.home):boxText()}</h3>${S.fx===null?`<p class="warn">Press Edit, or type = in the field.</p>${btn("edit","Edit the formula","p")}`:`${seen.map(r=>`<div class="li"><span class="sw" style="background:var(--r${r.k})"></span><span class="t">${esc(r.key)}</span></div>`).join("")||"<span>No cell read yet.</span>"}<p class="warn">Type an operator, then press or drag on the grid, or use the arrow keys. Drag a coloured corner to resize. F4 or $ turns the anchors.</p><div class="row">${btn("ok","Enter","p")}${btn("no","Escape")}</div>`}<p class="warn">The panel lists nothing in the app: this list only explains the page.</p>`;},
+ fn(){return `<h3>Functions</h3><p class="warn">Type a letter after = in the field. The arrows move, Tab takes, Escape closes the list.</p>${S.fx===null?btn("begin","Type =S for me","p"):`<div class="row">${btn("ok","Enter","p")}${btn("no","Escape")}</div>`}<p class="warn">Once the function is taken, the list gives way to its arguments.</p>`;},
+ peers(){return `<h3>Colleagues in the sheet</h3>${PEERS.map(p=>`<div class="li"><span class="sw" style="background:${p[1]}"></span><span class="t">${p[0]}<small>${name(...p[2][S.move%3])}</small></span></div>`).join("")}<div class="row">${btn("moveon","They move","p")}${btn("quiet","Three seconds later")}</div><p class="warn">The frame is theirs alone. Nothing is written in the document, and your scroll never moves.</p>`;},
+ paste(){return `<h3>Paste ${S.clip} at ${name(...S.at)}</h3>${btn("pa.0","Values")}${btn("pa.1","Formulas")}${btn("pa.2","Formats")}${btn("pa.3","Rows to columns")}<p class="warn">In the app these four lines stand in the menu of a cell, under Paste, and in the palette. Press a cell, then one of them. ${S.styled?"":"The three copied cells hold a formula, bold on green."}</p>${S.styled?btn("reset","Start again"):""}`;},
+ dup(){const n=repeated().length;return `<h3>Duplicate rows of A1:C7</h3>${S.done?`<p class="warn">${S.toast2}</p>${btn("reset","Undo","p")}`:`<label class="ck"><input type="checkbox" data-ck="head" ${S.head?"checked":""}>The first row is a title</label><fieldset><legend>Columns to compare</legend>${["Name","Town","Mail"].map((c,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}" ${S.keep[i]?"checked":""}>${S.head?c:"Column "+COL[i]}</label>`).join("")}</fieldset><p class="warn" role="status">${n?`${n} row${n>1?"s":""} will go. The first of each group stays.`:S.keep.some(Boolean)?"No row repeats.":"Pick one column at least."}</p>${btn("dedup",`Remove ${n} row${n===1?"":"s"}`,"p",!n)}`}`;},
+ split(){const p=parts(),bad=p.filter(k=>k[3]).length;return `<h3>Split A2:A5</h3>${S.done?`<p class="warn">The texts stand in their columns, in one undo.</p>${btn("reset","Undo","p")}`:`<label>Separator<select class="sel" id="sep">${Object.keys(SEPS).map(s=>`<option${s===S.sep?" selected":""}>${s}</option>`).join("")}</select></label><p class="warn" role="status">${bad?`The sheet shows the result. ${bad} filled cells stand in the way, in orange.`:"The sheet shows the result. Nothing is written yet."}</p><div class="row">${btn("dosplit",bad?`Replace ${bad} cells`:"Split","p")}</div>`}`;},
+ pic(){return `<h3>Picture</h3>${S.pic?`<div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Width<input class="num" value="${Math.round(S.pic[2])} px" readonly></label><label>Height<input class="num" value="${Math.round(S.pic[3])} px" readonly></label></div><label>Description<input class="num" id="alt" value="${esc(S.alt)}"></label><p class="warn">Drag it, or drag its corner: it keeps its shape. It follows the rows and columns under it. A screen reader reads the description.</p>${btn("unpic","Delete the picture")}`:`<p class="warn">From the creation bar, by a paste, or dropped on the sheet.</p>${btn("addpic","Insert a picture","p")}`}`;}};
+const NOTES={
+ refs:[["Excel colours each reference and its cells, a press writes one, and F4 turns the anchors.","Google Sheets does the same, and shows the result over the cell while you type."],["One colour a reference, the same in the cell, in the field and on the grid. The sixth is followed by the first.","Every reference has a frame of its own too, so the colour is never the only sign.","On another sheet the formula stays open, and the reference takes the name of that sheet."]],
+ fn:[["Excel lists the functions under the cell. Tab takes one, then the arguments show.","Google Sheets does the same with an example and a help text."],["Six functions at most, with one line each. The name is the one the file stores, in every language.","The list never asks another thread, so it follows the keys (`TRAME-UI-170`)."]],
+ peers:[["Excel on the web frames the cell of each member in a colour, with the name.","Google Sheets shows the frame, and the name for a moment."],["The colour is the one of the avatar.","Two members on one cell: two frames, the names side by side.","A row or a column header is marked for your own selection alone."]],
+ paste:[["Excel has a menu of icons, then a dialog of some twenty choices.","Google Sheets has seven lines under Paste special."],["Values: what the cells show, numbers kept as numbers.","Formulas: moved to their place, with the format of the target kept.","Formats: no content changes.","Rows to columns: content and format, turned.","\"Paste as plain text\" of today stays as it is."]],
+ dup:[["Excel asks the columns in a dialog, then says how many went, after the fact.","Google Sheets does the same, from the menu of the data."],["The count and the rows show before the press.","Capitals are ignored, as in both. A space counts.","Whole rows of the range go, the cells beside it stay, and one undo brings all back."]],
+ split:[["Excel has an assistant of three steps, and overwrites with one warning.","Google Sheets splits at once, then lets you change the separator."],["One panel, and the result on the sheet itself.","The separator found most often is chosen at first.","Only a text splits: a number or a formula stays."]],
+ pic:[["Excel puts a picture over the cells or inside one.","Google Sheets has the same two."],["Over the cells, as a chart: one gesture to learn for both.","It goes through Excel and OpenDocument, and into the PDF.","Its metadata is taken out, as in Murmure and Prose."]]};
+function render(){
+ document.documentElement.dataset.theme=S.theme;const had=document.activeElement?.id;
+ $("#controls").innerHTML=CTL.map(([l,k,o],c)=>`<div class="ctl">${l}<span class="seg">${o.map(([v,t],i)=>`<button data-set="${c}.${i}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</span></div>`).join("");
+ $("#stage").innerHTML=`<div class="mock"><div class="left">${sheet()}</div><div class="side">${PANEL[S.tab]()}</div></div>`;
+ const [o,p]=NOTES[S.tab],li=a=>a.map(x=>`<li>${x.replace(/`([^`]+)`/g,"<code>$1</code>")}</li>`).join("");
+ $("#notes").innerHTML=`<section class="card"><h2>What the others do</h2><ul>${li(o)}</ul></section><section class="card"><h2>The proposal</h2><ul>${li(p)}</ul></section>`;
+ const f=$("#fx");if(S.fx!==null){f.focus({preventScroll:true});f.setSelectionRange(S.caret,S.caret);$(".ink").scrollLeft=f.scrollLeft;}else if(had&&$("#"+had))$("#"+had).focus({preventScroll:true});
+}
+const hereRef=()=>refs(S.fx).find(r=>S.caret>=r.i&&S.caret<=r.i+r.n);
+const splice=(i,n,t)=>{S.fx=S.fx.slice(0,i)+t+S.fx.slice(i+n);S.caret=i+t.length;};
+const edit=(t,at=t.length)=>{S.home=[...S.at];S.fx=t;S.caret=at;S.pick=null;S.sel=0;};
+const point=(a,b)=>{const q=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],t=(S.sheet?"Rates!":"")+boxText(q);if(!S.pick)S.pick={i:S.caret,n:0};splice(S.pick.i,S.pick.n,t);S.pick={i:S.pick.i,n:t.length,a,b};};
+const stop=keep=>{if(S.fx===null)return;if(keep)S.cells[S.home[0]][S.home[1]]=S.fx;S.sheet=0;S.at=S.end=S.home;S.fx=S.home=S.pick=null;};
+const ACT={edit(){edit(S.cells[S.at[0]][S.at[1]]||"=");},begin(){edit("=S");},ok(){stop(true);},no(){stop(false);},
+ sheet(i){S.sheet=i;if(S.fx===null)S.at=S.end=[0,0];},
+ anchor(){const r=S.fx!==null&&hereRef();if(!r)return;const t=S.fx.slice(r.i,r.i+r.n),[pre,body]=t.includes("!")?[t.split("!")[0]+"!",t.split("!")[1]]:["",t],turn=x=>{const m=/(\$?)([A-E])(\$?)(\d)/.exec(x),n=(m[1]?1:0)+(m[3]?2:0),w={0:["$","$"],3:["","$"],2:["$",""],1:["",""]}[n];return w[0]+m[2]+w[1]+m[4];};S.pick=null;splice(r.i,r.n,pre+body.split(":").map(turn).join(":"));},
+ take(i){const f=offers()[i],w=word();if(!f)return;splice(S.caret-w.length,w.length,f[0]+"(");S.sel=0;S.pick=null;},
+ moveon(){S.move++;S.quiet=false;},quiet(){S.quiet=true;},
+ pa(k){const src=[1,2,3].map(r=>COSTS[r][4]),[r0,c0]=S.at;S.styled??={};let lost=false;src.forEach((f,i)=>{const [r,c]=k===3?[r0,c0+i]:[r0+i,c0];if(r>=S.cells.length||c>4){lost=true;return;}
+   if(k===0)S.cells[r][c]=shown(f);if(k===1||k===3)S.cells[r][c]=f.replace(/([A-E])(\d)/g,(m,x,y)=>{const nc=COL.indexOf(x)+c-4,nr=+y+r-(i+1);return nc<0||nc>4||nr<1||nr>9?"#REF!":COL[nc]+nr;});if(k>=2)S.styled[r+"."+c]=true;});
+   S.toast=lost?"The page has no more columns here. The app would add them.":["The values alone.","The formulas, moved to their place.","The format alone.","Turned: the three cells stand on one row."][k];},
+ reset(){start();},dedup(){const d=repeated(),left=S.cells.filter(r=>r.slice(0,3).some(Boolean)).length-d.length-(S.head?1:0);S.cells=S.cells.filter((_,i)=>!d.includes(i));S.end=[S.cells.length-2,2];S.done=true;S.toast2=`${d.length} row${d.length>1?"s":""} removed, ${left} left.`;},
+ dosplit(){for(const [r,c,t] of parts())S.cells[r][c]=t;S.done=true;},addpic(){S.pic=[150,70,160,100];},unpic(){S.pic=null;}};
+function start(){S.cells=structuredClone({dup:DUPS,split:LINES}[S.tab]??COSTS);S.sheet=0;S.fx=S.home=S.pick=S.pic=S.styled=null;S.toast="";S.done=false;S.quiet=false;S.move=0;S.head=true;S.keep=[true,true,true];S.sep="Comma";S.alt="Hills under the sun";
+ S.at=S.end={refs:[5,4],fn:[7,2],peers:[1,2],paste:[5,2],dup:[0,0],split:[1,0],pic:[0,0]}[S.tab];if(S.tab==="dup")S.end=[6,2];if(S.tab==="split")S.end=[4,0];if(S.tab==="pic")S.pic=[150,70,160,100];
+ if(S.tab==="refs")edit("=SUM(C2:C5)*Rates!B2+D2");if(S.tab==="fn")edit("=SU");}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.toast="";
+ if(b.dataset.set){const[c,i]=b.dataset.set.split(".");const[,k,o]=CTL[c];S[k]=o[i][0];if(k==="tab")start();}else if(b.dataset.act){const[f,i]=b.dataset.act.split(".");ACT[f](+i);}render();});
+document.addEventListener("input",e=>{if(e.target.id==="fx"){if(S.fx===null)edit(e.target.value);S.fx=e.target.value;S.caret=e.target.selectionStart;S.pick=null;S.sel=0;S.shut=false;render();}else if(e.target.id==="alt")S.alt=e.target.value;});
+document.addEventListener("change",e=>{const k=e.target.dataset.ck;if(k){k==="head"?S.head=e.target.checked:S.keep[+k]=e.target.checked;render();}else if(e.target.id==="sep"){S.sep=e.target.value;render();}});
+document.addEventListener("keydown",e=>{if(e.target.id!=="fx"||S.fx===null)return;const of=offers(),d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];
+ if(of.length&&(e.key==="ArrowDown"||e.key==="ArrowUp"))S.sel=(S.sel+d[0]+of.length)%of.length;else if(of.length&&e.key==="Tab")ACT.take(S.sel);else if(e.key==="Enter")stop(true);else if(e.key==="Escape"&&of.length)S.shut=true;else if(e.key==="Escape")stop(false);else if(e.key==="F4")ACT.anchor();
+ else if(d&&(S.pick||mayRef())){const from=S.pick?S.pick.b:S.sheet?[0,0]:S.home,g=grid(),to=[Math.min(g.length-1,Math.max(0,from[0]+d[0])),Math.min(4,Math.max(0,from[1]+d[1]))];point(e.shiftKey&&S.pick?S.pick.a:to,to);}else return;e.preventDefault();render();});
+document.addEventListener("selectionchange",()=>{const f=$("#fx");if(document.activeElement===f&&S.fx!==null&&f.selectionStart!==S.caret){S.caret=f.selectionStart;S.pick=null;render();}});
+const cellAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest?.("[data-cell]")?.dataset.cell.split(".").map(Number);
+document.addEventListener("pointerdown",e=>{const g=e.target.closest?.("[data-grip]"),p=e.target.closest?.("[data-pic]");
+ if(p){S.drag={pic:p.dataset.pic,x:e.clientX,y:e.clientY,o:[...S.pic]};e.preventDefault();return;}
+ if(g){const r=refs(S.fx).find(r=>r.i===+g.dataset.grip);S.pick={i:r.i,n:r.n};S.drag={from:[r.r[0],r.r[1]]};e.preventDefault();return;}
+ const c=cellAt(e);if(!c||S.tab==="dup"||S.tab==="split")return;e.preventDefault();S.toast="";
+ if(S.fx!==null){if(S.pick||mayRef()){point(c,c);S.drag={from:c};}else{stop(true);S.at=S.end=c;}}else{S.at=S.end=c;S.drag={sel:true};}render();});
+document.addEventListener("pointermove",e=>{const d=S.drag;if(!d)return;if(d.pic){const x=e.clientX-d.x,y=e.clientY-d.y;if(d.pic==="move"){S.pic[0]=Math.max(0,d.o[0]+x);S.pic[1]=Math.max(0,d.o[1]+y);}else{S.pic[2]=Math.max(40,d.o[2]+x);S.pic[3]=S.pic[2]*d.o[3]/d.o[2];}render();return;}
+ const c=cellAt(e);if(!c)return;if(d.sel){if(c+""!==S.end+""){S.end=c;render();}}else if(c+""!==S.pick.b+""){point(d.from,c);render();}});
+for(const n of ["pointerup","pointercancel"])document.addEventListener(n,()=>S.drag=null);
+for(const [k,v] of new URLSearchParams(location.search))if(["tab","theme"].includes(k))S[k]=v;
+start();render();
+}
+</script>
+</body>
+</html>

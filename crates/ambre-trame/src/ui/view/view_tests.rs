@@ -264,6 +264,7 @@ fn the_function_leaves_an_open_formula_alone() {
     let mut rig = Rig::new();
     rig.frame();
     rig.type_text("=1+");
+    rig.key(Key::F(FunctionKey::F2));
     rig.key(Key::ArrowLeft);
     rig.view
         .run_view_command(crate::ui::commands::INSERT_FUNCTION);
@@ -3926,3 +3927,8 @@ mod floating;
 #[cfg(test)]
 #[path = "chart_panel_tests.rs"]
 mod chart_panel;
+
+/// The cells an open formula reads, picked on the grid.
+#[cfg(test)]
+#[path = "picking_tests.rs"]
+mod picking;
