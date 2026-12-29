@@ -850,7 +850,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     min-height: var(--commandbar-h);
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button)) {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)) {
     appearance: none;
     border: 1px solid transparent;
     background: transparent;
@@ -863,24 +863,24 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     cursor: pointer;
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button)) svg {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)) svg {
     width: var(--icon-lg);
     height: var(--icon-lg);
     display: block;
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button)):hover:not(:disabled) {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)):hover:not(:disabled) {
     background: var(--surface-hover);
 }
 
 /* Inactionable controls (e.g. Undo/Redo with an empty history stack, or the
    decimals steppers on a non-decimal format) are greyed out and inert. */
-.ambre-commandbar button:where(:not(.ambre-icon-button)):disabled {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)):disabled {
     opacity: 0.4;
     cursor: default;
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button))[aria-pressed="true"] {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger))[aria-pressed="true"] {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
@@ -900,11 +900,11 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    alone carries the bubble: a floating menu the bar opens keeps its own fixed
    position (`CHROME-200`). An icon button draws its own tooltip, with the
    chord, so this bubble leaves it alone (`CHROME-185`). */
-.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button) {
+.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button, .ambre-select-trigger) {
     position: relative;
 }
 
-.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button)::after {
+.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button, .ambre-select-trigger)::after {
     content: attr(aria-label);
     position: absolute;
     top: calc(100% + 6px);
@@ -926,7 +926,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     transition: opacity 0.1s ease 0.45s;
 }
 
-.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button):hover::after {
+.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button, .ambre-select-trigger):hover::after {
     opacity: 1;
 }
 
@@ -12587,6 +12587,14 @@ button.ambre-code-name:focus-visible {
     flex-direction: column;
     gap: var(--space-3);
     margin-top: var(--space-6);
+}
+
+/* Settings lines the lists of the devices up, at the size of its other lists. */
+.ambre-settings-devices .murmure-call-choice {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-4);
+    font-size: var(--font-small);
 }
 
 .ambre-settings-choice h3,
