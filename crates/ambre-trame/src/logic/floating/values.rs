@@ -11,7 +11,7 @@ use super::lines::{RangeLine, RangeLines, ReadSheet, chart_line, source_of};
 use super::record::{ChartRecord, LineRecord};
 use crate::logic::document::Uid;
 use crate::logic::formula::types::CellValue;
-use crate::logic::number_format::ShownAs;
+use crate::logic::number_format::{ShownAs, shown_as};
 use crate::logic::{Doc, TrameState};
 use crate::message::{
     CellFloat, CellFormat, CellPos, CellRect, CellStyle, ChartSource, ChartView, FigureStyles,
@@ -336,7 +336,7 @@ fn number(value: &CellValue) -> Option<Bounded<CellFloat>> {
 /// Whether `at` shows its number as a date.
 fn is_day(sheet: &ReadSheet<'_>, at: CellPos) -> bool {
     matches!(sheet.value(at), CellValue::Number(_))
-        && ShownAs::of(&sheet.style(at).format) == ShownAs::Date
+        && shown_as(&sheet.style(at).format) == ShownAs::Date
 }
 
 /// The size the reduction aims at: one pixel of the sheet is one of the

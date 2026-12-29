@@ -8,7 +8,7 @@
 // style carry. Submodule of `logic`, so it reaches the parent's private
 // fields/helpers through `use super::*`.
 
-use super::number_format::ShownAs;
+use super::number_format::{ShownAs, shown_as};
 use super::validation_gate::Gate;
 use super::*;
 use crate::logic::formula::shift::shift_formula;
@@ -472,7 +472,7 @@ impl TrameState {
 
     /// What `at` shows a number as.
     fn shown_as(&self, at: CellPos) -> ShownAs {
-        ShownAs::of(&self.styles.get(&at).unwrap_or(&self.style_base).format)
+        shown_as(&self.styles.get(&at).unwrap_or(&self.style_base).format)
     }
 
     /// Whether `from` holds a style a fill carries: bold, italic or a rich

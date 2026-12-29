@@ -9,7 +9,6 @@
 //!   `AppEvent::Trame` of the Logic runtime.
 //! - `grid` -- the row, column and cell coordinates both directions carry,
 //!   shared with Prose and re-exported from `ambre-bus`.
-//! - `calendar` -- the spreadsheet calendar, the serials a date travels as.
 //! - `style` / `clipboard` / `features` / `find` -- the shared value types both
 //!   directions reference (cell styles, filters, clipboard payloads, deferred
 //!   feature payloads, find options).
@@ -19,8 +18,6 @@
 //! re-export) resolves flat, and so a submodule's `super::CellStyle` reaches its
 //! sibling value types.
 
-/// The spreadsheet calendar, and the serials a date travels as.
-mod calendar;
 /// The payloads of a copied or cut range.
 mod clipboard;
 /// The commands the UI sends to the Logic thread.
@@ -35,8 +32,6 @@ mod features;
 mod find;
 /// The number pattern a user types, tried before it is written.
 mod number_pattern;
-/// The marks a number pattern is typed and read with.
-mod pattern_marks;
 
 /// The charts and the pictures over the cells.
 mod floating;
@@ -46,7 +41,8 @@ mod style;
 mod text;
 
 pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
-pub use calendar::{DateParts, DayOfMonth, Month, Year};
+pub use ambre_client_core::number_pattern::{DateParts, DayOfMonth, PatternMarks};
+pub use ambre_core::{Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
     ChartPicture, CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession,
@@ -72,7 +68,6 @@ pub use features::{
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use number_pattern::{PatternRefusal, PatternShown, PatternTry};
-pub use pattern_marks::PatternMarks;
 
 pub use floating::{
     ChartHeads, ChartSource, ChartView, CornerTie, FLOATING_SIDES, FigureStyles, FloatingBody,

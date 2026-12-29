@@ -1,20 +1,15 @@
-// ambre-bus/src/app/trame/calendar.rs The spreadsheet calendar: the date
-// parts between the two serials a date travels as.
-//
-// A formula reads a date as a number of days from the spreadsheet epoch,
-// 1899-12-30. A whole-day count is an `Instant<SheetDay>`; a date with its
-// time of day in the fraction is an `Instant<SheetDateTime>`. Both live in
-// `ambre_core::span`, beside the other time bases. `DateParts` names the
-// year, the month and the day, so no call can pass them in the wrong order.
-//
-// The calendar lives on the bus: a validation rule carries its date bounds
-// across the seam as serials. The view parses the text once, at input.
-//
-// The year and the month live in `ambre-core`, which Prose shares. The day
-// stays here: it runs past either end of its month, as `DATE` reads it.
+//! The spreadsheet calendar: the date parts between the two serials a date
+//! travels as.
+//!
+//! A sheet and a chart read a date as a number of days from 1899-12-30. A
+//! whole-day count is an `Instant<SheetDay>`; a date with its time of day in
+//! the fraction is an `Instant<SheetDateTime>`.
+//!
+//! The day stays here, apart from the year and the month of `ambre-core`: it
+//! runs past either end of its month, as `DATE` reads it.
 
 use ambre_core::{Bounded, Day, Instant, Months, SheetDateTime, SheetDay, TimeSpan};
-pub use ambre_core::{Month, Year};
+use ambre_core::{Month, Year};
 
 /// A day of a month, counted from 1 on the first.
 ///
@@ -62,7 +57,7 @@ impl DateParts {
 
     /// The date `at` falls on, or `None` outside the years 1 to 9999. A cell
     /// holds any number, and the arithmetic of a far one overflows
-    /// (`TRAME-379`).
+    ///.
     pub fn at(at: Instant<SheetDateTime>) -> Option<Self> {
         let day = at.day();
         (Self::FIRST <= day && day <= Self::LAST).then(|| Self::of_day(day))
@@ -158,5 +153,5 @@ impl DateParts {
 
 /// The unit tests of the calendar module.
 #[cfg(test)]
-#[path = "calendar_tests.rs"]
+#[path = "date_tests.rs"]
 mod tests;
