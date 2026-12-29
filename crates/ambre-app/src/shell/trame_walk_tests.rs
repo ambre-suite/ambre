@@ -148,11 +148,23 @@ const GAPS: &[Known] = &[Gap {
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.
-const STANDS: &[Known] = &[Gap {
-    cause: "nothing is undone yet, so a chord finds nothing to redo",
-    at: |(state, _)| state != State::Reader,
-    controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
-}];
+const STANDS: &[Known] = &[
+    Gap {
+        cause: "nothing is undone yet, so a chord finds nothing to redo",
+        at: |(state, _)| state != State::Reader,
+        controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
+    },
+    Gap {
+        cause: "the key moves the caret of the open cell, which `drawn` leaves out since it blinks",
+        at: |(_, kind)| kind == Kind::Edit,
+        controls: &[
+            "chord Ctrl+Left",
+            "chord Ctrl+Right",
+            "chord Ctrl+Shift+Left",
+            "chord Ctrl+Shift+Right",
+        ],
+    },
+];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_trame(state: State, kind: Kind) {

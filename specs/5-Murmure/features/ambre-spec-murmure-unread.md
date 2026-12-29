@@ -43,7 +43,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-118` | `POST` | One command MUST move the cursor of every channel to its last number. | this spec section 3 | `ambre_server::routes::read_cursors::tests::marking_everything_read_moves_the_callers_cursors_alone` -- every segment of every channel reads inactive after the move | none | verified |
 | `MURMURE-155` | `FRAME` | Marking everything read MUST NOT move the cursor of another member. | this spec section 3 | `ambre_server::routes::read_cursors::tests::marking_everything_read_moves_the_callers_cursors_alone` -- the other member's activity answer is unchanged | none | verified |
 | `MURMURE-1000` | `POST` | While the `Unread` shortcut shows a count, a control past it MUST send the command that marks everything read. | this spec section 3; `MURMURE-819`; `MURMURE-118` | `ambre_app::shell::murmure_regions::a_control_beside_the_unread_count_marks_everything_read` -- wasm tier, wide and phone: drawn with no hover, gone with the count, and the press narrows nothing | none | verified |
-| `MURMURE-1001` | `POST` | The page MUST say that everything is read once the relay moved every cursor, never sooner. | this spec section 3; `ambre-spec-sync.md`, `SYNC-423` | `ambre_app::shell::murmure_regions::a_control_beside_the_unread_count_marks_everything_read` -- wasm tier: the marks that clear say nothing, and the word of the relay does | none | verified |
+| `MURMURE-1001` | `POST` | The page MUST tell a screen reader that everything is read once the relay moved every cursor, never sooner. | this spec section 3; `ambre-spec-accessibility.md`, `CHROME-765`; `ambre-spec-sync.md`, `SYNC-423` | `ambre_app::shell::murmure_regions::a_control_beside_the_unread_count_marks_everything_read` -- wasm tier: the marks that clear say nothing, and the word of the relay does | none | verified |
 
 ### 1.5 Show activity at start
 
@@ -163,7 +163,7 @@ request a second. The requests that carry content keep the rest of the budget of
 |---|---|
 | a channel reaches its latest message on screen | its cursor moves, and its badge clears (`MURMURE-115`) |
 | mark unread on a message | the channel shows unread from that message (`MURMURE-117`) |
-| mark all read, by its keys, the palette or the control past the count of `Unread` | every badge clears (`MURMURE-118`, `MURMURE-181`), and the page says so (`MURMURE-1001`) |
+| mark all read, by its keys, the palette or the control past the count of `Unread` | every badge clears (`MURMURE-118`, `MURMURE-181`), and a screen reader hears so (`MURMURE-1001`) |
 
 ---
 

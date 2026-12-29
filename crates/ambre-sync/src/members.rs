@@ -962,6 +962,7 @@ mod tests {
             let kept = state.kept_names();
             crate::documents::ListedName {
                 document_id: DOC,
+                opened_by: DOC,
                 doc_key_enc: &doc_key_enc,
                 wrapper_signing_pub_key: None,
                 name_enc: sealed,
@@ -1038,6 +1039,40 @@ mod tests {
         open(&mut next);
         next.keep_log(DOC);
         assert!(kept_of(&next_rx).is_empty(), "the log did not move");
+    }
+
+    /// `SYNC-437`: this client created a document and never opened it again. The
+    /// kept log grants its own key, so the name it seals reads in the next session.
+    #[test]
+    fn a_created_document_keeps_its_creator_as_a_writer() {
+        use crate::key_vouch::Footing;
+        use crate::membership_log::encode;
+        use crate::membership_log::tests::{DOC, Person, created};
+        let (mut state, rx) = bare_state();
+        state.signing_key = Some(MasterSeed::from_array([5; 32]).derive_signing_key());
+        let me = state.author_pub_key().expect("a session");
+        let creation = created(&Person::new(1), &Person::new(2));
+        let doc = SyncDocumentState::new(
+            DOC,
+            DocumentKey::generate(),
+            DocType::Murmure,
+            crate::Existence::OnRelay,
+        );
+        state.documents.insert(DOC, doc);
+        state.handle_sync_event(SyncEvent::FootingAdvanced {
+            document_id: DOC,
+            footing: Footing::created(
+                DOC,
+                &encode(&creation[0]).unwrap(),
+                &Person::new(1).public(),
+            )
+            .expect("the footing of a creation"),
+        });
+        let kept = rx.try_iter().find_map(|event| match event {
+            LogicEvent::LogKept { kept, .. } => Some(kept.writers),
+            _ => None,
+        });
+        assert_eq!(kept, Some(vec![me]));
     }
 
     /// Holds `SYNC-308`. The chain an open holds goes to the local store

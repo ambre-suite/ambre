@@ -535,9 +535,18 @@ pub async fn create_direct_message(
     }))
 }
 
+/// The body of [`delete_channel`].
+#[derive(serde::Deserialize)]
+pub struct DeleteChannelRequest {
+    pub name_enc: ambre_core::Encoded<ambre_core::SealedName>,
+}
+
 /// `DELETE /api/channels/{id}`: puts a channel in the trash whole, for one who
 /// decides on it (`SRV-453`, `SRV-500`). It waits there as a document does,
 /// under the same routes, by the identifier of its `meta`.
+///
+/// The body carries the sealed name a public channel shows in the trash
+/// (`SRV-506`). A private one has its own already, so the relay ignores it.
 ///
 /// Every refusal is the same 403, so a stranger learns nothing of which
 /// channels exist.
@@ -545,6 +554,7 @@ pub async fn delete_channel(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
     ids: OpaquePathId<Id<id::Channel>>,
+    body: Option<Json<DeleteChannelRequest>>,
 ) -> Result<impl IntoResponse, AppError> {
     let channel_id = ids.into_inner();
     let channel = db::get_channel(&state.db, &channel_id)
@@ -556,7 +566,10 @@ pub async fn delete_channel(
     }
     // A second delete answers as the first, whose answer may be lost.
     if channel.shelf == db::Shelf::Live {
-        crate::trash::put(&state, &meta).await?;
+        let name = body
+            .map(|body| body.into_inner().name_enc)
+            .filter(|_| channel.visibility == ambre_core::Visibility::Public);
+        crate::trash::put(&state, &meta, name.as_ref()).await?;
         tracing::debug!(channel_id = %channel_id, by = %auth.user_id, "channel deleted");
     }
     Ok(StatusCode::NO_CONTENT)

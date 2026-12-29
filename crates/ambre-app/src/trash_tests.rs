@@ -367,3 +367,29 @@ fn an_ask_leaves_under_its_request() {
             if got == id && doc == document_id
     ));
 }
+
+/// `CHROME-767`: the document list is read again behind the logs this client
+/// kept. A trash read before them shows a row with no name, or no row yet, so
+/// it is read again too. One whose every row shows a name is not.
+#[test]
+fn a_trash_read_before_the_kept_logs_is_read_again() {
+    let documents = || RestEvent::DocumentList {
+        documents: Vec::new(),
+        limits: ambre_bus::InstanceLimits::default(),
+    };
+    let heard = |trash: &mut Trash| trash.answer(&rest(ambre_bus::next_request(), documents()));
+    assert_eq!(heard(&mut Trash::default()), [], "a trash nobody opened");
+
+    let mut opening = Trash::default();
+    sent(&mut opening, Ask::Trash(TrashAct::List));
+    assert_eq!(heard(&mut opening), [Follow::ListTrash]);
+
+    let mut unnamed = listed(vec![
+        deleted(Some("Budget"), 1, None),
+        deleted(None, 2, None),
+    ]);
+    assert_eq!(heard(&mut unnamed), [Follow::ListTrash]);
+
+    let mut named = listed(vec![deleted(Some("Budget"), 1, None)]);
+    assert_eq!(heard(&mut named), []);
+}

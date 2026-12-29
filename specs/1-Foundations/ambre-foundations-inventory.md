@@ -42,7 +42,7 @@
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 86 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
-| `accessibility` | What a screen reader and a keyboard reach. | partial | 19 |  |
+| `accessibility` | What a screen reader and a keyboard reach. | partial | 20 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
@@ -54,21 +54,21 @@
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 27 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 204 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 184 |  |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 207 | 1 |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 186 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 71 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 41 |  |
-| `server` | The one process every client talks to. | partial | 231 | 1 |
+| `server` | The one process every client talks to. | partial | 235 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 374 | 3 |
-| `sync` | The one part of the client that talks to the network. | partial | 120 |  |
+| `sync` | The one part of the client that talks to the network. | partial | 121 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 23 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3110 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3121 contract rows, 19 loose.**

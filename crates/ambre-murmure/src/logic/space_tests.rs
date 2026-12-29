@@ -408,6 +408,9 @@ fn the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore() {
     let whole = space.catalogue();
     let later = Instant::<Authored>::new(NOW.get() + 1);
 
+    let named = space.catalogued_name(id).expect("the name for the trash");
+    assert_eq!((named.space_id, named.name.as_str()), (space_id, "plans"));
+    assert!(space.catalogued_name(Id::<Channel>::mint()).is_none());
     let deleted = space.mark_deleted(id, NOW).expect("mark").expect("a delta");
     assert_eq!(
         space.mark_deleted(id, later),

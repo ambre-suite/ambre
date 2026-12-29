@@ -1,9 +1,15 @@
 use super::*;
+use crate::message::{Orientation, PictureShown};
+use ambre_core::{Count, Octets};
 use std::io::Cursor;
+use std::sync::Arc;
 
 fn address(digit: char) -> Validated<ContentHash> {
     Validated::<ContentHash>::parse(digit.to_string().repeat(64)).expect("a hex digit")
 }
+
+/// The JPEG marker that opens the scan.
+const SOS: u8 = 0xDA;
 
 /// A decoded picture of `octets` bytes.
 fn picture(octets: usize) -> Arc<DecodedPicture> {

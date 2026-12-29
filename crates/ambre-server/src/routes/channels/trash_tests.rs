@@ -195,6 +195,41 @@ async fn a_channel_in_the_trash_shows_to_who_may_delete_it(pool: sqlx::PgPool) {
     assert_eq!(now, both, "nobody owns the private one any more");
 }
 
+/// `SRV-506`: the name a delete seals for a public channel shows in the trash
+/// and stays with a second delete. A private channel keeps the one it has.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_public_channel_takes_its_name_to_the_trash(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let sealed = |byte: u8| ambre_core::Encoded::<ambre_core::SealedName>::new(vec![byte; 60]);
+    let names = || async {
+        let rows = db::list_documents_for_user(&state.db, &alice, db::Shelf::Trash)
+            .await
+            .expect("the trash");
+        let names: Vec<_> = rows.into_iter().map(|row| (row.id, row.name_enc)).collect();
+        names
+    };
+    let public = public_channel(&state, alice, space).await;
+    for name in [sealed(1), sealed(2)] {
+        let deleted = delete_named(&state, alice, public.id, Some(&name)).await;
+        assert_eq!(deleted, StatusCode::NO_CONTENT);
+    }
+    let open = public.meta.document_id();
+    assert_eq!(names().await, [(open, Some(sealed(1)))]);
+
+    assert_eq!(restore(&state, alice, open).await, StatusCode::OK);
+    let private = private_channel(&state, alice, space).await;
+    let own = private.meta.document_id();
+    db::rename_document(&state.db, &own, &sealed(3))
+        .await
+        .expect("a name");
+    let deleted = delete_named(&state, alice, private.id, Some(&sealed(4))).await;
+    assert_eq!(deleted, StatusCode::NO_CONTENT);
+    assert_eq!(names().await, [(own, Some(sealed(3)))]);
+}
+
 /// `SRV-457`: a space in the trash takes each of its channels off
 /// every listing. A restore brings back those that were live. The channel
 /// deleted before its space keeps waiting, under its own date. A direct message
