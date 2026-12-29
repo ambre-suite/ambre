@@ -46,6 +46,8 @@ mod cond_format_panel;
 mod data_panel;
 /// The find and replace panel.
 mod find;
+/// The buttons that end a form of the panel.
+mod form_actions;
 /// The formula bar: the name box, the `fx` mark and the editable input.
 mod formula_bar;
 /// The functions and the arguments shown under the formula bar.

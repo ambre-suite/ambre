@@ -1527,12 +1527,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Merge"
         ]
     );
-    // `CHROME-415`: the number section ends on the list of every format, then
-    // the pattern field.
-    assert_eq!(
-        labels(panel::NUMBER),
-        ["Format", "All formats", "Your own pattern"]
-    );
+    // `CHROME-415`: the number section ends on the list of every format.
+    assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
     let in_cell = |selector: &str| {
         container
             .query_selector_all(&format!(
@@ -4264,7 +4260,7 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     sent.set(Vec::new());
     button(
         &container,
-        &format!("{validation} .ambre-trame-rule-actions button"),
+        &format!("{validation} .ambre-trame-form-actions button"),
     )
     .click();
     assert!(sent.with_untracked(|all| matches!(

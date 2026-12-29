@@ -240,13 +240,8 @@ pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) ->
                 )}
             </Field>
         </details>
-        <div class="ambre-trame-rule-actions" data-reach=reach(panel::VALIDATION_RULE)>
-            <IconButton
-                look=IconLook::Ghost
-                icon=icondata::LuCheck
-                label=ambre_commands::tr!("Save the rule")
-                on_press=save
-            />
+        <div class="ambre-trame-form-actions" data-reach=reach(panel::VALIDATION_RULE)>
+            {super::form_actions::save(ambre_commands::tr!("Save the rule"), save)}
             {move || has_rule().then(|| view! {
                 <IconButton
                     look=IconLook::Ghost

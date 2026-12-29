@@ -5489,13 +5489,15 @@ button.ambre-code-name:focus-visible {
     overflow-wrap: anywhere;
 }
 
-.ambre-trame-pattern-row {
+.ambre-trame-pattern-row,
+.ambre-trame-form-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
 }
 
-.ambre-trame-pattern-row button {
+.ambre-trame-pattern-row button,
+.ambre-trame-form-actions button {
     padding: var(--space-2) var(--space-3);
     font-family: inherit;
     font-size: var(--font-small);
@@ -5633,6 +5635,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-protect-note,
 .ambre-trame-pattern-row,
+.ambre-trame-form-actions,
 .ambre-trame-protect-add,
 .ambre-trame-protect-who {
     grid-column: 1 / -1;

@@ -87,6 +87,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-316` | `OBS` | A press on a conditional format MUST open it in its place, in the form that adds one. | this spec section 3; `TRAME-UI-240` | `ambre_trame::ui::cond_format_form_state::tests::a_press_opens_a_format_in_its_place`; `::a_new_format_starts_from_the_selection`; `::a_peer_takes_nothing_the_user_typed` | none | verified |
 | `TRAME-UI-318` | `OBS` | Two arrows MUST move a conditional format past its neighbour of the list. | this spec section 3; `TRAME-423` | `ambre_trame::ui::cond_format_form_state::tests::an_arrow_moves_a_format_past_its_neighbour` -- an end of the list goes no further | none | verified |
 | `TRAME-UI-345` | `OBS` | The form MUST show one colour per end or middle of a scale, or the one of a bar, in the place of a style. | this spec section 3; `TRAME-UI-236` | `ambre_trame::ui::cond_format_form_state::tests::a_scale_and_a_bar_take_their_colours`; `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows`; `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` | none | verified |
+| `TRAME-UI-386` | `OBS` | Each form of the panel MUST end on buttons in words: Save, then Cancel where the form can be left. | this spec section 4 | `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` -- the words of the form of a conditional format | none | verified |
 
 ### 1.5 Refuse a form that does not read
 
@@ -109,7 +110,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 57 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 58 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -333,6 +334,9 @@ the others. `None` is the exception and clears all four.
 
 A merge master resolves its perimeter against its whole span, not its top-left cell. An `Outline`
 over a selection containing a merge therefore follows the block (`TRAME-099`).
+
+**The forms of the panel.** Each ends on Save and Cancel in words, as the approved mockup of the six
+stories draws them (`TRAME-UI-386`).
 
 **Painting.** A border is drawn after the grid lines, per edge, in its own style and colour
 (`TRAME-100`). `Double` is two thin parallel lines; `Dashed` and `Dotted` are runs of short

@@ -385,7 +385,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     {grouping_toggle(grouping)}
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("All formats")>{number_format(style, on_style, None)}</Field>
+            <Field label=ambre_commands::tr!("All formats")>{number_format(style, on_style, None, Some(pattern))}</Field>
             {pattern.view()}
         }
         .into_any()
