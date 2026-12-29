@@ -1,5 +1,10 @@
 //! The pictures of files other writers saved.
 
+#![expect(
+    clippy::panic,
+    reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
+)]
+
 use ambre_core::{Count, Payload};
 use ambre_xlsx::Imported;
 use ambre_xlsx::floating::{Anchor, FloatingKind, Tie};

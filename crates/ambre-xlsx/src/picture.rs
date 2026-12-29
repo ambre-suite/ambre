@@ -139,6 +139,7 @@ mod parts {
 }
 
 /// The unit tests of the pictures of a workbook.
-#[cfg(all(test, feature = "codec"))]
+#[cfg(test)]
+#[cfg(feature = "codec")]
 #[path = "picture_tests.rs"]
 mod tests;
