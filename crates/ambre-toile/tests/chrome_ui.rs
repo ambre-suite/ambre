@@ -2992,6 +2992,10 @@ async fn the_palette_publishes_the_edge_it_covers_and_clears_it_when_it_hides() 
 async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
     use ambre_client_core::cover::{Cover, Covered, Surface};
     let sheet = with_shell_stylesheet();
+    // The bar places itself with a space token of the theme.
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(ambre_canvas::theme::THEME_CSS));
+    document().head().unwrap().append_child(&tokens).unwrap();
     let bar = RwSignal::new(Some(FloatBar {
         at: css_point(400.0, 300.0),
         count: Count::<Elements>::new(1),
@@ -3032,6 +3036,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
 
     root.remove();
     sheet.remove();
+    tokens.remove();
 }
 
 // -- The context panel (`ambre-spec-shell.md` section 2) ---------------------
