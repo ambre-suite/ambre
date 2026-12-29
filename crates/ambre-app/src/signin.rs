@@ -224,8 +224,8 @@ pub(crate) fn take_pick() -> Option<ambre_client_core::DocumentLocale> {
     ambre_client_core::DocumentLocale::parse(&tag?).ok()
 }
 
-/// Tells the next page of this tab an identifier, such as the document this
-/// one created (`CHROME-750`) or the call it hands on (the Murmure calls spec, the ring). The
+/// Tells the next page of this tab an identifier. It is the document this one
+/// created (`CHROME-750`), or the call it hands on (the Murmure calls spec, the ring). The
 /// storage of the tab has this one owner (`UI-THREAD-004`).
 pub(crate) fn keep_id<K: ambre_core::id::UuidEntity>(
     key: &ambre_core::StaticKey<ambre_core::StorageKeys>,

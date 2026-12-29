@@ -15,7 +15,7 @@ async fn a_page_sounds_only_while_it_holds_the_turn() {
                 release: None,
             });
         });
-        take_turn(context.clone(), super::super::now());
+        take_turn(context.clone(), super::super::page::now());
     };
     let other = js_sys::Function::new_with_args(
         "name",

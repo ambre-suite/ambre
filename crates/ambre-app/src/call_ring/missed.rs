@@ -16,7 +16,8 @@ use ambre_murmure::ui::call_ring::Missed;
 use leptos::prelude::*;
 
 use super::arrival::{Arrival, open_murmure};
-use super::{Answers, Installed, tabs};
+use super::page::Installed;
+use super::{Answers, tabs};
 
 /// The missed calls of the page.
 #[derive(Default)]
@@ -69,7 +70,7 @@ pub(super) fn told(call: Id<Call>) {
 
 /// Says each missed call the page holds.
 fn say_all() {
-    let Some(page) = super::page() else {
+    let Some(page) = super::page::page() else {
         return;
     };
     let waiting = CALLS.with(|calls| std::mem::take(&mut calls.borrow_mut().waiting));

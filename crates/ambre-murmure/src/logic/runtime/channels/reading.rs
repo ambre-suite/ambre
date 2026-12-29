@@ -193,10 +193,12 @@ impl<D> Runtime<D> {
     }
 
     /// The cue of a call a delta of another member carries in its sealed summary, if any
-    /// (the Murmure calls spec, the ring). A cue of this user rings none of its own pages.
+    /// (the Murmure calls spec, the ring). A ring of this user rings none of its own pages. Its
+    /// decline passes, so the ring stops on its other devices.
     pub fn cue_of(&self, delta: &SignedDelta) -> Option<ambre_bus::CallCue> {
         let cue = delta.summary.as_ref()?.call?;
-        (delta.user.is_none() || delta.user != self.my_user_id).then_some(cue)
+        let mine = delta.user.is_some() && delta.user == self.my_user_id;
+        (!mine || cue.kind == ambre_bus::CueKind::Decline).then_some(cue)
     }
 
     /// The cue of a call a closed channel's document carried, named to the view under its

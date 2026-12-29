@@ -7214,6 +7214,18 @@ fn a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end(
         None,
         "a cue of bob's own rings no page of his"
     );
+    let declined = ambre_bus::CallCue {
+        kind: ambre_bus::CueKind::Decline,
+        ..ring
+    };
+    if let Some(summary) = own.summary.as_mut() {
+        summary.call = Some(declined);
+    }
+    assert_eq!(
+        bob.rt().cue_of(&own),
+        Some(declined),
+        "a decline of bob's own silences his other devices"
+    );
     bob.handle_logic_event(LogicEvent::RemoteUpdate { document_id, delta });
     let cues: Vec<_> = drain(&bob_ui)
         .into_iter()

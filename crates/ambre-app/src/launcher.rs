@@ -755,8 +755,8 @@ pub fn main() {
     // answer, as a Murmure page does at its boot. It asks once per page, the
     // first time it shows (`CHROME-524`, `CHROME-541`).
     let mut home_spaces_asked = boot_is_murmure;
-    // A page that shows a document asks for the calls alone, once the document
-    // shows: the listing never delays it (the Murmure calls spec, the ring).
+    // A page that shows a document asks for the calls alone. It asks once the
+    // document shows, so the listing never delays it (the Murmure calls spec, the ring).
     let mut calls_asked = false;
     // The switchboard's handle on the view fan-out: it routes every view's
     // events, and prunes a child sender whose receiver has been dropped.

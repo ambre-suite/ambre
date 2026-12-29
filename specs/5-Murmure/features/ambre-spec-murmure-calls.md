@@ -171,9 +171,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-1008` | `FRAME` | A page that shows a document MUST ask for the segments of the direct messages of its user alone, and MUST NOT open a channel. | this spec section 3, the ring; `MURMURE-641` | `ambre_logic::unopened::tests::a_page_that_shows_no_channel_watches_the_direct_messages_alone` -- the channel of a space is not watched, and nothing is opened | none | verified |
 | `MURMURE-1009` | `POST` | Accept on a page that shows a document MUST open Murmure in a new tab, which shows the direct message and joins the call, and the document MUST stay. | this spec section 3, the ring; `MURMURE-642` | `ambre_app::shell::murmure_regions::a_document_page_answers_in_a_new_tab_of_murmure` -- wasm tier: the press opens the tab, and the page joins nothing; `ambre_belt::murmure::tests::ring::a_call_rings_a_document_and_opens_in_a_new_tab` -- browser tier: the new tab is in the call, and the document keeps its address and its text | none | verified |
 | `MURMURE-1010` | `POST` | An accept or a decline on one page MUST end the ring on every other page of the same browser, with no word. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::an_answer_on_another_page_ends_the_ring_with_no_word`; `ambre_app::shell::murmure_regions::a_missed_call_leaves_one_line_and_an_answered_one_none` -- wasm tier: the word of another tab takes the alert away, and no line shows | none | verified |
-| `MURMURE-1011` | `INV` | No address of Ambre MUST make a page join a call. | this spec section 3, the ring; `ZK-074` | `ambre_app::shell::murmure_regions::a_document_page_answers_in_a_new_tab_of_murmure` -- wasm tier: the new tab opens the bare address of Murmure, and the storage of the tab names the call; `ambre_app::call_ring::arrival::tests::a_new_tab_takes_its_call_once` -- wasm tier: a tab no page opened joins nothing, and a reload joins nothing | none | verified |
+| `MURMURE-1018` | `POST` | An accept or a decline on one device MUST end the ring on every other device of the member, with no word. | this spec section 3, the ring; `MURMURE-1010`; `SRV-510` | `ambre_logic::channels::tests::a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end` -- a decline of the member cues its own open channel; `ambre_sync::light::tests::a_decline_of_this_user_cues_with_nothing_counted` -- and a channel the page does not hold; `ambre_app::shell::murmure_regions::a_missed_call_leaves_one_line_and_an_answered_one_none` -- wasm tier: the word of the relay takes the alert away, and no line shows; `ambre_belt::murmure::tests::ring::an_answer_on_one_device_silences_the_other` -- browser tier: two browsers of one member, an accept on the one and a decline on the other | none | verified |
+| `MURMURE-1011` | `FRAME` | A page that opens at an address MUST NOT join a call by it, whatever the address. | this spec section 3, the ring; `ZK-074` | `ambre_app::shell::murmure_regions::a_document_page_answers_in_a_new_tab_of_murmure` -- wasm tier: the new tab opens the bare address of Murmure, and the storage of the tab names the call; `ambre_app::call_ring::arrival::tests::a_new_tab_takes_its_call_once` -- wasm tier: a tab no page opened joins nothing, and a reload joins nothing | none | verified |
 | `MURMURE-1012` | `POST` | A ring that ends with no answer, and a call that reaches a page in another call, MUST leave one line that names the caller and offers to write back. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_call_nobody_answered_is_told`; `ambre_murmure::ui::call_ring::tests::the_line_of_a_missed_call_names_who_called`; `ambre_app::shell::murmure_regions::a_missed_call_leaves_one_line_and_an_answered_one_none` -- wasm tier: one page alone says it, and its press shows the direct message; `ambre_belt::murmure::tests::ring::a_document_declines_a_call_and_says_the_one_it_missed` -- browser tier | none | verified |
-| `MURMURE-1013` | `INV` | At most one page of a browser MUST sound for a ring. | this spec section 3, the ring | `ambre_app::call_ring::tone::tests::a_page_sounds_only_while_it_holds_the_turn` -- wasm tier: a page waits while another holds the lock, and sounds once it is free | none | verified |
+| `MURMURE-1013` | `POST` | A ring MUST sound on one page of a browser alone, however many pages are open. | this spec section 3, the ring | `ambre_app::call_ring::tone::tests::a_page_sounds_only_while_it_holds_the_turn` -- wasm tier: a page waits while another holds the lock, and sounds once it is free | none | verified |
 
 ### 1.13 Page through the participants and pin one
 
@@ -278,7 +279,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 145 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 146 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -481,6 +482,11 @@ address that named a call would open the microphone of whoever follows a link (`
 **The pages of one browser** tell each other that the user answered, so the others stop at once
 (`MURMURE-1010`). They share one lock, and the page that holds it sounds. Nothing of this leaves the
 browser.
+
+**The other devices of the member** stop too (`MURMURE-1018`). For an accept, the relay tells each
+connection of the member that one of them took a seat, and names the call (`SRV-510`). It knows both
+from the seat, so it learns nothing. For a decline, the cue of the member's own end reaches them. A
+device that connects after an accept hears no such word, and rings until the timeout.
 
 **A call nobody answered** leaves one line on the page the user looks at, or on the next one
 (`MURMURE-1012`). It names the caller and the hour, or says that the call came during another one.
@@ -985,8 +991,8 @@ sync, under its own key (`MURMURE-709`).
   read, and reads it again only when a join names a member that log does not hold.
 * **A page with every tab closed rings nothing.** A ring then needs a push, which lands with the
   `A call rings with every tab closed` Story (`ambre-roadmap.md` V1).
-* **Another device rings until the timeout after an accept.** The pages of one browser alone tell
-  each other of an answer. The other device then says that the call was missed.
+* **A device that connects during an answered ring still rings.** The relay tells an accept to the
+  connections open at that instant, and keeps nothing of it. The device rings until the timeout.
 * **A dialog that holds the page hides the alert.** The tone still sounds.
 * **A second call during a ring shows nothing.** Its call message stays in its direct message.
 * **A long-hidden tab may ring late or stop late.** A browser may slow the timers of a hidden

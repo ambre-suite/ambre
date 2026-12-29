@@ -5051,17 +5051,18 @@ button.ambre-code-name:focus-visible {
     width: calc(var(--space-10) * 2.3);
     height: calc(var(--space-10) * 2.3);
     border-radius: 50%;
-    color: var(--photo-text);
 }
 
 .murmure-ring .ambre-icon-button.murmure-ring-accept,
 .murmure-ring .ambre-icon-button.murmure-ring-accept:hover {
     background: var(--success);
+    color: var(--on-accent);
 }
 
 .murmure-ring .ambre-icon-button.murmure-ring-decline,
 .murmure-ring .ambre-icon-button.murmure-ring-decline:hover {
     background: var(--error);
+    color: var(--on-accent);
 }
 
 @media (min-width: 600px) {

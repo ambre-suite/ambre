@@ -7,6 +7,10 @@ use super::*;
 /// The alert of a call that rings on the page.
 const ALERT: &str = "return document.querySelector('.murmure-ring-title')?.textContent ?? null;";
 
+/// The longest a second device may take to fall silent. A ring that waits for its timeout
+/// lasts 30 s, so a pass is no timeout.
+const AT_ONCE: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// Waits until the alert leaves the page.
 async fn silent(page: &Page) {
     page.browser
@@ -144,4 +148,57 @@ async fn a_document_declines_a_call_and_says_the_one_it_missed() {
         bob_page.browser.script(action, json!([])).await,
         json!("Write back")
     );
+}
+
+/// `MURMURE-1018`: Bob has two devices. Ada calls, both ring, and he accepts on one. The other
+/// falls silent long before the timeout, and says nothing of a missed call. She calls again, and he
+/// declines on the other device: the first one falls silent too.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn an_answer_on_one_device_silences_the_other() {
+    let sfu = crate::call::Sfu::start(None).await;
+    let relay = Arc::new(Relay::start_with(&sfu.relay_env()).await);
+    let (ada, bob) = (user(), user());
+    let (ada_page, laptop) = the_document_of(Arc::clone(&relay), &ada, &bob).await;
+    let phone = murmure(relay, &bob).await;
+    leave_pane(&phone).await;
+    wait_direct(&phone).await;
+
+    ring(&ada_page, &laptop, &ada).await;
+    phone
+        .browser
+        .wait_for("the ring of the phone", ALERT, STEP)
+        .await;
+    let since = std::time::Instant::now();
+    tap(&phone, ".murmure-ring-accept").await;
+    silent(&laptop).await;
+    println!("accept: silent after {:?}", since.elapsed());
+    assert!(since.elapsed() < AT_ONCE, "{:?}", since.elapsed());
+    phone
+        .browser
+        .wait_for(
+            "the call on the phone",
+            "return !!document.querySelector('.murmure-call-hang-up');",
+            ROSTER_WAIT,
+        )
+        .await;
+    let toast = "return document.querySelector('.ambre-toast')?.textContent ?? null;";
+    let said = laptop.browser.script(toast, json!([])).await;
+    assert_eq!(said, json!(null), "an answered call was missed");
+
+    tap(&phone, ".murmure-call-hang-up").await;
+    tap(&ada_page, ".murmure-channel-header .murmure-call-hang-up").await;
+    ring(&ada_page, &laptop, &ada).await;
+    phone
+        .browser
+        .wait_for("the second ring of the phone", ALERT, STEP)
+        .await;
+    let since = std::time::Instant::now();
+    tap(&laptop, ".murmure-ring-decline").await;
+    silent(&phone).await;
+    println!("decline: silent after {:?}", since.elapsed());
+    assert!(since.elapsed() < AT_ONCE, "{:?}", since.elapsed());
 }

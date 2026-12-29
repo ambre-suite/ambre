@@ -168,6 +168,13 @@ impl MurmureMirror {
         ambre_murmure::chrome::notify_read(self.toasts, ev);
         // A call message of a direct message rings the page (the Murmure calls spec, the
         // ring).
+        if let UiEvent::Rest {
+            evt: ambre_bus::RestEvent::CallAnswered { call },
+            ..
+        } = ev
+        {
+            crate::call_ring::answered(*call);
+        }
         if let UiEvent::CallCue { channel_id, cue } = ev {
             crate::call_ring::heard(&self.chrome, *channel_id, *cue);
         }

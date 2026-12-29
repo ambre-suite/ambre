@@ -408,7 +408,7 @@ fn only_a_newer_wire_version_calls_for_an_update() {
 
 /// The digest of one frame per message variant, frozen under the version
 /// byte it was taken at (`ambre-spec-broadcast.md`, `SRV-166`).
-const FROZEN_LAYOUT: (u8, &str) = (13, "ae7c0068035e569ff0ec9354687060a2");
+const FROZEN_LAYOUT: (u8, &str) = (14, "a0ac108ed2853c73b29d7dfb1270d8c1");
 
 fn sample_update(fill: u8) -> Update {
     Update {
@@ -570,6 +570,9 @@ fn server_samples() -> Vec<crate::ws::WsServerMsg> {
             member: Id::<User>::from_bytes([17; 16]),
         },
         S::DocumentRestored { document_id: doc },
+        S::CallAnswered {
+            call: Id::<id::Call>::from_bytes([18; 16]),
+        },
     ]
 }
 

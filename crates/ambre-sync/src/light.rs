@@ -191,19 +191,18 @@ impl LightSubscription {
 
     /// Counts one update from its summary alone (`RESID-014`, `RESID-015`).
     /// An update that does not open, or carries no summary, marks activity
-    /// and counts nothing. An update `mine` signed returns `None`: it is
-    /// nothing new to this user (`RESID-021`).
+    /// and counts nothing. An update `mine` signed is nothing new to this
+    /// user (`RESID-021`), so it counts nothing. Its decline of a call alone is
+    /// heard (the Murmure calls spec, the ring).
     fn count(
         &mut self,
         seq: Seq<Relay>,
         update: &Update,
         me: Option<Id<User>>,
         mine: Option<&FixedBytes<PublicKey>>,
-    ) -> Option<(ActivityCounters, Option<ambre_bus::CallCue>)> {
+    ) -> Option<(Option<ActivityCounters>, Option<ambre_bus::CallCue>)> {
         let signer = &update.public_data.pub_key;
-        if mine == Some(signer) {
-            return None;
-        }
+        let own = mine == Some(signer);
         // A key the walk granted no writing role counts nothing: a viewer
         // and the relay inflate no mention and ring no call (`RESID-032`).
         let walked = match &self.writers {
@@ -211,7 +210,7 @@ impl LightSubscription {
             LightWriters::Walked(_) => true,
             LightWriters::Awaiting(_) => false,
         };
-        if update.public_data.key_id != self.doc_key.id() {
+        if !own && update.public_data.key_id != self.doc_key.id() {
             self.unopened_from.get_or_insert(seq);
         }
         let summary = pipeline::open_update(update, &self.doc_key)
@@ -219,8 +218,15 @@ impl LightSubscription {
             .and_then(|body| pipeline::split_update_body(body).ok())
             .and_then(|body| body.summary)
             .filter(|_| walked);
+        let cue = summary.as_ref().and_then(|summary| summary.call);
+        if own {
+            return Some((
+                None,
+                cue.filter(|cue| cue.kind == ambre_bus::CueKind::Decline),
+            ));
+        }
         self.counters.advance(summary.as_ref(), me);
-        Some((self.counters, summary.and_then(|summary| summary.call)))
+        Some((Some(self.counters), cue))
     }
 }
 
@@ -303,12 +309,15 @@ impl SyncState {
             Arrival::Counts | Arrival::Gap { .. } => light.count(seq, update, me, mine.as_ref()),
         };
         let key_id = update.public_data.key_id;
-        let ask = counted.is_some() && key_id != light.doc_key.id() && light.asked.insert(key_id);
+        let news = matches!(counted, Some((Some(_), _)));
+        let ask = news && key_id != light.doc_key.id() && light.asked.insert(key_id);
         if let Some((counters, cue)) = counted {
-            self.send_to_logic(LogicEvent::Activity {
-                document_id,
-                counters,
-            });
+            if let Some(counters) = counters {
+                self.send_to_logic(LogicEvent::Activity {
+                    document_id,
+                    counters,
+                });
+            }
             // A call message of another member rings with no document loaded (the Murmure
             // calls spec, the ring). The summary is sealed, so the relay reads no cue.
             if let Some(cue) = cue {
@@ -765,6 +774,40 @@ mod tests {
             ..ActivityCounters::default()
         };
         assert_eq!(counters, vec![active, active]);
+    }
+
+    /// A decline this user signed on another device reaches the Logic thread, so
+    /// the ring stops here (the Murmure calls spec, the ring). It counts
+    /// nothing, and a ring of this user's own passes nothing on.
+    #[test]
+    fn a_decline_of_this_user_cues_with_nothing_counted() {
+        let (mut state, rx, document_id, doc_key, snapshot) =
+            released(ambre_bus::Seq::<ambre_bus::Relay>::new(9));
+        drain(&rx);
+        state.signing_key = Some(MasterSeed::from_array([2; 32]).derive_signing_key());
+        let cue = |kind| ambre_bus::CallCue {
+            call: Id::<ambre_core::id::Call>::from_bytes([3; 16]),
+            kind,
+            at: ambre_bus::Instant::<ambre_bus::Authored>::new(42),
+        };
+        for (seq, kind) in [
+            (10, ambre_bus::CueKind::Ring),
+            (11, ambre_bus::CueKind::Decline),
+        ] {
+            let summary = ActivitySummary {
+                call: Some(cue(kind)),
+                ..mention()
+            };
+            state.receive_update(
+                Seq::<Relay>::new(seq),
+                update(document_id, snapshot, &doc_key, Some(&summary)),
+            );
+        }
+        let events = drain(&rx);
+        let [LogicEvent::CallCue { cue: heard, .. }] = events.as_slice() else {
+            panic!("expected the decline alone, got {events:?}");
+        };
+        assert_eq!(*heard, cue(ambre_bus::CueKind::Decline));
     }
 
     /// Holds `RESID-021`: an update this user signed, from this device or

@@ -87,7 +87,7 @@ fn ring(context: &web_sys::AudioContext, deadline: Instant<Authored>) {
         return;
     };
     let start = context.current_time();
-    let span = deadline.since(super::now()).get() as f64 / 1_000.0;
+    let span = deadline.since(super::page::now()).get() as f64 / 1_000.0;
     let level = gain.gain();
     level.set_value(0.0);
     // One ring each three seconds, for the span of the ring.

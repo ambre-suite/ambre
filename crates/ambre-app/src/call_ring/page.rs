@@ -1,13 +1,5 @@
-//! The ring of the page (the Murmure calls spec, section 3, the ring).
-//!
-//! `ambre_murmure::ui::call_ring` decides each step. This module holds the state of the page.
-//! That is the ring the alert reads, the timer of its timeout and the tone. It also holds what
-//! the caller reads once a ring ends with no answer. A step asks the page to join, to write a decline, or to
-//! hang up, and this module does it.
-//!
-//! Every open page of the user rings, so three things pass between the tabs: the word that a
-//! page answered ([`tabs`]), the turn to sound ([`tone`]) and the call a new tab joins
-//! ([`arrival`]).
+//! The state of the ring of the page, and what each step makes the page do (the Murmure calls
+//! spec, section 3, the ring).
 
 use std::cell::RefCell;
 
@@ -24,16 +16,8 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
+use super::{arrival, missed, tabs, tone};
 use crate::outbox::ShellOutbox;
-
-/// The call a page hands to the tab it opens.
-pub(crate) mod arrival;
-/// The line of a call nobody answered.
-mod missed;
-/// The words the tabs of the user say of a ring.
-mod tabs;
-/// The tone of a ring, on one page alone.
-mod tone;
 
 /// Where an accept of this page takes the call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,15 +31,15 @@ pub(crate) enum Answers {
 
 /// What the ring needs of the page it shows on.
 #[derive(Clone)]
-struct Installed {
+pub(super) struct Installed {
     /// The outbox a decline leaves by.
-    outbox: ShellOutbox,
+    pub(super) outbox: ShellOutbox,
     /// The Murmure chrome, which names this user and each caller.
-    relay: MurmureRelay,
+    pub(super) relay: MurmureRelay,
     /// Where the line of a missed call shows.
-    toasts: ambre_chrome::Toasts,
+    pub(super) toasts: ambre_chrome::Toasts,
     /// Where an accept takes the call.
-    answers: Answers,
+    pub(super) answers: Answers,
 }
 
 thread_local! {
@@ -94,21 +78,24 @@ pub(crate) fn install(
         });
     });
     tabs::listen(|word| match word {
-        tabs::Word::Answered(call) => {
-            let next = ring().get_untracked().answered_elsewhere(call);
-            apply((next, None));
-        }
+        tabs::Word::Answered(call) => answered(call),
         tabs::Word::Told(call) => missed::told(call),
     });
 }
 
+/// Another tab or another device of the user answered `call`: its ring goes with no word.
+pub(crate) fn answered(call: Id<Call>) {
+    let next = ring().get_untracked().answered_elsewhere(call);
+    apply((next, None));
+}
+
 /// What the page installed, if a call may ring it.
-fn page() -> Option<Installed> {
+pub(super) fn page() -> Option<Installed> {
     PAGE.with(|slot| slot.borrow().clone())
 }
 
 /// The clock of the page, on the base of the instants a writer stamps.
-fn now() -> Instant<Authored> {
+pub(super) fn now() -> Instant<Authored> {
     Instant::<Authored>::new(js_sys::Date::now() as u64)
 }
 
@@ -127,9 +114,11 @@ pub(crate) fn heard(relay: &MurmureRelay, channel: Id<Channel>, cue: CallCue) {
         return;
     }
     // The call this page is in rings here no more, if its ring lands again. The caller still
-    // hears the decline of the other member.
-    let mine = crate::call::where_from().get_untracked();
-    if cue.kind == CueKind::Ring && mine.is_some_and(|(at, _)| at == channel) {
+    // hears the decline of the other member. The page keeps the channel of a call that ended,
+    // so the line tells: the next call of that channel rings.
+    let last = crate::call::where_from().get_untracked();
+    let mine = line() == Line::Busy && last.is_some_and(|(at, _)| at == channel);
+    if cue.kind == CueKind::Ring && mine {
         return;
     }
     // A conversation at the level Nothing rings nothing, as it notifies nothing.

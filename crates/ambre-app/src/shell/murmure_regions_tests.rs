@@ -967,6 +967,19 @@ async fn a_missed_call_leaves_one_line_and_an_answered_one_none() {
     assert!(frame.query(".murmure-ring").is_none(), "answered elsewhere");
     assert_eq!(page.toasts(), "");
 
+    // The relay names the call another device of the user took. The page was in a call of that
+    // conversation before, which ended: the next one still rings.
+    crate::call::where_from().set(Some((acme.direct, crate::host::now())));
+    let elsewhere = Rung::cue(CueKind::Ring);
+    hear(elsewhere);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-ring").is_some());
+    crate::call_ring::answered(elsewhere.call);
+    crate::call::where_from().set(None);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-ring").is_none(), "another device");
+    assert_eq!(page.toasts(), "");
+
     let missed = Rung::cue(CueKind::Ring);
     let gives_up = ambre_bus::CallCue {
         kind: CueKind::End,

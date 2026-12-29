@@ -37,7 +37,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Avatar, Channel, Document, Id, User};
+use ambre_core::id::{Avatar, Call, Channel, Document, Id, User};
 
 pub use crate::rest_rows::{DocumentRow, RecordRow, RowLabel, RowPlace, SealedRow};
 pub use crate::rest_values::{AvatarFace, DraftKey, FetchedAvatar, PushOutcome};
@@ -715,6 +715,11 @@ pub enum RestEvent {
     /// to; the launcher names the reclaim (`CHROME-146`). Appended last, so
     /// the tags of the variants above do not move.
     AddressReclaimed,
+    /// Another session of this user took a seat in `call`, so its ring stops
+    /// here (the Murmure calls spec, the ring).
+    CallAnswered {
+        call: Id<Call>,
+    },
     /// The device keeps no session, or keeps a record that does not open,
     /// which is then erased (`SRV-323`). The page stays on the sign-in
     /// screen.
