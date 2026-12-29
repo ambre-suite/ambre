@@ -90,12 +90,10 @@ fn beside_field(signals: ProseSignals, on_write: Callback<TextValue>) -> AnyView
             />
         </div>
         {move || (beside.get() == Some(TextBeside::Runs)).then(|| {
-            // The measure of the locale is read here, where a change of it
-            // draws the field again.
-            let field = super::panel_table::measured_field(
+            let field = super::panel_lengths::ruler_length(
                 signals,
                 panel::PICTURE_DISTANCE,
-                distance,
+                Signal::derive(move || distance.get().map_or(Reading::Mixed, Reading::Uniform)),
                 Callback::new(move |pt| write(PictureEdit::Distance(pt))),
             );
             view! { <Field label=ambre_commands::tr!("Distance")>{field}</Field> }
