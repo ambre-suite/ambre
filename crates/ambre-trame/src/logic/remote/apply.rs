@@ -11,6 +11,7 @@ use super::batch::{
 #[cfg(test)]
 use super::flags::RemotePath;
 use super::flags::{Lines, LocalNote, Reach, Readers};
+use crate::logic::cells::EngineLayouts;
 use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
@@ -750,7 +751,7 @@ impl TrameState {
 
     /// The layout of every sheet but the active one, keyed by engine index,
     /// as [`engine_indices`](Self::engine_indices) builds them.
-    pub(in crate::logic) fn other_engine_indices(&self) -> HashMap<Pos<EngineSheet>, SheetIndex> {
+    pub(in crate::logic) fn other_engine_indices(&self) -> EngineLayouts {
         self.sheets_by_idx
             .iter()
             .enumerate()

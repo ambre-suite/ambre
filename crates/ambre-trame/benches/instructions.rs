@@ -29,10 +29,9 @@ use std::hint::black_box;
 /// Formula cells in the sheet the "Trame structural edit" row names.
 const FORMULAS: u32 = 10_000;
 
-/// A sheet of `FORMULAS` rows: a number in column A, and in column B a
-/// formula that reads the cell beside it. One paste writes it, so the setup
-/// stays short under `callgrind`.
-fn sheet() -> TrameState {
+/// The paste of `FORMULAS` rows: a number in column A, and in column B a
+/// formula that reads the cell beside it.
+fn long_paste() -> TrameCommand {
     let mut cells = Vec::new();
     for row in 0..FORMULAS {
         for (col, raw) in [(0, row.to_string()), (1, format!("=A{}*2", row + 1))] {
@@ -44,17 +43,7 @@ fn sheet() -> TrameState {
             });
         }
     }
-    // A pinned peer: `TrameState::new` draws one at random, and its ids would
-    // move the count from run to run (`ambre-spec-testing.md section 2`).
-    let mut st = TrameState::with_peer(ambre_core::PeerId::new(1));
-    // One write on the last row materializes every row at once. A paste that
-    // grows the sheet one row at a time costs far more under `callgrind`.
-    st.enter_text(
-        Pos::<Row>::new(FORMULAS - 1),
-        Pos::<Col>::new(1),
-        "0".to_owned(),
-    );
-    st.handle_command(TrameCommand::PasteRange {
+    TrameCommand::PasteRange {
         target_row: Pos::<Row>::new(0),
         target_col: Pos::<Col>::new(0),
         payload: ClipboardPayload {
@@ -64,8 +53,34 @@ fn sheet() -> TrameState {
             cols: Len::<Col>::new(2),
             cells,
         },
-    });
+    }
+}
+
+/// An empty sheet. Its peer is pinned: `TrameState::new` draws one at random,
+/// and its ids would move the count from run to run (`ambre-spec-testing.md
+/// section 2`).
+fn empty_sheet() -> TrameState {
+    TrameState::with_peer(ambre_core::PeerId::new(1))
+}
+
+/// The sheet one [`long_paste`] writes, so the setup stays short under
+/// `callgrind`.
+fn sheet() -> TrameState {
+    let mut st = empty_sheet();
+    // One write on the last row materializes every row at once.
+    st.enter_text(
+        Pos::<Row>::new(FORMULAS - 1),
+        Pos::<Col>::new(1),
+        "0".to_owned(),
+    );
+    st.handle_command(long_paste());
     st
+}
+
+/// Paste ten thousand rows on an empty sheet, which adds every line of them.
+#[inline(never)]
+fn ambre_budget_trame_long_paste(st: &mut TrameState, paste: TrameCommand) {
+    black_box(st.handle_command(paste));
 }
 
 /// Delete the middle row. The formulas of the deleted row go with it. No other
@@ -489,6 +504,12 @@ const OPERATIONS: &[(&str, fn())] = &[
         ambre_budget_trame_scale_after_formula(&st);
         assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
         assert!(shows_a(&mut st, FORMULAS / 2, "7"), "the formula followed");
+    }),
+    ("long_paste", || {
+        let mut st = empty_sheet();
+        let paste = long_paste();
+        ambre_budget_trame_long_paste(&mut st, paste);
+        checked(&mut st);
     }),
     ("remote_batch", || {
         let mut author = sheet();

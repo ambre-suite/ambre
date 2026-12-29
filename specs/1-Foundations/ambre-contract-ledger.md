@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8160 rows: 7733 shipped, of which 19 loose. 427 unbuilt.**
+**8162 rows: 7735 shipped, of which 19 loose. 427 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2847 | 1028 | 1299 | 1740 | 800 | 7714 |
+| `verified` | 2847 | 1030 | 1299 | 1740 | 800 | 7716 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 194 | 39 | 29 | 15 | 150 | 427 |
@@ -97,7 +97,7 @@
 | `ambre-spec-trame-cell-merges.md` | 49 | 47 | 47 |  | 2 |
 | `ambre-spec-trame-cell-rendering.md` | 21 | 18 | 18 |  | 3 |
 | `ambre-spec-trame-cell-styles.md` | 59 | 58 | 58 |  | 1 |
-| `ambre-spec-trame-clipboard.md` | 22 | 21 | 21 |  | 1 |
+| `ambre-spec-trame-clipboard.md` | 24 | 23 | 23 |  | 1 |
 | `ambre-spec-trame-context-menu.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-trame-engine.md` | 30 | 27 | 27 |  | 3 |
 | `ambre-spec-trame-find-replace.md` | 6 | 6 | 6 |  |  |
@@ -382,7 +382,7 @@
 | `ambre-spec-trame-cell-merges.md` | TRAME-019..020,027..031,125..128,130..133,135..138,140..150,315,318..323; TRAME-IO-016; TRAME-UI-009,111..116,291..293,351 |
 | `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211,216,266..270 |
 | `ambre-spec-trame-cell-styles.md` | TRAME-092..101,186..193,239..240,259..260,316..317,326..327,357..358,408,421..423,431..434,437,440; TRAME-FEAT-017..019,028; TRAME-UI-236..237,240,242..243,290,294,302,316..318,345..348,350,386 |
-| `ambre-spec-trame-clipboard.md` | TRAME-384..391; TRAME-UI-059,061..065,124..125,174,186,277,288,301,303 |
+| `ambre-spec-trame-clipboard.md` | TRAME-384..391,442..443; TRAME-UI-059,061..065,124..125,174,186,277,288,301,303 |
 | `ambre-spec-trame-context-menu.md` | TRAME-UI-085..090,117..120,188..190,271,295,353 |
 | `ambre-spec-trame-engine.md` | TRAME-001..002,015,023..024,166..169,231,243,248,282..285,289,292..295,343; TRAME-FEAT-001; TRAME-UI-001..002,006,014,141..142,184 |
 | `ambre-spec-trame-find-replace.md` | TRAME-UI-077..080,083,138 |

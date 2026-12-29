@@ -41,7 +41,9 @@ pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 
 /// The height a row nobody sized takes from its text.
 mod auto_height;
-/// The cell read and write, the materialization and the stable-id index.
+/// The write of a cell's text, one or a batch.
+mod cell_writes;
+/// The cell read, the materialization and the stable-id index.
 mod cells;
 /// The copy and the paste of a range (`trame-clipboard`).
 mod clipboard;

@@ -42,14 +42,12 @@ impl TrameState {
         let dc = target.col - payload.src_col;
         let land = |cell: &ClipboardCell| CellPos::new(target.row + cell.dr, target.col + cell.dc);
 
-        for cell in &payload.cells {
-            if !cell.raw.is_empty() {
-                let _ = self.materialize(land(cell));
-            }
-        }
+        let written = payload.cells.iter().filter(|cell| !cell.raw.is_empty());
+        self.add_lines_for(written.map(land));
 
         // The rules are read once for the paste (`TRAME-FEAT-081`).
         let gate = self.gate();
+        let mut others = self.other_engine_indices();
         for cell in &payload.cells {
             let at = land(cell);
             // A formula's relative refs reindex by the paste offset; a literal is
@@ -79,7 +77,7 @@ impl TrameState {
                 }
                 continue;
             }
-            self.write_cell(at, &text);
+            self.write_cell_of(at, &text, &mut others);
             self.apply_pasted_style(at, cell);
         }
 

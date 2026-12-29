@@ -426,13 +426,11 @@ impl TrameState {
         // Pre-materialize every written cell first (same reasoning as
         // `SetCellsBatch`). A `materialize` commit carries the excluded origin,
         // so interleaving it between value commits would split the undo item.
-        for (r, record) in records.iter().enumerate() {
-            for (c, value) in record.fields().enumerate() {
-                if !value.is_empty() {
-                    let _ = self.materialize(land(r, c));
-                }
-            }
-        }
+        self.add_lines_for(records.iter().enumerate().flat_map(|(r, record)| {
+            let written = record.fields().enumerate();
+            let written = written.filter(|(_, value)| !value.is_empty());
+            written.map(move |(c, _)| land(r, c))
+        }));
         // The new sheet is listed only now, after the excluded commits, so the
         // commit that lists it is a local one inside the undo group. Listed
         // before them, it formed an undo item of its own (`TRAME-IO-025`).
@@ -449,6 +447,7 @@ impl TrameState {
             self.reseed_active_sheet();
         }
         let gate = self.gate();
+        let mut others = self.other_engine_indices();
         for (r, record) in records.iter().enumerate() {
             for (c, value) in record.fields().enumerate() {
                 if !value.is_empty() && self.opens(&gate, CellRect::cell(land(r, c))) {
@@ -460,7 +459,7 @@ impl TrameState {
                     } else {
                         value.to_owned()
                     };
-                    self.write_cell(land(r, c), &CellText::<SourceForm>::new(text));
+                    self.write_cell_of(land(r, c), &CellText::<SourceForm>::new(text), &mut others);
                 }
             }
         }

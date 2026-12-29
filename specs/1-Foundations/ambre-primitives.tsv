@@ -3020,7 +3020,7 @@ ambre-crdt | src/history/rich.rs | crate::history::rich | Run::byte() | ret | us
 ambre-crdt | src/history/rich.rs | crate::history::rich | marks_of(attributes) | param | Option<impl IntoIterator<Item=(&'a String,&'a LoroValue)>>	foreign-api	the attribute map of a Loro text delta, keyed by the mark name as Loro hands it out
 ambre-crdt | src/history/shot.rs | crate::history::shot | Parent::Map.1 | field | &'a str	foreign-api	the map key LoroMap::insert and insert_container take
 ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::cell_text() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
+ambre-trame | src/logic/cell_writes.rs | crate::logic::cell_writes | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells() | ret | (Vec<(CellPos,&'a String,&'a LoroValue)>,LineRead)	foreign-api	the stored keys and values of a Loro map, each placed on its grid cell
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells(entries) | param | impl IntoIterator<Item=(&'a String,&'a LoroValue)>	foreign-api	the entries of a Loro map value, as the map hands them out
 ambre-trame | src/logic/fill.rs | crate::logic::fill | Series::Linear.step | field | f64	math	a term inside a formula: the step of a fill series, 1 for a lone number, else the difference of two finite sources, infinite past the largest number

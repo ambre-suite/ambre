@@ -24,7 +24,7 @@ use crate::logic::hash::HashMap;
 use crate::{LAST_COL, LAST_ROW};
 
 /// The lines of every sheet, as the engine takes them.
-pub(super) type Indices = HashMap<Pos<EngineSheet>, SheetIndex>;
+pub(super) type Indices = crate::logic::cells::EngineLayouts;
 
 /// The most cells a table covers, as a range a formula reads.
 const MAX_CELLS: usize = 1_000_000;

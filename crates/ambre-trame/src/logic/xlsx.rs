@@ -648,18 +648,7 @@ impl TrameState {
     fn apply_units(&mut self, sheet: &mut ImportSheet, room: Count<XlsxUnits>) -> Count<XlsxUnits> {
         let room = room.get() as usize;
         let cells: Vec<_> = sheet.cells.by_ref().take(room).collect();
-        // The far corner of the slice first: every line the slice needs
-        // lands in one growth, and each cell then finds its lines. A growth
-        // per cell costs a plan of the whole axis each time.
-        if let (Some(row), Some(col)) = (
-            cells.iter().map(|c| c.0.row).max(),
-            cells.iter().map(|c| c.0.col).max(),
-        ) {
-            let _ = self.materialize(CellPos::new(row, col));
-        }
-        for (at, _, _) in &cells {
-            let _ = self.materialize(*at);
-        }
+        self.add_lines_for(cells.iter().map(|cell| cell.0));
         let mut applied = cells.len();
         let mut styled = false;
         self.write_imported_cells(&cells);

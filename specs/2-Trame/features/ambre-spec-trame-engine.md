@@ -126,7 +126,7 @@ thread leaves as a return value (`TRAME-FEAT-001`).
 | the sync cursor | the last version vector exported to Sync | advanced once the delta it produced has left |
 
 **Code:** `crates/ambre-trame/src/logic/state.rs` -- the state; `logic/commands.rs` -- the dispatch;
-`logic/cells.rs` -- the write path; `logic/sync.rs` -- the export cursor.
+`logic/cell_writes.rs` -- the write path; `logic/sync.rs` -- the export cursor.
 
 ### B. The sheet index
 

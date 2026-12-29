@@ -355,6 +355,18 @@ CEILINGS = [
         row="Trame pass of a conditional format over its range, 20k cells (< 5 ms)",
         ceiling=5 * PER_MS,
     ),
+    # One paste of ten thousand rows on an empty sheet, whole: the lines, the
+    # cells, the formulas and the delta. The ceiling is the count reached plus
+    # 0.5 %, so a cost that grows with the square of the rows fails (`TRAME-442`).
+    Ceiling(
+        crate="ambre-trame",
+        bench="instructions",
+        features=TRAME_GESTURES,
+        operation="long_paste",
+        symbol="ambre_budget_trame_long_paste",
+        row="Trame paste of 10 000 rows (< 3 s, the ceiling reached)",
+        ceiling=2_085_000_000,
+    ),
     # The undo and the redo of one move on a board of 2 000 stickies, each
     # from its command to its outcome. An undo refreshes only the caches of
     # what it wrote (`TOILE-292`), so both hold the < 1 ms of the row
