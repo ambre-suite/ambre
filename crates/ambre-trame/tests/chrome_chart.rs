@@ -554,7 +554,13 @@ async fn the_bar_of_a_chart_changes_its_kind_and_copies_it() {
         ambre_core::Px::<ambre_core::View>::new(400.0),
         ambre_core::Px::<ambre_core::View>::new(200.0),
     );
-    let over = |over| Some(panel::RangeBarAnchor { at, over });
+    let over = |over| {
+        Some(panel::RangeBarAnchor {
+            at,
+            over,
+            right: ambre_core::Px::new(4000.0),
+        })
+    };
     let anchor = RwSignal::new(over(panel::BarOver::Range));
     let doc = web_sys::window().unwrap().document().unwrap();
     page.root = doc.create_element("div").unwrap();
@@ -589,6 +595,15 @@ async fn the_bar_of_a_chart_changes_its_kind_and_copies_it() {
     anchor.set(over(panel::BarOver::ChartFoot));
     settle().await;
     assert!(top() > above + 40.0, "{} is not below {above}", top());
+
+    // A panel that begins beside the anchor is not covered (`CHROME-705`).
+    let side = 500.0;
+    let mut beside = over(panel::BarOver::ChartFoot).unwrap();
+    beside.right = ambre_core::Px::new(side);
+    anchor.set(Some(beside));
+    settle().await;
+    let edge = bar().unwrap().get_bounding_client_rect().right();
+    assert!(edge <= f64::from(side), "the bar ends at {edge}");
 
     let markers = ambre_chrome::reach_markers(&page.root);
     let mut left = markers.iter();

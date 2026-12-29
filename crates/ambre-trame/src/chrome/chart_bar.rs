@@ -7,7 +7,7 @@ use leptos::prelude::*;
 
 use super::DataSignals;
 use super::chart_panel::{Wires, kind_picker};
-use super::range_bar::{command_button, held};
+use super::range_bar::{canvas_sides, command_button, held};
 use crate::message::TrameCommand;
 use crate::ui::commands::{COPY_CHART_PICTURE, DELETE_CHART};
 use crate::ui::panel::{BarOver, RangeBarAnchor};
@@ -45,7 +45,7 @@ pub fn ChartBar(
     view! {
         <ambre_chrome::Show when=move || at.get().is_some()>
             <div class="ambre-range-bar ambre-chart-bar">
-                <FormatBar anchor=held(at)>
+                <FormatBar anchor=held(at) sides=canvas_sides(anchor)>
                     {kind_picker(wires)}
                     <span class="ambre-format-sep" aria-hidden="true"></span>
                     {command_button(COPY_CHART_PICTURE, None, on_command)}

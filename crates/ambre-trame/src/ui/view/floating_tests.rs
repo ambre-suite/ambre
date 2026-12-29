@@ -309,6 +309,8 @@ fn the_bar_of_a_chart_follows_it() {
         let bar = wired.rig.view.range_bar_anchor().expect("a bar");
         assert!((f64::from(bar.at.x.get()) - x).abs() < 0.01, "{bar:?}, {x}");
         assert!((f64::from(bar.at.y.get()) - y).abs() < 0.01, "{bar:?}, {y}");
+        let canvas = wired.rig.view.state.canvas_width.get();
+        assert!((f64::from(bar.right.get()) - canvas).abs() < 0.01);
         bar.over
     };
     wired.drag(Grip::BODY, (0.0, 200.0), ModifierKeys::NONE);
