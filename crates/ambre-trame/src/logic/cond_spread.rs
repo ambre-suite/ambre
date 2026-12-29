@@ -264,8 +264,7 @@ impl TrameState {
     }
 
     /// Read every number of the range of `rule`, up to the last line of the
-    /// sheet. Never inlined: the budget of the pass counts in it by name.
-    #[inline(never)]
+    /// sheet.
     fn pass_over(&self, rule: &super::cond_formats::Conditional) -> Option<Spread> {
         let used = self.used_range()?;
         if !rule.rect.overlaps(used) {
@@ -276,9 +275,13 @@ impl TrameState {
             rule.rect.bottom_right.col.min(used.bottom_right.col),
         );
         let read = CellRect::spanning(rule.rect.top_left, last);
-        let mut numbers = self
-            .engine
-            .numbers(read.cells().map(|at| self.active_cell_id(at)));
+        let cols: Vec<_> = read
+            .cols()
+            .into_iter()
+            .map(|at| self.active_line(at))
+            .collect();
+        let rows = read.rows().into_iter().map(|at| self.active_line(at));
+        let mut numbers = self.engine.numbers(ACTIVE_SHEET, rows, &cols);
         numbers.extend(self.engine.placed.numbers_in(ACTIVE_SHEET, read));
         Spread::of(&rule.rule, numbers)
     }

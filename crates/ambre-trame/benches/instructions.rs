@@ -326,8 +326,26 @@ fn scale_both_columns(st: &mut TrameState) {
     });
 }
 
-/// The first screen after a write, as the view asks for it. The script counts
-/// inside `pass_over` alone: the pass over the two columns of the scale.
+/// The pass over the two columns of the scale, after a write in its range
+/// (`TRAME-434`).
+#[inline(never)]
+fn ambre_budget_trame_scale_after_write(st: &TrameState) {
+    let rules = std::hint::black_box(st.read_spreads());
+    assert!(
+        !rules.is_empty(),
+        "the scale found its numbers after a write"
+    );
+}
+
+/// The same pass, after a write a formula of the range reads. Its own words
+/// keep the build from folding it into the function above.
+#[inline(never)]
+fn ambre_budget_trame_scale_after_formula(st: &TrameState) {
+    let rules = std::hint::black_box(st.read_spreads());
+    assert!(!rules.is_empty(), "the scale followed its formula");
+}
+
+/// The first screen after a write, as the view asks for it.
 fn first_screen(st: &mut TrameState) -> Option<Rgb> {
     let told = st.handle_command(TrameCommand::ScrollViewport {
         version: Seq::new(1),
@@ -459,6 +477,7 @@ const OPERATIONS: &[(&str, fn())] = &[
         let mut st = sheet();
         scale_both_columns(&mut st);
         write_middle_cell(&mut st);
+        ambre_budget_trame_scale_after_write(&st);
         assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
     }),
     ("scale_pass_by_formula", || {
@@ -467,6 +486,7 @@ const OPERATIONS: &[(&str, fn())] = &[
         write(&mut st, (FORMULAS / 2, 0), "=D1");
         scale_both_columns(&mut st);
         write(&mut st, (0, 3), "7");
+        ambre_budget_trame_scale_after_formula(&st);
         assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
         assert!(shows_a(&mut st, FORMULAS / 2, "7"), "the formula followed");
     }),

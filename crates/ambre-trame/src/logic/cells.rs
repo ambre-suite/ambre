@@ -398,19 +398,17 @@ impl TrameState {
     /// 0). Each axis binds to its row/column `Uid` when materialized, else stays
     /// a virtual grid position.
     pub(super) fn active_cell_id(&self, at: CellPos) -> CellId {
-        let r = match self.index.row_id(at.row) {
-            Some(u) => AxisId::Bound(u),
-            None => AxisId::Virtual(at.row),
-        };
-        let c = match self.index.col_id(at.col) {
-            Some(u) => AxisId::Bound(u),
-            None => AxisId::Virtual(at.col),
-        };
-        CellId {
-            sheet: ACTIVE_SHEET,
-            row: r,
-            col: c,
-        }
+        CellId::new(
+            ACTIVE_SHEET,
+            self.active_line(at.row),
+            self.active_line(at.col),
+        )
+    }
+
+    /// The engine id of one line of the active sheet: its own, or its place
+    /// past the used range.
+    pub(super) fn active_line<L: document::Line>(&self, at: Pos<L>) -> AxisId<Pos<L>> {
+        L::uid(&self.index, at).map_or(AxisId::Virtual(at), AxisId::Bound)
     }
 
     /// Apply a single cell write to the CRDT and the formula engine, without

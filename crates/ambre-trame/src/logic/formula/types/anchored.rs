@@ -38,6 +38,15 @@ impl<L: Line> AxisId<Pos<L>> {
         }
     }
 
+    /// What tells this axis from another: the session that made its line and
+    /// the line, or the position alone, then which of the two it is.
+    fn words(self) -> (u64, u32, u64) {
+        match self {
+            Self::Bound(line) => (line.peer.get(), line.counter.get(), 0),
+            Self::Virtual(pos) => (0, pos.get(), 1),
+        }
+    }
+
     /// The axis's position under `index`, or `None` for a deleted line.
     pub fn pos(self, index: &SheetIndex) -> Option<Pos<L>> {
         match self {
@@ -49,11 +58,25 @@ impl<L: Line> AxisId<Pos<L>> {
 
 /// Engine-side cell identity: a sheet plus a row and column [`AxisId`]. This is
 /// the compiled, uid-anchored counterpart of the positional AST [`CellRef`](super::CellRef).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CellId {
     pub sheet: Pos<EngineSheet>,
     pub row: AxisId<Pos<Row>>,
     pub col: AxisId<Pos<Col>>,
+}
+
+/// Every table of the engine is keyed by a cell, and a pass over a range reads
+/// one per cell. The derive feeds the hasher seven words, and this one packs
+/// the same fields into four.
+impl std::hash::Hash for CellId {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let (row_peer, row, row_kind) = self.row.words();
+        let (col_peer, col, col_kind) = self.col.words();
+        state.write_u64(row_peer);
+        state.write_u64(col_peer);
+        state.write_u64(u64::from(row) << 32 | u64::from(col));
+        state.write_u64(u64::from(self.sheet.get()) << 2 | row_kind << 1 | col_kind);
+    }
 }
 
 impl CellId {

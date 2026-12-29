@@ -18,9 +18,10 @@ use super::cache::BytecodeCache;
 use super::dag::DependencyGraph;
 use super::placed::{Placed, Touch, Touched};
 use super::text::StoredForm;
-use super::types::{CellId, CellValue, EngineSheet, FormulaCtx};
+use super::types::{AxisId, CellId, CellValue, EngineSheet, FormulaCtx};
 use super::vm::{EvalContext, FilteredRows};
 use crate::logic::document::SheetIndex;
+use ambre_bus::{Col, Row};
 use ambre_core::index::Pos;
 use ambre_core::{Instant, Seq, SheetDateTime, TimeSpan};
 
@@ -137,15 +138,26 @@ impl FormulaEngine {
         self.revision = self.revision.next();
     }
 
-    /// The finite numbers `cells` hold, in the same order.
-    pub fn numbers(&self, cells: impl Iterator<Item = CellId>) -> Vec<f64> {
+    /// The finite numbers the cells of `rows` and `cols` hold, row by row. The
+    /// caller reads each line once, not once per cell (`TRAME-434`).
+    pub fn numbers(
+        &self,
+        sheet: Pos<EngineSheet>,
+        rows: impl ExactSizeIterator<Item = AxisId<Pos<Row>>>,
+        cols: &[AxisId<Pos<Col>>],
+    ) -> Vec<f64> {
         let cache = self.formula_cache.borrow();
-        cells
-            .filter_map(|cell| match cache.get(&cell) {
-                Some(CellValue::Number(n)) if n.is_finite() => Some(*n),
-                _ => None,
-            })
-            .collect()
+        let mut numbers = Vec::with_capacity(cache.len().min(rows.len() * cols.len()));
+        for row in rows {
+            for col in cols {
+                if let Some(CellValue::Number(n)) = cache.get(&CellId::new(sheet, row, *col))
+                    && n.is_finite()
+                {
+                    numbers.push(*n);
+                }
+            }
+        }
+        numbers
     }
 
     /// Note a write the engine cannot follow, so the caller reseeds.
