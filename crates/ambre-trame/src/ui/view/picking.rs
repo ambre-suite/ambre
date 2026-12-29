@@ -73,7 +73,7 @@ impl TrameView {
     /// The bytes of the open formula the caret or the selection holds, or
     /// `None` for another text and during a composition. The bar owns the
     /// caret while it holds the focus.
-    fn held_text(&self) -> Option<(String, Span<Byte>)> {
+    pub(super) fn held_text(&self) -> Option<(String, Span<Byte>)> {
         let editor = self.editor.as_ref()?;
         let text = editor.text();
         if !text.starts_with('=') || editor.composition().is_some() {
@@ -113,9 +113,11 @@ impl TrameView {
                 ..
             } => !self.pointer_in_editor(*at),
             InputEvent::Key { key, mods } => {
-                self.edit_mode == EditMode::Formula
-                    && !mods.contains(ModifierKeys::PRIMARY)
-                    && arrow(*key).is_some()
+                // The keys of the list act on the name as it reads.
+                let lists = matches!(key, Key::Tab | Key::Escape | Key::ArrowUp | Key::ArrowDown)
+                    && (self.edit_mode == EditMode::Formula || editor.text().starts_with('='));
+                !mods.contains(ModifierKeys::PRIMARY)
+                    && (lists || self.edit_mode == EditMode::Formula && arrow(*key).is_some())
             }
             _ => false,
         };

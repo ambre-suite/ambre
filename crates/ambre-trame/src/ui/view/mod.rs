@@ -60,6 +60,8 @@ mod lifecycle;
 mod link;
 /// The cursor moves, the context menu, and the arming of a resize drag.
 mod nav;
+/// The functions offered to the name being typed.
+mod offering;
 /// The marks and the measures on the page performance timeline.
 mod perf;
 /// The cells an open formula reads, picked on the grid.
@@ -93,6 +95,7 @@ use browser::trigger_download;
 pub(crate) use browser::{GridCursor, cell_announcement};
 pub(crate) use formula_bar::{BarFocus, FormulaBar, FormulaBarSync};
 use geometry::{fill_dest, view_point};
+use offering::Offering;
 use perf::{PerfMark, PerfMeasure, performance_mark, performance_measure};
 use picking::Pick;
 pub(crate) use queue::SendError;
