@@ -783,6 +783,7 @@ impl SyncState {
                     }
                     None => Vec::new(),
                 };
+                self.creation_answered(document_id);
                 if self.ws_connected() {
                     self.ws_send(&WsClientMsg::Subscribe { document_id });
                 }
@@ -808,7 +809,9 @@ impl SyncState {
                 self.flush_pending_uploads(document_id, Some(&failure));
                 self.flush_pending_invites(document_id, Some(&failure));
                 self.refuse_creations(document_id);
+                self.retry_creation(document_id, failure.failure);
             }
+            SyncEvent::CreateRetry { document_id } => self.create_again(document_id),
             SyncEvent::HttpError {
                 id: _id,
                 request,

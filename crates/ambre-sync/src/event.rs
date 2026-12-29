@@ -56,6 +56,11 @@ pub(super) enum SyncEvent {
     QueueDue {
         document_id: Id<Document>,
     },
+    /// Fired by the timer armed when the relay did not create a document that
+    /// holds edits: ask again (`SYNC-432`).
+    CreateRetry {
+        document_id: Id<Document>,
+    },
     /// Fired at the end of the period of the read cursors owed: send them,
     /// one request per document (`SYNC-269`).
     CursorsDue,

@@ -107,6 +107,36 @@ async fn a_relay_whose_database_fails_takes_the_edits_once_it_answers() {
     wait_counted(&ada, "10 characters").await;
 }
 
+/// `SYNC-432`: the relay fails while a new document waits for its creation. The
+/// page says the edits are not saved. Once the relay answers, the document and
+/// its edits reach it with no gesture of the user, and another member reads them.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_document_made_while_the_relay_fails_reaches_it() {
+    let gate = Gate::open().await;
+    let relay = Relay::start_with(&[("DATABASE_URL", gate.database_url())]).await;
+    let ada = Page::home(Arc::new(relay)).await;
+    ada.sign_in(&format!("belt-{}", uuid::Uuid::new_v4())).await;
+    ada.open_new("prose").await;
+    gate.shut();
+    click_page(&ada).await;
+    type_text(&ada, "Ada").await;
+    wait_counted(&ada, "3 characters").await;
+    wait_not_saved(&ada, true, PAST_THE_RETRIES).await;
+    ada.wait_toast(RETRIES).await;
+
+    gate.reopen();
+    wait_not_saved(&ada, false, PAST_THE_RETRIES).await;
+    wait_gone(&ada, RETRIES).await;
+    wait_synced(&ada).await;
+    let bob = member(&ada, "editor").await.0;
+    open_board_of(&bob, &ada).await;
+    wait_counted(&bob, "3 characters").await;
+}
+
 /// `SYNC-159`: every update of a server restarts its relay. What the user types
 /// while it is down reaches the other member once, and nothing says otherwise.
 #[tokio::test(flavor = "multi_thread")]
