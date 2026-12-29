@@ -2,10 +2,12 @@
 //! one kind, and the volume of each member and the gain of the microphone.
 
 use super::*;
+use ambre_chrome::{ChoiceRow, ChoiceView};
+use ambre_core::index::Pos;
 
 /// The device panel (the Murmure calls spec, section 3, the devices). It offers a microphone,
 /// and a speaker where the browser routes the audio of a call. Each choice is a
-/// labelled select, so it carries an accessible name and takes the focus (`CHROME-022`).
+/// shared list, which carries an accessible name and takes the focus (`CHROME-022`).
 #[component]
 pub(super) fn DevicePanel(
     /// The phase of the call of the page: the volumes show during a call alone.
@@ -25,7 +27,7 @@ pub(super) fn DevicePanel(
 
 /// The devices of a call: the microphone, and the speaker where the browser routes the audio of
 /// a call. A hint shows while the names wait for the grant. The device panel holds them, and so
-/// does Settings, out of a call (the Murmure calls spec, the devices). Each is a labelled select.
+/// does Settings, out of a call (the Murmure calls spec, the devices). Each is a shared list.
 #[component]
 pub(in crate::shell) fn DeviceChoices() -> impl IntoView {
     let listed: Signal<Vec<ambre_murmure::ui::call_devices::Device>> =
@@ -255,13 +257,13 @@ fn Slider(
     }
 }
 
-/// One choice of the device panel. A pick keeps the choice on this browser and moves a call in
-/// progress to it (`CALL-078`, `CALL-082`).
+/// One choice of the device panel: the shared list, under its label. A pick keeps
+/// the choice on this browser and moves a call in progress to it (`CALL-078`, `CALL-082`).
 #[component]
 fn DeviceSelect(
-    /// The kind the select chooses.
+    /// The kind the list chooses.
     kind: DeviceKind,
-    /// The visible label of the select, which names it.
+    /// The visible label, which names the list too.
     label: &'static str,
     /// The entries, the default one first.
     entries: Signal<Vec<Entry>>,
@@ -269,14 +271,14 @@ fn DeviceSelect(
     let chosen: Signal<ambre_murmure::ui::call_devices::DeviceChoice> =
         Signal::from(call_devices::choice(kind));
     let class = match kind {
-        DeviceKind::Microphone => "murmure-call-microphone",
-        DeviceKind::Speaker => "murmure-call-speaker",
+        DeviceKind::Microphone => "murmure-call-choice murmure-call-microphone",
+        DeviceKind::Speaker => "murmure-call-choice murmure-call-speaker",
     };
-    let on_change = move |ev: leptos::ev::Event| {
-        let picked = event_target_value(&ev)
-            .parse::<usize>()
-            .ok()
-            .and_then(|at| entries.get_untracked().get(at).map(Entry::choice));
+    let on_pick = Callback::new(move |row: Pos<ChoiceRow>| {
+        let picked = entries.with_untracked(|all| {
+            let entry = row.to_index().and_then(|at| all.get(at));
+            entry.map(Entry::choice)
+        });
         let Some(choice) = picked else {
             return;
         };
@@ -285,28 +287,30 @@ fn DeviceSelect(
             DeviceKind::Microphone => crate::call::switch_microphone(choice),
             DeviceKind::Speaker => crate::call::switch_speaker(choice),
         }
-    };
+    });
+    let selected = Signal::derive(move || {
+        let current = chosen.get();
+        let at = entries.with(|all| all.iter().position(|entry| entry.choice() == current));
+        at.map(Pos::from_usize)
+    });
+    // A `label` around the list would send a press on a row back to its button.
     view! {
-        <label class="murmure-call-choice">
-            {label}
-            <select class=class on:change=on_change>
-                {move || {
-                    let current = chosen.get();
-                    entries
-                        .get()
-                        .into_iter()
-                        .enumerate()
-                        .map(|(at, entry)| {
-                            let selected = entry.choice() == current;
-                            view! {
-                                <option value=at.to_string() selected=selected>
-                                    {entry.label(kind).to_owned()}
-                                </option>
-                            }
-                        })
-                        .collect_view()
-                }}
-            </select>
-        </label>
+        <div class=class>
+            <span aria-hidden="true">{label}</span>
+            {move || {
+                let choices = entries.with(|all| {
+                    let views = all.iter().map(|entry| ChoiceView::text(entry.label(kind)));
+                    views.collect::<Vec<_>>()
+                });
+                view! {
+                    <ambre_chrome::Select
+                        label=label
+                        choices=choices
+                        selected=selected
+                        on_pick=on_pick
+                    />
+                }
+            }}
+        </div>
     }
 }
