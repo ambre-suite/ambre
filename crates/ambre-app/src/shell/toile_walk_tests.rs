@@ -330,6 +330,22 @@ async fn walk_toile(state: State, kind: Kind) {
     super::look::settle_look("toile", width, &report);
 }
 
+/// The writes of another member reach the view, so a walk compares the page
+/// after them and not before. A page left alone draws nothing new.
+#[wasm_bindgen_test]
+async fn the_page_a_walk_holds_draws_the_write_of_a_member() {
+    let mut page = Box::pin(open(Kind::Shape, State::Editor)).await;
+    let mut before = page.drawn().to_owned();
+    page.settle().await;
+    assert_eq!(page.drawn(), before);
+    for how in [Stir::MemberHere, Stir::Member] {
+        page.stir(how).await;
+        page.settle().await;
+        assert_ne!(page.drawn(), before, "{}", how.name());
+        page.drawn().clone_into(&mut before);
+    }
+}
+
 /// Declare the walks of the night, each a test of its own.
 macro_rules! walks {
     ($($name:ident: $state:ident, $kind:ident;)+) => { $(

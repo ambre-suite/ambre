@@ -1,5 +1,5 @@
-//! What a walk reads of the elements of a page: a control that still shows
-//! after a change must be the element that showed before.
+//! What a walk reads of the elements of a page. A control that still shows after
+//! a change must be the element that showed before (`CHROME-753`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use wasm_bindgen::prelude::*;

@@ -180,10 +180,9 @@ The user touches one thing: the theme control. Everything else is what they see.
 * **The scale is what the shell used, not a designed one.** The ladder keeps every spacing the
   sheet carried, rounding an odd one to its even neighbour. Three dialog headings of three sizes
   became one heading. Nothing yet rules on how many steps a ladder may hold.
-* **Contrast is unruled on the hovered ground, and for a colour that is no ink.** The canvas text
-  and each ink of the chrome read at the AA ratio on their grounds (`UI-THREAD-069`,
-  `UI-THREAD-098`). The faint ink on a hovered row does not: it reads at 4.2:1 in light and at
-  4.0:1 in dark. No rule covers the accent or a state colour (`ambre-spec-accessibility.md`).
+* **Contrast is unruled for a colour that is no ink.** The canvas text and each ink of the chrome
+  read at the AA ratio on their grounds (`UI-THREAD-069`, `UI-THREAD-098`). No rule covers the
+  accent or a state colour (`ambre-spec-accessibility.md`).
 * **Nothing rules on a third theme, or on the system preference.** The switch has two values and
   the page never reads what the operating system asks for.
 * **The scales have no unit in the source.** They are unitless integers, read as pixels by one half and as
