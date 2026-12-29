@@ -199,6 +199,8 @@ pub(super) trait Walked: Sized {
     /// What the canvas holds that no element shows: the caret, the selection,
     /// the zoom.
     fn canvas(&self) -> String;
+    /// Make the change `how`, and let the page answer.
+    async fn stir(&mut self, how: super::kept::Stir);
 }
 
 /// A chord of the application, and the key that presses it.
@@ -441,6 +443,10 @@ pub(super) struct Report {
     /// How many screens were read, and the time that took in milliseconds.
     pub(super) screens: usize,
     pub(super) reading: f64,
+    /// The controls built again while they showed, and the time that took to
+    /// read in milliseconds.
+    pub(super) rebuilt: super::kept::Found,
+    pub(super) keeping: f64,
 }
 
 /// The sections of the panel that stand open, each with whether its head is in
@@ -503,6 +509,17 @@ fn read_look(report: &mut Report, visit: Visit, read: &mut HashSet<String>, way:
     report.reading += clock.now() - began;
 }
 
+/// Make each change of [`super::kept::Stir`] to `page`, and report the controls
+/// it builds again.
+async fn stir_all<P: Walked>(report: &mut Report, page: &mut P) {
+    for how in super::kept::Stir::ALL {
+        super::kept::hold();
+        page.stir(how).await;
+        calm(page).await;
+        super::kept::compare(&mut report.rebuilt, how.name(), "the first screen");
+    }
+}
+
 /// Walk the page `open` answers. `chords` lists the chords of the
 /// application, each with the way to press it.
 pub(super) async fn walk<P: Walked>(
@@ -528,6 +545,12 @@ pub(super) async fn walk<P: Walked>(
     let mut looks = HashSet::new();
     read_look(&mut report, visit, &mut looks, &[]);
     let caret = page.canvas();
+    let clock = web_sys::window().unwrap().performance().unwrap();
+    Box::pin(stir_all(&mut report, &mut page)).await;
+    drop(page);
+    page = Box::pin(open()).await;
+    calm(&mut page).await;
+    report.opened += 1;
     let mut seen: HashSet<Name> = HashSet::new();
     let mut read: HashSet<Name> = HashSet::new();
     let mut ways: VecDeque<Vec<Name>> = VecDeque::new();
@@ -562,11 +585,17 @@ pub(super) async fn walk<P: Walked>(
             || controls()
                 .iter()
                 .any(|(name, el)| name == last && !entry(el));
+        let began = clock.now();
+        super::kept::hold();
+        report.keeping += clock.now() - began;
         let Some(took) = Box::pin(step_on(&mut page, last, chords)).await else {
             report.lost.push(way.join(" > "));
             continue;
         };
         report.presses += 1;
+        let began = clock.now();
+        super::kept::compare(&mut report.rebuilt, "press", &way.join(" > "));
+        report.keeping += clock.now() - began;
         let now = shot();
         let moved = now != opened && (now != start || (closes && !before.is_empty()));
         let acted = page.sent() != sent || browser.heard() != heard || page.canvas() != caret;
@@ -600,6 +629,19 @@ pub(super) async fn walk<P: Walked>(
             if pressed(&el) && !chosen(&el) && way.len() < 4 && follows(&next, &asked) {
                 ways.push_back(next);
             }
+        }
+        // What the way opened must stand while another member writes.
+        if way.len() == 1 && moved && !wrote && super::kept::opened() {
+            super::kept::hold();
+            Box::pin(page.stir(super::kept::Stir::Member)).await;
+            calm(&mut page).await;
+            let way = way.join(" > ");
+            super::kept::compare(&mut report.rebuilt, "member, open", &way);
+            drop(page);
+            page = Box::pin(open()).await;
+            calm(&mut page).await;
+            report.opened += 1;
+            continue;
         }
         for _ in 0..way.len() {
             if shot() == start && page.canvas() == caret {

@@ -1,9 +1,12 @@
 //! The walk over every control of a sheet, for each state of the user and
 //! each kind of selection.
 
+use super::kept::Stir;
 use super::trame_page::{Page, cell, col_header, corner, follows, row_header};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
+use ambre_chrome::commands::ModifierKeys;
+use ambre_core::index::Pos;
 use ambre_trame::ui::commands::COMMANDS;
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -43,6 +46,24 @@ impl Walked for Page {
             self.drawn()
         )
     }
+
+    async fn stir(&mut self, how: Stir) {
+        match how {
+            Stir::Move => self.press_key("ArrowDown", ModifierKeys::NONE).await,
+            Stir::Widen => self.press_key("ArrowDown", ModifierKeys::SHIFT).await,
+            Stir::Member => self.member(|peer| write(peer, 8, 3)),
+            Stir::MemberHere => self.member(|peer| write(peer, 1, 1)),
+        }
+    }
+}
+
+/// Write a figure in the cell at `row` and `col`.
+fn write(peer: &mut ambre_trame::TrameState, row: u32, col: u32) {
+    let _ = peer.enter_text(
+        Pos::<ambre_trame::Row>::new(row),
+        Pos::<ambre_trame::Col>::new(col),
+        "7",
+    );
 }
 
 /// What is selected when a walk starts.
@@ -109,8 +130,7 @@ async fn open(kind: Kind, state: State) -> Page {
         page.give_role(Role::Viewer).await;
     }
     if kind == Kind::Edit {
-        page.press_key("F2", ambre_chrome::commands::ModifierKeys::NONE)
-            .await;
+        page.press_key("F2", ModifierKeys::NONE).await;
     }
     page.settle().await;
     let _ = super::page::el(".ambre-input").focus();
@@ -160,6 +180,7 @@ async fn walk_trame(state: State, kind: Kind) {
         visit,
     ))
     .await;
+    super::kept::say("trame", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
     super::look::settle_look("trame", width, &report);
 }

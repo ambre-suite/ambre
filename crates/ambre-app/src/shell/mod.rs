@@ -32,6 +32,10 @@ pub(crate) mod file_drop;
 mod find_panel;
 /// The rows the two header menus take from the command tables.
 mod header;
+/// What a walk reads of the elements a change must keep.
+#[cfg(test)]
+#[path = "kept_tests.rs"]
+mod kept;
 /// What a walk reads of the look of each screen.
 #[cfg(test)]
 #[path = "look_tests.rs"]

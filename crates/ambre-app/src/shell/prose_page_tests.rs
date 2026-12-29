@@ -237,6 +237,17 @@ impl Page {
         }
     }
 
+    /// Another member writes with `write`, on a copy of the document as it
+    /// stands, and the page receives it.
+    pub(super) fn member(&mut self, write: impl FnOnce(&mut ProseState)) {
+        let mut peer = ProseState::with_peer(PeerId::new(77)).unwrap();
+        peer.import_snapshot(&self.state.export_snapshot()).unwrap();
+        write(&mut peer);
+        let events = self.state.apply_remote_snapshot(&peer.export_snapshot());
+        self.answer(events);
+        self.lay();
+    }
+
     /// The layout the Logic thread answers after its commands.
     fn lay(&mut self) {
         let event = self.state.layout_event();

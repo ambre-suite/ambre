@@ -1,9 +1,11 @@
 //! The walk over every control of a board, for each state of the user and
 //! each kind of selection.
 
+use super::kept::Stir;
 use super::toile_page::{Page, middle};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
+use ambre_canvas::PointerButton;
 use ambre_chrome::commands::ModifierKeys;
 use ambre_toile::message::{ElementKind, InitContent, MediaRef, ToileCommand};
 use ambre_toile::ui::commands::COMMANDS;
@@ -45,6 +47,30 @@ impl Walked for Page {
             self.toile.zoom.get_untracked(),
             self.drawn()
         )
+    }
+
+    async fn stir(&mut self, how: Stir) {
+        let shift = |page: &Self, index: usize, delta| {
+            let ids = page.elements().get(index).map(|one| one.id.clone());
+            let ids = ids.into_iter().collect();
+            ToileCommand::MoveElements { ids, delta }
+        };
+        let press = |page: &Self, index, mods| {
+            page.press_at(middle(index), PointerButton::Primary, mods);
+        };
+        let delta = ambre_draw::Vec2::new(8.0, 0.0);
+        match how {
+            Stir::Move => press(self, 0, ModifierKeys::NONE),
+            Stir::Widen => press(self, 2, ModifierKeys::SHIFT),
+            Stir::Member | Stir::MemberHere => {
+                let index = if how == Stir::Member { 2 } else { 1 };
+                let command = shift(self, index, delta);
+                self.member(|peer| {
+                    let _ = peer.handle_command(command);
+                });
+            }
+        }
+        self.settle().await;
     }
 }
 
@@ -302,6 +328,7 @@ async fn walk_toile(state: State, kind: Kind) {
         visit,
     ))
     .await;
+    super::kept::say("toile", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
     super::look::settle_look("toile", width, &report);
 }

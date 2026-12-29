@@ -1,12 +1,13 @@
 //! The walk over every control of a text document, for each state of the user
 //! and each kind of selection.
 
+use super::kept::Stir;
 use super::prose_page::{Page, append};
 use super::walk::{Gap, Styled, Visit, Walked, Width, calm, chords, settle, walk};
 use ambre_bus::Role;
 use ambre_canvas::PointerButton;
 use ambre_chrome::commands::ModifierKeys;
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Point, Px, Size, Validated};
 use ambre_prose::ProseState;
 use ambre_prose::message::{BlockInit, HeadingLevel, ProseCommand, TocNumbering};
@@ -51,6 +52,24 @@ impl Walked for Page {
                 s.cursor, s.cell_pick, s.viewport, s.formatting_marks, s.ruler_shown, s.page_breaks
             )
         })
+    }
+
+    async fn stir(&mut self, how: Stir) {
+        match how {
+            Stir::Move => self.press_key("ArrowRight", NONE).await,
+            Stir::Widen => self.press_key("ArrowRight", SHIFT).await,
+            Stir::Member => self.member(|peer| {
+                append(peer, BlockInit::Paragraph, "late");
+            }),
+            Stir::MemberHere => self.member(|peer| {
+                let block_id = peer.root_blocks()[1];
+                let _ = peer.handle_command(ProseCommand::InsertText {
+                    block_id,
+                    pos: Pos::ZERO,
+                    text: "so ".to_owned(),
+                });
+            }),
+        }
     }
 }
 
@@ -282,6 +301,7 @@ async fn walk_prose(state: State, kind: Kind) {
         visit,
     ))
     .await;
+    super::kept::say("prose", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
     super::look::settle_look("prose", width, &report);
 }

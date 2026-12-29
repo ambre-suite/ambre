@@ -253,6 +253,16 @@ impl Page {
         }
     }
 
+    /// Another member writes with `write`, on a copy of the board as it stands,
+    /// and the page receives it.
+    pub(super) fn member(&mut self, write: impl FnOnce(&mut ToileState)) {
+        let mut peer = ToileState::with_peer(ambre_core::PeerId::new(77));
+        peer.import_snapshot(&self.state.export_snapshot()).unwrap();
+        write(&mut peer);
+        let events = self.state.apply_remote_snapshot(&peer.export_snapshot());
+        self.answer(events);
+    }
+
     /// Hand the page what the document answers. Each picture it stores gets
     /// its address at once, as the relay gives it. Each picture it reads comes
     /// back at once too, as the converter thread gives it.
@@ -381,7 +391,12 @@ impl Page {
     // -- What a user does ----------------------------------------------------
 
     /// Press and release `button` at `at`, a point of the board.
-    fn press_at(&self, at: (f64, f64), button: PointerButton, mods: Flags<ModifierKeys>) {
+    pub(super) fn press_at(
+        &self,
+        at: (f64, f64),
+        button: PointerButton,
+        mods: Flags<ModifierKeys>,
+    ) {
         let at = on_canvas(at);
         for event in [
             InputEvent::PointerDown { at, button, mods },
