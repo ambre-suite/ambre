@@ -552,6 +552,9 @@ where each of those is drawn.
   departures nor the deletion.
 * **A deletion needs the passphrase.** A user who lost it recovers the account first, and an account
   that never stored a key signs nothing. No route deletes either one.
+* **A document says nothing while its page has no session.** Seen on 2026-12-29 with the
+  development sign-in: the relay answered `429`, and the page showed "Loading..." for 150 s with no
+  word.
 
 ---
 
