@@ -203,7 +203,7 @@ fn command_to_app_maps_intents() {
         chrome::command_to_app(REDO),
         Some(TrameCommand::Redo)
     ));
-    // The Logic thread reads which way a toggle turns (`TRAME-438`).
+    // The Logic thread reads which way a toggle turns (`TRAME-440`).
     assert!(matches!(
         chrome::command_to_app(BOLD),
         Some(TrameCommand::ToggleCellStyle { .. })

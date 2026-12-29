@@ -1052,7 +1052,7 @@ fn a_cell_size_outside_the_range_is_refused_at_the_command() {
     assert!(evts.update.is_some(), "the cap is kept");
 }
 
-/// `TRAME-438`: a toggle turns what the cell holds when it runs. The page hears
+/// `TRAME-440`: a toggle turns what the cell holds when it runs. The page hears
 /// of the style of a cell after it left, so it sends no value of its own.
 #[test]
 fn a_toggle_pressed_right_after_a_move_reads_the_new_cell() {

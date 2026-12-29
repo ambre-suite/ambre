@@ -143,7 +143,7 @@ pub enum TrameCommand {
     SetCellStyle { patch: StylePatch },
 
     /// Turn `toggle` over the selection, to the opposite of what the active
-    /// cell holds when the command runs (`TRAME-438`). It writes and replies as
+    /// cell holds when the command runs (`TRAME-440`). It writes and replies as
     /// [`SetCellStyle`](TrameCommand::SetCellStyle) does.
     ToggleCellStyle { toggle: StyleToggle },
 

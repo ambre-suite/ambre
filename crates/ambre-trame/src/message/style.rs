@@ -388,7 +388,7 @@ pub struct StylePatch {
 }
 
 /// The style a toggle turns: the Logic thread reads which way from the active
-/// cell (`TRAME-438`).
+/// cell (`TRAME-440`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StyleToggle {
     Bold,

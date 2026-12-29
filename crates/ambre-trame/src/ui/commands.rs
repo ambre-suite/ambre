@@ -440,7 +440,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         // parameterless, and also served by the Logic thread -- there because
         // the container's header carries the document's identity.
         SAVE_FILE => TrameCommand::export(crate::message::TrameExport::Ambre),
-        // The Logic thread reads which way each toggle turns (`TRAME-438`).
+        // The Logic thread reads which way each toggle turns (`TRAME-440`).
         BOLD => TrameCommand::ToggleCellStyle {
             toggle: StyleToggle::Bold,
         },

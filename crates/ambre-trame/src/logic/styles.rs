@@ -101,7 +101,7 @@ impl TrameState {
 
     /// Turn `toggle` over the selection, to the opposite of what the active
     /// cell holds now. The page sends no value: the one it last heard of may
-    /// be of the cell the selection left (`TRAME-438`). A number in General
+    /// be of the cell the selection left (`TRAME-440`). A number in General
     /// shows no grouping, and groups (`TRAME-331`).
     pub(super) fn toggle_cell_style(&mut self, toggle: StyleToggle) -> TrameOutcome {
         let shown = self.merge_master(self.active);

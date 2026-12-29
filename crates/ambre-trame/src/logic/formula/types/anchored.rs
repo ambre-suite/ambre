@@ -38,8 +38,8 @@ impl<L: Line> AxisId<Pos<L>> {
         }
     }
 
-    /// What tells this axis from another: the session that made its line and
-    /// the line, or the position alone, then which of the two it is.
+    /// What tells this axis from another. A line gives its session and its
+    /// counter, a virtual one its position, and the last word says which.
     fn words(self) -> (u64, u32, u64) {
         match self {
             Self::Bound(line) => (line.peer.get(), line.counter.get(), 0),
