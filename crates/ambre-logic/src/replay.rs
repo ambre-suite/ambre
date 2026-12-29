@@ -111,6 +111,7 @@ impl LogicState {
     /// known (`AUTHOR-028`). The registry entries no accepted delta answers
     /// for go to the Sync worker to check (`AUTHOR-043`).
     fn after_replay(&mut self, document_id: Id<Document>) {
+        self.settle_standing(document_id);
         self.tell_ready(document_id);
         self.report_stalled(document_id);
         self.send_unsent(document_id);
@@ -122,7 +123,7 @@ impl LogicState {
     /// and its layout leaves first, so what the view holds by then is the
     /// content the loading screen waits for (`CHROME-673`).
     fn tell_ready(&mut self, document_id: Id<Document>) {
-        let Some(role) = self.docs.get(&document_id).map(|doc| doc.role) else {
+        let Some(role) = self.docs.get(&document_id).map(LiveDoc::told_role) else {
             return;
         };
         self.show_document(document_id);

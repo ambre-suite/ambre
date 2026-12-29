@@ -3,6 +3,7 @@ use crate::logic::ProseState;
 use crate::message::DocChar;
 use crate::message::ProseCommand;
 use ambre_core::index::Pos;
+use ambre_core::schema::SCHEMA_VERSION_ABSENT;
 
 /// A snapshot carrying `version` in its register. A `None` version writes no
 /// register at all.
@@ -305,4 +306,22 @@ fn a_version_7_style_opens_live_with_no_next_style_and_no_numbering() {
     assert!(!lead.is_deleted());
     assert_eq!(lead.next, None);
     assert_eq!(lead.numbering, None);
+}
+
+/// `SCHEMA-007` on the path of the relay: an older document, merged into the
+/// page this build opened, shows its own paragraphs alone.
+#[test]
+fn an_older_document_the_relay_serves_brings_its_paragraphs_alone() {
+    let file = crate::logic::docfile::import_ambre_plaintext(&Payload::new(OLDEST.to_vec()));
+    let served = file.expect("the file reads").payload;
+    let mut from_store = ProseState::new().expect("a document is built");
+    from_store
+        .import_snapshot(&served)
+        .expect("the local copy migrates");
+    let mut from_relay = ProseState::new().expect("a document is built");
+    from_relay
+        .apply_served_snapshot(&served)
+        .expect("the relay's snapshot migrates");
+    assert_eq!(from_relay.schema_version(), SCHEMA_VERSION);
+    assert_eq!(from_relay.root_blocks(), from_store.root_blocks());
 }

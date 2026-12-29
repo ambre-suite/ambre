@@ -50,6 +50,7 @@ impl LogicState {
         let restoring = doc.restoring;
         let keeps_identity = doc.identity.is_some();
         let horizon = doc.ledger.contiguous_end();
+        let readable = doc.standing == Standing::Readable;
         // The local copy is the whole document, whatever the log held: the
         // reopen starts from it (`RESID-006`). A reopen still reading the
         // store back holds nothing worth saving over it.
@@ -69,6 +70,12 @@ impl LogicState {
             // Sync still holds the light subscription the reopen never took.
             (Some(horizon), _) => {
                 self.evicted.insert(document_id, horizon);
+            }
+            // It holds no horizon of its own: the reopen reads the copy of the
+            // device and the relay from the first delta (`RESID-053`).
+            (None, true) if !readable => {
+                self.evicted.insert(document_id, Seq::<Relay>::new(0));
+                self.send_to_sync(SyncCommand::CloseDocument { document_id });
             }
             (None, true) => {
                 self.evicted.insert(document_id, horizon);
@@ -139,6 +146,7 @@ impl LogicState {
             self.reopen_from_copy(document_id);
             return;
         }
+        let role = self.docs.get(&document_id).map_or(role, LiveDoc::told_role);
         self.send_to_ui(UiEvent::DocumentRole { document_id, role });
     }
 

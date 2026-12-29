@@ -94,7 +94,7 @@ pub fn typed_name(formula: &str, caret: Pos<Byte>) -> Option<Span<Byte>> {
 }
 
 /// The functions whose name starts with the one typed before `caret`, at most
-/// [`OFFERS_MAX`]. A name typed whole stands first.
+/// `OFFERS_MAX`. A name typed whole stands first.
 #[must_use]
 pub fn offers_at(formula: &str, caret: Pos<Byte>) -> Option<Offers> {
     let name = formula.get(typed_name(formula, caret)?.to_usize_range())?;
