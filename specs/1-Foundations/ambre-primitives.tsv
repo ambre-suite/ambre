@@ -2873,11 +2873,6 @@ ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | Byteco
 ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | Compiled::lines_back() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::evaluated_text() | ret | Option<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::is_formula_cell() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | SUM_SCALE | const | f64	math	a scalar multiplier: the power of two an exact sum scales its terms by when a partial overflows
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_partials() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_partials(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_sum() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
-ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | exact_sum(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
 ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | first_num() | ret | Option<f64>	math	a term inside a formula: the first formula number of the first argument of a call
 ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_numeric() | ret | Vec<f64>	math	a term inside a formula: the formula numbers of the arguments, flattened from ranges
 ambre-trame | src/logic/formula/functions/builtins_a.rs | crate::logic::formula::functions::builtins_a | flatten_numeric_inner(out) | param | &mut Vec<f64>	math	a term inside a formula: the accumulator of the flattened formula numbers
@@ -7699,3 +7694,42 @@ ambre-trame | src/ui/functions.rs | crate::ui::functions | function_named(name) 
 ambre-trame | src/ui/view/offering.rs | crate::ui::view::offering | Offering.name | field | String	free-text	the text of a formula as the user typed it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call() | ret | Option<(&str,Pos<Argument>)>	free-text	the name of a function, as a formula spells it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum.largest | field | f64	math	a term inside a formula: what an exact sum holds of the terms it read
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum.unbounded | field | Option<f64>	math	a term inside a formula: what an exact sum holds of the terms it read
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum::add(x) | param | f64	math	a term inside a formula: one term of an exact sum
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | ExactSum::total() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | Partials.0 | field | Vec<f64>	math	a term inside a formula: what an exact sum holds of the terms it read
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | Partials::add(x) | param | f64	math	a term inside a formula: one term of an exact sum
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | Partials::total() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | SUM_SCALE | const | f64	math	a scalar multiplier: the power of two an exact sum scales its terms by when a partial overflows
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_partials() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_partials(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_sum() | ret | f64	math	a term inside a formula: the exact sum of the terms inside the formula engine
+ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::functions::exact_sum | exact_sum(nums) | param | impl IntoIterator<Item=f64>	math	a term inside a formula: the terms of an exact sum inside the formula engine
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Boolean.0 | field | bool	generic	the truth value a cell holds
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Number.0 | field | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Text.0 | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Boolean.0 | field | bool	generic	the truth value a cell holds
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Error.0 | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Number.0 | field | u64	generic	the bits of a number, as a hash key
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Text.0 | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.accents | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.letters | field | String	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | base_letters() | ret | impl Iterator<Item=char>	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | base_letters(ch) | param | char	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | decomposed() | ret | impl Iterator<Item=char>	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | decomposed(text) | param | &str	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | fifteen_digits() | ret | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | fifteen_digits(n) | param | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | is_accent() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | is_accent(ch) | param | char	free-text	the text of a cell, and its letters
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | part_of() | ret | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | part_of(n) | param | f64	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/pass.rs | crate::logic::pivot::pass | Pass::keeps() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/pass.rs | crate::logic::pivot::pass | Source::is_filled() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/settings.rs | crate::logic::pivot::settings | Settings::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/table.rs | crate::logic::pivot::table | <CellShown as PartialEq>::eq() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/table.rs | crate::logic::pivot::table | PivotTable::split() | ret | usize	generic	a stride: the columns one group of columns takes
+ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | Total.largest | field | Option<f64>	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | Total.smallest | field | Option<f64>	math	a term inside a formula: a number of a cell, of no unit
+ambre-trame | src/logic/pivot/total.rs | crate::logic::pivot::total | is_empty() | ret | bool	generic	predicate

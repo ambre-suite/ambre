@@ -184,6 +184,10 @@ lyon_tessellation = { version = "1.0.20", default-features = false }
 # `log` facade, which drops them while no logger is set. Without it, a debug
 # build of ICU calls `eprintln!` on the Main thread (`ARCH-119`).
 icu_provider = { version = "2.3", default-features = false, features = ["logging"] }
+# The accents of a text, from the table of Unicode: the order of the labels of a
+# pivot table reads the letters first (`PIVOT-005`). The addresses of links
+# already bring it in through `idna`, so it adds no code of another crate.
+icu_normalizer = { version = "2.3", default-features = false, features = ["compiled_data"] }
 # 2D polygon boolean ops (union / subtract / intersect / exclude) for the
 # Toile vector boolean feature (`toile-vector-paths`). Pure Rust, WASM-friendly;
 # kurbo has no path-vs-path booleans, so shapes are flattened to polygons here.

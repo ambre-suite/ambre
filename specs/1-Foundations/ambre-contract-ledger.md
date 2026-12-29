@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8040 rows: 7612 shipped, of which 19 loose. 428 unbuilt.**
+**8068 rows: 7622 shipped, of which 19 loose. 446 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2826 | 976 | 1298 | 1693 | 800 | 7593 |
+| `verified` | 2826 | 986 | 1298 | 1693 | 800 | 7603 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 195 | 39 | 29 | 15 | 150 | 428 |
+| `unimplemented` | 195 | 57 | 29 | 15 | 150 | 446 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -109,6 +109,7 @@
 | `ambre-spec-trame-named-ranges.md` | 29 | 29 | 29 |  |  |
 | `ambre-spec-trame-number-formats.md` | 30 | 29 | 29 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-trame-pivot-tables.md` | 28 | 10 | 10 |  | 18 |
 | `ambre-spec-trame-resize.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-trame-rows-and-columns.md` | 50 | 50 | 50 |  |  |
 | `ambre-spec-trame-selection.md` | 28 | 27 | 27 |  | 1 |
@@ -393,6 +394,7 @@
 | `ambre-spec-trame-named-ranges.md` | TRAME-062..069,155..156,373,398..403,406,412..414,424,430; TRAME-UI-311..315,319 |
 | `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379,395,425..427,436; TRAME-UI-330..331 |
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100,108,129..130,132; TRAME-UI-355 |
+| `ambre-spec-trame-pivot-tables.md` | PIVOT-001..028 |
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197,229..232,263..265,272..275,300 |
 | `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308,374..378,381..382 |
 | `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335,339..340,351..356,362..365,371..372,404..405,407,409..410,415..420,428..429 |

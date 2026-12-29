@@ -121,6 +121,15 @@ mod outcome;
 pub(crate) mod packing;
 /// The page setup a sheet stores.
 mod page_setup;
+/// The pivot tables of a sheet: a source summed by category.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the pass stands alone until the engine reads its tables"
+    )
+)]
+mod pivot;
 /// The PDF export of a sheet.
 mod print;
 /// The charts of a printed sheet.
