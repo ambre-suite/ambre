@@ -1193,7 +1193,7 @@ fn a_chart_past_the_cells_opens_the_pages_it_needs() {
     assert!(pages[1].iter().filter(|word| *word == "Region1").count() >= 1);
 }
 
-/// `TRAME-UI-390`: a page draws a chart after the text of the cells it covers,
+/// `TRAME-UI-402`: a page draws a chart after the text of the cells it covers,
 /// so the file shows none of it through the chart.
 #[test]
 fn a_printed_chart_covers_the_text_under_it() {

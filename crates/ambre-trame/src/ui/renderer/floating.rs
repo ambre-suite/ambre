@@ -46,7 +46,7 @@ pub fn draw_floating<S: DrawSurface>(
                 && let Some(laid) = state.floating.laid(&view.id)
             {
                 // The text of a cell, or of an object under this one, does not
-                // show through it (`TRAME-UI-390`).
+                // show through it (`TRAME-UI-402`).
                 surface.raise();
                 draw_chart_on(surface, laid, at, &inks, theme.palette().sheet_border);
             }
