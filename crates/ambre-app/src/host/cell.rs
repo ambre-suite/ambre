@@ -501,19 +501,27 @@ fn input_of(event: &web_sys::Event) -> Option<InputEvent> {
         });
     }
     let pointer = event.dyn_ref::<web_sys::PointerEvent>()?;
-    let at = super::offset_of(pointer);
+    pointer_input(pointer, super::offset_of(pointer))
+}
+
+/// The input event a pointer that is no finger carries at `at`.
+pub(super) fn pointer_input(
+    pointer: &web_sys::PointerEvent,
+    at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
+) -> Option<InputEvent> {
     let mods = ModifierKeys::NONE
         .ctrl_if(KeyState::from_bool(pointer.ctrl_key()))
         .alt_if(KeyState::from_bool(pointer.alt_key()))
         .shift_if(KeyState::from_bool(pointer.shift_key()))
         .meta_if(KeyState::from_bool(pointer.meta_key()));
-    Some(match event.type_().as_str() {
+    Some(match pointer.type_().as_str() {
         "pointerdown" => InputEvent::PointerDown {
             at,
             button: ambre_canvas::PointerButton::from_dom(pointer.button()),
             mods,
         },
         "pointermove" => InputEvent::PointerMove { at },
+        "pointerleave" => InputEvent::PointerLeave,
         "pointerup" => InputEvent::PointerUp {
             at,
             button: ambre_canvas::PointerButton::from_dom(pointer.button()),

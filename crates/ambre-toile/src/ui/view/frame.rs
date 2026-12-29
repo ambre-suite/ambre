@@ -597,6 +597,7 @@ impl ToileView {
             InputEvent::Key { key, mods } => self.handle_key(*key, *mods),
             InputEvent::KeyUp { key } => self.handle_key_up(*key),
             InputEvent::DoubleClick { at } => self.handle_double_click(on_screen(*at)),
+            InputEvent::PointerLeave => Consumed::No,
             InputEvent::Text { .. }
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => Consumed::No,

@@ -11052,6 +11052,10 @@ msgstr "{paper}, {orientation}, marges de {margins}"
 msgid "{text}, selected"
 msgstr "{text}, sélectionné"
 
+#: crates/ambre-trame/src/ui/floating/tip.rs
+msgid "{name}: {value}"
+msgstr "{name} : {value}"
+
 #: crates/ambre-commands/src/interop.rs
 msgid "{verb}: {list}"
 msgstr "{verb} : {list}"

@@ -459,7 +459,7 @@ impl ToileView {
             // Wheel pans/zooms the board under the editor (it follows the element
             // each paint); let the normal handler run. A dropped file is the
             // board's, not the text's: the same fall-through.
-            InputEvent::Wheel { .. } => None,
+            InputEvent::Wheel { .. } | InputEvent::PointerLeave => None,
         }
     }
 

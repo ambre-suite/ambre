@@ -1,4 +1,5 @@
-use super::{paint_children, reconcile_children, remap_with, send_faces};
+use super::send_faces;
+use crate::host::children::{Pointed, leave_child, paint_children, reconcile_children, remap_with};
 use ambre_bus::DocType;
 use ambre_canvas::InputEvent;
 use ambre_chrome::commands::{Key, KeyChar, ModifierKeys};
@@ -267,4 +268,37 @@ fn a_page_that_opens_hands_no_input_to_its_view() {
     let _ = host.handle_input(&letter);
     host.close_input(Typed::Dropped);
     assert_eq!(notices.take().len(), 1, "left before it opened");
+}
+
+/// `CANVAS-120`: a child hears once that the pointer left it, for the board or
+/// for another child, and hears nothing while it keeps the pointer.
+#[wasm_bindgen_test]
+fn a_child_hears_that_the_pointer_left_it() {
+    #[derive(Default)]
+    struct Heard(usize);
+    impl Pointed for Heard {
+        fn hear(&mut self, ev: &InputEvent) {
+            assert!(matches!(ev, InputEvent::PointerLeave));
+            self.0 += 1;
+        }
+    }
+    let [a, b] = ["a", "b"].map(|id| Id::<Element>::from_text(id.to_owned()));
+    let mut children = HashMap::from([(a.clone(), Heard(0)), (b.clone(), Heard(0))]);
+    let mut pointed = None;
+    let to = InputEvent::PointerMove {
+        at: pointer(1.0, 1.0),
+    };
+    let key = InputEvent::KeyUp { key: Key::Escape };
+    let route = [
+        (Some(&a), &to),
+        (Some(&a), &to),
+        (None, &key),
+        (Some(&b), &to),
+        (None, &to),
+        (None, &to),
+    ];
+    for (route, ev) in route {
+        leave_child(&mut children, &mut pointed, route, ev);
+    }
+    assert_eq!((children[&a].0, children[&b].0), (1, 1));
 }

@@ -414,7 +414,8 @@ impl ToileView {
             InputEvent::PointerUp { at, .. } => self.handle_pointer_up(on_screen(*at)),
             InputEvent::KeyUp { key } => self.handle_key_up(*key),
             InputEvent::DoubleClick { .. } => Consumed::Yes,
-            InputEvent::Text { .. }
+            InputEvent::PointerLeave
+            | InputEvent::Text { .. }
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => Consumed::No,
         }

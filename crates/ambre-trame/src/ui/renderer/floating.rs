@@ -16,7 +16,7 @@ use ambre_canvas::{Palette, Theme};
 const HANDLE: Px<Surface> = Px::<Surface>::new(8.0);
 
 /// The colours of a chart in `theme`.
-fn inks(theme: Theme) -> ChartInks {
+pub(crate) fn chart_inks(theme: Theme) -> ChartInks {
     match theme {
         Theme::Light => ChartInks::LIGHT,
         Theme::Dark => ChartInks::DARK,
@@ -31,7 +31,7 @@ pub fn draw_floating<S: DrawSurface>(
     theme: Theme,
     strip: Option<Rect>,
 ) {
-    let inks = inks(theme);
+    let inks = chart_inks(theme);
     for pane in Pane::all() {
         let shown = strip.map_or(pane.rect(state), |strip| pane.rect(state).intersect(strip));
         if shown.is_zero_area() {

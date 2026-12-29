@@ -50,6 +50,7 @@ mod stats;
 pub use cells::draw_cells;
 pub(crate) use cells::{Pane, sheet_axes};
 pub use edit::{draw_edit, edit_origin, lay_edit};
+pub(crate) use floating::chart_inks;
 pub use floating::draw_floating;
 use layout::{CellSpan, DIRTY_VEIL_ALPHA, ERROR_MARK_SIZE, rows_cols_in_strip, screen_layout};
 pub(crate) use overlay::draw_fill_handle;

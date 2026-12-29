@@ -8,7 +8,7 @@ use ambre_core::{Commands, Flag as _, Flags, Point, Px, StaticKey, StepDirection
 use ambre_draw::{Consumed, Vec2};
 
 use crate::message::{FloatingWrite, PictureTarget, StackEnd};
-use crate::ui::floating::{FloatingDrag, Grip, ShapeKept, Side};
+use crate::ui::floating::{FloatingDrag, Grip, PointedNews, ShapeKept, Side};
 
 /// How far an arrow moves an object, and how far with Shift, on the sheet.
 const NUDGE: f64 = 1.0;
@@ -40,6 +40,22 @@ impl TrameView {
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => Some(Consumed::Yes),
             _ => None,
+        }
+    }
+
+    /// Say the value of the mark under the pointer, and nothing once the user
+    /// presses, scrolls or types (`TRAME-UI-379`).
+    pub(super) fn follow_mark(&mut self, ev: &InputEvent) {
+        let mark = match ev {
+            InputEvent::PointerMove { at }
+                if self.state.floating.drag().is_none() && !self.holds_a_grid_drag() =>
+            {
+                self.state.mark_under(*at)
+            }
+            _ => None,
+        };
+        if self.state.floating.point(mark) == PointedNews::Changed {
+            self.edit_dirty = true;
         }
     }
 

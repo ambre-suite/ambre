@@ -41,6 +41,7 @@ one numbering over the four documents the rendering layer produces.
 | `CANVAS-010` | `POST` | A frame MUST present when it rebuilds a layer, draws a video or finds its canvas stale. | this spec section 2 | `ambre_canvas::frame::tests::a_frame_presents_when_it_rebuilds_a_layer_or_the_canvas_is_stale` -- every plan that rebuilds, and every plan on a stale canvas; `ambre_belt::murmure::tests::an_idle_channel_draws_nothing_and_holds_its_last_frame` -- the browser tier, on Chrome and on Firefox: a key typed after an idle second draws on the next frame; `ambre_belt::murmure::tests::a_member_draws_the_video_of_another_on_its_canvas` -- the browser tier: readbacks after a first one move 1 000 of its pixels as the video moves | none | verified |
 | `CANVAS-095` | `POST` | A resize or a restored context MUST leave the canvas owing a present, whatever its next plan. | this spec section 2 | `ambre_app::host::cell::tests::a_resized_or_restored_page_owes_a_present` -- the content canvas, before and after each, in the wasm tier; `ambre_app::host::cell::tests::a_measured_cell_owes_a_present_until_one_reaches_it` -- a cell measured again owes a present, and the next frame pays it, on a real GPU in the wasm tier | none | verified |
 | `CANVAS-096` | `POST` | A present that fails MUST leave the canvas owing a present. | this spec section 2 | human-review -- the reviewer reads `present` in `crates/ambre-app/src/host/cell.rs` and the two frames that store its answer | unheld -- `gpu-failure` -- wgpu over WebGL2 hands a frame a texture even on a lost context, so no tier makes a present fail | human-review |
+| `CANVAS-120` | `POST` | A view MUST hear that the pointer left its canvas, or the embed that holds it. | this spec section 3 | `ambre_app::host::cell::tests::a_pointer_that_leaves_says_so` -- wasm tier, the event of the browser; `ambre_app::host::frame::tests::a_child_hears_that_the_pointer_left_it` | none | verified |
 | `CANVAS-011` | `POST` | The rAF loop MUST keep ticking while the content is static, so an inbound event is drained on the next frame. | this spec section 2 | `ambre_app::host::tests::the_loop_ticks_while_the_content_is_static` -- a frame that draws nothing, still ticking, in the browser tier | none | verified |
 | `CANVAS-003` | `FRAME` | A layer planned `Reuse` MUST skip both its CPU batch build and its GPU upload. | this spec section 2 | `ambre_canvas::frame::tests::a_reused_layer_is_skipped` -- the phases of each plan; `ambre_canvas::render::tests::a_layer_uploads_only_on_the_frame_that_rebuilt_it` -- the upload | none | verified |
 | `CANVAS-093` | `FRAME` | A frame that rebuilds no layer MUST NOT encode or present while its canvas shows its last present. | this spec section 2 | `ambre_canvas::frame::tests::an_idle_frame_on_a_current_canvas_presents_nothing` -- the plan that reuses both layers; `ambre_belt::murmure::tests::an_idle_channel_draws_nothing_and_holds_its_last_frame` -- the browser tier, on Chrome and on Firefox: a channel and its thread, idle, issue no draw call for a second | none | verified |
@@ -77,7 +78,7 @@ one numbering over the four documents the rendering layer produces.
 * **Boundary.** none: this loop opens no socket, holds no key and writes nothing. The one network
   path the layer opens is the same-origin font fetch of `ambre-spec-render-assets.md`, which
   `UI-THREAD-004` names as the single exception.
-* **Verification.** 23 `verified`, 2 `human-review`, 1 `unimplemented`. The frame's decisions are
+* **Verification.** 24 `verified`, 2 `human-review`, 1 `unimplemented`. The frame's decisions are
   pure functions a host test drives: the phases of each plan, the pause, the hidden page, the fatal
   screen, the clear. The browser tier drives the loop and the page beside the canvas. A count holds
   the content walk of a busy frame; the whole frame is timed by hand on the phone.
@@ -228,6 +229,7 @@ and the ping-pong pair. `crates/ambre-canvas/src/view.rs` holds the per-frame va
 | nothing changed | both layers are reused, nothing is presented, and the canvas holds its last frame |
 | the window is resized | the drawing buffer is resized, the GPU surface is reconfigured, and the view repaints in full |
 | a modal opens over the canvas | the loop is paused, the canvas holds its last frame, and a blur over it costs nothing. The commands of the palette still follow the document (`CANVAS-119`) |
+| the pointer leaves the canvas, or an embed | the view takes away what it showed under it (`CANVAS-120`) |
 | the theme is switched | the content repaints at the next frame in the new palette |
 | a thread dies | the canvas is replaced by a terminal screen carrying the first message latched |
 | the developer opens the read-out | the frame time, the drain time and the GPU time, refreshed at most twice a second |

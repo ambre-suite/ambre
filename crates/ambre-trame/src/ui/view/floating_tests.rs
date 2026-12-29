@@ -651,3 +651,104 @@ fn an_answer_behind_a_modal_turns_a_command_on() {
     tick(&mut wired);
     assert_ne!(wired.rig.view.caret_on, caret);
 }
+
+impl Wired {
+    /// Rest the pointer on the first mark a scan of the selected chart meets,
+    /// and answer where.
+    fn rest_on_a_mark(&mut self) -> (f64, f64) {
+        self.painted();
+        let rect = self.stand();
+        let (left, top) = self.on(Grip::BODY);
+        let (left, top) = (left - rect.2 * ZOOMED / 2.0, top - rect.3 * ZOOMED / 2.0);
+        for down in 1..40 {
+            for along in 1..40 {
+                let share = |step: i32| f64::from(step) / 40.0;
+                let at = (
+                    left + rect.2 * ZOOMED * share(along),
+                    top + rect.3 * ZOOMED * share(down),
+                );
+                self.hover(at);
+                if self.said().is_some() {
+                    return at;
+                }
+            }
+        }
+        panic!("no mark under the pointer");
+    }
+
+    /// What a frame draws over the cells.
+    fn painted(&mut self) -> Vec<DrawOp> {
+        let rig = &mut self.rig;
+        let mut surface = RecordingSurface::new();
+        rig.view
+            .paint_content(&mut surface, &mut rig.font_cx, &mut rig.cache, None);
+        let mut overlay = RecordingSurface::new();
+        let stats = FrameStats::default();
+        rig.view
+            .paint_overlay(&mut overlay, &mut rig.font_cx, &mut rig.cache, &stats);
+        assert!(overlay.clips_balanced() && overlay.transforms_balanced());
+        overlay.ops().to_vec()
+    }
+
+    fn hover(&mut self, (x, y): (f64, f64)) {
+        let _ = self
+            .rig
+            .view
+            .handle_input(&InputEvent::PointerMove { at: pointer(x, y) });
+    }
+
+    /// What the bubble says.
+    fn said(&self) -> Option<&str> {
+        let pointed = self.rig.view.state.floating.pointed()?;
+        Some(&pointed.text)
+    }
+}
+
+/// `TRAME-UI-379`: the pointer over a mark opens the bubble of its value, and
+/// each thing that leaves the mark closes it.
+#[test]
+fn the_pointer_over_a_mark_says_its_value() {
+    let mut wired = Wired::charted();
+    let at = wired.rest_on_a_mark();
+    let said = wired.said().expect("a bubble").to_owned();
+    assert!(said.contains(": "), "{said}");
+    assert!(wired.rig.view.edit_dirty, "the overlay is drawn again");
+    let drawn = wired.painted();
+    use ambre_chart::ChartInks;
+    let papers = [ChartInks::LIGHT.text, ChartInks::DARK.text];
+    let bubble = |ops: &[DrawOp]| {
+        ops.iter()
+            .any(|op| matches!(op, DrawOp::FillRect { color, .. } if papers.contains(color)))
+    };
+    assert!(bubble(&drawn), "the bubble is drawn");
+
+    let leave = [
+        InputEvent::PointerLeave,
+        InputEvent::PointerMove {
+            at: pointer(5.0, 5.0),
+        },
+        InputEvent::Wheel {
+            delta: ambre_canvas::WheelDelta::pixels(ambre_core::Vector::new(
+                ambre_canvas::WheelAmount::new(0.0),
+                ambre_canvas::WheelAmount::new(1.0),
+            )),
+            mods: ModifierKeys::NONE,
+        },
+        InputEvent::Key {
+            key: Key::Escape,
+            mods: ModifierKeys::NONE,
+        },
+        InputEvent::PointerDown {
+            at: pointer(at.0, at.1),
+            button: PointerButton::Primary,
+            mods: ModifierKeys::NONE,
+        },
+    ];
+    for (step, ev) in leave.into_iter().enumerate() {
+        wired.hover(at);
+        assert!(wired.said().is_some());
+        let _ = wired.rig.view.handle_input(&ev);
+        assert_eq!(wired.said(), None, "after event {step}");
+    }
+    assert!(!bubble(&wired.painted()));
+}

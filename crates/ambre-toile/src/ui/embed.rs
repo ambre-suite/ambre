@@ -268,6 +268,8 @@ where
         InputEvent::Key { key, .. } => *key != Key::Escape,
         // A release follows its press: the child that took the key takes it.
         InputEvent::KeyUp { .. } => true,
+        // The child takes away what it showed under the pointer.
+        InputEvent::PointerLeave => true,
         // Typing has no position at all: it follows focus, as a caret does.
         InputEvent::Text { .. }
         | InputEvent::CompositionUpdate { .. }
