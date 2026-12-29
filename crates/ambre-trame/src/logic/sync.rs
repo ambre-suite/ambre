@@ -157,9 +157,23 @@ impl TrameState {
         self.merge_and_carry(&[LoroPayloadRef::Delta(payload)], MergeOrigin::Delta)
     }
 
-    /// Apply a snapshot whose contents are trusted the way a remote delta is
-    /// applied. Unlike [`import_snapshot`](Self::import_snapshot), it runs no
-    /// schema gate.
+    /// A snapshot the relay serves, merged once the schema gate passed it
+    /// (`SCHEMA-006`). A newer document is refused, an older one is migrated,
+    /// and a refusal leaves this one as it was (`SCHEMA-012`).
+    ///
+    /// # Errors
+    /// Every refusal of the schema gate.
+    pub fn apply_served_snapshot(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Result<Vec<TrameEvent>, SchemaError> {
+        let payload = document::schema::gate(payload)?;
+        Ok(self.apply_remote_snapshot(&payload))
+    }
+
+    /// Merge a snapshot of this build the way [`apply_remote`](Self::apply_remote)
+    /// merges a delta. It runs no schema gate: a snapshot of the relay goes
+    /// through [`apply_served_snapshot`](Self::apply_served_snapshot).
     pub fn apply_remote_snapshot(
         &mut self,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,

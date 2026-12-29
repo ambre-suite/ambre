@@ -64,6 +64,8 @@ pub(super) struct LiveDoc {
     /// The deck export still recording pages, one per pass (`toile-pdf-export`).
     /// It goes with the document: a closed board answers no file.
     pub(super) deck_export: Option<Box<deck_export::Recording>>,
+    /// Whether this build reads the document (`RESID-053`).
+    pub(super) standing: standing::Standing,
     /// The deltas that wait to leave for the relay as one (`SYNC-192`).
     pub(super) window: send_window::SendWindow,
     /// The collaborators the view last heard of (`CHROME-264`), so an
@@ -127,6 +129,7 @@ impl LiveDoc {
             replay: std::collections::VecDeque::new(),
             ready_held: HeldReady::Absent,
             deck_export: None,
+            standing: standing::Standing::default(),
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),
         }

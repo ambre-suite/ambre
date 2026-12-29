@@ -230,6 +230,11 @@ impl LogicState {
         };
         // A running import is in the copy whole.
         self.settle_import(source);
+        // A copy of what this build cannot read would be a blank one
+        // (`RESID-053`).
+        if self.standing(source) != Standing::Readable {
+            return self.duplicate_failed(id, DuplicateFailure::Unreadable);
+        }
         let (Some(state), Some(reader)) = (
             self.docs.get(&source).map(|doc| &doc.state),
             self.my_user_id,
