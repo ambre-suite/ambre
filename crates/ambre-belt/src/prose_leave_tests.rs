@@ -257,7 +257,7 @@ async fn wait_role(page: &Page, name: &str, role: &str) {
                 &format!(
                     "const row = [...document.querySelectorAll('.ambre-share-members li')] \
                        .find(e => e.textContent.includes({name})); \
-                     return row ? row.querySelector('select').value : null;"
+                     return row ? row.querySelector('.ambre-select-value').textContent.trim().toLowerCase() : null;"
                 ),
                 STEP,
             )

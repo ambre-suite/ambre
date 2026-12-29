@@ -1,6 +1,9 @@
 //! The clipboard transport every application shares, and its ownership token
 //! (`UI-THREAD-007`).
 
+use ambre_client_core::FileBytes;
+use ambre_core::Payload;
+
 /// App-agnostic clipboard transport carried across the host <-> view seam and, serialized,
 /// across the OS clipboard. `text` is the `text/plain` mirror for cross-app paste. `ambre`
 /// is the opaque, app-specific payload (postcard of the active app's typed clipboard
@@ -119,6 +122,17 @@ pub enum CopyTurn {
     First,
     /// A later one, which completes the first (`UI-THREAD-088`).
     Completed,
+}
+
+/// One step of a copy whose picture is still to draw, in the order the host
+/// takes them (`UI-THREAD-095`).
+#[derive(Clone, Debug)]
+pub enum PictureStep {
+    /// The user asked. The host opens the clipboard now, inside the gesture.
+    Asked(CopyTicket),
+    /// The PNG of that copy, or `None` when it cannot be drawn. The view told
+    /// the user why.
+    Answered(CopyTicket, Option<Payload<FileBytes>>),
 }
 
 /// The copies of one view: the last one it asked for, and the last one

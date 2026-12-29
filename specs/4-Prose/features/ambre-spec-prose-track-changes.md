@@ -49,6 +49,7 @@ of this feature: the suggestion converges under one, and it is painted under the
 | `PROSE-FEAT-301` | `POST` | A split, a join, a block command or a format change made while suggesting MUST be recorded as a suggestion the author accepts or rejects. | this spec section 6 | not built | unbuilt -- lands with the `Suggestions beyond typing` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `PROSE-UI-274` | `POST` | The suggestion-mode command MUST turn suggestion mode on when it is off, and off when it is on. | this spec section 4; `PROSE-FEAT-089` | `ambre_prose::ui::input_tests::the_suggestion_mode_command_turns_the_mode_on_then_off` -- the intent the command hands, through the view, to the Logic thread and back, twice | none | verified |
 | `PROSE-UI-730` | `POST` | While suggesting, Backspace MUST leave the caret before the text it marked, and Delete after it. | this spec section 4; `PROSE-FEAT-088` | `ambre_prose::ui::input_tests::suggest::backspace_goes_on_through_the_text_it_marks`; `::delete_goes_on_through_the_text_it_marks`; `::backspace_over_a_selection_stops_before_it`; `::backspace_goes_from_its_own_letters_to_the_old_ones`; `::backspace_goes_over_the_letters_another_member_marked`; `::text_a_peer_types_at_the_caret_goes_before_it`; `::backspace_goes_on_from_one_page_to_the_page_before`; `ambre_app::shell::prose_suggest::backspace_marks_the_text_and_takes_out_a_suggested_letter` | none | verified |
+| `PROSE-UI-742` | `POST` | While suggesting, the deletion of a word MUST leave the caret past the whole word, marked letters included. | this spec section 4; `PROSE-UI-740`; `PROSE-UI-730` | `ambre_prose::ui::input_tests::suggest::ctrl_marks_one_word_after_the_other`; `::ctrl_takes_out_its_own_letters_and_marks_the_old_ones`; `::ctrl_goes_over_the_letters_another_member_marked`; `::text_a_peer_types_while_a_word_is_marked_goes_before_the_caret` | none | verified |
 
 ### 1.3 Type while suggesting
 
@@ -103,7 +104,7 @@ of this feature: the suggestion converges under one, and it is painted under the
   a hundred suggestions is under 5 ms.
 * **Boundary.** none of its own: a suggestion is a mark and an annotation entry in the document.
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 47 `verified`, 2 `unimplemented`. `PROSE-FEAT-085` names a merge window resting
+* **Verification.** 48 `verified`, 2 `unimplemented`. `PROSE-FEAT-085` names a merge window resting
   on an undo interval no document defines. `PROSE-FEAT-301` is the structure a reviewer cannot
   suggest yet. Both land with the `Suggestions beyond typing` Story (`ambre-roadmap.md` E5).
 

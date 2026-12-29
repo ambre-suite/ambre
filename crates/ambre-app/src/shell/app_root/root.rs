@@ -711,7 +711,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let held = if boot_is_prose {
             prose_signals.toolbar.with(|bar| bar.anchor.is_some())
         } else if boot_is_trame {
-            selection_ref.with(|sel| sel.cells.get() > 1)
+            return trame_chrome::selection_held(selection_ref, trame_relay.data);
         } else if boot_is_toile {
             sel_stats_toile.with(|sel| sel.is_some_and(|s| s.selected().get() > 0))
         } else {
@@ -768,6 +768,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
         ambre_chrome::PanelContent::empty()
     };
 
+    let on_chart = Callback::new({
+        let commands = commands.clone();
+        move |command: ambre_trame::message::TrameCommand| commands.send(command)
+    });
+
     // On a phone the three applications hold their panel back until a
     // request opens its sheet (`CHROME-459`, `CHROME-470`). Prose keeps the
     // sheet among its signals, which its page commands read.
@@ -788,7 +793,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         prose_zoom,
         board_zoom,
         quick: if boot_is_trame {
-            Some(trame_chrome::quick_entries(style_state))
+            Some(trame_chrome::quick_entries(style_state, trame_relay.data))
         } else if boot_is_prose {
             Some(Signal::stored(ambre_prose::chrome::quick_entries()))
         } else if boot_is_toile {
@@ -1290,6 +1295,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // publishes.
         {boot_is_trame.then(|| view! {
             <WriterOnly>
+                <trame_chrome::ChartBar
+                    anchor=range_bar
+                    data=trame_relay.data
+                    theme=theme_sig
+                    on_data=on_chart
+                    on_command=on_command
+                />
                 <trame_chrome::RangeBar
                     anchor=range_bar
                     style=style_state

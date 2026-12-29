@@ -139,7 +139,6 @@ ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuse
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_read_only() | ret | bool	generic	predicate result: whether the page of a reader stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | read_only_words() | ret | &'static str	free-text	the words of a notice, which a person reads
 ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::hear() | ret | bool	generic	predicate result: whether the dialog tells the event itself
-ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::leave_document(name) | param | String	free-text	the name of the document, for the question
 ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::trash(name) | param | &str	free-text	the name of the place, for the toast
 ambre-app | src/shell/departure.rs | crate::shell::departure | Words.act | field | String	free-text	the words of the button of a question
 ambre-app | src/shell/departure.rs | crate::shell::departure | Words.first | field | String	free-text	the first words of a question
@@ -149,6 +148,7 @@ ambre-app | src/shell/departure.rs | crate::shell::departure | title_of() | ret 
 ambre-app | src/shell/departure.rs | crate::shell::departure | trouble_words() | ret | String	free-text	the words of a failure
 ambre-app | src/shell/people.rs | crate::shell::people | PeopleDialog(space_name) | param | Callback<Id<Space>,String>	free-text	the callable that answers the name of a space, which a person reads
 ambre-app | src/shell/people.rs | crate::shell::people | RemovalConfirm(space_name) | param | Callback<Id<Space>,String>	free-text	the name of a space, which the question shows
+ambre-app | src/shell/people.rs | crate::shell::people | RoleList(label) | param | String	free-text	the accessible name of the list
 ambre-app | src/shell/people.rs | crate::shell::people | invite_trouble() | ret | Option<String>	free-text	the words under the address field, which a person reads
 ambre-app | src/shell/people.rs | crate::shell::people | role_word() | ret | &'static str	free-text	the word of a role, which a person reads
 ambre-app | src/shell/people.rs | crate::shell::people | trouble_words() | ret | Option<String>	free-text	the words under the list, which a person reads
@@ -7673,6 +7673,7 @@ ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter
 ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | next_case(text) | param | &str	free-text	the selected text, compared with itself in each case
 ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos() | ret | Option<char>	free-text	a character of the document text, or none for an accent alone
 ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/layout/run_navigation.rs | crate::logic::layout::run_navigation | word_stop(text) | param | &str	free-text	the text of the author, which the word segmentation reads and nothing keeps
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.c | field | char	free-text	a character of the document text
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.run | field | usize	local	the index of a run of marks in the delta of one paragraph, compared for equality alone
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph.chosen | field | Range<usize>	local	indexes into the letters of the same value

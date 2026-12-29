@@ -3,10 +3,35 @@
 
 use super::run::{Affinity, LineEdge, LocalByte, ParleyRunData, RunChar, RunLine, shifted};
 use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{Byte, Doc, Point, Px};
+use ambre_core::{Byte, Doc, Point, Px, StepDirection};
 use ambre_draw::BoundingBox;
 use parley::{Cursor, Selection};
 use unicode_segmentation::UnicodeSegmentation;
+
+/// Where one step by word stops: the start of the word before `at`, or the end
+/// of the word after it. The spaces and the punctuation between go with the
+/// word. `None` at the edge of the text. The arrow and the deletion of a word
+/// both read it (`PROSE-UI-576`, `PROSE-UI-740`).
+#[must_use]
+pub fn word_stop(text: &str, at: Pos<Byte>, direction: StepDirection) -> Option<Pos<Byte>> {
+    let (head, tail) = text.split_at_checked(at.to_usize())?;
+    let is_word = |(_, word): &(usize, &str)| word.chars().any(char::is_alphanumeric);
+    match direction {
+        StepDirection::Backward if head.is_empty() => None,
+        StepDirection::Backward => {
+            let mut words = head.split_word_bound_indices().rev();
+            let start = words.find(is_word).map_or(0, |(start, _)| start);
+            Some(Pos::<Byte>::from_usize(start))
+        }
+        StepDirection::Forward if tail.is_empty() => None,
+        StepDirection::Forward => {
+            let mut words = tail.split_word_bound_indices();
+            let end = words.find(is_word);
+            let end = end.map_or(tail.len(), |(start, word)| start + word.len());
+            Some(at + Len::<Byte>::of(end))
+        }
+    }
+}
 
 impl ParleyRunData {
     /// The code-point offset under a point inside the run, measured from the
@@ -201,32 +226,15 @@ impl ParleyRunData {
     /// The start of the word before an offset, or `None` at the start.
     #[must_use]
     pub fn word_before(&self, offset: Pos<RunChar>) -> Option<Pos<RunChar>> {
-        let byte = self.byte_of(offset);
-        let head = self.text.get(..byte.to_usize())?;
-        if head.is_empty() {
-            return None;
-        }
-        let at = head
-            .split_word_bound_indices()
-            .rev()
-            .find(|(_, word)| word.chars().any(char::is_alphanumeric))
-            .map_or(0, |(at, _)| at);
-        Some(self.offset_before_byte(Pos::<Byte>::from_usize(at)))
+        let at = word_stop(&self.text, self.byte_of(offset), StepDirection::Backward)?;
+        Some(self.offset_before_byte(at))
     }
 
     /// The end of the word after an offset, or `None` at the end.
     #[must_use]
     pub fn word_after(&self, offset: Pos<RunChar>) -> Option<Pos<RunChar>> {
-        let byte = self.byte_of(offset);
-        let tail = self.text.get(byte.to_usize()..)?;
-        if tail.is_empty() {
-            return None;
-        }
-        let end = tail
-            .split_word_bound_indices()
-            .find(|(_, word)| word.chars().any(char::is_alphanumeric))
-            .map_or(tail.len(), |(at, word)| at + word.len());
-        Some(self.offset_of_byte(byte + Len::<Byte>::of(end)))
+        let at = word_stop(&self.text, self.byte_of(offset), StepDirection::Forward)?;
+        Some(self.offset_of_byte(at))
     }
 
     /// The word under an offset, as a code-point range. A space or a

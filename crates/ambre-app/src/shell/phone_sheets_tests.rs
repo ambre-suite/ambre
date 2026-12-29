@@ -490,7 +490,10 @@ async fn the_insert_button_opens_a_sheet_of_labelled_tiles() {
 async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
     use ambre_trame::ui::commands as trame;
     use ambre_trame::ui::panel as trame_panel;
-    let trame_entries = ambre_trame::chrome::quick_entries(ambre_trame::chrome::StyleState::new());
+    let trame_entries = ambre_trame::chrome::quick_entries(
+        ambre_trame::chrome::StyleState::new(),
+        ambre_trame::chrome::DataSignals::new(),
+    );
     let bar = RwSignal::new(Some(ambre_toile::ui::floatbar::FloatBar {
         at: ambre_core::Point::new(
             ambre_core::Px::<ambre_core::Css>::new(100.0),
@@ -679,7 +682,10 @@ async fn a_phone_shows_no_floating_context_bar() {
             ambre_core::Px::<ambre_core::View>::new(200.0),
             ambre_core::Px::<ambre_core::View>::new(150.0),
         );
-        let anchor = RwSignal::new(Some(ambre_trame::ui::panel::RangeBarAnchor { at }));
+        let anchor = RwSignal::new(Some(ambre_trame::ui::panel::RangeBarAnchor {
+            at,
+            over: ambre_trame::ui::panel::BarOver::Range,
+        }));
         let bar = RwSignal::new(Some(ambre_toile::ui::floatbar::FloatBar {
             at: ambre_core::Point::new(
                 ambre_core::Px::<ambre_core::Css>::new(200.0),
@@ -841,7 +847,10 @@ async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
     drop(handle);
     frame.remove();
 
-    let trame = ambre_trame::chrome::quick_entries(ambre_trame::chrome::StyleState::new());
+    let trame = ambre_trame::chrome::quick_entries(
+        ambre_trame::chrome::StyleState::new(),
+        ambre_trame::chrome::DataSignals::new(),
+    );
     let bar = RwSignal::new(Some(ambre_toile::ui::floatbar::FloatBar {
         at: ambre_core::Point::new(
             ambre_core::Px::<ambre_core::Css>::new(100.0),

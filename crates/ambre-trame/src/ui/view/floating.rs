@@ -7,12 +7,15 @@ use ambre_core::id::Floating;
 use ambre_core::{Commands, Flag as _, Flags, Point, Px, StaticKey, StepDirection, View};
 use ambre_draw::{Consumed, Vec2};
 
-use crate::message::{FloatingWrite, StackEnd};
+use crate::message::{FloatingWrite, PictureTarget, StackEnd};
 use crate::ui::floating::{FloatingDrag, Grip, ShapeKept, Side};
 
 /// How far an arrow moves an object, and how far with Shift, on the sheet.
 const NUDGE: f64 = 1.0;
 const NUDGE_FAR: f64 = 10.0;
+
+/// The room the bar of a chart takes beside it, in canvas pixels.
+const BAR_ROOM: Px<ambre_core::View> = Px::<ambre_core::View>::new(56.0);
 
 impl TrameView {
     /// Answer `ev` for the objects over the cells, or `None` when it is the
@@ -50,10 +53,6 @@ impl TrameView {
     }
 
     /// The selected chart, as the context panel shows it.
-    #[cfg_attr(
-        all(not(target_arch = "wasm32"), not(test)),
-        expect(dead_code, reason = "the browser frame alone publishes it")
-    )]
     pub(crate) fn chart_shown(&self) -> Option<crate::ui::chart_panel::ChartPanel> {
         let view = self.state.floating.selected()?;
         crate::ui::chart_panel::ChartPanel::of(&self.state.active_sheet, view)
@@ -266,6 +265,8 @@ impl TrameView {
                 };
                 self.select_beside(step);
             }
+            (Key::ContextMenu, _) if plain || shift => self.open_chart_menu(),
+            (Key::F(ambre_commands::FunctionKey::F10), _) if shift => self.open_chart_menu(),
             // They name a cell to edit, and no cell is selected.
             (Key::Enter | Key::F(ambre_commands::FunctionKey::F2), _) => {}
             // A chord belongs to the chrome, and a letter to the text pipe.
@@ -276,6 +277,49 @@ impl TrameView {
             }
         }
         Some(Consumed::Yes)
+    }
+
+    /// Where the bar of the selected chart stands: above it, or below it where
+    /// the grid leaves no room above. `None` while the user drags the chart,
+    /// and once it is scrolled out of view.
+    pub(super) fn chart_bar_anchor(&self) -> Option<crate::ui::panel::RangeBarAnchor> {
+        use crate::ui::panel::{BarOver, RangeBarAnchor};
+        let view = self.state.floating.selected()?;
+        if self.state.floating.drag().is_some() {
+            return None;
+        }
+        let state = &self.state;
+        let camera = crate::ui::renderer::Pane::SCROLLED.camera(state);
+        let rect = camera.transform_rect_bbox(state.floating_rect(view));
+        let (top, foot) = (state.header_h().get(), state.grid_bottom().get());
+        let (left, right) = (state.header_w().get(), state.canvas_width.get());
+        if rect.y1 <= top || rect.y0 >= foot || rect.x1 <= left || rect.x0 >= right {
+            return None;
+        }
+        let room = f64::from(BAR_ROOM.get());
+        let below = rect.y0 - top < room && rect.y1 + room <= foot;
+        let (y, over) = if below {
+            (rect.y1, BarOver::ChartFoot)
+        } else {
+            (rect.y0.max(top), BarOver::ChartTop)
+        };
+        let x = rect.center().x.clamp(left, right.max(left));
+        Some(RangeBarAnchor {
+            at: super::view_point(ambre_draw::Point::new(x, y)),
+            over,
+        })
+    }
+
+    /// Open the menu of the selected chart from a key, beside it
+    /// (`TRAME-UI-375`).
+    fn open_chart_menu(&mut self) {
+        let Some(view) = self.state.floating.selected() else {
+            return;
+        };
+        let camera = crate::ui::renderer::Pane::SCROLLED.camera(&self.state);
+        let rect = camera.transform_rect_bbox(self.state.floating_rect(view));
+        let at = self.menu_beside(Px::new(rect.x1), Px::new(rect.y0));
+        self.publish_menu(crate::ui::grid::CtxScope::Chart, Some(at));
     }
 
     /// Move the selected object by `by`, never before the first cell.
@@ -302,10 +346,10 @@ impl TrameView {
     /// selected chart does nothing without one.
     pub(crate) fn run_chart_command(&mut self, id: StaticKey<Commands>) -> Consumed {
         use crate::ui::commands::{
-            CHART_BACK, CHART_COMMANDS, CHART_FRONT, DELETE_CHART, DUPLICATE_CHART, INSERT_CHART,
-            NEXT_CHART,
+            CHART_BACK, CHART_FRONT, COPY_CHART_PICTURE, DELETE_CHART, DUPLICATE_CHART,
+            INSERT_CHART, NEXT_CHART, SAVE_CHART_PICTURE, SWITCH_CHART,
         };
-        if !CHART_COMMANDS.contains(&id) {
+        if !crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
             return Consumed::No;
         }
         let chart = self.state.floating.selected().map(|view| view.id.clone());
@@ -326,12 +370,55 @@ impl TrameView {
                 id,
                 to: StackEnd::Back,
             },
+            (COPY_CHART_PICTURE, Some(chart)) => {
+                self.copy_picture(chart);
+                return Consumed::Yes;
+            }
+            (SAVE_CHART_PICTURE, Some(chart)) => {
+                let _ = self.ask_picture(chart, PictureTarget::File);
+                return Consumed::Yes;
+            }
+            (SWITCH_CHART, Some(_)) => {
+                let swapped = self.chart_shown().and_then(|panel| panel.swapped());
+                if let Some(swapped) = swapped {
+                    let _ = self.send_command_lossless(swapped);
+                }
+                return Consumed::Yes;
+            }
             (DUPLICATE_CHART, Some(id)) => FloatingWrite::Duplicate { id },
             (DELETE_CHART, Some(id)) => FloatingWrite::Remove { id },
             _ => return Consumed::Yes,
         };
         let _ = self.send_floating(write);
         Consumed::Yes
+    }
+
+    /// Copy the picture of `chart`. It takes the place of the last copy, so
+    /// the cells of a cut stay where they are.
+    fn copy_picture(&mut self, chart: Id<Floating>) {
+        let ticket = self.copies.ticket();
+        let asked = self.ask_picture(chart, PictureTarget::Clipboard(ticket));
+        if asked.is_err() {
+            return;
+        }
+        self.copies.asked(ticket);
+        self.cut_pending = None;
+        self.state.clipboard_anchor = None;
+        self.edit_dirty = true;
+        self.picture_steps
+            .push(ambre_bus::PictureStep::Asked(ticket));
+    }
+
+    /// Ask the Logic thread for the picture of `chart` (`CHART-048`). It
+    /// writes nothing, so a reader may ask too (`CHART-049`).
+    fn ask_picture(&mut self, chart: Id<Floating>, to: PictureTarget) -> Result<(), SendError> {
+        let picture = crate::message::ChartPicture {
+            chart,
+            to,
+            language: ambre_commands::shown_locale(),
+        };
+        let picture = crate::message::TrameExport::Picture(picture);
+        self.send_command_lossless(TrameCommand::export(picture))
     }
 
     /// Make a chart of the selection beside it, at once (`TRAME-UI-334`). The

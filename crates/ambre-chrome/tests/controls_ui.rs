@@ -936,7 +936,7 @@ fn window_height() -> f64 {
 /// whole. A box a transform centres moves it no further.
 #[wasm_bindgen_test]
 async fn a_list_at_the_bottom_of_the_window_opens_upward() {
-    for more in ["left: 0", "left: 50%; transform: translateX(-50%)"] {
+    for more in ["left: 200px", "left: 50%; transform: translateX(-50%)"] {
         let panel =
             format!("position: fixed; top: 0; bottom: 0; width: 240px; overflow: auto; {more}");
         let (root, [trigger, list]) = opened_in(&panel, 4).await;
@@ -950,6 +950,53 @@ async fn a_list_at_the_bottom_of_the_window_opens_upward() {
         assert!((middle(&trigger) - middle(&list)).abs() < 1.0, "{more}");
         root.remove();
     }
+}
+
+/// `CHROME-744`: a list opens over the box that holds its button. A dialog
+/// smaller than the list cuts no choice, and the press sends no form.
+#[wasm_bindgen_test]
+async fn a_list_in_a_small_box_shows_each_choice() {
+    with_styles();
+    let sent = RwSignal::new(false);
+    let root = mount_in_container(move || {
+        let choices = ["One", "Two", "Three", "Four"].map(ChoiceView::text);
+        view! {
+            <form
+                style="position: fixed; top: 20px; left: 30px; width: 60px; height: 60px; \
+                       overflow: auto; transform: translateX(-50%)"
+                on:submit=move |ev| {
+                    ev.prevent_default();
+                    sent.set(true);
+                }
+            >
+                <Select
+                    label="Paper"
+                    choices=Vec::from(choices)
+                    selected=RwSignal::new(None)
+                    on_pick=Callback::new(|_| ())
+                />
+            </form>
+        }
+    });
+    leptos::task::tick().await;
+    let trigger: web_sys::HtmlElement = q(&root, ".ambre-select-trigger").dyn_into().unwrap();
+    trigger.click();
+    leptos::task::tick().await;
+    let last = q(&root, "[role=option]:last-child");
+    let place = last.get_bounding_client_rect();
+    assert!(place.left() >= 8.0, "{}", place.left());
+    let (x, y) = (place.left() + 8.0, place.top() + place.height() / 2.0);
+    let document = web_sys::window().unwrap().document().unwrap();
+    let seen = document.element_from_point(x as f32, y as f32);
+    assert!(
+        seen.is_some_and(|seen| last.contains(Some(&seen))),
+        "the last choice is on the screen"
+    );
+    assert!(!sent.get_untracked(), "a press sends no form");
+    trigger.click();
+    leptos::task::tick().await;
+    assert_eq!(last.get_bounding_client_rect().height(), 0.0, "it closes");
+    root.remove();
 }
 
 /// `CHROME-740`: with the keyboard of a phone open, a list keeps to what the

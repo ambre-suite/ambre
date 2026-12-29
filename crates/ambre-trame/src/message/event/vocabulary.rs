@@ -125,6 +125,13 @@ pub enum TrameEvent {
     /// The active cell collapses onto the top-left corner.
     SelectRange { rect: CellRect },
 
+    /// The picture of a chart the user copies (`CHART-048`), as a PNG, or
+    /// `None` beside the event that says why. The clipboard waits for it.
+    Picture(
+        ambre_bus::CopyTicket,
+        Option<ambre_core::Payload<ambre_client_core::FileBytes>>,
+    ),
+
     /// Every defined name of the workbook, in alphabetical order
     /// (`trame-named-ranges`). Sent whole when a name or its cells may have
     /// moved.

@@ -160,6 +160,7 @@ impl TrameView {
             pointer: None,
             cut_pending: None,
             copies: ambre_bus::KeptCopy::default(),
+            picture_steps: Vec::new(),
         }
     }
 
@@ -353,6 +354,7 @@ impl TrameView {
             link: self.menu_link(),
             frozen: self.state.frozen,
             charts: self.state.floating.charts(),
+            chart_cells: self.state.floating.chart_cells(),
         }
     }
 
@@ -398,8 +400,9 @@ impl TrameView {
 
     /// Where the range bar sits: the centre of the top edge of the selection
     /// in view pixels. `None` hides the bar: a lone cell, an open edit, a drag
-    /// in progress, a selected chart, or a top row out of view (`CHROME-246`). A merged block
-    /// spans two cells or more, so it shows the bar alone (`TRAME-UI-292`).
+    /// in progress, or a top row out of view (`CHROME-246`). A merged block
+    /// spans two cells or more, so it shows the bar alone (`TRAME-UI-292`). A
+    /// selected chart takes the bar for itself (`TRAME-UI-376`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),
         expect(dead_code, reason = "the browser frame alone publishes it")
@@ -409,7 +412,7 @@ impl TrameView {
             .state
             .expand_to_merges(self.state.selection.selected().every_cell());
         if self.state.floating.selected().is_some() {
-            return None;
+            return self.chart_bar_anchor();
         }
         let dragging = self.selecting_drag
             || self.fill_drag.is_some()
@@ -429,6 +432,7 @@ impl TrameView {
                 f64::midpoint(left.x0, right.x1),
                 left.y0,
             )),
+            over: crate::ui::panel::BarOver::Range,
         })
     }
 

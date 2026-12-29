@@ -25,6 +25,8 @@
 // every geometry is read from it (`CANVAS-078`).
 // ============================================================================
 
+/// The deletion of a word beside the caret.
+mod erase;
 /// The values a host passes the editor: intents, style, spans and caret.
 mod kinds;
 /// The paint of the selection band, the glyphs and the caret.

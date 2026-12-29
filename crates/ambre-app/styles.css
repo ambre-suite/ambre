@@ -6129,6 +6129,25 @@ button.ambre-code-name:focus-visible {
     width: 100%;
 }
 
+/* The same kinds on one row, in the bar above the chart (`TRAME-UI-376`). */
+.ambre-chart-bar .ambre-segments {
+    display: flex;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+}
+
+.ambre-chart-bar .ambre-segments > .ambre-icon-button[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
+}
+
+/* The commands on the whole chart, spread over the width of the section. */
+.ambre-trame-acts {
+    justify-content: space-between;
+}
+
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
 .ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {
@@ -6811,7 +6830,8 @@ button.ambre-code-name:focus-visible {
     /* The height the list measures is the one it is cut to, frame included
        (`CHROME-740`). */
     box-sizing: border-box;
-    z-index: 900;
+    inset: auto;
+    margin: 0;
     min-width: 160px;
     max-height: 280px;
     padding: var(--space-3);
@@ -6820,7 +6840,6 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow-mid);
-    transform: translateX(-50%);
 }
 
 .ambre-select-list[hidden] {
@@ -8451,15 +8470,6 @@ button.ambre-code-name:focus-visible {
     box-shadow: var(--shadow-high);
 }
 
-/* A transform would hold the open list of a field to the dialog, which would
-   move it away from the field and cut it. */
-.ambre-dialog:has(.ambre-select) {
-    inset: 0;
-    height: fit-content;
-    margin: auto;
-    transform: none;
-}
-
 .ambre-dialog::backdrop {
     background: var(--scrim);
     backdrop-filter: blur(3px);
@@ -8622,6 +8632,15 @@ button.ambre-code-name:focus-visible {
     flex: none;
 }
 
+/* Its disabled state reaches the role list; it draws nothing itself. */
+.ambre-share-role {
+    display: contents;
+}
+
+.ambre-share-panel .ambre-select {
+    flex: none;
+}
+
 .ambre-share-member-who {
     display: grid;
     flex: 1;
@@ -8654,8 +8673,6 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
-.ambre-share-members select,
-.ambre-share-invite select,
 .ambre-share-input {
     min-height: var(--control-lg);
     border: 1px solid var(--border);
@@ -8713,7 +8730,7 @@ button.ambre-code-name:focus-visible {
     border-color: var(--error);
 }
 
-.ambre-share-invite button {
+.ambre-share-invite > button {
     appearance: none;
     min-height: var(--control-lg);
     border: 0;
@@ -12601,7 +12618,6 @@ button.ambre-code-name:focus-visible {
     gap: var(--space-3);
 }
 
-.ambre-filter-cond select,
 .ambre-filter-cond input {
     width: 100%;
     box-sizing: border-box;
@@ -12837,17 +12853,11 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-sort-col,
 .ambre-sort-dir {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius);
-    font: inherit;
+    display: flex;
+    min-width: 0;
 }
 .ambre-sort-col {
     flex: 1 1 auto;
-    min-width: 0;
 }
 .ambre-sort-remove {
     appearance: none;

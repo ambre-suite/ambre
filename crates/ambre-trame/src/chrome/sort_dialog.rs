@@ -16,9 +16,9 @@
 // ============================================================================
 
 use ambre_bus::Col;
-use ambre_chrome::For;
+use ambre_chrome::{ChoiceRow, ChoiceView, For, Select};
 use ambre_core::Flag as _;
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 use leptos::prelude::*;
 use leptos_icons::Icon;
 
@@ -26,6 +26,9 @@ use crate::message::{HeaderRow, SortOrder};
 use crate::render::col_label;
 use crate::ui::sort_form_state::{Ask, Level, Msg, State};
 pub use crate::ui::sort_form_state::{SortApply, SortDialogState};
+
+/// The orders of a level, as its list offers them.
+const ORDERS: [SortOrder; 2] = [SortOrder::Ascending, SortOrder::Descending];
 
 /// The multi-column sort dialog. `state` carries the selection snapshot the sort
 /// targets (set by the launcher when "Sort range..." is invoked); `on_apply`
@@ -62,9 +65,37 @@ pub fn SortDialog(
         form.with(|form| form.levels().iter().map(|l| l.id).collect::<Vec<_>>())
     });
 
+    // The columns the range spans, each with its place in the sheet.
+    let columns = Memo::new(move |_| {
+        let range = state.get().into_iter();
+        range
+            .flat_map(SortDialogState::columns)
+            .collect::<Vec<(Len<Col>, Pos<Col>)>>()
+    });
+
     let level_row = move |id| {
         let key = move || form.with(|form| form.level(id)).map(|level| level.key);
-        let order_is = move |order| key().is_some_and(|key| key.order == order);
+        let column = Signal::derive(move || {
+            let col = key()?.col;
+            let at = columns.with(|all| all.iter().position(|(offset, _)| *offset == col));
+            at.map(Pos::<ChoiceRow>::from_usize)
+        });
+        let pick_column = Callback::new(move |row: Pos<ChoiceRow>| {
+            let picked = columns.with_untracked(|all| all.get(row.to_index()?).copied());
+            if let Some((col, _)) = picked {
+                send(Msg::ColumnPicked(id, col));
+            }
+        });
+        let order = Signal::derive(move || {
+            let order = key()?.order;
+            let at = ORDERS.iter().position(|one| *one == order);
+            at.map(Pos::<ChoiceRow>::from_usize)
+        });
+        let pick_order = Callback::new(move |row: Pos<ChoiceRow>| {
+            if let Some(order) = row.to_index().and_then(|at| ORDERS.get(at)) {
+                send(Msg::OrderPicked(id, *order));
+            }
+        });
         let first =
             move || form.with(|form| form.levels().first().map(|l: &Level| l.id) == Some(id));
         view! {
@@ -72,39 +103,34 @@ pub fn SortDialog(
                 <span class="ambre-sort-rank">
                     {move || if first() { ambre_commands::tr!("Sort by") } else { ambre_commands::tr!("then by") }}
                 </span>
-                <select
-                    class="ambre-sort-col"
-                    aria-label=ambre_commands::tr!("Sort column")
-                    on:change=move |ev| {
-                        if let Ok(col) = event_target_value(&ev).parse::<u32>() {
-                            send(Msg::ColumnPicked(id, Len::<Col>::new(col)));
-                        }
-                    }
-                >
-                    {move || state.get().into_iter().flat_map(SortDialogState::columns).map(|(offset, at)| view! {
-                        <option
-                            value=offset.get().to_string()
-                            prop:selected=move || key().is_some_and(|key| key.col == offset)
-                        >
-                            {ambre_commands::trf!("Column {label}", label = col_label(at))}
-                        </option>
-                    }).collect::<Vec<_>>()}
-                </select>
-                <select
-                    class="ambre-sort-dir"
-                    aria-label=ambre_commands::tr!("Sort order")
-                    on:change=move |ev| {
-                        let order = if event_target_value(&ev) == "asc" {
-                            SortOrder::Ascending
-                        } else {
-                            SortOrder::Descending
+                <span class="ambre-sort-col">
+                    {move || {
+                        let named = |(_, at): &(_, Pos<Col>)| {
+                            let label = col_label(*at);
+                            ChoiceView::text(ambre_commands::trf!("Column {label}", label = label))
                         };
-                        send(Msg::OrderPicked(id, order));
-                    }
-                >
-                    <option value="asc" prop:selected=move || order_is(SortOrder::Ascending)>{ambre_commands::tr!("Ascending")}</option>
-                    <option value="desc" prop:selected=move || order_is(SortOrder::Descending)>{ambre_commands::tr!("Descending")}</option>
-                </select>
+                        let choices = columns.with(|all| all.iter().map(named).collect::<Vec<_>>());
+                        view! {
+                            <Select
+                                label=ambre_commands::tr!("Sort column")
+                                choices=choices
+                                selected=column
+                                on_pick=pick_column
+                            />
+                        }
+                    }}
+                </span>
+                <span class="ambre-sort-dir">
+                    <Select
+                        label=ambre_commands::tr!("Sort order")
+                        choices=vec![
+                            ChoiceView::text(ambre_commands::tr!("Ascending")),
+                            ChoiceView::text(ambre_commands::tr!("Descending")),
+                        ]
+                        selected=order
+                        on_pick=pick_order
+                    />
+                </span>
                 <button
                     class="ambre-sort-remove"
                     aria-label=ambre_commands::tr!("Remove sort level")

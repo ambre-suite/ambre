@@ -9,9 +9,10 @@ use super::share::{InviteLink, ShareInviteLink};
 use crate::people_form_state::{Ask, BareName, Listing, Msg, Place, RowRight, State, Trouble};
 use ambre_bus::{MemberInfo, MemberStanding, RestCommand, Role, SendOutcome};
 use ambre_chrome::commands::{tr, trf};
-use ambre_chrome::{ConfirmDialog, Dialog, For, Openness, Show};
+use ambre_chrome::{ChoiceRow, ChoiceView, ConfirmDialog, Dialog, For, Openness, Select, Show};
 use ambre_core::ApiFailure;
 use ambre_core::id::{Id, Space, User};
+use ambre_core::index::Pos;
 use ambre_logic::app::LogicCommand;
 use leptos::prelude::*;
 
@@ -192,21 +193,14 @@ fn InviteForm(
                         on:input=move |ev| tell.run(Msg::Typed(event_target_value(&ev)))
                     />
                 </label>
-                <select
-                    aria-label=tr!("Role")
-                    prop:value=move || people.with(|s| s.grant().as_str())
-                    on:change=move |ev| {
-                        if let Ok(role) = event_target_value(&ev).parse::<Role>() {
-                            tell.run(Msg::GrantPicked(role));
-                        }
-                    }
-                >
-                    {move || grants.get().iter().map(|&role| view! {
-                        <option value=role.as_str() selected=move || people.with(|s| s.grant() == role)>
-                            {role_word(role)}
-                        </option>
-                    }).collect_view()}
-                </select>
+                {move || view! {
+                    <RoleList
+                        label=tr!("Role")
+                        roles=grants.get().to_vec()
+                        role=Signal::derive(move || people.with(State::grant))
+                        on_pick=Callback::new(move |role| tell.run(Msg::GrantPicked(role)))
+                    />
+                }}
                 <button r#type="submit" prop:disabled=move || people.with(State::inviting)>{tr!("Invite")}</button>
             </form>
             {move || refused().map(|words| view! {
@@ -214,6 +208,33 @@ fn InviteForm(
             })}
         </Show>
     }
+}
+
+/// The list of `roles`. It shows the role held, so a pick the relay refuses
+/// leaves the list on the true one.
+#[component]
+fn RoleList(
+    #[prop(into)] label: String,
+    roles: Vec<Role>,
+    role: Signal<Role>,
+    on_pick: Callback<Role>,
+) -> impl IntoView {
+    let choices = roles
+        .iter()
+        .map(|&role| ChoiceView::text(role_word(role)))
+        .collect::<Vec<_>>();
+    let shown = roles.clone();
+    let selected = Signal::derive(move || {
+        let held = role.get();
+        let at = shown.iter().position(|one| *one == held);
+        at.map(Pos::<ChoiceRow>::from_usize)
+    });
+    let pick = Callback::new(move |row: Pos<ChoiceRow>| {
+        if let Some(role) = row.to_index().and_then(|at| roles.get(at)) {
+            on_pick.run(*role);
+        }
+    });
+    view! { <Select label=label choices=choices selected=selected on_pick=pick /> }
 }
 
 /// The members, one row each, or the reason there is none.
@@ -285,15 +306,13 @@ fn PersonRow(
     });
     let right = Memo::new(move |_| row.get().right);
     let waits = move || row.get().waits == Waits::ForAnswer;
-    let on_role = move |ev| {
-        if let Ok(role) = event_target_value(&ev).parse::<Role>() {
-            tell.run(Msg::RolePicked {
-                user,
-                role,
-                request: ambre_bus::next_request(),
-            });
-        }
-    };
+    let on_role = Callback::new(move |role| {
+        tell.run(Msg::RolePicked {
+            user,
+            role,
+            request: ambre_bus::next_request(),
+        });
+    });
     let picks = move || matches!(right.get(), RowRight::Manage | RowRight::ChangeOwnRole);
     let name = member.display_name.as_str().to_owned();
     let (role_label, remove_label) = (
@@ -328,16 +347,14 @@ fn PersonRow(
                     <span class="ambre-share-member-role">{move || role_word(row.get().role)}</span>
                 }
             >
-                <select
-                    aria-label=role_label.clone()
-                    prop:value=move || row.get().role.as_str()
-                    prop:disabled=waits
-                    on:change=on_role
-                >
-                    {[Role::Owner, Role::Editor, Role::Viewer].map(|role| view! {
-                        <option value=role.as_str() selected=move || row.get().role == role>{role_word(role)}</option>
-                    }).into_iter().collect_view()}
-                </select>
+                <fieldset class="ambre-share-role" prop:disabled=waits>
+                    <RoleList
+                        label=role_label.clone()
+                        roles=vec![Role::Owner, Role::Editor, Role::Viewer]
+                        role=Signal::derive(move || row.get().role)
+                        on_pick=on_role
+                    />
+                </fieldset>
             </Show>
             <Show when=move || right.get() == RowRight::Manage>
                 <button

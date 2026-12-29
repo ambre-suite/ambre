@@ -162,11 +162,17 @@ impl Shown {
 
     /// Picks `value` in the role list of the row `row`.
     async fn pick(&self, row: u32, value: &str) {
-        let select: web_sys::HtmlSelectElement = self.el(&format!("li:nth-child({row}) select"));
-        select.set_value(value);
-        select
-            .dispatch_event(&web_sys::Event::new("change").unwrap())
+        self.click(&format!("li:nth-child({row}) .ambre-select-trigger"))
+            .await;
+        let rows = self
+            .root
+            .query_selector_all(&format!("li:nth-child({row}) [role=option]"))
             .unwrap();
+        (0..rows.length())
+            .filter_map(|at| rows.item(at)?.dyn_into::<web_sys::HtmlElement>().ok())
+            .find(|choice| choice.text_content().as_deref() == Some(value))
+            .expect("the role in the list")
+            .click();
         leptos::task::tick().await;
     }
 
@@ -177,7 +183,7 @@ impl Shown {
             .dispatch_event(&web_sys::Event::new("input").unwrap())
             .unwrap();
         leptos::task::tick().await;
-        self.click(".ambre-share-invite button").await;
+        self.click(".ambre-share-invite > button").await;
     }
 
     async fn end(self) {
@@ -223,7 +229,7 @@ async fn a_refused_role_goes_back_and_the_dialog_says_so() {
         vec![member(1, Role::Owner), member(2, Role::Editor)],
     )
     .await;
-    shown.pick(2, "viewer").await;
+    shown.pick(2, "Viewer").await;
     let (id, asked) = shown.asked();
     assert!(
         matches!(
@@ -233,12 +239,15 @@ async fn a_refused_role_goes_back_and_the_dialog_says_so() {
         ),
         "{asked:?}"
     );
-    let select = || shown.el::<web_sys::HtmlSelectElement>("li:nth-child(2) select");
-    assert!(select().disabled(), "the answer is awaited");
-    assert_eq!(select().value(), "viewer");
+    let select = || shown.el::<web_sys::HtmlButtonElement>("li:nth-child(2) .ambre-select-trigger");
+    assert!(
+        select().matches(":disabled").unwrap(),
+        "the answer is awaited"
+    );
+    assert_eq!(select().text_content().as_deref(), Some("Viewer"));
     shown.refuse(id, RefusalCode::Forbidden).await;
-    assert_eq!(select().value(), "editor");
-    assert!(!select().disabled());
+    assert_eq!(select().text_content().as_deref(), Some("Editor"));
+    assert!(!select().matches(":disabled").unwrap());
     assert_eq!(
         shown.text(".ambre-share-trouble"),
         "The role of member 2 did not change: the server refused it. They are still an editor."
@@ -299,7 +308,7 @@ async fn an_invite_no_account_answers_keeps_the_address() {
     let shown = Shown::with(space(), 1, vec![member(1, Role::Owner)]).await;
     assert_eq!(shown.text(".ambre-share h2"), "People of North Studio");
     assert_eq!(
-        shown.text(".ambre-share-invite select"),
+        shown.text(".ambre-share-invite .ambre-select-list"),
         "EditorViewer",
         "an owner is named from the list"
     );
@@ -334,7 +343,7 @@ async fn an_invite_no_account_answers_keeps_the_address() {
 async fn a_row_offers_a_control_to_an_owner_alone() {
     let members = vec![member(1, Role::Owner), member(2, Role::Editor)];
     let shown = Shown::with(space(), 2, members.clone()).await;
-    assert_eq!(shown.count("select"), 0);
+    assert_eq!(shown.count(".ambre-select"), 0);
     assert_eq!(shown.count(".ambre-share-members button"), 0);
     assert_eq!(shown.count(".ambre-share-invite"), 0);
     assert_eq!(
@@ -344,13 +353,13 @@ async fn a_row_offers_a_control_to_an_owner_alone() {
     shown.end().await;
 
     let shown = Shown::with(space(), 1, members).await;
-    assert_eq!(shown.count("li:nth-child(1) select"), 0);
+    assert_eq!(shown.count("li:nth-child(1) .ambre-select"), 0);
     assert_eq!(shown.count("li:nth-child(1) button"), 0);
     assert_eq!(
         shown.text("li:nth-child(1) .ambre-share-member-email"),
         "The only owner: name another before you change your role"
     );
-    assert_eq!(shown.count("li:nth-child(2) select"), 1);
+    assert_eq!(shown.count("li:nth-child(2) .ambre-select"), 1);
     shown.end().await;
 }
 
@@ -378,7 +387,7 @@ async fn a_row_follows_a_role_that_changed() {
         vec![member(1, Role::Owner), member(2, Role::Owner)],
     )
     .await;
-    let select = || shown.el::<web_sys::HtmlSelectElement>("li:nth-child(2) select");
+    let select = || shown.el::<web_sys::HtmlButtonElement>("li:nth-child(2) .ambre-select-trigger");
     let before = select();
     before.focus().unwrap();
     shown
@@ -390,7 +399,7 @@ async fn a_row_follows_a_role_that_changed() {
             },
         })
         .await;
-    assert_eq!(select().value(), "editor");
+    assert_eq!(select().text_content().as_deref(), Some("Editor"));
     assert_eq!(
         document().active_element().as_ref(),
         Some(before.as_ref()),
@@ -432,7 +441,7 @@ async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() 
     leptos::task::tick().await;
     page.type_in(".ambre-share-input", " bob@example.org ")
         .await;
-    page.press_on(".ambre-share-invite button").await;
+    page.press_on(".ambre-share-invite > button").await;
     let [
         RestCommand::FetchInviteeKey {
             document_id,

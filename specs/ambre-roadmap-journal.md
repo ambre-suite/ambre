@@ -1277,6 +1277,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A style pressed at the caret holds for the next letters | MVP | with a caret and no selection, Bold, Italic, Underline, Strikethrough, Inline code, Superscript and Subscript are enabled and do nothing. The next letters take the style, as in Word, and a caret move drops it. The owner asked for it on 2026-12-26. Done when a row binding each reads `verified` |
 | `[x]` The case of a text changes | MVP | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
 | `[x]` A writer inserts a special character | MVP | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
+| `[x]` Ctrl with Backspace or Delete deletes a word | MVP | in Prose, Ctrl+Backspace deletes one letter, where Word and Google Docs delete a word. The owner asked for it on 2026-12-29. Ctrl+Backspace deletes to the start of the word and Ctrl+Delete to its end, with Option on a Mac, by the same stops as Ctrl with an arrow. One undo brings the word back, a selection goes whole, and suggesting marks the word. The text of a board follows the same keys. Done when a row binding Prose and Toile reads `verified` |
 
 ### Murmure
 

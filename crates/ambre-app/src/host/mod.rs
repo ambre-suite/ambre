@@ -56,6 +56,8 @@ mod cell;
 mod children;
 /// The clipboard formats, their transport and the async write.
 mod clipboard;
+/// The picture a copy promises the clipboard before its pixels exist.
+mod copied_picture;
 /// The DOM reads of the host: the pointer offset, the width, the editable target.
 mod dom;
 /// The frame host: one view driven across the GPU and the rAF loop.
