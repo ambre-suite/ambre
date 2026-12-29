@@ -16,6 +16,9 @@ Run:
 
 * `just screens`: the walks the files changed on this branch reach.
 * `just screens trame/chart`: the walks of Trame whose name holds `chart`.
+* `just screens trame/editor_with_a_chart --press format`: of that walk, the
+  screens the control `format` opens. `--press "format > axis"` goes on in what
+  it opened. This is the run for one screen at work.
 * `just screens --list [filter]`: their names.
 * `just walk <app>`: all the walks of one application.
 """
@@ -148,7 +151,7 @@ def unmet(known: str, app: str, met: set[int]) -> list[str]:
     return left
 
 
-def walk(name: str, env: dict[str, str], reads: bool) -> tuple[bool, str]:
+def walk(name: str, env: dict[str, str], reads: bool, press: str | None = None) -> tuple[bool, str]:
     """Run one walk in a browser of its own. The look is read in the window of
     the walk, and a walk that read none there fails."""
     driver: tuple[str, ...] = ()
@@ -157,6 +160,8 @@ def walk(name: str, env: dict[str, str], reads: bool) -> tuple[bool, str]:
         # decides again for this walk.
         env = {key: value for key, value in env.items() if key != wasm_driver.JSON_VAR}
         env[wasm_driver.WINDOW_VAR] = PHONE if "::phone_" in name else DESKTOP
+        if press:
+            env[wasm_driver.PRESS_VAR] = press
         driver = (sys.executable, str(ROOT / "scripts/wasm_driver.py"))
     run = subprocess.run(
         [*driver, *CARGO, "--include-ignored", "--nocapture", "--exact", name],
@@ -175,8 +180,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("filter", nargs="?", help="trame/chart, or a part of the full name")
     parser.add_argument("--list", action="store_true", help="print the names alone")
     parser.add_argument("--press-only", action="store_true", help="press the controls, and read no look")
+    parser.add_argument("--press", help="press the controls named so alone, one name a step: 'format > axis'")
     parser.add_argument("--since", help="with no filter, the commit the changes are read from")
     asked = parser.parse_args(argv)
+    if asked.press and (asked.press_only or not asked.filter):
+        parser.error("--press reads the look of the walks a filter names")
     env = {**os.environ, "WASM_BINDGEN_TEST_TIMEOUT": WALK_SECONDS}
     apps = set(APPS)
     if asked.filter is None and not asked.list:
@@ -198,7 +206,7 @@ def main(argv: list[str]) -> int:
     failed, read, met = [], [0, 0.0], {app: set() for app in APPS}
     for name in walks:
         began = time.monotonic()
-        passed, said = walk(name, env, not asked.press_only)
+        passed, said = walk(name, env, not asked.press_only, asked.press)
         app = screen(name).split("/")[0]
         look = re.search(r"look-read (\d+) (\d+)", said)
         screens, reading = (int(look[1]), int(look[2]) / 1000) if look else (0, 0.0)
@@ -215,7 +223,7 @@ def main(argv: list[str]) -> int:
     known = KNOWN.read_text(encoding="utf-8")
     for app in sorted(apps):
         whole = {name for name in every if screen(name).startswith(f"{app}/")}
-        if not failed and not asked.press_only and whole <= set(walks):
+        if not failed and not asked.press_only and not asked.press and whole <= set(walks):
             stale += unmet(known, app, met[app])
     if stale:
         print("no walk met these lines of ambre-look.tsv any more, so take them off:", *stale, sep="\n")

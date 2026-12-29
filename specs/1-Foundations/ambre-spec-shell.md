@@ -884,6 +884,9 @@ cut short has a title, a tooltip or a scroll that gives the rest. The walk loads
 ends each transition, so two runs answer the same. The list holds what is accepted and what waits
 for a repair, and a line that no walk meets any more leaves it.
 
+**One screen at work.** `just screens <walk> --press <control>` opens the page of one walk, presses the
+control named and what it opens, and reads those screens alone. A change of a screen runs this one.
+
 **What the shell does not lay out.** No docked toolbar, no bar of drop-down menus and no button that
 opens a list of every command (`CHROME-159` to `CHROME-161`). The formula bar of Trame stays: it
 edits the content of the active cell, and holds no command.

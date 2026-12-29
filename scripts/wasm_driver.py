@@ -23,6 +23,8 @@ This wrapper runs one command in an environment the decision below sets:
 * When `WASM_TEST_WINDOW` holds a size such as `390x844`, the page is laid out
   in a window of that size. Headless Chrome opens none under 500 px wide by
   its own arguments.
+* When `WASM_TEST_PRESS` names controls, the browser says them behind its own
+  name, where a walk reads them (`scripts/walk.py --press`).
 * A `WASM_BINDGEN_TEST_WEBDRIVER_JSON` set by hand wins: the wrapper writes no
   file and keeps the value, since the caller asked for those capabilities.
 
@@ -37,11 +39,14 @@ import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 CAPABILITIES = ROOT / "target" / "wasm-webdriver.json"
 JSON_VAR = "WASM_BINDGEN_TEST_WEBDRIVER_JSON"
 WINDOW_VAR = "WASM_TEST_WINDOW"
+PRESS_VAR = "WASM_TEST_PRESS"
+AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome Safari/537.36"
 # WebGPU on a machine with no GPU: Chrome offers its software adapter only
 # under the first two. The second keeps the software path of WebGL too. The
 # third runs an audio context with no gesture, as a joined call does.
@@ -72,6 +77,9 @@ def plan(environ: dict[str, str], capabilities_path: Path) -> Plan:
         width, height = map(int, window.split("x"))
         metrics = {"width": width, "height": height, "pixelRatio": 1, "touch": False, "mobile": False}
         options["mobileEmulation"] = {"deviceMetrics": metrics}
+    press = environ.get(PRESS_VAR)
+    if press:
+        options["args"] = [*CHROME_ARGS, f"user-agent={AGENT} ambre-press/{quote(press)}"]
     chrome = environ.get("BELT_CHROME")
     if chrome:
         options["binary"] = chrome

@@ -76,6 +76,13 @@ class TheDriver(unittest.TestCase):
         emulated = json.loads(decided.capabilities or "")["goog:chromeOptions"]["mobileEmulation"]
         self.assertEqual((emulated["deviceMetrics"]["width"], emulated["deviceMetrics"]["height"]), (390, 844))
 
+    def test_the_controls_asked_for_reach_the_page(self) -> None:
+        decided = planned(WASM_TEST_PRESS="format > axis")
+        args = json.loads(decided.capabilities or "")["goog:chromeOptions"]["args"]
+        self.assertTrue(args[-1].startswith("user-agent=Mozilla/5.0 "))
+        self.assertTrue(args[-1].endswith(" ambre-press/format%20%3E%20axis"))
+        self.assertEqual(args[:-1], list(wasm_driver.CHROME_ARGS))
+
     def test_an_empty_belt_chrome_names_no_chrome(self) -> None:
         decided = planned(BELT_CHROME="", CHROMEDRIVER="")
         options = json.loads(decided.capabilities or "")["goog:chromeOptions"]

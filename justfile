@@ -566,9 +566,12 @@ walk app:
 
 # Read the look of the screens this branch changed, and press each control of
 # them (`CHROME-735`). A filter names some (`just screens trame/chart`), and
-# `just screens --list` prints the names. CI runs `walk` at night instead.
+# `just screens --list` prints the names. For the one screen at work, add the
+# control that opens it (`just screens trame/chart --press "format > axis"`).
+# CI runs `walk` at night instead.
+[positional-arguments]
 screens *args:
-    {{wasm_test_env}} python3 scripts/walk.py {{args}}
+    {{wasm_test_env}} python3 scripts/walk.py "$@"
 
 # The walks each branch runs: an editor and a reader with a caret. They press
 # the controls, and read no look.

@@ -396,6 +396,29 @@ pub(super) struct Visit {
     pub(super) width: Width,
 }
 
+/// The controls the runner asked for, one part of a name a step, or none for a
+/// whole walk. `scripts/walk.py --press` hands them on behind the name of the
+/// browser, as nothing else of the runner reaches the page.
+fn asked() -> Vec<String> {
+    let agent = web_sys::window().unwrap().navigator().user_agent().unwrap();
+    let Some((_, path)) = agent.split_once(" ambre-press/") else {
+        return Vec::new();
+    };
+    let path = js_sys::decode_uri_component(path).unwrap();
+    let steps = String::from(path).to_lowercase();
+    steps
+        .split('>')
+        .map(|step| step.trim().to_owned())
+        .collect()
+}
+
+/// Whether `way` goes through the controls `asked`, as far as both go.
+fn follows(way: &[Name], asked: &[String]) -> bool {
+    way.iter()
+        .zip(asked)
+        .all(|(step, part)| step.to_lowercase().contains(part))
+}
+
 /// What a walk found and what it cost.
 #[derive(Default, Debug)]
 pub(super) struct Report {
@@ -404,6 +427,8 @@ pub(super) struct Report {
     /// The controls a second visit did not find again.
     pub(super) lost: Vec<String>,
     pub(super) opened: usize,
+    /// The walk pressed the controls it was asked for alone.
+    pub(super) partial: bool,
     /// What is wrong with the look of the screens, each with the first way to
     /// a screen that shows it.
     pub(super) flaws: BTreeMap<super::look::Flaw, String>,
@@ -451,6 +476,8 @@ pub(super) async fn walk<P: Walked>(
         );
     }
     let start = shot();
+    let asked = asked();
+    report.partial = !asked.is_empty();
     let mut looks = HashSet::new();
     read_look(&mut report, visit, &mut looks, &[]);
     let caret = page.canvas();
@@ -465,6 +492,9 @@ pub(super) async fn walk<P: Walked>(
         }
     }
     ways.extend(chords.iter().map(|chord| vec![chord.name.clone()]));
+    let first = ways.iter().any(|way| follows(way, &asked));
+    assert!(first, "no control is named {asked:?}, of {ways:#?}");
+    ways.retain(|way| follows(way, &asked));
     while let Some(way) = ways.pop_front() {
         if shot() != start || page.canvas() != caret {
             drop(page);
@@ -517,8 +547,9 @@ pub(super) async fn walk<P: Walked>(
                 continue;
             }
             seen.insert(name.clone());
-            if pressed(&el) && !chosen(&el) && way.len() < 4 {
-                ways.push_back([way.clone(), vec![name]].concat());
+            let next = [way.clone(), vec![name]].concat();
+            if pressed(&el) && !chosen(&el) && way.len() < 4 && follows(&next, &asked) {
+                ways.push_back(next);
             }
         }
         for _ in 0..way.len() {
@@ -610,8 +641,9 @@ pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
         (name.to_string(), named.map(|gap| gap.cause))
     };
     let closed: Vec<_> = known.difference(&met).map(|name| causes(&name)).collect();
+    // A walk of some controls cannot tell that a gap is closed.
     assert!(
-        new.is_empty() && closed.is_empty(),
+        new.is_empty() && (closed.is_empty() || report.partial),
         "at fault, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
     );
 }
