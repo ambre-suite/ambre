@@ -7316,6 +7316,13 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
 }
 
+/* An icon stays whole in its button at the least width of the panel: the room
+   around it gives way first. */
+.ambre-ctx-section-body .ambre-segments > .ambre-icon-button {
+    flex: 0 1 calc(var(--icon) + 2 * var(--space-2) + 2px);
+    padding: 0;
+}
+
 .ambre-ctx-section-body .ambre-segments > button + button {
     border-left: 1px solid var(--border);
 }
