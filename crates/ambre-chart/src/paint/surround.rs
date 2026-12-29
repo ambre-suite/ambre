@@ -71,14 +71,10 @@ fn names(drawing: &Drawing, words: &impl ChartWords) -> Vec<(Validated<ChartText
             })
             .collect();
     }
-    let slices = drawing
-        .series
-        .iter()
-        .flat_map(|series| &series.runs)
-        .flatten();
-    let named = slices.enumerate().filter_map(|(at, mark)| {
+    let slices = super::disc::sliced(drawing).into_iter().enumerate();
+    let named = slices.filter_map(|(at, place)| {
         Some((
-            label_of(drawing, mark.place)?,
+            label_of(drawing, place)?,
             Ink::Series(super::disc::tint(Pos::from_usize(at))),
         ))
     });

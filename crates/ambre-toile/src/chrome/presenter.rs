@@ -469,6 +469,7 @@ pub fn PresentSplit(
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
     use crate::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM, PRESENT_VIEW};
+    let access = ambre_chrome::PageAccess::here();
     view! {
         <div
             class="ambre-present-split"
@@ -504,13 +505,16 @@ pub fn PresentSplit(
                     {ambre_commands::tr!("With the presenter view")}
                     <span class="ambre-kbd">"Alt+F5"</span>
                 </button>
-                <button
-                    class="ambre-menu-item"
-                    role="menuitem"
-                    on:click=move |_| on_command.run(DECK)
-                >
-                    {ambre_commands::tr!("Slide order")}
-                </button>
+                // A reader changes no order (`TOILE-UI-587`).
+                {move || access.offers(DECK).then(|| view! {
+                    <button
+                        class="ambre-menu-item"
+                        role="menuitem"
+                        on:click=move |_| on_command.run(DECK)
+                    >
+                        {ambre_commands::tr!("Slide order")}
+                    </button>
+                })}
                 // A choice made before the show: whether co-editors may
                 // follow it. The show starts live until this is turned off.
                 <button

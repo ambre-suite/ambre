@@ -421,9 +421,7 @@ impl LogicState {
         }
         // The edits made before the identity, in the order they were made, on
         // top of the restored document (`AUTHOR-026`).
-        for command in edits {
-            self.handle_app_command(document_id, command);
-        }
+        self.replay_held(document_id, edits);
         self.send_unsent(document_id);
     }
 

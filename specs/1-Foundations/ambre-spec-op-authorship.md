@@ -105,6 +105,7 @@ derive from no key. No delta ever carries them, so every client must write them 
 | `AUTHOR-029` | `FRAME` | An edit held until the session identity arrives MUST NOT reach the document under any other PeerID. | this spec section 3; `AUTHOR-008` | `ambre_logic::authorship_tests::an_edit_before_the_identity_is_applied_under_it` -- before the identity, the document and Sync see nothing of the edit; `ambre_logic::channels::tests::a_message_before_the_identity_waits_then_leaves_under_it` -- before the identity, nothing of a Murmure message is written or sent | none | verified |
 | `AUTHOR-054` | `POST` | An edit held until the session identity arrives MUST land on the sheet and the cell the user made it on. | this spec section 3; `AUTHOR-026` | `ambre_logic::authorship_tests::a_workbook_rebuilt_under_the_identity_goes_on_from_its_view` -- one edit before a sheet switch and one after it each land on their own sheet, and the view still hears of a line a peer moves | none | verified |
 | `AUTHOR-055` | `POST` | A board or a workbook rebuilt under the session identity MUST go on from the last window its view asked for. | this spec section 3; `AUTHOR-027`; `BUS-017` | `ambre_logic::authorship_tests::a_board_rebuilt_under_the_identity_goes_on_from_its_view` -- no picture after the rebuild is older than the last before it, and the first shows the same place; `ambre_logic::authorship_tests::a_workbook_rebuilt_under_the_identity_goes_on_from_its_view` -- a change after the rebuild names the last window; `ambre_logic::residency::tests::a_reopened_board_with_no_usable_copy_goes_on_from_its_view` -- a board started afresh over an unreadable copy keeps the counts too | none | verified |
+| `AUTHOR-056` | `FRAME` | An edit held until the session identity arrives MUST NOT write once its sheet is gone, and the user MUST be told. | this spec section 3; `AUTHOR-054`; `TRAME-UI-176` | `ambre_logic::authorship_tests::a_held_edit_whose_sheet_is_gone_writes_nothing_and_says_so` -- two such edits write no other sheet and make one notice, and the text of a cell edit goes back to its editor | none | verified |
 
 ### 1.8 Read an authored field
 
@@ -125,7 +126,7 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
   comparison.
 * **Boundary.** the session nonce rides inside the sealed payload (`AUTHOR-010`), so the relay
   learns nothing beyond the `ZK-007` set. The registry is document content, sealed like the rest.
-* **Verification.** 54 `verified`. Every delta is checked, and every row on it holds by a test.
+* **Verification.** 55 `verified`. Every delta is checked, and every row on it holds by a test.
 
 ---
 
@@ -183,7 +184,8 @@ other's state.
 3. The Logic thread sets the PeerID on the document and writes the entry at once.
 4. Until the PeerID arrives, the Logic thread holds each edit, applied under the PeerID once it lands
    (`AUTHOR-026`). A switch of sheet or a move of the active cell is applied at once, and held among
-   the edits too. Each edit then lands where the user made it (`AUTHOR-054`).
+   the edits too. Each edit then lands where the user made it (`AUTHOR-054`). One whose sheet is gone
+   writes nothing, and the user is told (`AUTHOR-056`).
 5. A local restore in that wait is shown at once and kept. A restore may write, and a write under
    the provisional PeerID never travels. So the PeerID rebuilds the document from a fresh state and
    runs the restore again (`AUTHOR-027`). The Sync worker sends the PeerID before it fetches, so

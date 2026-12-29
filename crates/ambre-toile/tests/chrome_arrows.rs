@@ -189,7 +189,7 @@ async fn the_menu_of_an_arrow_marks_its_line() {
         view! {
             <ambre_chrome::ContextMenu
                 pos=RwSignal::new(Some(ambre_core::Point::new(Px::new(10.0), Px::new(10.0))))
-                entries=RwSignal::new(context_entries_for(&scope))
+                entries=RwSignal::new(context_entries_for(&scope, ambre_chrome::Writing::Allowed))
                 on_command=Callback::new(move |id| fired.set(Some(id)))
             />
         }

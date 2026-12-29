@@ -85,6 +85,7 @@ pub fn SelectionToolbar(
     let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
     // A locked element opens no text and takes no link (`TOILE-UI-564`).
     let opens = Memo::new(move |_| model.with(|m| panel::PanelKind::opens(m.as_ref())));
+    let edits_text = Memo::new(move |_| model.with(|m| panel::PanelKind::edits_text(m.as_ref())));
     let votes = super::marks::takes_vote(model);
     let controls = TextControls {
         model,
@@ -215,10 +216,12 @@ pub fn SelectionToolbar(
                             .collect()
                     } else {
                         // Two elements or more open no text and take no link, as
-                        // the panel does (`CHROME-433`, `CHROME-451`).
+                        // the panel does (`CHROME-433`, `CHROME-451`). A locked
+                        // selection takes no write (`TOILE-UI-591`).
+                        let free = b.locks != menu::LockMix::Locked;
                         [
                             lead.is_some().then(separator),
-                            Some(colour(
+                            free.then(|| colour(
                                 panel::FILL,
                                 icondata::LuPaintBucket,
                                 Rgba::from_bits(0xffff_ffff),
@@ -227,20 +230,20 @@ pub fn SelectionToolbar(
                                 |m, c| m.look(LookEdit::Fill(c)),
                             )),
                             mixed_hint(b.mixed.fill.is_mixed()),
-                            Some(stroke()),
+                            free.then(stroke),
                             mixed_hint(b.mixed.stroke.is_mixed()),
-                            opens.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
+                            edits_text.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
                             opens.get().then(|| linked_button(LINK_SET)).flatten(),
                             Some(super::marks::react_button(model, on_command)),
                             (votes.get() == Votable::Yes).then(|| linked_button(menu::VOTE)).flatten(),
                             (kind.get() == panel::PanelKind::Several)
                                 .then(|| super::combine::combine_button(model, on_command)),
                             Some(separator()),
-                            cmd_button(menu::DUPLICATE),
-                            cmd_button(menu::BRING_FRONT),
+                            free.then(|| cmd_button(menu::DUPLICATE)).flatten(),
+                            free.then(|| cmd_button(menu::BRING_FRONT)).flatten(),
                             b.locks.any_unlocked().then(|| cmd_button(menu::LOCK)).flatten(),
                             b.locks.any_locked().then(|| cmd_button(menu::UNLOCK)).flatten(),
-                            cmd_button(menu::DELETE),
+                            free.then(|| cmd_button(menu::DELETE)).flatten(),
                         ]
                         .into_iter()
                         .flatten()

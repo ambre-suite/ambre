@@ -141,13 +141,7 @@ fn a_written_chart_reads_back_the_same() {
         chart.look.empty = EmptyCells::Joined;
         let (back, losses) = chart_of(&written(&chart));
         assert_eq!(back, chart, "{kind:?}");
-        // The rings of a doughnut past the first draw nowhere in Ambre.
-        let lost = if kind == ChartKind::Doughnut {
-            vec![ChartLoss::OuterRings]
-        } else {
-            vec![]
-        };
-        assert_eq!(losses, lost, "{kind:?}");
+        assert_eq!(losses, [], "{kind:?}");
     }
 }
 

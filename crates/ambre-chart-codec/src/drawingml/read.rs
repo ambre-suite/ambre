@@ -48,9 +48,6 @@ pub fn read(
     }
     series.sort_by_key(|(order, _)| *order);
     let series: Vec<_> = series.into_iter().map(|(_, series)| series).collect();
-    if joined.kind == ChartKind::Doughnut && series.len() > 1 {
-        losses.meet(ChartLoss::OuterRings);
-    }
     if child(plot, "dTable").is_some() {
         losses.meet(ChartLoss::DataTable);
     }

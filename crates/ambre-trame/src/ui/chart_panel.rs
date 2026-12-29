@@ -3,8 +3,8 @@
 
 use ambre_chart::{
     AxisLook, AxisRole, AxisSetting, AxisSide, BarGap, ChartChoices, ChartKind, ChartSetting,
-    ChartText, EmptyCells, FileAcross, FormatCode, LegendPlace, MarkerDots, SeriesSetting,
-    SeriesShape, Smoothing, Stacking, ValueLabels,
+    ChartText, Crowding, EmptyCells, FileAcross, FormatCode, LegendPlace, MarkerDots,
+    SeriesSetting, SeriesShape, Smoothing, Stacking, ValueLabels,
 };
 use ambre_client_core::NumberForms;
 use ambre_commands::{tr, trf};
@@ -43,6 +43,8 @@ pub struct ChartPanel {
     pub days: DayLabels,
     /// The first cell whose text or error is a missing point.
     pub unread: Option<CellPos>,
+    /// What the drawing pools or leaves out at its size.
+    pub crowding: Option<Crowding>,
 }
 
 /// The formats the panel offers for the figures of an axis.
@@ -93,6 +95,7 @@ impl ChartPanel {
             currency: chart.styles.currency,
             days: DayLabels::from_bool(matches!(chart.styles.across.format, CellFormat::Date)),
             unread: chart.unread,
+            crowding: chart.drawing.crowding,
         })
     }
 
@@ -299,6 +302,34 @@ impl ChartPanel {
             "{cell} holds no number, so its point is missing.",
             cell = cell
         ))
+    }
+
+    /// Which series a round chart draws, when the chart reads several
+    /// (`TRAME-UI-357`), and what the drawing pools or leaves out
+    /// (`TRAME-UI-358`).
+    #[must_use]
+    pub fn notes(&self) -> Vec<String> {
+        let shown: Vec<_> = self.shown().map(|line| line.name.as_str()).collect();
+        let round = match (self.choices.look.kind, shown.as_slice()) {
+            (ChartKind::Pie, [first, _, ..]) => {
+                Some(trf!("A pie draws one series: {series}.", series = first))
+            }
+            (ChartKind::Doughnut, [_, _, ..]) => Some(trf!(
+                "One ring per series, from the inside: {series}.",
+                series = shown.join(", ")
+            )),
+            _ => None,
+        };
+        let left = match self.crowding {
+            Some(Crowding::Bars) => Some(tr!(
+                "Too many bars for this width: only the tallest show. Lines show them all."
+            )),
+            Some(Crowding::Slices { .. }) => {
+                Some(tr!("The smallest slices are drawn as one: Others."))
+            }
+            None => None,
+        };
+        round.into_iter().chain(left.map(str::to_owned)).collect()
     }
 
     /// The format of `role`, `None` for a code the panel does not offer.

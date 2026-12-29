@@ -41,7 +41,7 @@ impl ChartKind {
         Self::Combined,
     ];
 
-    /// Whether the kind draws one series as the slices of a disc.
+    /// Whether the kind draws a series as the slices of a disc.
     #[must_use]
     pub const fn is_round(self) -> bool {
         matches!(self, Self::Pie | Self::Doughnut)
