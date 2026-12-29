@@ -6294,7 +6294,8 @@ button.ambre-code-name:focus-visible {
     /* The height the list measures is the one it is cut to, frame included
        (`CHROME-740`). */
     box-sizing: border-box;
-    z-index: 900;
+    inset: auto;
+    margin: 0;
     min-width: 160px;
     max-height: 280px;
     padding: var(--space-3);
