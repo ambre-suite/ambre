@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::page::{BOOT, Page, STEP, drag};
+use crate::page::{Page, STEP, drag};
 use crate::relay::Relay;
 
 #[cfg(test)]

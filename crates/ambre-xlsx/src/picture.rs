@@ -4,7 +4,7 @@ use ambre_core::index::Axis;
 use ambre_core::{MediaBytes, Orientation, Payload, PayloadKind};
 use serde::{Deserialize, Serialize};
 
-/// The places of the files in [`Media`].
+/// The places of the files a workbook holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MediaSlot {}
 
