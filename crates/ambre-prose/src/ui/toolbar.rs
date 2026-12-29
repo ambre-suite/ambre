@@ -284,12 +284,12 @@ impl ProseUiState {
     /// Turn one control's formatting over the whole selection
     /// (`PROSE-UI-102`).
     ///
-    /// The Logic thread says which way, from the document (`PROSE-UI-103`,
-    /// `PROSE-UI-760`): the marks this view shows may be those of the text
-    /// before the last edit. Only a command the
-    /// plane declares leaves (`PROSE-UI-098`): one, whatever the number of
-    /// blocks, so one undo takes the gesture back (`PROSE-UI-192`). An insert
-    /// of the creation bar resolves at the caret, with no selection.
+    /// The Logic thread says which way, from the document (`PROSE-UI-103`).
+    /// The marks this view shows may be those of the text before the last
+    /// edit (`PROSE-UI-760`). Only a command the plane declares leaves
+    /// (`PROSE-UI-098`). It is one, whatever the number of blocks, so one undo
+    /// takes the gesture back (`PROSE-UI-192`). An insert of the creation bar
+    /// resolves at the caret, with no selection.
     #[must_use]
     pub fn format(&self, id: StaticKey<Commands>) -> Option<ProseCommand> {
         // A menu row or the palette. The chords take the key's path.

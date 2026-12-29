@@ -205,7 +205,7 @@ status values are normative in `ambre-spec-template.md`.
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 124 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 127 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -273,7 +273,9 @@ to the whole range rather than removing it (`PROSE-UI-103`).
 **The document says which way.** What the bar shows is the last answer of the Logic thread. A user
 who moves and presses a button at once is ahead of that answer. So a button sends a turn, and no
 direction. The Logic thread reads the selection as the command runs (`PROSE-UI-760`,
-`PROSE-UI-761`). At a caret the view holds the mark itself, so it reads the text it draws
+`PROSE-UI-761`).
+
+At a caret the view holds the mark itself, so it reads the text it draws
 (`PROSE-UI-762`). The box of a checklist needs neither: the input after a press waits for its answer
 (`PROSE-UI-570`).
 

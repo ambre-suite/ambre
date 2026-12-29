@@ -1139,15 +1139,15 @@ fn a_list_keeps_the_style_its_writer_picked() {
     assert_eq!(state.style_of(&first), None);
 }
 
-/// `PROSE-UI-761`: the button of a list gives the list to a selection that is
-/// not one whole list of its kind, and takes it off one that is. Numbers and
+/// `PROSE-UI-761`: the button of a list takes the list off a selection that is
+/// one whole list of its kind. It gives the list to any other. Numbers and
 /// ticks make no other kind.
 #[test]
 fn a_list_button_reads_the_document_it_writes() {
     use crate::message::{ListEdit, ListStyle, OrderedStyle, TodoMark};
     let mut state = ProseState::new().expect("a document is built");
     let (first, second, anchor, focus) = two_paragraphs(&mut state);
-    let mut press = |state: &mut ProseState, focus, style| {
+    let press = |state: &mut ProseState, focus, style| {
         state.handle_command(ProseCommand::SetSelectionList {
             anchor,
             focus,

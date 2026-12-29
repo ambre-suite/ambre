@@ -68,10 +68,11 @@ impl ProseUiState {
             return;
         }
         self.drop_moved_held();
-        let bar = self.toolbar().active;
-        let shown = match self.marks_heard_here() {
-            true => bar.unwrap_or_default(),
-            false => self.held_marks().over(self.drawn_marks()),
+        let heard = self.marks.as_ref().map(|(read, _)| *read);
+        let shown = if heard.is_some() && heard == self.marks_spots() {
+            self.toolbar().active.unwrap_or_default()
+        } else {
+            self.held_marks().over(self.drawn_marks())
         };
         let is_on = |root| state_of(&shown, root) == TriState::On;
         let held = self.held.marks;
@@ -102,12 +103,6 @@ impl ProseUiState {
             at: self.cursor,
             carried: Carried::No,
         };
-    }
-
-    /// Whether the Logic thread answered for the caret where it stands.
-    fn marks_heard_here(&self) -> bool {
-        let spots = self.marks_spots();
-        self.marks.as_ref().map(|(read, _)| *read) == spots && spots.is_some()
     }
 
     /// The marks of the text before the caret as the page draws it. A press

@@ -162,6 +162,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-208` | `POST` | A list item of a Word or an OpenDocument file under its style `List Paragraph` MUST land in List, and an item of List MUST leave under that style when the document sets List. | this spec section 3; `PROSE-STYLE-086` | `ambre_prose::logic::interop::apply::styles::tests::an_item_of_the_list_style_of_a_file_reads_list` -- by its id, and by its name in a file of another language; `ambre_prose::logic::interop::apply::style_files_tests::the_items_of_a_new_document_leave_under_the_list_style` | none | verified |
 | `PROSE-IO-197` | `FRAME` | A file brought into a document that holds text MUST NOT change the style of a built-in the document sets. | this spec section 3; `PROSE-IO-136`; `PROSE-IO-139` | `ambre_prose::logic::interop::apply::style_files_tests::a_file_brought_in_moves_no_paragraph_already_there` -- the text already there keeps 9 points, and the text of the file its 30 | none | verified |
 | `PROSE-IO-198` | `POST` | A Word export MUST write the size of the text of the document in the defaults of the file. | this spec section 3; `PROSE-IO-140` | `ambre_prose::logic::interop::apply::style_files_tests::a_word_file_of_a_new_document_gives_its_size` -- 11 points, where a file that gives none reads at 10 in Word | none | verified |
+| `PROSE-IO-213` | `POST` | A Word export of a document that sets no space after its paragraphs MUST write that space as zero. | this spec section 3; `PROSE-IO-160` | `ambre_prose::logic::interop::apply::style_files_tests::a_word_file_asks_for_the_space_the_page_shows`; `ambre_docx::roundtrip::the_defaults_of_a_document_with_no_style_read_back` | none | verified |
 | `PROSE-IO-200` | `POST` | A Word export MUST mark the style `Normal` as the default paragraph style when the document sets Body. | this spec section 3; `PROSE-IO-134` | `ambre_docx::write::styles::tests::the_normal_style_of_a_document_is_its_default` | none | verified |
 | `PROSE-IO-138` | `POST` | A run that a Word import brings under a character style MUST carry no mark of its own that the style sets to the same value. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-362`) | `ambre_prose::logic::interop::apply::tests::word::a_word_import_keeps_the_named_styles_of_the_file` -- the run holds the style mark alone | none | verified |
 | `PROSE-IO-139` | `POST` | A style the document holds MUST keep its fields when a Word import brings a style of the same id, and a block of the file MUST still name it. | this spec section 3; `PROSE-IO-136` | `ambre_prose::logic::interop::apply::styles::tests::the_document_wins_over_the_file` | none | verified |
@@ -249,7 +250,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 158 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 159 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 

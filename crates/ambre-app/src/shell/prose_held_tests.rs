@@ -114,9 +114,8 @@ async fn a_chord_pressed_faster_than_the_answers_turns_the_text_it_lands_on() {
     assert_eq!(marks(&mut page, body, 5)[0], TriState::Off, "the letter");
 }
 
-/// `PROSE-UI-761`: a list button pressed in the same breath as the key that
-/// moves the caret turns the list of the paragraph the caret is in. On a phone
-/// the button of the text bar does the same (`PROSE-UI-341`).
+/// `PROSE-UI-761`: a list button pressed right after the key that moves the
+/// caret turns the list of the paragraph the caret is in.
 #[wasm_bindgen_test]
 async fn a_list_button_pressed_before_the_answer_turns_the_list_of_the_caret() {
     let mut page = Page::with(&["one", "two"]).await;

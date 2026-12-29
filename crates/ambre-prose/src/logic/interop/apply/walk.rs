@@ -288,10 +288,13 @@ fn named_style(
         .map(ambre_core::Redacted::new)
 }
 
-/// The paragraph defaults of the document as a Word file sets them: its
-/// line spacing. A file that sets none reads as single (`PROSE-IO-170`), so
-/// a single line is left unwritten.
+/// The paragraph defaults of the document as a Word file sets them. A file
+/// that sets no line spacing reads as single (`PROSE-IO-170`), so a single
+/// line is left unwritten. With no style of its own in `named`, the file takes
+/// those of the writer, which space the paragraphs. The page then shows no
+/// such space, so the zero is written (`PROSE-IO-213`).
 fn default_paragraph(
+    named: &[ambre_prose_form::style_model::WordStyle],
     doc: &loro::LoroDoc,
     roots: &crate::logic::Roots,
 ) -> ambre_prose_form::style_model::ParagraphFormat {
@@ -299,6 +302,7 @@ fn default_paragraph(
     ambre_prose_form::style_model::ParagraphFormat {
         line: (line.get() != 1.0)
             .then(|| super::styles::line_spacing_of(crate::message::LineHeight::Multiple(line))),
+        space_after: named.is_empty().then_some(ambre_core::PrintLength::ZERO),
         ..Default::default()
     }
 }
@@ -472,6 +476,7 @@ impl ProseState {
             }
         }
         let roots = document::roots(&tree);
+        let named = super::export_styles::word_styles(&maps.sheet);
         Walk {
             ir: ProseIr {
                 meta: IrMeta {
@@ -493,8 +498,8 @@ impl ProseState {
                 comments,
                 suggestions,
                 styles: ambre_prose_form::IrStyles {
-                    named: super::export_styles::word_styles(&maps.sheet),
-                    default_paragraph: default_paragraph(&self.doc, &self.roots),
+                    default_paragraph: default_paragraph(&named, &self.doc, &self.roots),
+                    named,
                     // A file that names styles and gives no size reads in
                     // Word at 10 points (`PROSE-IO-198`).
                     default_run: ambre_prose_form::style_model::RunFormat {
