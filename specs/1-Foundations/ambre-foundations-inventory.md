@@ -32,7 +32,7 @@
 | `op-authorship` | Who wrote each operation of a document. | implemented | 56 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
-| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 53 |  |
+| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 54 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 21 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 108 |  |
@@ -54,9 +54,9 @@
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 27 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 207 | 1 |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 208 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 186 |  |
-| `message-bus` | The contract the three threads talk over. | partial | 71 |  |
+| `message-bus` | The contract the three threads talk over. | partial | 72 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3130 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3133 contract rows, 19 loose.**

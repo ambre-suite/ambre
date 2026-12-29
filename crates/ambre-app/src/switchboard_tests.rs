@@ -2259,6 +2259,28 @@ fn the_page_of_a_document_this_build_does_not_read_says_so() {
     }
 }
 
+/// `CHROME-769`: the document opens again from the copy of the device, so the
+/// card leaves and the page loads. Another document changes nothing.
+#[test]
+fn a_document_that_opens_again_takes_its_card_away() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let doc = Id::<Document>::mint();
+    let mut shown = on(Some(doc));
+    shown.status.hydrating = Hydration::Idle;
+    shown.status.refused = Some(Refused::Schema(ambre_core::SchemaRefusal::Unreadable));
+    let other = UiEvent::DocumentReopens {
+        document_id: Id::<Document>::mint(),
+    };
+    assert!(switchboard.service(&other, shown, &nobody()).is_empty());
+    let ours = UiEvent::DocumentReopens { document_id: doc };
+    let effects = switchboard.service(&ours, shown, &nobody());
+    let [Effect::Status(status)] = effects.as_slice() else {
+        panic!("one change of the page, and no notice");
+    };
+    assert_eq!(status.refused, None);
+    assert_eq!(status.hydrating, Hydration::Hydrating);
+}
+
 /// `CHROME-104`, `CHROME-486`: an open that meets a document the relay does
 /// not hold fails as any other open, so the page names its expiry.
 #[test]

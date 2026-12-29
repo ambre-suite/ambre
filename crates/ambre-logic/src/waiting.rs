@@ -80,6 +80,17 @@ impl Waiting {
         true
     }
 
+    /// Whether `doc` holds all that the waiting deltas lack.
+    pub(crate) fn supplied_by(&self, doc: &LoroDoc) -> Supply {
+        let held = doc.oplog_vv();
+        let mut missing = self.deps.values().flat_map(|delta| &delta.missing);
+        if !self.deps.is_empty() && missing.all(|id| held.includes_id(*id)) {
+            Supply::Whole
+        } else {
+            Supply::Short
+        }
+    }
+
     /// Who wrote what the waiting deltas lack. A session that lost a delta
     /// signed another one of them. A scaffolding or a migration of a newer
     /// build is under a PeerID that signed none (`SCHEMA-020`).
@@ -97,6 +108,15 @@ impl Waiting {
             Lacks::Delta
         }
     }
+}
+
+/// Whether a copy of the device holds what the waiting deltas lack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Supply {
+    /// All of it: each delta lands on that copy.
+    Whole,
+    /// Not all of it, or no delta waits.
+    Short,
 }
 
 /// What the deltas that wait for good lack.

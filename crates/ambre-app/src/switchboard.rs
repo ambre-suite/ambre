@@ -776,6 +776,15 @@ impl Switchboard {
                     ..shown.status
                 }));
             }
+            // The copy of the device shows it after all, so the card gives way
+            // to the loading screen (`CHROME-769`).
+            UiEvent::DocumentReopens { document_id } if shown.current == Some(*document_id) => {
+                effects.push(Effect::Status(ChromeStatus {
+                    hydrating: Hydration::Hydrating,
+                    refused: None,
+                    ..shown.status
+                }));
+            }
             // The page of a document in the trash says so in place of the
             // content, until a restore opens it again (`CHROME-662`).
             UiEvent::DocumentTrash { document_id, state }

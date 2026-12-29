@@ -212,7 +212,7 @@ impl LogicState {
     /// Starts the open of `document_id` over from the local copy, as a reopen
     /// does. What this device never sent goes out under the session that wrote
     /// it (`RESID-047`, `AUTHOR-028`).
-    fn reopen_from_copy(&mut self, document_id: Id<Document>) {
+    pub(crate) fn reopen_from_copy(&mut self, document_id: Id<Document>) {
         if let Some(doc_type) = self.docs.get(&document_id).map(|doc| doc.state.doc_type()) {
             self.settle_import(document_id);
             self.drop_sends(document_id);
@@ -320,6 +320,22 @@ impl LogicState {
         Some(copy)
     }
 
+    /// The document `copy` holds, apart from any open one. `None` for a copy
+    /// that does not open.
+    pub(crate) fn state_of(
+        &self,
+        document_id: Id<Document>,
+        doc_type: DocType,
+        copy: &HeldRestore,
+    ) -> Option<DocState> {
+        let mut state = self.fresh_state(document_id, doc_type)?;
+        if let Some(snapshot) = &copy.snapshot {
+            state.import_snapshot(snapshot).ok()?;
+        }
+        state.apply_remote_batch(&copy.deltas);
+        Some(state)
+    }
+
     /// Every change `copy` holds, as one delta. `None` for a copy that does
     /// not open.
     fn whole_delta(
@@ -328,11 +344,7 @@ impl LogicState {
         doc_type: DocType,
         copy: &HeldRestore,
     ) -> Option<ambre_core::Payload<ambre_core::DeltaBytes>> {
-        let mut state = self.fresh_state(document_id, doc_type)?;
-        if let Some(snapshot) = &copy.snapshot {
-            state.import_snapshot(snapshot).ok()?;
-        }
-        state.apply_remote_batch(&copy.deltas);
+        let state = self.state_of(document_id, doc_type, copy)?;
         let nothing = loro::VersionVector::default();
         let all = loro::ExportMode::updates(&nothing);
         state.crdt().export(all).ok().map(ambre_core::Payload::new)

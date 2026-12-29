@@ -4,8 +4,13 @@
 use super::*;
 use crate::standing_tests::{APPS, Rig, author, edit_of};
 use ambre_bus::{Col, Row, SignedDelta};
+use ambre_core::crdt::{CrdtName as _, FoundationRoot};
 use ambre_core::index::Pos;
+use ambre_core::schema::MetaKey;
 use ambre_core::{DeltaBytes, Payload, PeerId};
+
+/// A delta under the PeerID of the session that signed it.
+type Signed = (PeerId, Payload<DeltaBytes>);
 
 /// The nonce of the session that wrote the copy of the device.
 const EARLIER: [u8; 16] = [7; 16];
@@ -47,7 +52,7 @@ fn restore(rig: &mut Rig, copy: &DocState, sessions: &[PeerId]) {
 
 /// The deltas that left, each under the PeerID the Sync worker signs it for.
 /// That is the session of the page, or the earlier one whose nonce it carries.
-fn left(rig: &Rig, earlier: &[PeerId]) -> Vec<(PeerId, Payload<DeltaBytes>)> {
+fn left(rig: &Rig, earlier: &[PeerId]) -> Vec<Signed> {
     let page = PeerId::new(rig.doc().crdt().peer_id());
     let mut earlier = earlier.iter();
     rig.sync
@@ -63,7 +68,7 @@ fn left(rig: &Rig, earlier: &[PeerId]) -> Vec<(PeerId, Payload<DeltaBytes>)> {
 }
 
 /// The log the relay keeps of `deltas`, in their order.
-fn log(deltas: &[(PeerId, Payload<DeltaBytes>)]) -> Vec<SignedDelta> {
+fn log(deltas: &[Signed]) -> Vec<SignedDelta> {
     let mut kept = KeptDeltas::default();
     for (signer, payload) in deltas {
         kept.push(*signer, payload.clone());
@@ -72,7 +77,7 @@ fn log(deltas: &[(PeerId, Payload<DeltaBytes>)]) -> Vec<SignedDelta> {
 }
 
 /// A member who holds nothing opens the document from `deltas`.
-fn read_by_another(app: DocType, deltas: &[(PeerId, Payload<DeltaBytes>)]) -> Rig {
+fn read_by_another(app: DocType, deltas: &[Signed]) -> Rig {
     let mut rig = Rig::open(app);
     let document_id = rig.document_id;
     rig.event(LogicEvent::RemoteUpdateBatch {
@@ -219,7 +224,7 @@ fn a_log_a_late_member_broke_heals_beside_the_snapshot() {
             .export(loro::ExportMode::all_updates())
             .expect("an export");
         let mut kept = vec![(late, Payload::new(whole))];
-        let reads = |deltas: &[(PeerId, Payload<DeltaBytes>)], rig: &mut Rig| {
+        let reads = |deltas: &[Signed], rig: &mut Rig| {
             rig.serve(folded.clone(), 0);
             let document_id = rig.document_id;
             rig.event(LogicEvent::RemoteUpdateBatch {
@@ -241,5 +246,109 @@ fn a_log_a_late_member_broke_heals_beside_the_snapshot() {
         reader.ready();
         assert_eq!(reader.told(), (Vec::new(), Some(Role::Owner)), "{app:?}");
         assert!(reads_it_all(&reader, &copy), "{app:?}: a part is lost");
+    }
+}
+
+/// A page the relay answered before the device: every delta it kept waits on
+/// one that every member refuses. Hands back the page, which shows the card,
+/// the copy of the device, its two sessions and the log.
+fn closed_before_its_copy(app: DocType) -> (Rig, DocState, [PeerId; 2], Vec<Signed>) {
+    let (mut copy, first) = left_behind(app);
+    let second = test_peer();
+    assert!(copy.adopt_session(second, test_entry(second)));
+    copy.crdt().commit();
+    let all = loro::ExportMode::all_updates();
+    let whole = copy.crdt().export(all).expect("an export");
+    let mut kept = vec![(second, Payload::new(whole))];
+    let base = copy.crdt().oplog_vv();
+    copy.crdt()
+        .get_map(FoundationRoot::Meta.as_str())
+        .insert(MetaKey::Locale.as_str(), "fr")
+        .expect("an edit");
+    copy.crdt().commit();
+    let past = loro::ExportMode::updates(&base);
+    let next = copy.crdt().export(past).expect("an export");
+    kept.push((second, Payload::new(next)));
+
+    let rig = read_by_another(app, &kept);
+    let (refusals, role) = rig.told();
+    assert_eq!(refusals.len(), 1, "{app:?}: the page shows no card");
+    assert_eq!(role, Some(Role::Viewer), "{app:?}");
+    rig.forget();
+    (rig, copy, [first, second], kept)
+}
+
+/// `RESID-054`, `BUS-072`: the copy lands after the page said that the
+/// document cannot be opened. It opens again from that copy, takes edits, and
+/// the page hears of it before the open.
+#[test]
+fn a_copy_that_lands_after_the_refusal_opens_the_document() {
+    for app in APPS {
+        let (mut rig, copy, sessions, kept) = closed_before_its_copy(app);
+        restore(&mut rig, &copy, &sessions);
+        let (document_id, doc_type) = (rig.document_id, rig.doc_type);
+        assert!(
+            rig.ui.try_iter().any(
+                |event| matches!(event, UiEvent::DocumentReopens { document_id: id } if id == document_id)
+            ),
+            "{app:?}: the card stays"
+        );
+        let writes: Vec<_> = rig.persist.try_iter().map(|(_, write)| write).collect();
+        assert!(
+            writes
+                .iter()
+                .any(|write| matches!(write, PersistWrite::ReadBack { .. })),
+            "{app:?}: the copy is not read again"
+        );
+        assert!(
+            !writes
+                .iter()
+                .any(|write| matches!(write, PersistWrite::Snapshot(_) | PersistWrite::Delta(_))),
+            "{app:?}: the page wrote over the copy"
+        );
+        rig.command(LogicCommand::RestoreLocalSnapshot {
+            document_id,
+            doc_type,
+            snapshot: Some(copy.export_snapshot()),
+            deltas: Vec::new(),
+            sessions: sessions
+                .iter()
+                .map(|peer| (*peer, FixedBytes::from_array(EARLIER)))
+                .collect(),
+            read: ambre_bus::CopyRead::ToReopen,
+        });
+        rig.state.grant_identity(document_id);
+        rig.event(LogicEvent::RemoteUpdateBatch {
+            document_id,
+            deltas: log(&kept),
+        });
+        rig.ready();
+        assert_eq!(rig.told(), (Vec::new(), Some(Role::Owner)), "{app:?}");
+        assert!(reads_it_all(&rig, &copy), "{app:?}: a part is lost");
+        assert!(rig.edit_travels(), "{app:?}: it stays closed");
+    }
+}
+
+/// `RESID-054`: a copy that holds nothing the relay sent changes nothing, nor
+/// does one this build cannot read. The card stays, and the page asks for
+/// nothing again.
+#[test]
+fn a_late_copy_that_shows_nothing_more_leaves_the_card() {
+    for app in APPS {
+        for damaged in [true, false] {
+            let (mut rig, _, _, _) = closed_before_its_copy(app);
+            if damaged {
+                rig.restore(Payload::new(b"a damaged row".to_vec()));
+            } else {
+                rig.restore(author(app).export_snapshot());
+            }
+            assert!(
+                !rig.ui
+                    .try_iter()
+                    .any(|event| matches!(event, UiEvent::DocumentReopens { .. })),
+                "{app:?}"
+            );
+            assert!(!rig.edit_travels(), "{app:?}: the closed page took an edit");
+        }
     }
 }
