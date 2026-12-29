@@ -126,6 +126,7 @@ other six documents of the DOM side.
 | `CHROME-662` | `OBS` | The page of a document in the trash MUST say so in place of its content. | this spec section 2, the trash; `ambre-spec-residency.md`, `RESID-046`; `ambre-spec-server.md`, `SRV-455` | `ambre_app::switchboard::tests::the_page_follows_its_document_into_the_trash_and_out` -- the state of the page after a delete, a restore and an erasure; `ambre_app::shell::app_root::root::tests::the_page_of_a_deleted_document_shows_its_card` -- wasm tier, the card of each state; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back`; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two pages of one document | none | verified |
 | `CHROME-668` | `OBS` | The page of a document in the trash MUST offer Restore to an owner alone. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-457` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member`; `ambre_app::shell::app_root::root::tests::the_page_of_a_deleted_document_shows_its_card` -- wasm tier, the card of an owner restores, the card of a member and of an erased document offer nothing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier | none | verified |
 | `CHROME-686` | `OBS` | The page of a document in the trash MUST show neither Share nor the insertion bar. | this spec section 2, the trash; `CHROME-662` | `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, both leave with the card, and both come back with the restore | none | verified |
+| `CHROME-768` | `OBS` | A page that shows a card in place of a document MUST show no scroll bar of that document. | this spec section 2, the trash; `CHROME-662` | `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, the bar leaves with the card and comes back with the restore | none | verified |
 | `CHROME-756` | `OBS` | The page of a document this build does not read MUST say so in place of its content. | this spec section 2, the document this build does not read; `ambre-spec-residency.md`, `RESID-053`; `ambre-spec-message-bus.md`, `BUS-069` | `ambre_app::switchboard::tests::the_page_of_a_document_this_build_does_not_read_says_so` -- the state of the page, no notice and no loading screen; `ambre_app::shell::app_root::root::tests::the_page_of_a_document_not_read_shows_its_card` -- wasm tier, the card of a newer document and of an unreadable one | none | verified |
 | `CHROME-754` | `OBS` | The card of a document this build does not read MUST offer Reload unless the server serves this very build. | this spec section 2, the document this build does not read; `CHROME-756` | `ambre_app::platform::offered::tests::a_reload_is_offered_unless_the_server_serves_this_build`; `ambre_app::shell::app_root::root::tests::the_page_of_a_document_not_read_shows_its_card` -- wasm tier, the card with Reload, and the one that says whom to ask | none | verified |
 | `CHROME-663` | `OBS` | The menu of a row and the Ambre menu of an open document MUST offer Duplicate to every member. | this spec section 2, the copy; `ambre-spec-duplicate.md`, `DUP-001` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows`; `ambre_app::home::screen::tests::the_row_menu_offers_what_the_role_allows` -- wasm tier, the entry at each role; `ambre_app::home::screen::tests::trash::duplicate_asks_for_a_named_copy_and_keeps_the_page` -- wasm tier, the press sends one copy; `ambre_belt::trash::tests::a_copy_opens_from_its_toast_and_lives_apart` -- browser tier, from both menus | none | verified |
@@ -189,6 +190,7 @@ user reads the name back first.
 | `CHROME-658` | `POST` | A row of the trash MUST leave it with the press that restores or erases its document. | this spec section 2, the trash; `CHROME-660` | `ambre_app::trash::tests::the_rows_of_the_trash_follow_a_press_at_once`; `ambre_app::home::screen::tests::trash::the_trash_lists_its_documents_and_a_restore_takes_the_row_off` -- wasm tier, the row is gone before any answer | none | verified |
 | `CHROME-669` | `FAIL` | Given a refusal of the relay, the row of that document MUST come back to the trash. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::the_rows_of_the_trash_follow_a_press_at_once` -- a refused act reads the trash again | none | verified |
 | `CHROME-710` | `FAIL` | Given a listing sent before a press on a row of the trash, its answer MUST NOT bring that row back. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::a_listing_sent_before_a_press_brings_no_row_back` -- the answer of the press reads the trash again, in both orders | none | verified |
+| `CHROME-767` | `POST` | A trash that shows a row with no name, or no row yet, MUST be read again after each answer of the document list. | this spec section 2, the trash; `SYNC-336` | `ambre_app::trash::tests::a_trash_read_before_the_kept_logs_is_read_again` -- a trash with every name is not read again | none | verified |
 | `CHROME-670` | `FRAME` | A delete MUST NOT take another document off the list. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::one_press_deletes_and_the_row_leaves_at_once` -- wasm tier, the two other rows stay | none | verified |
 | `CHROME-684` | `POST` | A restore, an erasure or an emptying asked in the trash MUST end at once the toast that undoes the delete of that document. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::the_toasts_undo_a_delete_and_open_a_copy` -- wasm tier, each act ends its own toast and no other; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back` -- browser tier, the press on Restore | none | verified |
 | `CHROME-749` | `POST` | A document that goes to the trash MUST close the share dialog open on it. | this spec section 2, the trash; `CHROME-662`; `CHROME-686` | `ambre_app::shell::share::tests::the_share_dialog_closes_when_its_document_goes_to_the_trash` -- wasm tier, a press on Share, then the trash from another device | none | verified |
@@ -303,7 +305,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 203 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 205 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -573,9 +575,9 @@ relay answers a member with the state alone, so the card of a member holds no da
 erasure, the card offers nothing.
 
 Nothing on that page edits or shares the document. Share and the insertion bar leave it
-(`CHROME-686`), and a share dialog already open closes (`CHROME-749`). A chord, a menu entry or a
-row of the palette says why it does nothing, in the words of the card (`CHROME-685`). The palette
-still opens, since it lists the rows of the shell too.
+(`CHROME-686`), and so does the scroll bar (`CHROME-768`). A share dialog already open closes
+(`CHROME-749`). A chord, a menu entry or a row of the palette says why it does nothing, in the words
+of the card (`CHROME-685`). The palette still opens, since it lists the rows of the shell too.
 
 A restore or an erasure asked in the trash takes the toast of that delete away (`CHROME-684`). Its
 Undo would act on a document that already left.
@@ -583,6 +585,10 @@ Undo would act on a document that already left.
 Two requests can cross on the way. The relay can read the trash before an erasure and answer after
 it, so its list still holds the document. The page drops such a list, and reads the trash again once
 the erasure answered (`CHROME-710`).
+
+A name opens under a log this client kept, and those logs land after the page. A trash opened in the
+first second so reads before them, and shows no name. The document list is read again behind the
+logs (`SYNC-336`), and such a trash with it (`CHROME-767`).
 
 **The document this build does not read.** A member can open a document with a newer Ambre while
 this page still runs an older one. The page then shows nothing of the document, and a card says why
