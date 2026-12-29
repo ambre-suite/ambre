@@ -28,6 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-683` | `OBS` | The style lists MUST name a code block Code, and the panel at a caret in one MUST offer no paragraph style and no list. | this spec section 4 | `ambre_prose::ui::panel::tests::the_style_lists_name_a_code_block_code`; `ambre_app::shell::prose_code::the_panel_of_a_code_block_opens_the_same_list` -- wasm tier | none | verified |
 | `PROSE-FEAT-515` | `INV` | The spelling check MUST NOT read the words of a code block. | this spec section 3; `PROSE-FEAT-333` | `ambre_prose::logic::spelling::check::tests::the_words_of_a_code_block_are_not_checked` | none | verified |
 | `PROSE-UI-677` | `OBS` | The list MUST offer Plain text first, then the languages in the order of the alphabet, and keep those a search finds. | this spec section 4 | `ambre_prose::message::code::tests::the_list_is_in_the_order_of_the_alphabet_and_reads_back`; `ambre_app::shell::prose_code::a_press_on_the_name_of_a_code_block_picks_its_language` -- wasm tier | none | verified |
+| `PROSE-UI-757` | `OBS` | The list MUST stay whole in the window, at any width and in any locale. | this spec section 4 | `ambre_app::shell::prose_fit::the_list_of_languages_stays_in_the_window` -- wasm tier, a phone and a desk, each locale | none | verified |
 | `PROSE-IO-194` | `IO` | A Markdown file and an HTML file MUST carry the language of a code block. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::blocks_and_marks_write_as_markdown`; `ambre_convert::engine::prose::html_write::tests::a_written_form_reads_back_as_itself` | none | verified |
 | `PROSE-IO-195` | `IO` | The lines of a code block MUST come back as one block with the same lines from a Word, an OpenDocument, a Markdown and an HTML file. | this spec section 3 | `ambre_convert::engine::office_tests::the_lines_of_a_code_block_survive_every_text_format` | none | verified |
 
@@ -51,7 +52,7 @@ status values are normative in `ambre-spec-template.md`.
   budget of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none: the language is an attribute of the block, sealed with the document
   (`ZK-001`).
-* **Verification.** 17 `verified`. The controls and the keys run on the wasm tier, from the press or
+* **Verification.** 18 `verified`. The controls and the keys run on the wasm tier, from the press or
   the key to the document. The list, the room and the split run on the host.
 
 ---

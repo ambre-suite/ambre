@@ -10,6 +10,7 @@ use ambre_chrome::{Field, For, IconButton, IconLook, WriterOnly};
 use leptos::prelude::*;
 
 use super::data_panel::DataSignals;
+use super::form_actions::save_and_cancel;
 use super::panel::reach;
 use crate::message::{ProtectionHold, TrameCommand};
 use crate::ui::data_forms::a1;
@@ -161,20 +162,11 @@ fn fields(form: RwSignal<State>, send: Callback<Msg>) -> AnyView {
                 }
             }
         />
-        <div class="ambre-trame-rule-actions">
-            <IconButton
-                look=IconLook::Ghost
-                icon=icondata::LuCheck
-                label=ambre_commands::tr!("Save the protection")
-                on_press=Callback::new(move |()| send.run(Msg::SavePressed))
-            />
-            <IconButton
-                look=IconLook::Ghost
-                icon=icondata::LuX
-                label=ambre_commands::tr!("Cancel")
-                on_press=Callback::new(move |()| send.run(Msg::CancelPressed))
-            />
-        </div>
+        {save_and_cancel(
+                ambre_commands::tr!("Save the protection"),
+                Callback::new(move |()| send.run(Msg::SavePressed)),
+                Callback::new(move |()| send.run(Msg::CancelPressed)),
+            )}
     }
     .into_any()
 }

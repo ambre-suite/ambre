@@ -339,36 +339,70 @@ impl SpaceState {
             Some(name) => entry.insert(EntryKey::Name, name.as_str())?,
             None => clear(&entry, EntryKey::Name)?,
         }
-        match listing.topic {
-            Some(topic) => entry.insert(EntryKey::Topic, topic.as_str())?,
-            None => clear(&entry, EntryKey::Topic)?,
-        }
-        match listing.category {
-            Some(category) => entry.insert(EntryKey::Category, category.to_string())?,
-            None => clear(&entry, EntryKey::Category)?,
-        }
+        place(&entry, listing.topic, listing.category)?;
         entry.insert(EntryKey::Position, listing.position.to_stored())?;
         entry.insert(EntryKey::Key, listing.key.as_bytes().to_vec())?;
         self.export()
     }
 
-    /// Remove the entry of a deleted channel from the catalogue, and return
-    /// the delta (`MURMURE-247`). `None` when the catalogue does not list it,
-    /// so nothing is written.
+    /// Write in its entry that a channel went to the trash at `now`, and return
+    /// the delta (`MURMURE-962`). `None` when the catalogue does not list it, or
+    /// holds a delete already: the first one keeps its date.
     ///
     /// # Errors
-    /// [`MurmureError::Crdt`] when Loro refuses the delete or the export.
-    pub fn unlist_channel(
+    /// [`MurmureError::Crdt`] when Loro refuses the write or the export.
+    pub fn mark_deleted(
         &mut self,
         channel_id: Id<Channel>,
+        now: Instant<Authored>,
     ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
-        let catalogue = crate::logic::document::schema::root_map(&self.doc, Root::Catalogue);
-        let key = channel_id.to_string();
-        if catalogue.get(&key).is_none() {
+        let Some(entry) = self.listed(channel_id) else {
+            return Ok(None);
+        };
+        if schema::value(&entry, EntryKey::DeletedAt).is_some() {
             return Ok(None);
         }
         self.writable()?;
-        catalogue.delete(&key)?;
+        entry.insert(EntryKey::DeletedAt, schema::ts_value(now))?;
+        self.export().map(Some)
+    }
+
+    /// Clear the delete of a restored channel, and return the delta
+    /// (`MURMURE-962`). `None` when its entry holds none.
+    ///
+    /// # Errors
+    /// [`MurmureError::Crdt`] when Loro refuses the delete or the export.
+    pub fn clear_deleted(
+        &mut self,
+        channel_id: Id<Channel>,
+    ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
+        let Some(entry) = self.listed(channel_id) else {
+            return Ok(None);
+        };
+        if schema::value(&entry, EntryKey::DeletedAt).is_none() {
+            return Ok(None);
+        }
+        self.writable()?;
+        clear(&entry, EntryKey::DeletedAt)?;
+        self.export().map(Some)
+    }
+
+    /// Give a listed channel its topic and its category, and return the delta
+    /// (`MURMURE-968`). What `placing` leaves out is cleared. The name, the
+    /// place and the key stay. `None` when the catalogue does not list it.
+    ///
+    /// # Errors
+    /// [`MurmureError::Crdt`] when Loro refuses the write or the export.
+    pub fn place_channel(
+        &mut self,
+        channel_id: Id<Channel>,
+        placing: &crate::message::ChannelPlacing,
+    ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
+        let Some(entry) = self.listed(channel_id) else {
+            return Ok(None);
+        };
+        self.writable()?;
+        place(&entry, placing.topic.as_ref(), placing.category)?;
         self.export().map(Some)
     }
 
@@ -460,6 +494,9 @@ impl SpaceState {
                     category: schema::string(&entry, EntryKey::Category)
                         .and_then(|s| Id::<Category>::parse_str(&s).ok()),
                     position: position_of(&entry, EntryKey::Position),
+                    deleted_at: schema::value(&entry, EntryKey::DeletedAt)
+                        .as_ref()
+                        .and_then(read_deleted_at),
                 });
             },
         );
@@ -509,6 +546,14 @@ impl SpaceState {
     }
 }
 
+/// The time a `deleted_at` holds. `None` for a value that is no instant.
+pub(crate) fn read_deleted_at(value: &LoroValue) -> Option<Instant<Authored>> {
+    let LoroValue::I64(at) = value else {
+        return None;
+    };
+    u64::try_from(*at).ok().map(Instant::<Authored>::new)
+}
+
 /// Write the content of a space created here into `doc`, and commit it.
 ///
 /// # Errors
@@ -528,6 +573,23 @@ fn write_created(
         space.insert(SpaceKey::Colour, mark.colour.word())?;
     }
     doc.commit();
+    Ok(())
+}
+
+/// Writes the topic and the category of an entry, or clears each one absent.
+fn place(
+    entry: &Fields<EntryKey>,
+    topic: Option<&Validated<ChannelTopic>>,
+    category: Option<Id<Category>>,
+) -> Result<(), MurmureError> {
+    match topic {
+        Some(topic) => entry.insert(EntryKey::Topic, topic.as_str())?,
+        None => clear(entry, EntryKey::Topic)?,
+    }
+    match category {
+        Some(category) => entry.insert(EntryKey::Category, category.to_string())?,
+        None => clear(entry, EntryKey::Category)?,
+    }
     Ok(())
 }
 

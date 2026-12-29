@@ -14,6 +14,7 @@ use crate::conditional::Highlight;
 use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
+use crate::pivot::{OWN_PART, OWN_REL, OWN_TYPE, PivotParts, own_part, write_tables};
 use crate::read::{column_width_attr, row_height_attr};
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::rules::{CompareOp, DataValidation, ValidationRule, list_formula};
@@ -107,6 +108,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     let mut strings = Strings::default();
     let mut dxfs: Vec<Highlight> = Vec::new();
     let mut charts = Count::ZERO;
+    let mut pivots = PivotParts::default();
     let mut sheet_entries = String::new();
     for (n, sheet) in workbook.sheets.iter().enumerate() {
         let name = part(&format!("xl/worksheets/sheet{}.xml", n + 1))?;
@@ -122,6 +124,14 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
             &name,
             &sheet.floating,
             &mut charts,
+            &mut report,
+        )?;
+        write_tables(
+            &mut package,
+            (&main, &name),
+            workbook,
+            sheet,
+            &mut pivots,
             &mut report,
         )?;
         let related = Related {
@@ -189,12 +199,19 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         package.relate(&main, STRINGS_REL, RelTarget::Part(strings_part));
     }
 
+    if let Some(bytes) = own_part(workbook) {
+        let own = part(OWN_PART)?;
+        package.part(own.clone(), Some(OWN_TYPE), bytes);
+        package.relate(&main, OWN_REL, RelTarget::Part(own));
+    }
+
     let workbook_xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
          <workbook xmlns=\"{MAIN_NS}\" xmlns:r=\"{REL_NS}\">\
          <bookViews><workbookView activeTab=\"{active}\"/></bookViews>\
          <sheets>{sheet_entries}</sheets>\
-         <calcPr calcId=\"191029\" fullCalcOnLoad=\"1\"/></workbook>"
+         <calcPr calcId=\"191029\" fullCalcOnLoad=\"1\"/>{}</workbook>",
+        pivots.element()
     );
     package.part(
         main,

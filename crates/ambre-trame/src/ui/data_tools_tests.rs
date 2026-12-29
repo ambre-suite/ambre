@@ -227,7 +227,7 @@ fn the_comments_show_over_a_thread_or_once_opened() {
             &ruled,
             &crate::ui::names::tests::listed(),
             ThreadHere::Present,
-            &[]
+            &[panel::PIVOT]
         ),
         panel::SECTIONS,
         "every section, in the order of the panel"

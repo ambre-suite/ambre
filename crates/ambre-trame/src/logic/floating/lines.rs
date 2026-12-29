@@ -2,13 +2,13 @@
 
 use ambre_chart::{ChartText, Place, SeriesSlot};
 use ambre_core::id::{ChartLine, Id, Sheet};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Flag as _, Validated};
 
 use crate::logic::document::columns::{col_to_alpha, row_label};
-use crate::logic::document::{SheetIndex, Uid};
+use crate::logic::document::{Axes, AxisOrder, SheetIndex, Uid};
+use crate::logic::formula::EngineSheet;
 use crate::logic::formula::types::CellValue;
-use crate::logic::formula::{CellId, EngineSheet};
 use crate::logic::{HashSet, SheetRoot, TrameState};
 use crate::message::{
     CellPos, CellRect, CellStyle, ChartHeads, ChartSource, Col, LineNames, Row, SeriesIn,
@@ -55,15 +55,29 @@ impl<'a> ReadSheet<'a> {
             .contains(&row)
     }
 
+    /// The identities of `lines`. A line past the used range has the one the
+    /// next write gives it, so a series over it keeps its settings then.
+    fn uids<L: AxisOrder>(&self, lines: Span<L>) -> Vec<Uid> {
+        let view = L::view(self.index);
+        let past = lines.end.len_from(view.len().as_end());
+        let axes = Axes::of(&self.state.doc, self.id);
+        let coming = axes.coming::<L>(self.index, past).unwrap_or_default();
+        lines
+            .into_iter()
+            .filter_map(|at| {
+                view.uid(at).or_else(|| {
+                    let nth = at.len_from(view.len().as_end());
+                    Some(coming.get(nth.to_usize())?.uid)
+                })
+            })
+            .collect()
+    }
+
     /// The value of `at`, `Empty` for a cell no engine holds.
     pub(super) fn value(&self, at: CellPos) -> CellValue {
-        self.index
-            .row_id(at.row)
-            .zip(self.index.col_id(at.col))
-            .and_then(|(row, col)| {
-                let cell = CellId::bound(self.engine, row, col);
-                self.state.engine.evaluated_value(cell)
-            })
+        self.state
+            .engine
+            .value_at(self.engine, self.index, at)
             .unwrap_or(CellValue::Empty)
     }
 
@@ -80,7 +94,9 @@ impl<'a> ReadSheet<'a> {
     pub(super) fn text(&self, at: CellPos) -> Validated<ChartText> {
         let text = self.value(at).to_display();
         let forms = self.state.shown_forms();
-        let shown = self.state.format_display(at, text, &self.style(at), &forms);
+        let shown = self
+            .state
+            .face_text((self.engine, at), text, &self.style(at), &forms);
         Validated::new(shown)
     }
 }
@@ -153,19 +169,19 @@ impl RangeLines {
             series: Vec::new(),
             places: Vec::new(),
         };
+        let start = lines.cell(Pos::ZERO, Pos::ZERO);
+        let uids: Vec<Uid> = match lines.series_in {
+            SeriesIn::Columns => sheet.uids(start.col.through(rect.bottom_right.col)),
+            SeriesIn::Rows => sheet.uids(start.row.through(rect.bottom_right.row)),
+        };
         lines.series = (0..across.saturating_sub(labels))
             .map(Pos::<SeriesSlot>::new)
             .filter_map(|slot| {
                 let at = lines.cell(slot, Pos::ZERO);
-                let uid = match lines.series_in {
-                    SeriesIn::Columns => sheet.index.col_id(at.col)?,
-                    SeriesIn::Rows => {
-                        if sheet.hides(at.row) {
-                            return None;
-                        }
-                        sheet.index.row_id(at.row)?
-                    }
-                };
+                if lines.series_in == SeriesIn::Rows && sheet.hides(at.row) {
+                    return None;
+                }
+                let uid = *uids.get(slot.to_usize())?;
                 Some(RangeLine { uid, slot })
             })
             .take(SERIES_MAX)
@@ -231,9 +247,12 @@ impl RangeLines {
 /// The last row and the last column of `range` that hold a value in it.
 fn last_filled(range: CellRect, sheet: &ReadSheet<'_>) -> Option<CellPos> {
     let first = range.top_left;
+    // A table drawn past the stored cells is read as they are (`PIVOT-012`).
+    let stored = sheet.index.used_range();
+    let held = sheet.state.engine.placed.around(sheet.engine, stored)?;
     let last = CellPos::new(
-        range.bottom_right.row.min(sheet.index.row_len().last()?),
-        range.bottom_right.col.min(sheet.index.col_len().last()?),
+        range.bottom_right.row.min(held.bottom_right.row),
+        range.bottom_right.col.min(held.bottom_right.col),
     );
     if last.row < first.row || last.col < first.col {
         return None;

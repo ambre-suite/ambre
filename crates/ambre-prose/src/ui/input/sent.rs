@@ -114,7 +114,7 @@ impl Sent {
             // (`PROSE-UI-570`).
             ProseCommand::SetListStyle { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.
-            ProseCommand::FormatSelection { .. }
+            ProseCommand::ToggleSelectionMark { .. }
             | ProseCommand::ClearSelectionMarks { .. }
             | ProseCommand::MarkSelection { .. }
             | ProseCommand::Style(StyleCommand::ClearSourceProperty { .. })
@@ -152,6 +152,7 @@ impl Sent {
             | ProseCommand::SetDifferentFirstPage { .. }
             | ProseCommand::SetPageFormat { .. }
             | ProseCommand::SetDocumentLocale { .. }
+            | ProseCommand::SeedDocumentLocale { .. }
             | ProseCommand::StampModified { .. }
             | ProseCommand::EnableTrackChanges { .. }
             // They change text inside a block. The catch-up moves the typing

@@ -342,6 +342,15 @@ fn root_reading(
         (Root::Channel, DocumentKind::Meta) => match ChannelKey::parse(key?)? {
             ChannelKey::Name => Some(format!("named {:?}", reader.channel.name()?.as_str())),
             ChannelKey::Type => Some(format!("{:?}", reader.channel.channel_type()?)),
+            ChannelKey::Topic => {
+                let topic = reader.channel.placing().topic?;
+                Some(format!("about {:?}", topic.as_str()))
+            }
+            ChannelKey::Category => {
+                let category = reader.channel.placing().category?;
+                (stored.value == category.to_string().as_str().into())
+                    .then(|| "in the category it names".to_owned())
+            }
         },
         (Root::Segments, DocumentKind::Meta) => segment_reading(reader, stored),
         (Root::Pinned, DocumentKind::Meta) => pin_reading(reader, stored),
@@ -556,12 +565,13 @@ fn message_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
         // A notice is read through the notice the view is given.
         MessageKey::Notice => match message.notice? {
             Notice::MemberAdded { .. } => Some(format!("message {n} announces a member")),
+            Notice::MemberLeft => Some(format!("message {n} says its author left")),
         },
         MessageKey::Member => match message.notice? {
             Notice::MemberAdded { member } if member == MEMBER => {
                 Some(format!("message {n} names the member who joins"))
             }
-            Notice::MemberAdded { .. } => None,
+            Notice::MemberAdded { .. } | Notice::MemberLeft => None,
         },
         // A call message is read through the call the view is given.
         MessageKey::Call => {
@@ -718,6 +728,10 @@ fn catalogue_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
             Some(format!("entry {n} in category {}", rank + 1))
         }
         EntryKey::Position => Some(format!("entry {n} at position {}", entry.position)),
+        EntryKey::DeletedAt => Some(format!(
+            "entry {n} deleted at {} ms",
+            entry.deleted_at?.get()
+        )),
         EntryKey::Key => {
             let key = reader.space.sealed_key(channel_id).ok()?;
             Some(format!(

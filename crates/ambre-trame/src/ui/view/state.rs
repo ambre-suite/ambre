@@ -98,7 +98,11 @@ impl EditMode {
 /// flushes its queued intents). Set by grid keys / clicks that finish an edit.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingCommit {
-    /// Commit and move the cursor by rows and columns (Enter, Tab, Up/Down).
+    /// Commit and go to the next row (Enter).
+    Enter,
+    /// Commit and go to the next column (Tab).
+    Tab,
+    /// Commit and move the cursor by rows and columns (an arrow).
     Nav(Delta<Row>, Delta<Col>),
     /// Commit in place, cursor unchanged (a click / right-click elsewhere; the
     /// click's own selection has already moved the active cell).
@@ -319,6 +323,8 @@ pub struct TrameView {
     /// Per-frame sub-phase breakdown produced by the renderer, shown on the HUD.
     pub(super) draw_stats: DrawStats,
     pub(super) initial_viewport_sent: bool,
+    /// The language of the interface the Logic thread was last told.
+    pub(super) told_language: ambre_commands::Locale,
     /// Whether the grid shows the content the Logic thread holds.
     pub(super) window: WindowRead,
     /// A selection-statistics request the queue refused, still owed to the

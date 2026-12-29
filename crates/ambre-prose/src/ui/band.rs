@@ -199,6 +199,19 @@ impl ProseUiState {
         }
     }
 
+    /// Where a band or a note is drawn: its page, and the top of its text on
+    /// that page. A band is on the page of the caret.
+    pub(super) fn aside_top(&self, block: BlockId) -> Option<(Pos<Page>, Px<Doc>)> {
+        let id = tree_id(block);
+        if let Some(page) = self.note_page(block) {
+            let mut slots = self.note_slots(page).into_iter();
+            return Some((page, slots.find(|slot| slot.block == id)?.top));
+        }
+        let page = self.band.page?;
+        let mut slots = self.band_slots(page).into_iter();
+        Some((page, slots.find(|slot| slot.block == id)?.top))
+    }
+
     /// Where the caret is drawn in a band, on the page it was placed on, or
     /// in a note, on the page that carries it.
     pub(super) fn band_caret_span(
@@ -206,24 +219,7 @@ impl ProseUiState {
         block: BlockId,
         laid: Pos<RunChar>,
     ) -> Option<(Px<Doc>, Px<Doc>)> {
-        let id = tree_id(block);
-        let (page, top) = match self.note_page(block) {
-            Some(page) => {
-                let slot = self
-                    .note_slots(page)
-                    .into_iter()
-                    .find(|slot| slot.block == id)?;
-                (page, slot.top)
-            }
-            None => {
-                let page = self.band.page?;
-                let slot = self
-                    .band_slots(page)
-                    .into_iter()
-                    .find(|slot| slot.block == id)?;
-                (page, slot.top)
-            }
-        };
+        let (page, top) = self.aside_top(block)?;
         let caret = self.run_of(block)?.caret_box_at(laid, self.caret_affinity);
         let base = self.column.page_top_y(page) + top;
         Some((

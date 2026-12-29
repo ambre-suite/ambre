@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murmure attention mockup</title>
+<meta name="claude:search" content="Clickable mockup of what Murmure lets reach its user: a ring on every page of the suite, do not disturb, the notifications of one channel, the ten sounds with their settings, and a forwarded message. Nine decided answers come first.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the stories, one live mock of Murmure in the chosen state, then the questions and the rules. The shell rules are those of murmure-calls.html. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1;
+  --ok:#2f8f5b; --ok-soft:#dcefe3; --danger:#c23a2b; --danger-soft:#fbe4e0; --mention:#c23a78;
+  --stage:#e9e5de; --tile-name:#1f1b16b8; --scrim:#1f1b1661;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --shadow-float:0 2px 6px #1f1b161f, 0 14px 40px #1f1b1630;
+  --font-ui:"Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-page:"Noto Serif", Georgia, serif;
+  --font-mono:"JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
+  --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
+  --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1320px;margin:0 auto;display:grid;gap:18px}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
+
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.ctl-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-right:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.note{color:var(--muted);font-size:13px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 12px;max-width:100ch}
+.note b{color:var(--ink)}
+
+.stage-wrap{overflow-x:auto;border-radius:14px}
+.stage-wrap.phone{display:flex;justify-content:center;padding:6px 0}
+
+.mock{min-width:1040px;height:700px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);
+  display:grid;grid-template-rows:48px 1fr;position:relative;box-shadow:var(--shadow)}
+.mock.mur-shell{grid-template-rows:48px 52px 1fr}
+.topbar{display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;font-weight:700}
+.logo:hover{background:var(--sunken)}
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.appname{color:var(--muted);font-weight:500}
+.cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:340px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;color:var(--faint);background:var(--sunken)}
+.kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--muted);background:var(--surface);white-space:nowrap}
+.cmdk .kbd{margin-left:auto}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:11.5px;flex:none}
+.av-me{background:#8a4fd1}
+.av-lea{background:#2f6fd6}
+.av-kar{background:#138a86}
+.av-ine{background:#c23a78}
+.av-tom{background:#3f8a2f}
+.av-sam{background:#8f6a00}
+.av-noe{background:#5b6472}
+.body{display:grid;min-height:0;position:relative}
+.side.folded{overflow:hidden}
+.side{border-right:1px solid var(--line);background:var(--sunken);display:flex;flex-direction:column;min-height:0;position:relative}
+.space-btn{display:flex;align-items:center;gap:9px;margin:10px 10px 6px;padding:7px 9px;border-radius:9px;font-weight:650;text-align:left}
+.space-btn:hover,.space-btn[aria-expanded="true"]{background:var(--surface)}
+.space-ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+.side-scroll{overflow:auto;padding:0 8px 12px;flex:1;min-height:0}
+.quick{display:grid;gap:1px;margin:2px 0 10px}
+.item{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;color:var(--muted);width:100%;text-align:left;min-height:30px}
+.item:hover{background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.item.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0001}
+.item.unread{color:var(--ink);font-weight:650}
+.item .hash{width:16px;text-align:center;color:var(--faint);font-weight:500;flex:none}
+.item .count{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:500}
+.item .badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--mention);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.sect{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:600;padding:12px 8px 4px;display:flex;align-items:center;gap:6px}
+.sect.fold{width:100%;border:0;background:none;cursor:pointer;text-align:left;border-radius:6px;font-family:inherit}
+.sect.fold:hover{color:var(--ink)}
+.sect .fhid{margin-left:auto;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:500}
+.sect-row{display:flex;align-items:center}
+.sect-row .sect{flex:1;min-width:0}
+.sect-add{flex:none;width:22px;height:22px;margin:8px 4px 0 0;border:0;border-radius:6px;background:none;color:var(--faint);display:grid;place-items:center;cursor:pointer;opacity:0}
+.sect-add:hover{background:var(--surface);color:var(--ink)}
+.sect-add .i{width:14px;height:14px}
+.sect-row:hover .sect-add,.sect-add:focus-visible,.sect-add[aria-expanded="true"],.phone-frame .sect-add{opacity:1}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.chead{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
+.chead h2{font-size:15.5px;margin:0;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chead h2 .hash{color:var(--faint);font-weight:500}
+.topic{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tools{margin-left:auto;display:flex;align-items:center;gap:2px}
+.ib{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);position:relative}
+.ib:hover{background:var(--sunken);color:var(--ink)}
+.ib[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.ib.off{color:var(--danger)}
+.ib .n{position:absolute;right:2px;bottom:2px;font-size:9.5px;font-weight:700;color:var(--muted)}
+.sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+@keyframes pulse{50%{opacity:.35}}
+.list{flex:1;min-height:0;overflow:auto;padding:8px 0 10px}
+.day{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px;font-weight:600;margin:10px 16px}
+.day::before,.day::after{content:"";flex:1;border-top:1px solid var(--line)}
+.msg{display:grid;grid-template-columns:36px 1fr;gap:0 10px;padding:5px 16px}
+.msg:hover{background:var(--sunken)}
+.msg .avatar{width:36px;height:36px;border-radius:10px;font-size:13px}
+.msg .who{font-weight:650}
+.msg .when{color:var(--faint);font-size:12px;margin-left:6px}
+.msg .txt{margin-top:1px;text-wrap:pretty}
+.msg .txt code{font-family:var(--font-mono);font-size:12.5px;background:var(--sunken);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.thr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;padding:3px 8px 3px 4px;border-radius:8px;max-width:100%;text-align:left;font-size:12.5px}
+.thr:hover{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.thr .avatar{width:20px;height:20px;font-size:8.5px;border-radius:6px}
+.thr b{color:var(--accent)}
+.thr span{color:var(--faint)}
+.composer{flex:none;margin:6px 16px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);padding:9px 10px 7px 12px}
+.composer .ph{color:var(--faint)}
+.composer .bar{display:flex;align-items:center;gap:2px;margin-top:6px}
+.composer .bar .ib{width:28px;height:28px}
+.composer .send{margin-left:auto;width:30px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunken);color:var(--faint)}
+.chead{position:relative}
+.phone-frame{width:390px;height:800px;border-radius:44px;border:10px solid #1f1b16;background:var(--surface);overflow:hidden;position:relative;box-shadow:var(--shadow);display:flex;flex-direction:column;flex:none}
+.p-status{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600}
+.p-head{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;border-bottom:1px solid var(--line)}
+.p-head h2{font-size:16px;margin:0;font-weight:700;display:flex;align-items:center;gap:4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.p-head h2 .hash{color:var(--faint);font-weight:500}
+.p-head .ib{width:38px;height:38px}
+.phone-frame .msg{grid-template-columns:32px 1fr;padding:5px 12px}
+.phone-frame .msg .avatar{width:32px;height:32px}
+.phone-frame .composer{margin:6px 10px 18px}
+.p-list{flex:1;overflow:auto;padding:4px 8px}
+.p-list .item{min-height:42px;font-size:15px}
+.rules{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rules h3{margin:0;padding:12px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+.rules table{width:100%;border-collapse:collapse;font-size:13px}
+.rules th,.rules td{text-align:left;padding:9px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules th{color:var(--faint);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.rules tr:last-child td{border-bottom:0}
+.rules-scroll{overflow-x:auto}
+.p-list{flex:1;min-height:0;display:flex}
+.p-list .side{flex:1;border-right:0}
+.p-list .item{padding-top:8px;padding-bottom:8px;font-size:15px}
+.p-tabs{flex:none;display:flex;justify-content:space-around;border-top:1px solid var(--line);background:var(--surface);padding:6px 0 16px}
+.p-tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11px;color:var(--faint);padding:4px 14px}
+.p-tabs button.on{color:var(--accent,var(--ink));font-weight:650}
+.fld{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;min-width:0}
+.fld input{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:7px 10px;width:100%;min-width:0}
+.fld input::placeholder{color:var(--faint)}
+.fld input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.fld.bad input{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--surface))}
+.hint{font-size:12.5px;color:var(--muted)}
+.btn{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--line-strong);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none}
+.btn:hover:not(:disabled){background:var(--sunken)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.btn:disabled{opacity:.45;cursor:default}
+.p-spacehead{padding:0 6px 0 10px}
+.p-space{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:10px;font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left}
+.p-space .space-ic{width:28px;height:28px;font-size:12.5px}
+.p-space span.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-space[aria-expanded="true"]{background:var(--sunken)}
+.p-scrim{position:absolute;inset:0;z-index:30;background:var(--scrim)}
+.p-sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:var(--shadow-float);padding:8px 10px 26px}
+.p-sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:2px auto 8px}
+.p-sheet h4{margin:0 8px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.p-sheet .row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px;border-radius:10px;font-size:15.5px;font-weight:550;text-align:left}
+.p-sheet .row .space-ic{width:32px;height:32px;font-size:13px}
+.p-sheet .row.sel{background:var(--accent-soft)}
+.p-sheet .row .dot{width:8px;height:8px;border-radius:50%;background:var(--ink);margin-left:auto}
+.p-sheet hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.stage-wrap:not(.phone)>*{min-width:1180px}
+/* ---------- this page ---------- */
+.stories{display:flex;flex-wrap:wrap;gap:6px}
+.stories button{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:550}
+.stories button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.mock.sp{height:720px;grid-template-rows:48px 52px minmax(0,1fr)}
+.mock.sp .body{grid-template-rows:minmax(0,1fr)}
+.mock.sp .body.three{grid-template-columns:252px 1fr 330px}
+.mock.sp .body.two{grid-template-columns:252px 1fr}
+.chead .nm-btn{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-left:-6px;border-radius:8px;font-weight:700;font-size:15.5px;white-space:nowrap}
+.chead .nm-btn:hover,.nm-btn[aria-expanded="true"]{background:var(--sunken)}
+.nm-btn .hash,.nm-btn .i{color:var(--faint);font-weight:500}
+.nm-btn .chev{width:13px;height:13px}
+.main{position:relative}
+.scrim{position:absolute;inset:0;z-index:40;background:var(--scrim);display:grid;place-items:center}
+.dlg{width:460px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-float);padding:18px 20px;display:grid;gap:12px}
+.dlg.wide{width:600px}
+.dlg h3{margin:0;font-size:16.5px;overflow-wrap:anywhere}
+.dlg p{margin:0;color:var(--muted);text-wrap:pretty}
+.dlg p b{color:var(--ink)}
+.acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn.dan{background:var(--danger);color:#fff;border-color:transparent}
+:root[data-theme="dark"] .btn.dan{color:#2a0905}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.dan{color:#2a0905}}
+.menu{position:absolute;z-index:25;width:250px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-float);padding:6px}
+.menu .row{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:7px;text-align:left}
+.menu .row:hover,.menu .row.hot{background:var(--sunken)}
+.menu .row .i{color:var(--muted)}
+.menu .row small{margin-left:auto;color:var(--faint);font-size:12px}
+.menu .row.dan,.menu .row.dan .i,.p-sheet .row.dan{color:var(--danger)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 2px}
+.pan{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.pan-h{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);font-weight:700}
+.pan-h .n{color:var(--faint);font-weight:500}
+.pan-h .ib{margin-left:auto}
+.pan-b{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pan .seg,.dlg .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.keys{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:9px;background:var(--sunken);font-size:13px;color:var(--muted);text-wrap:pretty}
+.keys b{color:var(--ink)}.keys .i{margin-top:2px}
+.keys.warn{background:var(--danger-soft);color:var(--ink)}.keys.warn .i{color:var(--danger)}
+.mem{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;min-height:40px}
+.mem:hover{background:var(--sunken)}
+.mem .who{flex:1;min-width:0;display:grid}
+.mem .who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem .who small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.mem .role{color:var(--muted);font-size:12.5px}
+.av-w{position:relative;flex:none}
+.pres{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--surface);background:var(--ok)}
+.pres.off{background:var(--surface);box-shadow:inset 0 0 0 2px var(--faint)}
+.chip{font-size:11.5px;font-weight:650;padding:1px 7px;border-radius:99px;background:var(--danger-soft);color:var(--danger);white-space:nowrap}
+.sel{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 8px 0 10px;border:1px solid var(--line-strong);border-radius:8px;white-space:nowrap}
+.sel.off{color:var(--faint);border-color:var(--line)}
+.sel .i{width:13px;height:13px}
+.void{margin:auto;max-width:300px;text-align:center;display:grid;gap:8px;justify-items:center;color:var(--muted)}
+.void b{color:var(--ink);font-size:15px}
+.void>.i{width:26px;height:26px;color:var(--faint)}
+.pinc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:5px}
+.pinc .t{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--faint)}
+.pinc .t b{color:var(--ink);font-size:13.5px}
+.pinc .t .avatar{width:22px;height:22px;font-size:9px}
+.pinc .a{display:flex;gap:14px}
+.lnk{color:var(--accent);font-weight:600;font-size:13px}
+.msg.hit{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.msg.hover{background:var(--sunken)}
+.msg{position:relative}
+.msgbar{position:absolute;right:16px;top:-14px;display:flex;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);z-index:3}
+.msgbar .ib{width:30px;height:30px}
+.gone-t{color:var(--faint);font-style:italic}
+.toast{position:absolute;right:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:10px;min-width:220px;max-width:400px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;box-shadow:var(--shadow-float)}
+.toast span{flex:1;min-width:0}
+.toast.bad{border-left-color:var(--danger)}
+.toast button{color:var(--accent);font-weight:600;padding:4px 8px}
+.latest{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:4;padding:6px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-weight:600;font-size:13px}
+.listw{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.item .act{margin-left:auto;color:var(--muted);display:grid;place-items:center;width:24px;height:24px;border-radius:6px}
+.item.dim{color:var(--faint)}
+.radio{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:9px;border:1px solid var(--line)}
+.radio .dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);flex:none}
+.radio.on{border-color:var(--accent);background:var(--accent-soft)}.radio.on .dot{border:5px solid var(--accent)}
+.radio b{flex:1;font-weight:600}.radio small{color:var(--muted)}
+.fld .err{color:var(--danger)}
+.inv{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.inv .fld{flex:1 1 200px}
+.home{padding:20px 28px;overflow:auto}
+.home h2{margin:0 0 4px;font-size:20px}
+.home table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
+.home th{text-align:left;color:var(--faint);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.home td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.home td .nmw{display:flex;align-items:center;gap:9px;font-weight:600}
+.home td small{display:block;color:var(--muted);font-weight:400}
+.phone-frame .home{padding:14px}
+.phone-frame .home .opt{display:none}
+.phone-frame .pan{flex:1;border-left:0}
+.phone-frame .pan-h{display:none}
+.phone-frame .mem{min-height:48px;font-size:15px}
+.phone-frame .toast{left:12px;right:12px;bottom:84px;max-width:none}
+.phone-frame .toast button{min-height:44px}
+.phone-frame .scrim{place-items:end stretch}
+.phone-frame .dlg,.phone-frame .dlg.wide{width:100%;max-width:none;max-height:88%;border-radius:20px 20px 0 0;padding:18px 16px 26px}
+.phone-frame .dlg .btn{height:44px}
+.phone-frame .dlg .acts .btn{flex:1 1 auto}
+.phone-frame .sel{height:40px}
+.phone-frame .msgbar{display:none}
+.phone-frame .main{flex:1;min-height:0}
+.p-head .nm-btn{flex:1;min-width:0;display:flex;align-items:center;gap:5px;font-weight:700;font-size:16px;text-align:left;min-height:44px}
+.p-sheet .row .i{width:19px;height:19px}
+.p-sheet .row{min-height:48px}
+.p-sheet .row small{margin-left:auto;color:var(--faint);font-weight:400;font-size:13px}
+.qs{margin:0;padding:6px 16px 14px 34px;display:grid;gap:10px;font-size:13.5px}
+.qs b{display:block}
+.qs span{color:var(--muted)}
+.qs em{font-style:normal;color:var(--accent);font-weight:650}
+.phone-frame .inv .btn{flex:1}
+.latest{white-space:nowrap}
+.thr .avatar{color:#fff}
+/* desktop stage keeps its width and scrolls, so it never squeezes */
+.stage-wrap:not(.phone)>*{min-width:1180px}
+@media (max-width:700px){
+  .stage-wrap.phone{padding:0}
+  .phone-frame{width:100%;height:min(800px,calc(100svh - 24px));border-width:1px;border-color:var(--line);border-radius:18px;box-shadow:none}
+  .phone-frame .p-status{display:none}
+  .rules thead{display:none}
+  .rules tr,.rules td{display:block}
+  .rules tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .rules td{border:0;padding:3px 16px}
+  .rules td:first-child{font-weight:650}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- attention ---------- */
+.ring{position:absolute;top:60px;right:16px;z-index:45;width:340px;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-float)}
+.ring .who{flex:1;min-width:0;display:grid}.ring .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ring .who small{color:var(--muted)}
+.rb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}.rb.yes{background:var(--ok)}.rb.no{background:var(--danger)}
+.rb .i{width:19px;height:19px}
+.phone-frame .ring{left:10px;right:10px;top:42px;width:auto}.phone-frame .rb{width:46px;height:46px}
+.moon{color:var(--muted)}.av-w .moon{position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:50%;background:var(--surface);display:grid;place-items:center}.av-w .moon .i{width:11px;height:11px;fill:currentColor}
+.topbar .av-w,.p-head .av-w{display:block}
+.sw{width:38px;height:22px;border-radius:99px;background:var(--line-strong);position:relative;flex:none}.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--surface)}
+.sw[aria-checked="true"]{background:var(--accent)}.sw[aria-checked="true"]::after{left:19px}
+.line{display:flex;align-items:center;gap:12px;min-height:36px}.line>span:first-child{flex:1;min-width:0}.line small{display:block;color:var(--muted)}
+.vol{display:flex;align-items:center;gap:10px}.vol input{flex:1;accent-color:var(--accent);min-width:0}
+.hours{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hours .sel{font-variant-numeric:tabular-nums}
+.quote{border-left:3px solid var(--line-strong);padding:2px 0 2px 10px;margin-top:4px;display:grid;gap:2px}
+.quote .from{color:var(--muted);font-size:12.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.quote .from b{color:var(--ink)}
+.quote .file{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:13px;width:max-content;max-width:100%}
+.pick{display:grid;gap:2px;max-height:230px;overflow:auto}.pick .item.on{background:var(--accent-soft)}
+.prose{display:grid;grid-template-rows:48px 44px minmax(0,1fr)}.prose .pbar{display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+.prose .desk{background:var(--stage);overflow:hidden;padding:26px 0 0;display:grid;justify-items:center}.sheet-p{width:620px;max-width:calc(100% - 24px);background:var(--surface);padding:48px 56px;font-family:var(--font-page);font-size:15.5px;line-height:1.65;box-shadow:var(--shadow);min-height:640px}
+.phone-frame .sheet-p{padding:26px 20px}.sheet-p h2{font-size:24px;margin:0 0 10px}
+.play{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:12px 16px 16px}.play button{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;text-align:left}.play button:hover{background:var(--sunken)}.play .i{color:var(--accent)}.play small{display:block;color:var(--muted)}
+.ask{display:grid;gap:0}.ask li{padding:3px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-forum" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 5 1.5V12a9 9 0 1 0-3.5 7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
+  <symbol id="i-thread" viewBox="0 0 24 24"><path d="M4 5h16v10h-7l-5 4v-4H4z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5l1.5-3h5M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.900M6.300 6.500A16.500 16.500 0 0 0 2 12s3.500 7 10 7a9.700 9.700 0 0 0 4.600-1.200M3 3l18 18"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15 6 9M10 20a2.200 2.200 0 0 0 4 0"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol>
+  <symbol id="i-end2" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m3 12.500 4.500 4.500L17 7.500M12.500 16l1 1L23 7.500"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.01"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18.200 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-belloff" viewBox="0 0 24 24"><path d="M8 4.500A6 6 0 0 1 18 9c0 2.500.400 4.200.900 5.400M6 9c0 6-2.500 7-2.500 7h13M10 20a2.200 2.200 0 0 0 4 0M3 3l18 18"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m14 5 7 7-7 7v-4.500C8 14.500 4.500 16 3 19c0-5.500 4-9 11-9.500z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Murmure: what may reach you</h1>
+    <div class="note" style="margin-top:8px"><b>Non-normative.</b> The Murmure specs (<code>specs/5-Murmure/</code>) are normative; where this page and a spec disagree, the spec wins. Names and messages are samples.</div>
+    <p>Five stories: a ring on every page, do not disturb, the notifications of one channel, the sounds, and a forwarded message. The nine answers of the owner come first, and this page draws them.</p>
+  </header>
+
+  <section class="rules">
+    <h3>Decided on December 29</h3>
+    <ol class="qs">
+      <li><b>You answer a call from a Prose page. Where does the call open?</b><span><em>Decided: Murmure in a new tab.</em> The document stays as it was. A call lives in the page that holds it, so opening it in place would close the document.</span></li>
+      <li><b>During do not disturb, does a direct call still ring?</b><span><em>Decided: no.</em> Nothing rings and nothing lights up. The caller reads that you do not want to be disturbed, and you find the missed call later. No “ring anyway”: it would turn a wish into a negotiation.</span></li>
+      <li><b>What do the others see of it?</b><span><em>Decided: a moon beside your name, and no hour.</em> An hour would help them plan, and would tell a whole space when you sleep. Only the caller of a direct message reads a sentence.</span></li>
+      <li><b>Your daily hours have to reach the server. Do you accept it?</b><span><em>Decided: yes, the hours alone, and the dialog says so.</em> With every tab closed, the server is the one that wakes your phone, and each wake must show something. So it must know when to hold back: the end of a pause, and the two daily hours. Without them, do not disturb works only while a page is open.</span></li>
+      <li><b>A channel set to Nothing: does a mention still count in the sidebar?</b><span><em>Decided: yes, as a quiet badge.</em> No notification, no push, no sound. The badge waits until you look.</span></li>
+      <li><b>When does a message sound?</b><span><em>Decided: exactly when it notifies.</em> A mention or a direct message, never in the channel you are reading. One rule to understand, and silence everywhere else.</span></li>
+      <li><b>Is the volume kept per device?</b><span><em>Decided: the volume per device, the two switches everywhere.</em> A phone and a desk do not have the same speakers. Not wanting call sounds is a choice about you.</span></li>
+      <li><b>A forward out of a private channel: does it name the channel?</b><span><em>Decided: no.</em> A public channel of the same space is named, with a link. From a private channel or a direct message, it says “from another conversation”.</span></li>
+      <li><b>Can a forward carry a word of yours?</b><span><em>Decided: yes, one optional line above it.</em> The forwarded text itself cannot be changed.</span></li>
+    </ol>
+  </section>
+
+  <div class="stories" id="stories" role="group" aria-label="Story"></div>
+  <div class="controls">
+    <div class="ctl"><span class="ctl-label">State</span><div class="seg" id="states"></div></div>
+    <div class="ctl"><span class="ctl-label">Device</span><div class="seg" id="device"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
+    <div class="ctl"><span class="ctl-label">Theme</span><div class="seg" id="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="stage-wrap" id="stage"></div>
+
+  <section class="rules">
+    <h3>The ten sounds, as chosen on December 26</h3>
+    <div class="play" id="play"></div>
+  </section>
+
+  <section class="rules">
+    <h3>What the mockup decides</h3>
+    <div class="rules-scroll"><table>
+      <thead><tr><th>Topic</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td>One place to be left alone</td><td>Do not disturb sits in the menu of your picture, on every page of the suite. The settings of the sounds sit in Settings. Murmure gains no bar and no panel.</td></tr>
+        <tr><td>One ring</td><td>Every open page shows the call, and one page alone sounds. Answer or decline on one, and the others fall silent at once.</td></tr>
+        <tr><td>Three levels per channel</td><td>Every message, Mentions, Nothing. The bell of the header and the entry of the menu open the same choice. Mute keeps its meaning: it is Mentions.</td></tr>
+        <tr><td>Do not disturb wins</td><td>It holds back notifications, pushes, rings and sounds, on every device. Badges still count. When it ends, nothing bursts: the badges are there, and no old notification comes.</td></tr>
+        <tr><td>Silence first</td><td>No sound for what you do yourself, except the microphone and the end of a call. A burst sounds once. A notification asks the system for no sound of its own, so nothing sounds twice.</td></tr>
+        <tr><td>A forward is a copy</td><td>The message and its files are sealed again under the key of the new channel. A later edit or a deletion of the first one does not reach the copy.</td></tr>
+        <tr><td>Who wrote it</td><td>The signature on a forward is the one of the person who forwards. So the page says “Léa forwarded a message of Karim”, and never shows it as sent by Karim.</td></tr>
+        <tr><td>What the server learns</td><td>Of do not disturb: until when, and the two daily hours. Of a level: what it knows today, plus “nothing”. Of a forward: a new message, as any other. Of the sounds: nothing.</td></tr>
+      </tbody></table></div>
+  </section>
+</div>
+<script src="murmure-sounds.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ic=(n,c="i")=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const P={me:["You","MC","av-me",1],lea:["Léa Martin","LM","av-lea",1],kar:["Karim Bensaïd","KB","av-kar",1],ine:["Inès Roux","IR","av-ine",0],tom:["Tom Leroy","TL","av-tom",1],sam:["Samia Haddad","SH","av-sam",0],noe:["Noé Garnier","NG","av-noe",0]};
+const av=p=>`<span class="avatar ${P[p][2]}">${P[p][1]}</span>`;
+const avp=p=>`<span class="av-w">${av(p)}<span class="pres ${P[p][3]?"":"off"}" role="img" aria-label="${P[p][3]?"Online":"Offline"}"></span></span>`;
+const btn=(t,c="")=>`<button class="btn ${c}">${t}</button>`;
+const ib=(i,l,on)=>`<button class="ib" aria-label="${l}" title="${l}" ${on===undefined?"":`aria-pressed="${on}"`}>${ic(i)}</button>`;
+
+/* ---------- channels ---------- */
+const CH={
+  design:{i:"hash",n:"design",t:"Mockups, UX reviews and design decisions"},
+  lead:{i:"lock",n:"leadership",t:""},
+  leadt:{i:"lock",n:"leadership",t:"Hiring plan and yearly budget"},
+  hiring:{i:"hash",n:"hiring",t:""},
+  budget:{i:"lock",n:"budget-2027",t:""},
+  wasm:{i:"hash",n:"wasm-render",t:"Rendering in the browser"},
+  tom:{dm:1,n:"Tom Leroy",t:""},
+  tomn:{dm:1,n:"Website launch",t:"Tom Leroy"},
+  grp:{dm:1,n:"Léa, Tom and Karim",t:""},
+  designn:{i:"hash",n:"design",t:"Final reviews on Tuesday and Thursday"},
+  hiringn:{i:"hash",n:"design",t:""}};
+const msg=(p,w,t,o={})=>`<div class="msg ${o.c||""}">${av(p)}<div><span class="who">${P[p][0]}</span><span class="when">${w}</span><div class="txt">${t}</div>${o.x||""}</div>${o.bar||""}</div>`;
+const thr=(on)=>`<button class="thr" ${on?'style="background:var(--surface);box-shadow:0 0 0 2px var(--accent)"':""}>${av("lea")}${av("tom")}<b>3 replies</b><span>Last reply from Tom Leroy 12 min ago</span></button>`;
+const bar=(more)=>`<div class="msgbar">${ib("smile","React")}${ib("thread","Reply in a thread")}${ib("dots","More",!!more)}</div>`;
+const KAR=o=>msg("kar","09:41","The new sidebar reads well at 390 pixels. Can we freeze the spacing today?",o);
+const LEA=o=>msg("lea","09:12","The release review moves to Thursday at 14:00. The agenda is in the Prose note.",o);
+const day='<div class="day">Today</div>';
+const talk=(k={})=>day+LEA(k.lea)+KAR({x:thr(k.thr),...k.kar})+msg("ine","10:03","I checked the contrast of both themes. Everything passes.",k.ine)+msg("me","10:06","Thanks! I update the tokens this afternoon.");
+const leadTalk=day+msg("lea","08:55","The offer goes out on Monday. Nothing outside this channel before that.")+msg("me","09:02","Agreed.");
+const wasmTalk=day+msg("tom","Dec 21","The glyph cache holds 60 FPS on the reference phone.")+msg("kar","Dec 22","Good. I close the ticket.");
+
+/* ---------- the shell ---------- */
+const head=()=>`<div class="topbar"><button class="logo"><span class="mark"></span>Ambre <span class="appname">· Murmure</span></button><div class="cmdk">${ic("search")}Search or go to…<span class="kbd">Ctrl+K</span></div>${av("me")}</div>`;
+const item=(i,n,o={})=>`<button class="item ${o.c||""}">${i==="av"?av(o.p).replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar'):ic(i)}${n}${o.x||""}</button>`;
+const sect=(n,o={})=>`<div class="sect-row"><button class="sect fold ${o.f?"is-folded":""}" aria-expanded="${!o.f}">${ic("chev","i fchev")}<span>${n}</span>${o.f?`<span class="fhid">${o.f}</span>`:""}</button>${o.add?`<button class="sect-add" style="opacity:1" aria-label="${o.add}" title="${o.add}">${ic("plus")}</button>`:""}</div>`;
+function side(s,phone){
+  const on=s.ch??"design",c=k=>on===k?"on":"",z=s.side||{},viewer=s.role==="viewer";
+  return `<aside class="side">${phone?"":`<button class="space-btn" aria-haspopup="menu" aria-expanded="${!!s.spaceMenu}" style="margin-top:12px"><span class="space-ic" style="background:#b4530b">NS</span>North Studio ${ic("chev","i chev")}</button>`}
+  <div class="side-scroll"><div class="quick">${item("inbox","Unread",{x:z.allRead?"":`<span class="count">3</span>${z.markAll?`<span class="act" style="margin-left:6px" role="button" aria-label="Mark everything read" title="Mark everything read">${ic("check")}</span>`:""}`})}</div>
+  ${sect("Product",{add:viewer?"":"Create a channel"})}
+  ${item("hash","general")}${z.noDesign||z.brand?"":item("hash","design",{c:on.startsWith("design")||on==="hiringn"?"on":""})}${z.allRead?item("hash","roadmap"):item("hash","roadmap",{c:"unread",x:'<span class="count">4</span>'})}
+  ${z.mention?item("hash","wasm-render",{c:"unread",x:'<span class="badge">1</span>'}):""}
+  ${z.leadCat?item("lock","leadership",{c:on.startsWith("lead")?"on":""}):""}
+  ${z.brand?sect("Brand",{add:"Create a channel"})+item("hash","design",{c:"on"}):""}
+  ${sect("Private",{add:"Create a private channel"})}
+  ${z.noLead||z.leadCat?"":item("lock","leadership",{c:on.startsWith("lead")?"on":""})}${on==="budget"?item("lock","budget-2027",{c:"on"}):""}
+  ${sect("Direct messages")}${item("av","Léa Martin",{p:"lea"})}${z.noTom?"":item("av",on==="tomn"?"Website launch":"Tom Leroy",{p:"tom",c:on.startsWith("tom")?"on":""})}${on==="grp"?item("av","Léa, Tom and Karim",{p:"lea",c:"on"}):""}${z.twice?item("av","Tom Leroy",{p:"tom",x:'<span class="count">left</span>'}):""}
+  ${sect("To join")}${item("hash","hiring",{c:c("hiring")})}
+  ${z.hidden?sect("Hidden",{f:z.hidden==="folded"?"2":""}):""}
+  ${z.hidden==="open"?(z.mention?"":item("hash","wasm-render",{c:"dim "+c("wasm"),x:`<span class="act" role="button" aria-label="Show wasm-render again" title="Show again">${ic("eye")}</span>`}))+item("hash","random",{c:"dim",x:`<span class="act" role="button" aria-label="Show random again" title="Show again">${ic("eye")}</span>`}):""}
+  </div></aside>`;
+}
+const title=(c,s,ph)=>`<button class="nm-btn" aria-haspopup="menu" aria-expanded="${!!s.chMenu}">${c.dm?"":c.i==="hash"?'<span class="hash">#</span>':ic("lock")}${c.n}${ic("chev","i chev")}</button>`;
+function tools(s){const c=CH[s.ch||"design"],n=s.pins??(s.ch&&s.ch!=="design"?0:3);
+  return `<div class="tools">${ib("phone","Start a call")}<span class="sep"></span><button class="ib" aria-label="Pinned messages, ${n}" title="Pinned messages" aria-pressed="${s.pan==="pins"}">${ic("pin")}${n?`<span class="n">${n}</span>`:""}</button>${ib("users","Members",s.pan==="mem")}${ib("search","Search")}${ib("bell","Mute")}${ib(s.ch==="wasm"?"eye":"eyeoff",s.ch==="wasm"?"Show this channel again":"Hide")}</div>`;}
+const composer=(c,s)=>s.shut?`<div class="composer" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="hint" style="flex:1;min-width:180px">${s.shut}</span>${btn("Message Tom")}</div>`:s.role==="viewer"&&!c.dm&&c.i==="hash"?"":`<div class="composer"><div class="ph">Message ${c.dm?"":c.i==="hash"?"#":""}${c.n}</div><div class="bar">${ib("plus","Attach a file")}${ib("smile","Emoji")}${ib("at","Mention")}<span class="send">${ic("send")}</span></div></div>`;
+function main(s){const c=CH[s.ch||"design"];
+  if(s.full)return `<div class="main">${s.full}</div>`;
+  return `<div class="main"><div class="listw"><div class="list">${s.list||(s.ch==="lead"?leadTalk:s.ch==="wasm"?wasmTalk:s.ch==="tom"?day+msg("tom","11:20","Lunch at noon?"):talk())}</div>${s.latest?'<button class="latest">Back to the latest message</button>':""}</div>${composer(c,s)}</div>`;}
+const PT={pins:"Pinned",mem:"Members",thr:"Thread"};
+const pan=s=>s.pan?`<div class="pan"><div class="pan-h">${PT[s.pan]}${s.panN?`<span class="n">${s.panN}</span>`:""}${ib("x","Close")}</div><div class="pan-b" ${s.pan==="thr"?'style="padding:0"':""}>${s.panel}</div></div>`:"";
+const rows=(r)=>r.map(m=>m==="-"?"<hr>":`<button class="row ${m[2]||""}">${ic(m[0])}${m[1]}${m[3]?`<small>${m[3]}</small>`:""}</button>`).join("");
+const menuAt=(m,pos)=>`<div class="menu" role="menu" style="${pos}">${rows(m)}</div>`;
+const sheet=(t,m)=>`<div class="p-scrim"></div><div class="p-sheet" role="menu"><div class="grab"></div><h4>${t}</h4>${rows(m)}</div>`;
+const toast=t=>t?`<div class="toast ${t[2]||""}" role="status"><span>${t[0]}</span>${t[1]?`<button>${t[1]}</button>`:""}</div>`:"";
+const dlg=(h,b,a,w="")=>`<div class="scrim"><div class="dlg ${w}" role="dialog" aria-modal="true" aria-label="${h.replace(/<[^>]*>/g,"")}"><h3>${h}</h3>${b}<div class="acts">${a}</div></div></div>`;
+
+function desktop(s){
+  if(s.home)return `<div class="mock sp" style="grid-template-rows:48px 1fr">${head().replace("· Murmure","")}<div class="home">${s.home}</div>${s.dlg||""}${toast(s.toast)}</div>`;
+  const c=CH[s.ch||"design"];
+  return `<div class="mock mur-shell sp">${head()}<div class="chead">${s.noHead?"":title(c,s)+`<span class="topic">${c.t}</span>`+tools(s)}</div>
+  <div class="body ${s.pan?"three":"two"}">${side(s)}${main(s)}${pan(s)}</div>
+  ${s.chMenu?menuAt(s.chMenu,"top:94px;left:12px"):""}${s.spaceMenu?menuAt(s.spaceMenu,"top:154px;left:10px"):""}${s.msgMenu?menuAt(s.msgMenu,s.msgPos||"top:196px;right:34px"):""}${s.dlg||""}${toast(s.toast)}</div>`;
+}
+function phone(s){
+  const st='<div class="p-status"><span>9:41</span><span>5G</span></div>',c=CH[s.ch||"design"];
+  if(s.home)return `<div class="phone-frame">${st}<div class="home" style="flex:1">${s.home}</div>${s.dlg||""}${toast(s.toast)}</div>`;
+  const list=s.pview==="list"||s.spaceMenu;
+  const over=(s.chMenu?sheet((c.i==="hash"?"#":"")+c.n,s.chMenu):"")+(s.spaceMenu?sheet("North Studio",s.spaceMenu):"")+(s.msgMenu?sheet("Message",s.msgMenu):"")+(s.dlg||"")+toast(s.toast);
+  if(list)return `<div class="phone-frame">${st}<div class="p-head p-spacehead"><button class="p-space"><span class="space-ic" style="background:#b4530b">NS</span><span class="nm">North Studio</span>${ic("chev","i chev")}</button>${ib("search","Search")}</div><div class="p-list">${side(s,true)}</div>
+    <div class="p-tabs"><button class="on">${ic("hash")}Channels</button><button>${ic("forum")}Messages</button><button>${ic("search")}Search</button></div>${over}</div>`;
+  if(s.pan)return `<div class="phone-frame">${st}<div class="p-head">${ib("left","Back")}<h2>${PT[s.pan]} <span class="hash">· ${c.i==="hash"?"#":""}${c.n}</span></h2></div>${pan(s)}${over}</div>`;
+  return `<div class="phone-frame">${st}<div class="p-head">${ib("left","Back")}${s.noHead?"":title(c,s)+ib("phone","Start a call")+ib("users","Members")}</div>${main(s)}${over}</div>`;
+}
+
+
+/* ---------- attention ---------- */
+const moonAv=p=>`<span class="av-w">${av(p)}<span class="moon" role="img" aria-label="Do not disturb">${ic("moon")}</span></span>`;
+const sw=(on,l)=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${l}"></button>`;
+const line=(t,x,s="")=>`<div class="line"><span>${t}${s?`<small>${s}</small>`:""}</span>${x}</div>`;
+const sel=t=>`<button class="sel">${t}${ic("chev")}</button>`;
+const radio=(t,s,on)=>`<button class="radio ${on?"on":""}" role="radio" aria-checked="${!!on}"><span class="dot"></span><span style="flex:1;text-align:left"><b style="display:block">${t}</b><small>${s}</small></span></button>`;
+const ring=(p,s)=>`<div class="ring" role="alertdialog" aria-label="Incoming call">${avp(p)}<span class="who"><b>${P[p][0]}</b><small>${s}</small></span><button class="rb yes" aria-label="Answer">${ic("phone")}</button><button class="rb no" aria-label="Decline"><svg class="i" style="transform:rotate(135deg)"><use href="#i-phone"/></svg></button></div>`;
+const prosePage=x=>({raw:(phone)=>{
+  const page=`<div class="desk"><div class="sheet-p"><h2>Release notes, January</h2><p>The sidebar takes its new spacing, and each channel keeps its place on every device of its member.</p><p>The tables gain the total row the finance team asked for. A total stays out of the source of a chart.</p><p>Still open: the date of the announcement, and who signs the press kit.</p></div></div>`;
+  return phone?`<div class="phone-frame"><div class="p-status"><span>9:41</span><span>5G</span></div><div class="p-head">${ib("left","Back")}<h2>Release notes</h2>${ib("dots","More")}</div>${page}${x}</div>`
+  :`<div class="mock sp prose">${head().replace("· Murmure","· Prose")}<div class="pbar"><b style="color:var(--ink)">Release notes, January</b>Saved</div>${page}${x}</div>`;}});
+const userMenu=(dnd,x)=>[["moon","Do not disturb"+(dnd?"":"..."),dnd?"hot":"",dnd||""],["gear","Settings"],"-",["end2","Sign out"]];
+const meMenu=(dnd)=>({me:userMenu(dnd)});
+const dndD=(on,o={})=>dlg("Do not disturb",`<div class="dlg-r" role="radiogroup" style="display:grid;gap:6px">${["For 30 minutes","For 1 hour","Until tomorrow, 8:00"].map((t,k)=>radio(t,["Until 10:12","Until 10:42","The rest of the day"][k],k===on)).join("")}</div>
+  ${line("<b>Every day</b>",sw(!!o.daily,"Every day"),"On all your devices")}
+  ${o.daily?`<div class="hours">From ${sel("20:00")} to ${sel("8:00")}</div><div class="keys">${ic("lock")}<span><b>The server learns these hours, and nothing else.</b> It wakes your phone for a message, so it must know when not to.</span></div>`:""}
+  <span class="hint">No notification, no ring, no sound. The others see a moon beside your name, and not the hour.</span>`,btn("Cancel")+btn(o.daily&&on<0?"Save":"Turn on","pri"));
+const levelD=(n,on)=>dlg(`Notifications of ${n}`,`<div role="radiogroup" style="display:grid;gap:6px">${radio("Every message","Each new message notifies.",on===0)}${radio("Mentions","When someone writes your name, or to everyone.",on===1)}${radio("Nothing","Never, even for your name. The sidebar still counts.",on===2)}</div>`,btn("Close"));
+const picks=(a,on)=>`<div class="pick" role="listbox" aria-label="Where to">${a.map((r,k)=>item(r[0],r[1],{p:r[2],c:k===on?"on":""})).join("")}</div>`;
+const WHERE=[["hash","general"],["hash","roadmap"],["lock","leadership"],["av","Léa Martin","lea"],["av","Tom Leroy","tom"]];
+const fwQuote=(from,p,t,file)=>`<div class="quote"><span class="from">${ic("fwd")}Forwarded message of <b>${P[p][0]}</b> · ${from}</span><span>${t}</span>${file?`<span class="file">${ic("file")}${file}</span>`:""}</div>`;
+const fwD=(o={})=>dlg("Forward this message",`<label class="fld">Where<input type="search" placeholder="Find a channel or a person" value="${o.q||""}"></label>${o.none?`<p>No conversation of yours has this name.</p>`:picks(o.rows||WHERE,o.on??-1)}
+  ${fwQuote(o.from||"from <span class=\"lnk\">#design</span>",o.p||"kar",o.t||"The new sidebar reads well at 390 pixels. Can we freeze the spacing today?",o.file)}
+  ${o.warn?`<div class="keys warn">${ic("alert")}<span>${o.warn}</span></div>`:""}
+  <label class="fld">Add a word (optional)<input value="${o.word||""}" placeholder="Say why you share it"></label>`,btn("Cancel")+`<button class="btn pri" ${o.on===undefined?"disabled":""}>Forward</button>`);
+const setD=(o={})=>dlg("Settings",`<div style="display:grid;gap:4px"><b>Sounds</b>
+  <div class="vol">${ic("sound")}<input type="range" min="0" max="100" value="${o.v??70}" aria-label="Volume"><span class="hint" style="width:34px;text-align:right">${o.v??70} %</span></div>
+  <span class="hint">On this device. Let go of the slider to hear it.</span></div>
+  ${line("Messages",sw(o.m??true,"Messages"),"A direct message, a mention")}
+  ${line("Calls",sw(o.c??true,"Calls"),"The ring, who joins or leaves, your microphone, the end")}
+  ${o.w?`<div class="keys">${ic("alert")}<span>${o.w}</span></div>`:""}`,btn("Close"));
+const dmT=day+msg("kar","11:20","Can you look at the two options before lunch?");
+const missed=day+msg("kar","11:20","Can you look at the two options before lunch?")+`<div class="msg" style="color:var(--muted)"><span style="display:grid;place-items:center">${ic("phone")}</span><div>Karim Bensaïd called while you were not to be disturbed <span class="when">11:32</span></div></div>`;
+Object.assign(CH,{kar:{dm:1,n:"Karim Bensaïd",t:""}});
+
+const STORIES=[
+["A ring on every page",[
+ ["In a document",{...prosePage(ring("kar","is calling you"))},"The call shows on any open page of the suite: Prose, Trame, Toile, the home. It takes no focus, so what you type stays in the document. <b>Built:</b> the ring of the Murmure page. <b>Missing:</b> every other page. Answered or declined on one page, the ring leaves the others at once, with no word."],
+ ["The page went to sleep",{...prosePage(toast(["Karim Bensaïd called you at 11:32.","Write back"]))},"A ring nobody answered leaves one line, on the page you use next. Murmure keeps it in the conversation."],
+ ["Already in a call",{ch:"design",toast:["Karim Bensaïd called you during this call.","Write back"]},"A page in a call rings for no other one, as today. The user learns it without a sound."]]],
+["Do not disturb",[
+ ["Your menu",{...meMenu()},"The entry sits in the menu of your picture, on every page. Three dots, since a question follows."],
+ ["For a time",{dlg:dndD(1)},"One press and one choice. The last choice is the one proposed next time."],
+ ["Every day",{dlg:dndD(-1,{daily:1})},"See question 4. The hours follow the clock of the device that set them; after a change of summer time, the next page you open corrects them."],
+ ["On",{dnd:1,toast:["Do not disturb until 10:42.","Turn off"]},"The moon takes the place of the presence dot, on every page and every device."],
+ ["Turn it off",{...meMenu("until 10:42"),dnd:1},"The same entry of the menu opens the dialog again, with Turn off beside Cancel."],
+ ["What the others see",{ch:"tom",side:{},dndOf:"tom",list:day+msg("tom","11:20","I read this quietly until lunch.")},"A moon on the picture, with the words “Do not disturb” for a screen reader. Writing works as always: the message waits."],
+ ["You call them",{ch:"tom",dndOf:"tom",list:day+msg("tom","11:20","I read this quietly until lunch."),toast:["Tom Leroy does not want to be disturbed. Your message will wait.","Write"]},"See question 2. The call never starts, and the other side stays silent. When every page of Tom is closed, the moon is gone as the presence dot is, and the call ends with no answer, as today."],
+ ["You come back",{ch:"kar",list:missed,side:{mention:1}},"Nothing bursts at the end. The badges and one line in the conversation say what happened."]]],
+["Notifications of a channel",[
+ ["The menu",{chMenu:[["users","Members"],["pin","Pinned messages","","3"],["tag","Topic and category..."],["bell","Notifications...","hot","Every message"],["eyeoff","Hide"],"-",["end2","Leave channel"]]},"Mute becomes Notifications, with the level in force beside it. The bell of the header opens the same choice."],
+ ["Three choices",{dlg:levelD("#design",0)},"<b>Built:</b> the first two, behind the bell. <b>Missing:</b> the third, and a way to read which one is on."],
+ ["Nothing",{dlg:levelD("#design",2)},"A press applies at once, on every device. The dialog stays until Close, so a wrong press is one press away."],
+ ["In the sidebar",{pview:"list",ch:"lead",side:{mention:1},quiet:1,toast:["#wasm-render notifies of nothing now.","Undo"]},"See question 5. The channel takes the faint ink of a muted one, and a mention still counts."],
+ ["A direct message",{ch:"tom",dlg:levelD("Tom Leroy",0).replace(/<button class="radio "[^>]*><span class="dot"><\/span><span[^>]*><b[^>]*>Mentions.*?<\/button>/,"")},"Two choices alone: every message of a direct message is written to you."]]],
+["The sounds",[
+ ["Settings",{dlg:setD()},"One volume and two switches. Letting go of the slider plays the sound of a message. <b>Built:</b> one ring, made of two tones. The wood takes its place."],
+ ["Messages silent",{dlg:setD({m:false})},"The notification still shows. Only its sound goes."],
+ ["The browser refuses",{dlg:setD({w:"Your browser plays no sound before your first press on a page. From now on, this page can."})},"A browser forbids a page to sound before a press. The settings are the one place that says it, and only when it happened."],
+ ["Do not disturb is on",{dnd:1,dlg:setD({w:"Do not disturb is on until 10:42, so nothing sounds."})},"The dialog says why nothing sounds, so nobody hunts for a fault."]]],
+["Forward a message",[
+ ["The menu",{list:talk({kar:{c:"hover",bar:bar(1)}}),msgMenu:[["thread","Reply in thread"],["fwd","Forward...","hot"],["link","Copy link"],["pin","Pin to the channel"]]},"In the menu of a message, and in its sheet on a phone. A member who only reads can forward too, to where they can write."],
+ ["Choose where",{dlg:fwD()},"One conversation at a time. The list holds only those where you can write, the latest first."],
+ ["With a word",{dlg:fwD({on:3,word:"Do you agree?"})},"The forwarded text is shown as it will read, and cannot be edited."],
+ ["Out of a private channel",{ch:"lead",dlg:fwD({on:0,p:"lea",from:"from another conversation",t:"The offer goes out on Monday. Nothing outside this channel before that.",warn:"<b>leadership is private.</b> Everyone in North Studio will be able to read this message in #general."})},"The dialog says who will read it, once the choice is made. The name of the private channel never leaves (question 8)."],
+ ["It arrived",{ch:"tom",list:day+msg("tom","11:20","Lunch at noon?")+msg("me","11:41","Do you agree?",{x:fwQuote('from <span class="lnk">#design</span>',"kar","The new sidebar reads well at 390 pixels. Can we freeze the spacing today?")}),toast:["Forwarded to Tom Leroy.","Show"]},"It reads as your message that carries another one. The link opens the first message for a member of that channel."],
+ ["With a file",{ch:"tom",list:day+msg("me","11:41","",{x:fwQuote("from another conversation","ine","The contrast report of both themes.","contrast-report.pdf · 240 KB")})},"The file is sealed again for the new channel, so it lives as long as this message does."],
+ ["Nothing found",{dlg:fwD({q:"brand",none:1})},"The empty state of the search."]]]
+];
+
+const S={s:0,k:0,device:matchMedia("(max-width:700px)").matches?"phone":"desktop",theme:"auto"};
+const fill=(el,a,on)=>{el.innerHTML=a.map((t,k)=>`<button data-k="${k}" aria-pressed="${k===on}">${t}</button>`).join("");};
+function extras(html,s){
+  const box=document.createElement("div");box.innerHTML=html;
+  const top=box.querySelector(".topbar>.avatar")||box.querySelector(".p-head");
+  if(s.dnd&&top?.classList.contains("avatar"))top.outerHTML=moonAv("me");
+  if(s.dndOf)for(const el of box.querySelectorAll(".side .item .av-tom, .msg .av-tom"))el.outerHTML=`<span class="av-w">${el.outerHTML}<span class="moon" role="img" aria-label="Do not disturb">${ic("moon")}</span></span>`;
+  if(s.quiet)for(const el of box.querySelectorAll('.side .item'))if(el.textContent.includes('wasm-render')){el.className='item dim';el.querySelector('.badge').style.background='var(--faint)';}
+  if(s.me){const f=box.firstElementChild;f.insertAdjacentHTML("beforeend",S.device==="phone"?sheet("You",s.me):menuAt(s.me,"top:44px;right:10px"));}
+  return box.innerHTML;
+}
+function draw(){
+  fill($("stories"),STORIES.map(s=>s[0]),S.s);
+  fill($("states"),STORIES[S.s][1].map(x=>x[0]),S.k);
+  for(const id of ["device","theme"])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===S[id]);
+  if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme;
+  const [,st,note]=STORIES[S.s][1][S.k],ph=S.device==="phone";
+  $("note").innerHTML=note;
+  $("stage").className="stage-wrap"+(ph?" phone":"");
+  $("stage").innerHTML=extras(st.raw?st.raw(ph):ph?phone(st):desktop(st),st);
+}
+$("stories").onclick=e=>{const b=e.target.closest("button");if(b){S.s=+b.dataset.k;S.k=0;draw();}};
+$("states").onclick=e=>{const b=e.target.closest("button");if(b){S.k=+b.dataset.k;draw();}};
+for(const id of ["device","theme"])$(id).onclick=e=>{const b=e.target.closest("button");if(b){S[id]=b.dataset.v;draw();}};
+
+/* The sounds, from the exact definition the owner chose. */
+const WHEN={msg:"As it notifies",men:"As it notifies",ring:"Repeats until an answer",wait:"Repeats, quieter than the ring",join:"Once for a burst",leave:"Once for a burst",on:"The quietest of all",off:"The quietest of all",end:"Once",lost:"Once"};
+let ctx,now;
+$("play").innerHTML=MOMENTS.map((m,k)=>`<button data-k="${k}">${ic("sound")}<span>${m[1][0].toUpperCase()+m[1].slice(1).replace(" (loop)","")}<small>${WHEN[m[0]]}</small></span></button>`).join("");
+$("play").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  ctx??=new AudioContext();now?.stop();
+  const w=render(MOMENTS[+b.dataset.k]),buf=ctx.createBuffer(1,w.length,SR);buf.copyToChannel(w,0);
+  now=ctx.createBufferSource();now.buffer=buf;now.connect(ctx.destination);now.start();};
+window.mockup={S,STORIES,draw};
+draw();
+}
+</script>
+</body>
+</html>

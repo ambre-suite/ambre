@@ -47,6 +47,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-486` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | `ambre_prose::tests::chrome_table_picker::the_picker_of_the_caret_hangs_where_the_view_puts_it`; `ambre_prose::ui::table_picker::tests::the_picker_opens_under_the_caret_and_a_pick_closes_it`; `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
 | `PROSE-UI-487` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::two_steppers_and_insert_follow_the_grid` | none | verified |
 | `PROSE-UI-488` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | `ambre_prose::tests::chrome_table_picker::on_a_phone_the_picker_shows_the_steppers_and_no_grid` | none | verified |
+| `PROSE-UI-756` | `OBS` | Under the caret, the picker MUST stay whole in the window, at any width and in any locale. | this spec section 4, the size picker; `PROSE-UI-486` | `ambre_app::shell::prose_fit::the_size_picker_stays_in_the_window` -- wasm tier, a phone and a desk, each locale | none | verified |
 | `PROSE-UI-489` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | `ambre_prose::tests::chrome_table_picker::in_a_cell_the_entry_shows_disabled`; `ambre_prose::ui::table_picker::tests::a_caret_in_a_cell_takes_no_table` | none | verified |
 | `PROSE-UI-691` | `OBS` | Unmerge MUST be off over any cell that is not merged, and outside a table each command of a table MUST be off in the palette. | this spec section 4, the context menu; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_command_of_a_table_asks_for_its_table`; `ambre_app::shell::prose_off::unmerge_asks_for_a_merged_cell` -- wasm tier, the palette, the panel and the menu | none | verified |
 | `PROSE-UI-710` | `OBS` | A merge MUST be off over cells it joins none of: Merge under two cells, Merge horizontally under two columns, and Merge vertically under two rows. | this spec section 4, the context menu; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_merge_asks_for_two_cells`; `ambre_app::shell::prose_off::unmerge_asks_for_a_merged_cell` -- wasm tier, the merge options of a caret in a cell | none | verified |
@@ -177,7 +178,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 86 `verified`. Every gesture of section 3 is built as a command, and the view
+* **Verification.** 87 `verified`. Every gesture of section 3 is built as a command, and the view
   tints the selection of cells. The panel, the bar, the menu and the size picker show the table, and
   Word and OpenDocument carry it. The keys of section 4 walk and type in a cell. The table model
   under it is held by `features/ambre-spec-prose-tables.md`.
@@ -324,8 +325,11 @@ panel.
 **The size picker.** The table entry of the creation bar opens a grid of 10 columns by 8 rows. The
 pointer shades the size under it and the picker names it, as `3 x 4`. Word and Google Docs open the
 same grid, of 10 by 8 (`PROSE-UI-485`). Two steppers under the grid take a larger size, and a
-keyboard user takes them in place of the grid (`PROSE-UI-487`). The slash item `/table` and the
-palette open the same picker under the caret (`PROSE-UI-486`).
+keyboard user takes them in place of the grid (`PROSE-UI-487`).
+
+The slash item `/table` and the palette open the same picker under the caret (`PROSE-UI-486`). Near
+an edge the picker steps back into the window, and on a phone it is a sheet at the bottom
+(`PROSE-UI-756`).
 
 The caret lands in the first cell, so typing starts there (`PROSE-FEAT-439`). Text typed before the
 table exists waits for that cell (`PROSE-UI-500`).

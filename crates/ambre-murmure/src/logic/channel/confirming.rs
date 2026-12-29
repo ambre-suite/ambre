@@ -90,7 +90,7 @@ impl ChannelState {
 impl ChannelState {
     /// Check the snapshot the open of `document_id` held back, while its
     /// bytes still arrive (`MURMURE-950`). It is an older segment, a thread,
-    /// an amendments document, or one read for a removal.
+    /// an amendments document, or one open for one read.
     ///
     /// `None` when none of that identifier is arriving.
     pub(crate) fn check_arriving(
@@ -100,7 +100,7 @@ impl ChannelState {
         snapshot: &Payload<SnapshotBytes>,
     ) -> Option<SnapshotVerdict> {
         let (rules, arrivals) = self
-            .swept(document_id)
+            .alone_rules(document_id)
             .or_else(|| {
                 let pending = self.amendments_pending.get(&document_id)?;
                 let segment = self.doc(pending.segment.document_id())?;

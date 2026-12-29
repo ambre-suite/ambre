@@ -64,6 +64,7 @@ impl fmt::Debug for ToileCommand {
             } => fields!("DrawShape", shape, area, correlate),
             Self::DrawFrame { area, correlate } => fields!("DrawFrame", area, correlate),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedDocumentLocale { locale } => fields!("SeedDocumentLocale", locale),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::EditBoard(edit) => tuple!("EditBoard", edit),
             Self::NextSlide => f.write_str("NextSlide"),

@@ -19,6 +19,8 @@ use ambre_bus::{Embed, UiEvent};
 use ambre_core::id::{Id, Sheet};
 use leptos::prelude::*;
 
+use crate::ui::pivot_form_state::Msg;
+
 use super::popovers::FilterPopoverState;
 use super::sheet_tabs::ReorderSheet;
 use super::sort_dialog::{SortApply, SortDialogState};
@@ -195,6 +197,14 @@ impl TrameRelay {
             TrameEvent::FilterApplied { .. } | TrameEvent::FilterCleared => {
                 self.filter_popover.set(None);
             }
+            TrameEvent::Pivots(tables) => self.data.tell_pivot(Msg::Listed((**tables).clone())),
+            TrameEvent::PivotLabels(labels) => {
+                self.data.tell_pivot(Msg::Labels((**labels).clone()))
+            }
+            TrameEvent::PivotProposed(source) => {
+                self.data.tell_pivot(Msg::Proposed(source.clone()));
+            }
+            TrameEvent::CellsChanged { .. } => self.data.tell_pivot(Msg::CellsMoved),
             TrameEvent::PatternTried(answer) => self.data.pattern.set(Some(answer.clone())),
             TrameEvent::SheetComments(threads) => self.threads.set(threads.clone()),
             // The view publishes the active sheet it adopts.

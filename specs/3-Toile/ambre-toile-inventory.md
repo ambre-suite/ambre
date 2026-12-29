@@ -40,11 +40,11 @@
 | `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 92 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 22 |  |
 | `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 73 |  |
-| `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 103 |  |
+| `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 104 |  |
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 40 |  |
 | `toile-selection` | A user clicks an element and gets it, not the one behind it. | partial | 43 |  |
-| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 43 |  |
-| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 70 |  |
+| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 44 |  |
+| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 71 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 16 implemented, 15 partial, 0 design-only. 1315 contract rows, 0 loose.**
+**31 features: 16 implemented, 15 partial, 0 design-only. 1318 contract rows, 0 loose.**

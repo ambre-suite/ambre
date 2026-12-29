@@ -219,6 +219,48 @@ fn a_paste_is_one_undo_item() {
     }
 }
 
+/// A paste longer than one growth of the sheet adds every line it needs, as
+/// one undo item. A cell too far past the others is refused, and the others
+/// land (`TRAME-443`).
+#[test]
+fn a_paste_longer_than_one_growth_lands_whole() {
+    let cap = crate::logic::document::schema::MATERIALIZE_ROWS.get();
+    let paste = |state: &mut TrameState, rows: &[u32]| {
+        let cell = |dr: &u32| crate::ClipboardCell {
+            dr: Len::<Row>::new(*dr),
+            raw: dr.to_string(),
+            ..Default::default()
+        };
+        state.handle_command(TrameCommand::PasteRange {
+            target_row: Pos::<Row>::new(0),
+            target_col: Pos::<Col>::new(0),
+            payload: crate::ClipboardPayload {
+                src_row: Pos::<Row>::new(0),
+                src_col: Pos::<Col>::new(0),
+                rows: Len::<Row>::new(rows.iter().max().map_or(0, |last| last + 1)),
+                cols: Len::<Col>::ONE,
+                cells: rows.iter().map(cell).collect(),
+            },
+        })
+    };
+    let mut state = TrameState::new();
+    let all: Vec<u32> = (0..cap + 5).collect();
+    let before = state.undo_depth();
+    paste(&mut state, &all);
+    state.handle_command(TrameCommand::CommitEdit);
+    assert_eq!(state.undo_depth(), before + 1);
+    for row in [0, cap - 1, cap, cap + 4] {
+        assert_eq!(read_cell(&mut state, row, 0), row.to_string());
+    }
+
+    let mut state = TrameState::new();
+    paste(&mut state, &[0, 2 * cap, 3]);
+    assert_eq!(read_cell(&mut state, 0, 0), "0");
+    assert_eq!(read_cell(&mut state, 3, 0), "3");
+    assert_eq!(read_cell(&mut state, 2 * cap, 0), "");
+    assert_eq!(state.index.row_len().get(), 4, "no line for the far cell");
+}
+
 /// A paste that carries a style onto a cell short of a line says so, even
 /// when the value it pastes is empty (`TRAME-243`).
 #[test]

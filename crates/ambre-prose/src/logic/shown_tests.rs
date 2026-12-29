@@ -38,12 +38,11 @@ fn read(state: &mut ProseState, (anchor, focus): (Spot, Spot)) -> ActiveMarks {
     marks.expect("the marks of the selection")
 }
 
-fn bold(state: &mut ProseState, (anchor, focus): (Spot, Spot), action: MarkAction) {
-    let out = state.handle_command(ProseCommand::FormatSelection {
+fn bold(state: &mut ProseState, (anchor, focus): (Spot, Spot)) {
+    let out = state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor,
         focus,
         key: MarkRoot::Bold.key(),
-        action,
     });
     assert!(out.update.is_some(), "the weight is written");
 }
@@ -131,11 +130,11 @@ fn a_paragraph_reads_the_colour_and_the_line_of_its_style() {
 fn bold_off_in_a_heading_sets_the_regular_weight() {
     let (mut state, block) = titled(H1);
     let (two, all) = (spots(block, 0, 2), spots(block, 0, 5));
-    bold(&mut state, two, MarkAction::Remove);
+    bold(&mut state, two);
     assert_eq!(read(&mut state, two).bold, TriState::Off);
     assert_eq!(read(&mut state, all).bold, TriState::Mixed);
     assert_eq!(drawn(&state, block), [Some(Weight::Regular)]);
-    bold(&mut state, all, MarkAction::Apply);
+    bold(&mut state, all);
     assert_eq!(read(&mut state, all).bold, TriState::On);
     assert_eq!(drawn(&state, block), []);
 }
@@ -145,9 +144,9 @@ fn bold_off_in_a_heading_sets_the_regular_weight() {
 fn bold_off_in_a_paragraph_leaves_no_mark() {
     let (mut state, block) = titled(ParagraphKind::Body);
     let all = spots(block, 0, 5);
-    bold(&mut state, all, MarkAction::Apply);
+    bold(&mut state, all);
     assert_eq!(drawn(&state, block), [Some(Weight::Bold)]);
-    bold(&mut state, all, MarkAction::Remove);
+    bold(&mut state, all);
     assert_eq!(drawn(&state, block), []);
 }
 
@@ -227,13 +226,11 @@ fn turn(
     state: &mut ProseState,
     (anchor, focus): (Spot, Spot),
     root: MarkRoot,
-    action: MarkAction,
 ) -> crate::logic::outcome::ProseOutcome {
-    state.handle_command(ProseCommand::FormatSelection {
+    state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor,
         focus,
         key: root.key(),
-        action,
     })
 }
 
@@ -277,14 +274,14 @@ fn a_text_turns_off_what_its_style_gives() {
     let (two, all) = (spots(block, 0, 2), spots(block, 0, 5));
     assert_eq!(shown(&mut state, all), [TriState::On; 3]);
     for root in LOOKS {
-        let out = turn(&mut state, two, root, MarkAction::Remove);
+        let out = turn(&mut state, two, root);
         assert!(out.update.is_some(), "{root:?} off writes");
     }
     assert_eq!(shown(&mut state, two), [TriState::Off; 3]);
     assert_eq!(shown(&mut state, all), [TriState::Mixed; 3]);
     assert_eq!(looks(&state, block), [[false; 3], [true; 3]]);
     for root in LOOKS {
-        turn(&mut state, all, root, MarkAction::Apply);
+        turn(&mut state, all, root);
     }
     assert_eq!(looks(&state, block), [[true; 3]]);
     let body = state.body_of(&crate::logic::outcome::tree_id(block));
@@ -331,13 +328,13 @@ fn a_style_turns_off_what_it_would_take() {
 fn two_members_take_a_look_off_and_give_it_back_at_once() {
     for root in LOOKS {
         let (mut ours, block) = quoted();
-        turn(&mut ours, spots(block, 0, 4), root, MarkAction::Remove);
+        turn(&mut ours, spots(block, 0, 4), root);
         let mut theirs = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
         theirs
             .import_snapshot(&ours.export_snapshot())
             .expect("the document imports");
-        let given = turn(&mut ours, spots(block, 0, 2), root, MarkAction::Apply);
-        let taken = turn(&mut theirs, spots(block, 1, 5), root, MarkAction::Remove);
+        let given = turn(&mut ours, spots(block, 0, 2), root);
+        let taken = turn(&mut theirs, spots(block, 1, 5), root);
         theirs.apply_remote(&given.update.expect("our operations"));
         ours.apply_remote(&taken.update.expect("their operations"));
         assert_eq!(looks(&ours, block), looks(&theirs, block), "{root:?}");

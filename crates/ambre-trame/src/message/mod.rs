@@ -35,6 +35,8 @@ mod number_pattern;
 
 /// The charts and the pictures over the cells.
 mod floating;
+/// The pivot tables: what a user asks of one, and what the panel shows.
+mod pivot;
 /// The cell styles, the filters and the number formats.
 mod style;
 /// The source, stored and display forms of a cell text.
@@ -46,9 +48,9 @@ pub use ambre_core::{Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
     ChartPicture, CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession,
-    Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize, MergeLines,
-    NameEntry, NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch, PaperSize,
-    PdfExport, PictureTarget, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
+    EndOf, Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize,
+    MergeLines, NameEntry, NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
+    PaperSize, PdfExport, PictureTarget, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
     ProtectionTerms, ProtectionWrite, Selected, SelectionKind, SheetName, SheetNameKey,
     SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow, TrameCommand, TrameExport,
     TrameImport, TrameInterop, WorkbookImport, export_stopped, inserted_lines,
@@ -74,9 +76,16 @@ pub use floating::{
     FloatingPlace, FloatingSheet, FloatingView, FloatingWrite, LineNames, SeriesChange, SeriesIn,
     SeriesShown, SeriesView, SourceView, StackEnd,
 };
+pub use pivot::{
+    ColumnHolds, LabelKept, PivotArea, PivotBlocker, PivotColumnView, PivotField, PivotFieldView,
+    PivotFigure, PivotLabel, PivotLabelView, PivotLabels, PivotOrigin, PivotPart, PivotPlace,
+    PivotShare, PivotSheet, PivotSource, PivotStanding, PivotTotals, PivotUnread, PivotValueView,
+    PivotView, PivotWrite, SourceGrows,
+};
 pub use style::{
     BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
-    CELL_FONT_SIZE_MIN, CellFormat, CellHAlign, CellStyle, CellVAlign, Decimals, DecimalsStep,
-    FilterKind, FilterOp, Grouping, Slant, Strikethrough, StylePatch, Underline, Weight, Wrapping,
+    CELL_FONT_SIZE_MIN, CellFormat, CellGround, CellHAlign, CellStyle, CellVAlign, Decimals,
+    DecimalsStep, FilterKind, FilterOp, Grouping, Slant, Strikethrough, StylePatch, StyleToggle,
+    Underline, Weight, Wrapping,
 };
 pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm, literal_of};

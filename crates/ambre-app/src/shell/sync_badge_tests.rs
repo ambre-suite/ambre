@@ -28,6 +28,7 @@ async fn the_badge_follows_the_link_after_a_tick() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     });
     let container = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&container).unwrap();
@@ -44,6 +45,7 @@ async fn the_badge_follows_the_link_after_a_tick() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Offline");
@@ -63,6 +65,7 @@ async fn a_change_the_cap_refused_reads_not_saved_until_the_hold_clears() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     };
     let status = RwSignal::new(ChromeStatus {
         held: crate::CapHold::Mine,
@@ -126,6 +129,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     });
     let container = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&container).unwrap();
@@ -145,6 +149,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Offline");
@@ -154,6 +159,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Syncing");
@@ -163,6 +169,7 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     });
     leptos::task::tick().await;
     assert!(container.query_selector(".ambre-sync").unwrap().is_none());
@@ -226,4 +233,50 @@ fn the_sync_label_and_the_chord_appear_with_the_width() {
     assert_eq!(shown_at(600), (true, false), "the narrowest tablet");
     assert_eq!(shown_at(1024), (true, false), "the widest tablet");
     assert_eq!(shown_at(1025), (true, true), "the narrowest desktop");
+}
+
+/// `CHROME-757`: while the edits do not reach the relay, the header reads Not
+/// saved, and its tooltip says where they are and what sends them.
+#[wasm_bindgen_test]
+async fn edits_that_do_not_leave_read_not_saved() {
+    use crate::chrome_status::Saves;
+    let at = |saves| ChromeStatus {
+        hydrating: Hydration::Idle,
+        connected: ambre_core::LinkState::Connected,
+        held: crate::CapHold::Clear,
+        gone: None,
+        refused: None,
+        saves,
+    };
+    let status = RwSignal::new(at(Saves::Kept));
+    let container = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&container).unwrap();
+    let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+    StoredValue::new_local(mount_to(
+        target,
+        move || view! { <SyncBadge status=status.into() shown=SyncShown::OnTrouble /> },
+    ));
+    for (saves, title) in [
+        (Saves::Retries, "by itself"),
+        (Saves::Stopped, "a reload of the page sends them"),
+        (Saves::Barred, "on this device alone"),
+    ] {
+        status.set(at(saves));
+        leptos::task::tick().await;
+        let badge = container
+            .query_selector(".ambre-sync-held")
+            .unwrap()
+            .unwrap();
+        assert_eq!(badge.text_content().unwrap(), "Not saved");
+        assert!(badge.get_attribute("title").unwrap().contains(title));
+    }
+    status.set(at(Saves::Kept));
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-sync-held")
+            .unwrap()
+            .is_none()
+    );
+    container.remove();
 }

@@ -173,6 +173,15 @@ class Fixture(unittest.TestCase):
                          contracts.stated_counts(verification[0].joined))
         self.assertEqual(3 + 3 + 6 + 7, spec_answers.answer_words(FIXTURE))
 
+    def test_a_number_past_999_is_a_row_and_a_citation(self) -> None:
+        # A prefix that spent its three digits goes on with four. A reader that
+        # stops at three skips the rule and says nothing.
+        row = "| `MURMURE-1000` | `POST` | One rule. | none | verified |"
+        found = corpus.CONTRACT_ROW.match(row)
+        self.assertIsNotNone(found)
+        self.assertEqual(found["id"], "MURMURE-1000")
+        self.assertEqual(spec_code.RULE_ID.findall(row), ["MURMURE-1000"])
+
     def test_one_text_is_parsed_once(self) -> None:
         self.assertIs(corpus.parse(FIXTURE), corpus.read(self.path))
         self.assertIs(corpus.as_document(FIXTURE), corpus.as_document(self.doc))

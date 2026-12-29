@@ -159,6 +159,56 @@ fn text_compares_whatever_its_case() {
     }
 }
 
+/// A formula orders two texts as a sort does. Of two texts `=` calls
+/// different, one comes first (`TRAME-444`).
+#[test]
+fn a_formula_orders_texts_as_a_sort_does() {
+    for (src, expect) in [
+        ("\"\u{c9}mile\"<\"Eric\"", "true"),
+        ("\"\u{e9}\">\"z\"", "false"),
+        ("\"\u{e9}\">\"e\"", "true"),
+        ("\"\u{e9}\"=\"e\"", "false"),
+        ("\"\u{e9}\"<=\"\u{c9}\"", "true"),
+        // One accent, spelled as one character and as two.
+        ("\"\u{e9}\"=\"e\u{301}\"", "false"),
+        ("\"\u{e9}\">\"e\u{301}\"", "true"),
+        ("\"\u{e9}\"<\"e\u{301}\"", "false"),
+    ] {
+        assert_eq!(
+            eval_with_cells(src, 1, HashMap::default()),
+            expect,
+            "formula: ={src}"
+        );
+    }
+}
+
+/// A criterion with an order agrees with the operators, over the same column
+/// (`TRAME-444`).
+#[test]
+fn a_criterion_orders_texts_as_a_sort_does() {
+    for (criterion, count, sum) in [
+        (">=e", "3", "14"),
+        ("<e", "1", "1"),
+        (">\u{e9}", "2", "12"),
+        ("<=\u{e9}", "2", "3"),
+        ("<f", "3", "7"),
+    ] {
+        let mut cells = HashMap::default();
+        for (row, name) in (0_u32..).zip(["d", "\u{e9}", "\u{c9}mile", "z"]) {
+            cells.insert(cell(row, 0), CellValue::Text(name.to_owned()));
+            cells.insert(cell(row, 1), CellValue::Number(f64::from(1 << row)));
+        }
+        let counted = format!("COUNTIF(A1:A4,\"{criterion}\")");
+        assert_eq!(
+            eval_with_cells(&counted, 3, cells.clone()),
+            count,
+            "={counted}"
+        );
+        let summed = format!("SUMIF(A1:A4,\"{criterion}\",B1:B4)");
+        assert_eq!(eval_with_cells(&summed, 3, cells), sum, "={summed}");
+    }
+}
+
 #[test]
 fn booleans_order_false_before_true() {
     // Ordering two booleans used to be `#VALUE!`, which left `=A1<TRUE` on a

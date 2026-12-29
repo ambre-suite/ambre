@@ -17,11 +17,14 @@ mod chart;
 mod map;
 /// The book and its sheets, cells and styles.
 mod model;
+/// The pivot tables taken off the cells that show them.
+#[cfg(feature = "codec")]
+mod pivot;
 
 pub use chart::{BlockEnd, BookChart, BookSeries, ChartBlock, SeriesAlong};
 #[cfg(feature = "codec")]
 pub use map::{book_of, workbook_of};
 pub use model::{
-    Book, BookCell, BookContent, BookSheet, QUOTE_PREFIX, StyleBytes, TrameCellStyle, TrameFormat,
-    TrameStyle,
+    Book, BookCell, BookContent, BookPivot, BookSheet, QUOTE_PREFIX, StyleBytes, TrameCellStyle,
+    TrameFormat, TrameStyle,
 };

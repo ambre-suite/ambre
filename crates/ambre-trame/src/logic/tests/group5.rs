@@ -384,7 +384,7 @@ fn filter_values_list_each_case_once_and_together() {
     let [TrameEvent::ColumnValues { values, .. }] = &out.display[..] else {
         panic!("expected ColumnValues")
     };
-    assert_eq!(values, &vec!["A", "a", "B", "b"]);
+    assert_eq!(values, &vec!["a", "A", "b", "B"]);
 }
 
 /// A condition compares text whatever its case, as Excel does: equality, the

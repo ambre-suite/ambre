@@ -47,7 +47,7 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     (
         "crates/ambre-toile/src/logic/state/bodies.rs",
         "ambre_toile::ui::text_press",
-        "a press on a switch goes on or off by the rule the button shows, read over the texts Logic holds (TOILE-UI-608)",
+        "a press on a switch goes on or off by the rule the button shows, read over the texts Logic holds",
     ),
     (
         "crates/ambre-toile/src/logic/state/bodies.rs",

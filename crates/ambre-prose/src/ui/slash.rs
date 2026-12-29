@@ -339,11 +339,23 @@ impl ProseUiState {
             });
     }
 
-    /// The bottom of the line holding a place, on the canvas.
+    /// The bottom of the line holding a place, on the canvas. A header, a
+    /// footer and a note stand outside the flow, each at its own place on a
+    /// page.
     pub(crate) fn under(&self, (block, offset): Spot) -> Option<Point<Px<View>>> {
         let run = self.run_of(block)?;
         let caret = run.caret_box_at(self.to_laid(block, offset), Affinity::Downstream);
         let (x, y0, y1) = (caret.x0 as f32, caret.y0 as f32, caret.y1 as f32);
+        if self.reading_rank(block).is_none() {
+            let (page, top) = self.aside_top(block)?;
+            let left = self.part(page).sheet.margin_left + run.indent();
+            return Some(self.column.doc_to_screen(
+                &self.viewport,
+                page,
+                left + Px::<Doc>::new(x),
+                top + Px::<Doc>::new(y1),
+            ));
+        }
         // The top picks the page, so a line that ends a page stays on it.
         let top = self.run_to_screen(block, Point::new(Px::<Doc>::new(x), Px::<Doc>::new(y0)))?;
         let height = Px::<View>::new((y1 - y0) * self.viewport.scale());

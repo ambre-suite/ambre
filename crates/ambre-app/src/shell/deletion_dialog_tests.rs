@@ -3,6 +3,7 @@ use ambre_bus::{
     AuthFailure, Consent, DeletionAsk, DeletionPlan, DeletionStep, Request, RestCommand, RestEvent,
     Role,
 };
+use ambre_bus::{MemberInfo, MemberStanding};
 use ambre_client_core::{AccountEnd, SettingChange};
 use ambre_core::{Count, Seq};
 use ambre_logic::app::{LogicCommand, UiEvent};
@@ -224,7 +225,7 @@ async fn a_shared_document_goes_to_another_owner_first() {
 }
 
 /// `CHROME-681`: a document goes to the trash with one press. A space and a
-/// private channel, which no trash keeps, ask first: a cancel sends nothing,
+/// private channel, which others lose too, ask first: a cancel sends nothing,
 /// and each goes by its own route.
 #[wasm_bindgen_test]
 async fn a_delete_of_a_space_or_a_channel_asks_first() {

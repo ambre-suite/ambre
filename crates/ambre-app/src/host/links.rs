@@ -25,6 +25,37 @@ pub(crate) fn open_address(url: &ambre_core::LinkUrl) {
     }
 }
 
+/// The message `url` names, when it is a link of this page's own origin
+/// (the Murmure message links spec). Such a link opens in the page. A peer wrote it, and it
+/// holds identifiers alone.
+pub(crate) fn message_link_in(
+    url: &ambre_core::LinkUrl,
+) -> Option<ambre_murmure::ui::message_link::MessageLink> {
+    let origin = web_sys::window()?.location().origin().ok()?;
+    ambre_murmure::ui::message_link::MessageLink::read_address(url.as_str(), &origin)
+}
+
+/// Put the address of `path` on the clipboard, on the origin of the page. The
+/// user reads `said` once the browser took it, or that it did not.
+pub(crate) fn copy_address(path: &str, toasts: ambre_chrome::Toasts, said: String) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Ok(origin) = window.location().origin() else {
+        return;
+    };
+    let written = window
+        .navigator()
+        .clipboard()
+        .write_text(&format!("{origin}{path}"));
+    wasm_bindgen_futures::spawn_local(async move {
+        match wasm_bindgen_futures::JsFuture::from(written).await {
+            Ok(_) => toasts.success(said),
+            Err(_) => toasts.error(ambre_chrome::commands::tr!("The link was not copied.")),
+        }
+    });
+}
+
 /// Open the empty window the presenter view of a board fills
 /// (toile-presentation). It opens no address: the page mounts the window's
 /// content itself, so nothing a peer wrote is opened here. The name makes a

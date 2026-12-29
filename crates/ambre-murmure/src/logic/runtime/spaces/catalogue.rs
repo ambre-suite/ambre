@@ -2,8 +2,9 @@
 //! channels specs). A channel is created, joined, deleted, left or revoked
 //! here.
 
+use super::removals::{Leaving, Removal};
 use super::*;
-use crate::message::{PrivateChannelDraft, SpaceCommand, SpaceEvent};
+use crate::message::{MurmureEvent, PrivateChannelDraft, SpaceCommand, SpaceEvent};
 use crate::{ChannelState, ChannelType, Listing};
 use ambre_bus::{ApiFailure, SealedChannelKey};
 use ambre_bus::{Role, SyncCommand};
@@ -32,6 +33,7 @@ impl<D> Runtime<D> {
             command,
             SpaceCommand::AddCategory { .. }
                 | SpaceCommand::CreatePublicChannel { .. }
+                | SpaceCommand::PlaceChannel { .. }
                 | SpaceCommand::DeleteChannel { .. }
         );
         if writes
@@ -68,6 +70,10 @@ impl<D> Runtime<D> {
                     Err(error) => tracing::warn!("Logic: category refused: {error}"),
                 }
             }
+            SpaceCommand::PlaceChannel {
+                channel_id,
+                placing,
+            } => self.place_public(space_id, channel_id, &placing),
             SpaceCommand::CreatePublicChannel { draft, now } => {
                 let channel_id = draft.channel_id;
                 if !admin {
@@ -115,32 +121,28 @@ impl<D> Runtime<D> {
                     Err(error) => self.channel_failed(space_id, channel_id, &error),
                 }
             }
-            SpaceCommand::DeleteChannel { channel_id } => {
-                // Only the relay knows who owns the channel. Nothing changes
-                // here before its answer, so a refusal leaves the channel
-                // whole.
-                self.deleting.insert(channel_id, space_id);
-                // A public channel leaves the catalogue under the removal the
-                // Sync worker signs (`MURMURE-893`).
-                let listed = space
-                    .state
-                    .catalogue()
-                    .iter()
-                    .any(|entry| entry.channel_id == channel_id);
-                self.ask(SyncCommand::DeleteChannel {
-                    channel_id,
-                    catalogue: listed.then_some(space_id),
-                });
+            SpaceCommand::DeleteChannel { channel_id, now } => {
+                let listed = space.state.sealed_key(channel_id).is_ok();
+                if listed && space.role != Role::Owner {
+                    let cause = "only an owner of the space deletes a public channel";
+                    return self.channel_failed(space_id, channel_id, &cause);
+                }
+                // Only the relay knows who owns a private channel. The view
+                // sees no change before its answer.
+                self.deleting.insert(channel_id, (space_id, now));
+                self.mark_channel_deleted(space_id, channel_id, now);
+                self.ask(SyncCommand::DeleteChannel { channel_id });
             }
             SpaceCommand::LeaveChannel { channel_id } => {
                 // As with a delete, nothing changes before the relay answers.
                 // The leave names the documents of the sealed `meta`, so a
                 // closed channel opens first (`SYNC-320`).
-                self.leaving.insert(channel_id, space_id);
-                self.remove_from_channel(channel_id, super::removals::Removal::Leave);
+                self.leaving.insert(channel_id, Leaving::Channel(space_id));
+                self.remove_from_channel(channel_id, Removal::Leave);
             }
             SpaceCommand::RefreshPresence { now } => {
                 let expired = space.roster.tick(now);
+                self.date_deletes(space_id, now);
                 self.send_presence(space_id);
                 if expired {
                     self.show_members(space_id);
@@ -156,72 +158,7 @@ impl<D> Runtime<D> {
     /// which reads them once its subscription holds (`SYNC-150`).
     pub(super) fn space_live(&mut self, space_id: Id<Space>) {
         self.send_presence(space_id);
-        self.check_catalogue(space_id);
-    }
-
-    /// Ask the relay which channels it holds as public in the space. A space
-    /// admin then drops an entry that outlived its channel (the Murmure
-    /// spaces spec). A viewer writes no catalogue, and an empty one has
-    /// nothing to drop.
-    fn check_catalogue(&mut self, space_id: Id<Space>) {
-        let Some(space) = self.spaces.get_mut(&space_id) else {
-            return;
-        };
-        let listed: Vec<Id<Channel>> = space
-            .state
-            .catalogue()
-            .iter()
-            .map(|entry| entry.channel_id)
-            .collect();
-        if space.role == Role::Viewer || listed.is_empty() {
-            return;
-        }
-        space.checked = Some(listed);
-        self.ask(SyncCommand::ListSpaceChannels { space_id });
-    }
-
-    /// The relay's channels of the space. Unlist each entry checked when
-    /// this client asked and absent from the answer. Its removal must be one
-    /// an owner of the space signed (`MURMURE-892`). An entry the
-    /// relay leaves out with no such removal stays: the relay alone takes
-    /// no entry out (audit W450).
-    pub fn space_channels(
-        &mut self,
-        space_id: Id<Space>,
-        channels: &[Id<Channel>],
-        removed: &[Id<Channel>],
-    ) {
-        let Some(space) = self.spaces.get_mut(&space_id) else {
-            return;
-        };
-        let Some(checked) = space.checked.take() else {
-            return;
-        };
-        let mut deltas = Vec::new();
-        for channel_id in checked.into_iter().filter(|id| !channels.contains(id)) {
-            if !removed.contains(&channel_id) {
-                tracing::warn!(
-                    "Logic: the relay lists no channel {channel_id} of space {space_id}, and no signed removal: the entry stays"
-                );
-                continue;
-            }
-            match space.state.unlist_channel(channel_id) {
-                Ok(Some(delta)) => deltas.push(delta),
-                Ok(None) => {}
-                Err(error) => tracing::warn!("Logic: unlisting {channel_id} failed: {error}"),
-            }
-        }
-        if deltas.is_empty() {
-            return;
-        }
-        for payload in deltas {
-            self.ask(SyncCommand::SendUpdate {
-                document_id: space_id.document_id(),
-                payload,
-                summary: None,
-            });
-        }
-        self.show_catalogue(space_id);
+        self.review_deletes(space_id);
     }
 
     /// Ask the relay for a new channel, and hold it until the relay answers.
@@ -327,6 +264,16 @@ impl<D> Runtime<D> {
                 summary: None,
             });
         }
+        // The creator knows the name. The listing asked on this answer can
+        // leave before the key of `meta` is kept, and then opens no name.
+        self.emit(UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::Named {
+                name: channel.name(),
+            },
+        });
+        // The view places no channel whose topic and category it never read.
+        self.show_placing(channel_id, &channel);
         self.hold_created(channel);
         self.emit(UiEvent::Space {
             space_id,
@@ -348,28 +295,20 @@ impl<D> Runtime<D> {
         self.open_channel(channel_id);
     }
 
-    /// The relay deleted the channel: drop it, open or opening, and end the
-    /// session of each document, so the Sync worker forgets their keys. A
-    /// public one leaves the catalogue.
+    /// The relay put the channel in the trash: drop it, open or opening. The
+    /// session of each document ends, so the Sync worker forgets their keys. A
+    /// public one leaves the catalogue the view shows.
     pub fn channel_deleted(&mut self, channel_id: Id<Channel>) {
-        let Some(space_id) = self.deleting.remove(&channel_id) else {
+        let Some((space_id, now)) = self.deleting.remove(&channel_id) else {
             return;
         };
+        let meta = self.meta_held(channel_id);
         self.drop_channel(channel_id);
-        if let Some(space) = self.spaces.get_mut(&space_id) {
-            match space.state.unlist_channel(channel_id) {
-                Ok(Some(delta)) => self.ask(SyncCommand::SendUpdate {
-                    document_id: space_id.document_id(),
-                    payload: delta,
-                    summary: None,
-                }),
-                Ok(None) => {}
-                Err(error) => tracing::warn!("Logic: unlisting {channel_id} failed: {error}"),
-            }
-        }
+        self.mark_channel_deleted(space_id, channel_id, now);
+        self.note_trashed(space_id, channel_id);
         self.emit(UiEvent::Space {
             space_id,
-            event: SpaceEvent::ChannelDeleted { channel_id },
+            event: SpaceEvent::ChannelDeleted { channel_id, meta },
         });
         self.show_catalogue(space_id);
     }
@@ -377,20 +316,31 @@ impl<D> Runtime<D> {
     /// The relay removed this user from the channel: drop it as a delete
     /// does. The catalogue keeps a public one, for the next member to join.
     pub fn channel_left(&mut self, channel_id: Id<Channel>) {
-        let Some(space_id) = self.leaving.remove(&channel_id) else {
+        let Some(leaving) = self.leaving.remove(&channel_id) else {
             return;
         };
         self.drop_channel(channel_id);
-        self.emit(UiEvent::Space {
-            space_id,
-            event: SpaceEvent::ChannelLeft { channel_id },
+        self.emit(match leaving {
+            Leaving::Channel(space_id) => UiEvent::Space {
+                space_id,
+                event: SpaceEvent::ChannelLeft { channel_id },
+            },
+            Leaving::Direct(_) => UiEvent::Channel {
+                channel_id,
+                event: crate::message::MurmureEvent::Left,
+            },
         });
     }
 
     /// The relay removed this user from `document_id`. Is it a space held
-    /// here? Then the user left it, an owner removed them, or it was deleted.
-    /// The space closes, and the view learns it (the Murmure spaces spec).
+    /// here? Then the user left it, or an owner removed them. The space
+    /// closes, and the view learns it (the Murmure spaces spec).
     pub fn space_revoked(&mut self, document_id: Id<Document>) {
+        self.lose_space(document_id, SpaceEvent::Left);
+    }
+
+    /// Close the space `document_id` holds, if any, and tell the view `why`.
+    pub(super) fn lose_space(&mut self, document_id: Id<Document>, why: SpaceEvent) {
         let space_id = Id::<Space>::from_document(document_id);
         if !self.spaces.contains_key(&space_id) && !self.space_opening.contains_key(&space_id) {
             return;
@@ -398,7 +348,7 @@ impl<D> Runtime<D> {
         self.close_space(space_id);
         self.emit(UiEvent::Space {
             space_id,
-            event: SpaceEvent::Left,
+            event: why,
         });
     }
 
@@ -408,7 +358,50 @@ impl<D> Runtime<D> {
     /// delete asked here ends on the notice, so an answer lost after it keeps
     /// nothing.
     pub fn channel_revoked(&mut self, document_id: Id<Document>) {
+        self.lose_channel(document_id, crate::message::MurmureEvent::Left);
+    }
+
+    /// Drop the channel whose `meta` is `document_id`, if any, and tell the
+    /// view `why`.
+    pub(super) fn lose_channel(
+        &mut self,
+        document_id: Id<Document>,
+        why: crate::message::MurmureEvent,
+    ) {
         let meta = Id::<Meta>::from_document(document_id);
+        let Some(channel_id) = self.channel_held_by(meta) else {
+            return;
+        };
+        if self.leaving.contains_key(&channel_id) {
+            return self.channel_left(channel_id);
+        }
+        if self.deleting.contains_key(&channel_id) {
+            return self.channel_deleted(channel_id);
+        }
+        self.drop_channel(channel_id);
+        self.emit(UiEvent::Channel {
+            channel_id,
+            event: why,
+        });
+    }
+
+    /// The `meta` of a channel held here, open, opening or closed.
+    fn meta_held(&self, channel_id: Id<Channel>) -> Option<Id<Meta>> {
+        let open = self.channels.get(&channel_id).map(|c| c.meta_id());
+        let opening = || {
+            let opening = self.opening.get(&channel_id)?.as_ref()?;
+            Some(opening.meta_id())
+        };
+        let closed = || {
+            self.closed_channels
+                .get(&channel_id)
+                .map(|closed| closed.meta())
+        };
+        open.or_else(opening).or_else(closed)
+    }
+
+    /// The channel held here whose `meta` is `meta`, open, opening or closed.
+    pub(super) fn channel_held_by(&self, meta: Id<Meta>) -> Option<Id<Channel>> {
         let open = self
             .channels
             .iter()
@@ -423,23 +416,10 @@ impl<D> Runtime<D> {
         let closed = || {
             self.closed_channels
                 .iter()
-                .find(|(_, c)| c.holds(document_id))
+                .find(|(_, c)| c.holds(meta.document_id()))
                 .map(|(id, _)| *id)
         };
-        let Some(channel_id) = open.or_else(opening).or_else(closed) else {
-            return;
-        };
-        if self.leaving.contains_key(&channel_id) {
-            return self.channel_left(channel_id);
-        }
-        if self.deleting.contains_key(&channel_id) {
-            return self.channel_deleted(channel_id);
-        }
-        self.drop_channel(channel_id);
-        self.emit(UiEvent::Channel {
-            channel_id,
-            event: crate::message::MurmureEvent::Left,
-        });
+        open.or_else(opening).or_else(closed)
     }
 
     /// Drop a channel, open, opening or closed, with its read cursors. The
@@ -468,11 +448,23 @@ impl<D> Runtime<D> {
         if self.direct.remove(&channel_id).is_some() {
             return self.direct_refused(channel_id, &failure);
         }
+        // A refusal changed nothing. With no answer the relay may have deleted
+        // the channel, so its entry keeps the date (`MURMURE-965`).
+        if let Some((space_id, _)) = self.deleting.get(&channel_id).copied()
+            && matches!(failure, ApiFailure::Relay { .. })
+        {
+            self.unmark_channel_deleted(space_id, channel_id);
+        }
+        let left = match self.leaving.remove(&channel_id) {
+            Some(Leaving::Direct(line)) => return self.leave_failed(channel_id, line, &failure),
+            Some(Leaving::Channel(space_id)) => Some(space_id),
+            None => None,
+        };
         let space_id = match (
             self.creating.remove(&channel_id),
             self.joining.remove(&channel_id),
-            self.deleting.remove(&channel_id),
-            self.leaving.remove(&channel_id),
+            self.deleting.remove(&channel_id).map(|(space, _)| space),
+            left,
         ) {
             (Some(creating), ..) => creating.space_id,
             (None, Some(space_id), ..)

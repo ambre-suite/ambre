@@ -199,6 +199,38 @@ fn used_range_query_answers_the_used_range_and_writes_nothing() {
     );
 }
 
+/// `TRAME-UI-388`: the end of the content is asked of the whole sheet. A
+/// cleared cell is no content, and an empty row or sheet has no end.
+#[test]
+fn the_end_of_the_content_is_read_on_the_whole_sheet() {
+    use crate::message::EndOf;
+    let end = |state: &mut TrameState, within, row| {
+        let from = CellPos::new(Pos::new(row), Pos::new(1));
+        let mode = ambre_commands::SelectionMode::Move;
+        let asked = state.handle_command(TrameCommand::RequestContentEnd { within, from, mode });
+        assert!(asked.update.is_none(), "a query writes nothing");
+        match &asked.display[..] {
+            [] => None,
+            [TrameEvent::ContentEnd { at, .. }] => Some((at.row.get(), at.col.get())),
+            other => panic!("one answer at most: {other:?}"),
+        }
+    };
+    let mut state = TrameState::new();
+    assert_eq!(end(&mut state, EndOf::Sheet, 0), None);
+    for (row, col, text) in [
+        (4, 9, "far right"),
+        (999, 9, "last"),
+        (999, 3, "left of it"),
+        (1200, 5, "cleared below"),
+        (1200, 5, ""),
+    ] {
+        state.enter_text(Pos::new(row), Pos::new(col), text.to_owned());
+    }
+    assert_eq!(end(&mut state, EndOf::Sheet, 0), Some((999, 9)));
+    assert_eq!(end(&mut state, EndOf::Row, 4), Some((4, 9)));
+    assert_eq!(end(&mut state, EndOf::Row, 5), None);
+}
+
 /// The sort dialog opens over the range the sort orders (`TRAME-UI-101`). A
 /// whole-row band reaches Logic with no column extent, and the reply spans the
 /// used width, which is the rectangle `SortSelectionMulti` then orders.

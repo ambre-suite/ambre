@@ -601,6 +601,31 @@ impl From<&Id<Element>> for Id<Chart> {
     }
 }
 
+/// One pivot table of a Trame sheet (`trame-schema`).
+pub enum Pivot {}
+impl sealed::Sealed for Pivot {}
+impl Entity for Pivot {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PivotId");
+    type Repr = String;
+}
+
+/// One column of the source of a pivot table, named by its line
+/// (`trame-schema`).
+pub enum PivotColumn {}
+impl sealed::Sealed for PivotColumn {}
+impl Entity for PivotColumn {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PivotColumnId");
+    type Repr = String;
+}
+
+/// One figure of a pivot table (`trame-schema`).
+pub enum PivotValue {}
+impl sealed::Sealed for PivotValue {}
+impl Entity for PivotValue {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PivotValueId");
+    type Repr = String;
+}
+
 /// One series of a chart, named by the line of the sheet it reads
 /// (`trame-schema`).
 pub enum ChartLine {}

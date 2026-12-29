@@ -23,6 +23,16 @@ pub const READY: [&str; 5] = [
     "\"No. \"0000",
 ];
 
+ambre_core::define_flag! {
+    /// Whether the form of a pattern of one's own shows under the format list
+    /// (`TRAME-UI-385`).
+    pub enum OwnForm {
+        /// It waits behind the last row of the list.
+        Away,
+        Shown,
+    }
+}
+
 /// What the form decides from.
 #[derive(Clone, Default, PartialEq)]
 #[cfg_attr(test, derive(Debug))]
@@ -35,6 +45,8 @@ pub struct State {
     /// What the user wrote and did not apply yet.
     typed: Option<String>,
     answer: Option<PatternTry>,
+    /// Whether the user chose the last row of the format list.
+    chosen: OwnForm,
 }
 
 /// What happened to the form.
@@ -45,6 +57,10 @@ pub enum Msg {
     MarksShown(PatternMarks),
     /// The active cell moved, or took another format.
     CellShown(CellFormat),
+    /// The last row of the format list, a pattern of one's own.
+    OwnPicked,
+    /// Another row of the list: this family goes to the cells.
+    FamilyPicked(CellFormat),
     /// The Logic thread tried a pattern.
     Tried(PatternTry),
     /// A key in the field.
@@ -70,12 +86,22 @@ impl State {
                     CellFormat::Custom(pattern) => pattern,
                     _ => String::new(),
                 };
+                self.chosen = OwnForm::Away;
                 // The cell took what the user applied. Any other change keeps
                 // what they wrote (`CHROME-695`).
                 if self.typed.is_some() && self.stored() == self.cell {
                     self.typed = None;
                 }
                 self.ask()
+            }
+            Msg::OwnPicked => {
+                self.chosen = OwnForm::Shown;
+                self.ask()
+            }
+            Msg::FamilyPicked(family) => {
+                self.typed = None;
+                self.chosen = OwnForm::Away;
+                Some(gives(family))
             }
             Msg::Tried(answer) => {
                 self.answer = Some(answer);
@@ -103,6 +129,7 @@ impl State {
             }
             Msg::GeneralPressed => {
                 self.typed = None;
+                self.chosen = OwnForm::Away;
                 Some(gives(CellFormat::General))
             }
         }
@@ -114,6 +141,17 @@ impl State {
         (!pattern.trim().is_empty()).then(|| TrameCommand::TryPattern {
             pattern: Redacted::new(pattern),
         })
+    }
+
+    /// Whether the form shows: the user chose it, the cell holds a pattern, or
+    /// a text waits for Apply (`TRAME-UI-385`).
+    #[must_use]
+    pub fn shows(&self) -> OwnForm {
+        if self.typed.is_some() || !self.cell.is_empty() {
+            OwnForm::Shown
+        } else {
+            self.chosen
+        }
     }
 
     /// The text of the field.

@@ -6864,6 +6864,11 @@ enum PeerOp {
         nth: usize,
         bold: bool,
     },
+    /// A press on the Bold of two texts, which reads what they hold.
+    SwitchPair {
+        i: usize,
+        j: usize,
+    },
     PlaceNth {
         nth: usize,
         field: PlaceField,
@@ -7043,6 +7048,7 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         )
             .prop_map(|(op, i, j)| PeerOp::CombineNth { op, i, j }),
         (0usize..6, any::<bool>()).prop_map(|(nth, bold)| PeerOp::FormatNth { nth, bold }),
+        (0usize..6, 0usize..6).prop_map(|(i, j)| PeerOp::SwitchPair { i, j }),
         (0usize..6, 0u8..5, -80.0f64..80.0).prop_map(|(nth, field, v)| PeerOp::PlaceNth {
             nth,
             field: match field {
@@ -7205,6 +7211,10 @@ fn apply_local(
                 edit: crate::message::TextEdit::Weight(weight),
             })
         }
+        PeerOp::SwitchPair { i, j } => st.handle_command(ToileCommand::SwitchText {
+            ids: vec![nth(*i)?, nth(*j)?],
+            edit: crate::message::TextEdit::Weight(ambre_core::Weight::Bold),
+        }),
         PeerOp::PlaceNth { nth: n, field } => {
             let id = nth(*n)?;
             st.handle_command(ToileCommand::PlaceElement { id, field: *field })

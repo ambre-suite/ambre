@@ -116,37 +116,72 @@ impl SyncState {
     fn fetch_activity(&self, fetch: ActivityFetch) {
         let Some(tx) = self.event_tx.clone() else {
             crate::log::warning!("Sync: no relay on this transport, no activity answer");
+            if fetch == ActivityFetch::MarkAllReadFirst {
+                self.mark_all_read_failed(ambre_bus::ApiFailure::Local(
+                    ambre_core::LocalFailure::NoRelay,
+                ));
+            }
             return;
         };
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
         let auth = self.auth_context();
         crate::spawn(async move {
-            if fetch == ActivityFetch::MarkAllReadFirst {
-                let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                    .route("/read-cursors/mark-read");
-                let body = http::MarkReadRequest { documents: None };
-                if let Err(e) = http::post_json_auth_ok(&url, &body, auth.clone()).await {
-                    crate::log::warning!("Sync: mark all read failed: {e}");
-                }
-            }
-            let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                .route("/activity");
-            let result = http::get_json_auth::<http::ActivityResponse>(&url, auth)
-                .await
-                .map(|resp| activity_of(&resp.documents));
-            let _ = tx.send(SyncEvent::ActivityFetched { result });
+            let base = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base);
+            let result = read_activity(&base, fetch, auth).await;
+            let _ = tx.send(SyncEvent::ActivityFetched { fetch, result });
         });
     }
 
     /// The answer of [`fetch_activity`](Self::fetch_activity), on the Sync
     /// loop. A failure leaves the marks the view holds, and says so in the log.
-    pub(crate) fn activity_fetched(&self, result: Result<Vec<DocumentActivity>, http::HttpError>) {
-        match result {
-            Ok(documents) => self.send_to_logic(LogicEvent::ChannelActivity { documents }),
-            Err(message) => crate::log::warning!("Sync: activity answer failed: {message}"),
+    /// The user who asked for everything read hears of either end.
+    pub(crate) fn activity_fetched(
+        &self,
+        fetch: ActivityFetch,
+        result: Result<Vec<DocumentActivity>, http::HttpError>,
+    ) {
+        match (result, fetch) {
+            (Ok(documents), ActivityFetch::Plain) => {
+                self.send_to_logic(LogicEvent::ChannelActivity { documents });
+            }
+            (Ok(documents), ActivityFetch::MarkAllReadFirst) => {
+                self.send_to_logic(LogicEvent::ChannelActivity { documents });
+                self.send_to_logic(LogicEvent::EverythingRead);
+            }
+            (Err(error), ActivityFetch::Plain) => {
+                crate::log::warning!("Sync: activity answer failed: {error}");
+            }
+            (Err(error), ActivityFetch::MarkAllReadFirst) => {
+                self.mark_all_read_failed(error.failure());
+            }
         }
     }
+
+    fn mark_all_read_failed(&self, failure: ambre_core::ApiFailure) {
+        self.send_to_logic(LogicEvent::ApiError {
+            id: None,
+            request: ambre_bus::ApiRequest::MarkAllRead,
+            failure,
+        });
+    }
+}
+
+/// The activity answer of the relay, after the move of every cursor when
+/// `fetch` asks for one. A refused move reads no activity: nothing moved.
+async fn read_activity(
+    base: &crate::http::Url<crate::http::ApiRoot>,
+    fetch: ActivityFetch,
+    auth: http::AuthContext,
+) -> Result<Vec<DocumentActivity>, http::HttpError> {
+    if fetch == ActivityFetch::MarkAllReadFirst {
+        let body = http::MarkReadRequest { documents: None };
+        let url = base.route("/read-cursors/mark-read");
+        http::post_json_auth_ok(&url, &body, auth.clone()).await?;
+    }
+    http::get_json_auth::<http::ActivityResponse>(&base.route("/activity"), auth)
+        .await
+        .map(|resp| activity_of(&resp.documents))
 }
 
 /// Move each cursor to its number, one request per document. A refused move

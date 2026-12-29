@@ -54,7 +54,7 @@ fn an_entry_stands_once_and_a_line_between_two_parts() {
                 ..bar(locks)
             };
             let entries = bar_entries(Some(&over(kinds, locks)), &bar);
-            let once: std::collections::HashSet<_> = entries.iter().collect();
+            let once: ambre_core::hash::HashSet<_> = entries.iter().collect();
             assert_eq!(once.len(), entries.len(), "{entries:?}");
             let line = |e: &BarEntry| matches!(e, BarEntry::Rule(_));
             assert!(!entries.first().is_some_and(line) && !entries.last().is_some_and(line));
@@ -63,7 +63,7 @@ fn an_entry_stands_once_and_a_line_between_two_parts() {
     }
 }
 
-/// `TOILE-UI-164`: the word stands right after the colour that differs, and
+/// `TOILE-UI-606`: the word stands right after the colour that differs, and
 /// adds nothing else to the bar.
 #[test]
 fn a_mixed_colour_adds_its_word_alone() {

@@ -273,6 +273,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::ChannelOpenFailed { .. } => "ChannelOpenFailed",
         LogicEvent::ChannelRefused { .. } => "ChannelRefused",
         LogicEvent::ChannelActivity { .. } => "ChannelActivity",
+        LogicEvent::EverythingRead => "EverythingRead",
         LogicEvent::ChannelCreated { .. } => "ChannelCreated",
         LogicEvent::ChannelKeyResealed { .. } => "ChannelKeyResealed",
         LogicEvent::SegmentClosed { .. } => "SegmentClosed",
@@ -291,6 +292,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::SegmentFoldFailed { .. } => "SegmentFoldFailed",
         LogicEvent::AmendmentsFolded { .. } => "AmendmentsFolded",
         LogicEvent::DeltasLocked { .. } => "DeltasLocked",
+        LogicEvent::Sending { .. } => "Sending",
         LogicEvent::DeltasCapped { .. } => "DeltasCapped",
         LogicEvent::ChannelJoined { .. } => "ChannelJoined",
         LogicEvent::DirectMessageOpened { .. } => "DirectMessageOpened",
@@ -313,7 +315,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 
 /// The number of arms of `sync_variant` and of `event_variant`.
 const SYNC_VARIANTS: usize = 58;
-const EVENT_VARIANTS: usize = 73;
+const EVENT_VARIANTS: usize = 74;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -433,7 +435,11 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             visibility: ambre_core::Visibility::Private,
             name: Some(ambre_core::Validated::<ambre_core::Name>::parse("board").unwrap()),
         },
-        SyncCommand::NameChannel { meta, name: None },
+        SyncCommand::NameChannel {
+            meta,
+            name: None,
+            category: None,
+        },
         SyncCommand::JoinChannel {
             channel_id: chan,
             space_id: space,
@@ -513,10 +519,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             meta_last: Some(Seq::<Relay>::new(2)),
             documents: vec![(doc, Some(Seq::<Relay>::new(3))), (doc, None)],
         },
-        SyncCommand::DeleteChannel {
-            channel_id: chan,
-            catalogue: Some(Id::<Space>::mint()),
-        },
+        SyncCommand::DeleteChannel { channel_id: chan },
         SyncCommand::LeaveChannel {
             channel_id: chan,
             named: vec![doc, doc],
@@ -654,8 +657,6 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         },
         LogicEvent::SnapshotDropped {
             document_id: doc,
-            author: Some(user),
-            reporter: None,
             after: ambre_core::AfterDrop::Refinalize,
         },
         LogicEvent::ThreadActivity { document_id: doc },
@@ -746,6 +747,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             failure: ambre_bus::ApiFailure::NoAnswer,
         },
         LogicEvent::ChannelRefused { channel_id: chan },
+        LogicEvent::EverythingRead,
         LogicEvent::ChannelActivity {
             documents: vec![DocumentActivity {
                 channel_id: chan,
@@ -853,6 +855,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             document_id: segment.document_id(),
             amendments: Id::<Document>::mint(),
         },
+        LogicEvent::Sending {
+            document_id: segment.document_id(),
+            sending: ambre_bus::Sending::Retries,
+        },
         LogicEvent::DeltasLocked {
             document_id: segment.document_id(),
             deltas: vec![b"{}".to_vec().into()],
@@ -884,7 +890,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::SpaceChannels {
             space_id: space,
             channels: vec![chan],
-            removed: vec![chan],
+            trashed: vec![chan],
         },
         LogicEvent::MemberChannels {
             channels: vec![
@@ -903,12 +909,14 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             names: vec![ChannelName {
                 channel_id: chan,
                 name: ambre_core::Validated::<ambre_core::Name>::parse("board").unwrap(),
+                category: None,
             }],
             peers: vec![DirectPeers {
                 channel_id: direct,
                 names: vec![
                     ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
                 ],
+                left: vec![Id::<ambre_core::id::User>::from_bytes([6; 16])],
             }],
             metas: vec![ChannelMeta {
                 channel_id: chan,

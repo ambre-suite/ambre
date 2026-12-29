@@ -216,12 +216,9 @@ impl fmt::Debug for ProseCommand {
                 .field("payload", payload)
                 .field("held", held)
                 .finish(),
-            Self::FormatSelection {
-                anchor,
-                focus,
-                key,
-                action,
-            } => fields!("FormatSelection", anchor, focus, key, action),
+            Self::ToggleSelectionMark { anchor, focus, key } => {
+                fields!("ToggleSelectionMark", anchor, focus, key)
+            }
             Self::SetHeaderEnabled { shown } => fields!("SetHeaderEnabled", shown),
             Self::SetFooterEnabled { shown } => fields!("SetFooterEnabled", shown),
             Self::SetDifferentFirstPage { first_page } => {
@@ -238,6 +235,7 @@ impl fmt::Debug for ProseCommand {
             Self::SetDocumentName { name } => fields!("SetDocumentName", name),
             Self::StampModified { now } => fields!("StampModified", now),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedDocumentLocale { locale } => fields!("SeedDocumentLocale", locale),
             Self::SetPageFormat { format } => fields!("SetPageFormat", format),
             Self::ClearSelectionMarks { anchor, focus } => {
                 fields!("ClearSelectionMarks", anchor, focus)
@@ -422,7 +420,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::CopyRange { .. }
             | Self::CopyPicture(..)
             | Self::Paste { .. }
-            | Self::FormatSelection { .. }
+            | Self::ToggleSelectionMark { .. }
             | Self::SetHeaderEnabled { .. }
             | Self::SetFooterEnabled { .. }
             | Self::SetDifferentFirstPage { .. }
@@ -433,6 +431,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetDocumentName { .. }
             | Self::StampModified { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedDocumentLocale { .. }
             | Self::SetPageFormat { .. }
             | Self::ClearSelectionMarks { .. }
             | Self::MarkSelection { .. }
@@ -599,7 +598,7 @@ impl ProseCommand {
             Self::ShowBlock { .. } => "showing the block",
             Self::FlowWidth { .. } => "reflowing the view",
             Self::ReadMarks { .. } => "reading the styles",
-            Self::FormatSelection { .. } => "formatting the selection",
+            Self::ToggleSelectionMark { .. } => "formatting the selection",
             Self::SetHeaderEnabled { .. } => "showing or hiding the header",
             Self::SetFooterEnabled { .. } => "showing or hiding the footer",
             Self::SetDifferentFirstPage { .. } => "changing the first page's bands",
@@ -610,6 +609,7 @@ impl ProseCommand {
             Self::SetDocumentName { .. } => "naming the document",
             Self::StampModified { .. } => "stamping the document",
             Self::SetDocumentLocale { .. } => "setting the document language",
+            Self::SeedDocumentLocale { .. } => "setting the language of a new document",
             Self::SetPageFormat { .. } => "setting the page format",
             Self::ClearSelectionMarks { .. } => "clearing the formatting",
             Self::MarkSelection { .. } => "formatting the selection",

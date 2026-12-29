@@ -135,6 +135,7 @@ impl ToileState {
             ToileCommand::RemoveFromFrames { ids } => self.remove_from_frames(&ids),
             ToileCommand::RenameFrame { frame, name } => self.rename_frame(&frame, &name),
             ToileCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
+            ToileCommand::SeedDocumentLocale { locale } => self.seed_document_locale(&locale),
             ToileCommand::SeedNewDocument => self.seed_new_document(),
             ToileCommand::EditBoard(edit) => self.edit_board(edit),
             ToileCommand::SetSlideOrder { order } => self.set_slide_order(&order),

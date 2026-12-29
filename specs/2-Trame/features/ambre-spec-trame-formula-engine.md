@@ -38,6 +38,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-046` | `INV` | An empty cell MUST compare as the zero of whatever it is compared with. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::an_empty_operand_compares_at_its_peer_zero`; `::booleans_order_false_before_true` | none | verified |
 | `TRAME-047` | `INV` | Two numbers MUST compare on a relative tolerance, never an absolute one. | this spec section 5 | `ambre_trame::logic::formula::vm::tests::equality_is_relative_not_absolute` | none | verified |
 | `TRAME-252` | `INV` | Two texts MUST compare whatever their case, through the fold that search and lookup share. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::text_compares_whatever_its_case` -- each of the six operators, and a final sigma against a plain one | none | verified |
+| `TRAME-444` | `INV` | A comparison, a criterion and a condition MUST order two texts as a sort does, and find them equal only when `=` does. | this spec section 4, ruled by the owner on 2026-12-29 | `ambre_trame::logic::formula::collation::tests::a_comparison_is_equal_only_where_the_equals_sign_is`; `ambre_trame::logic::formula::vm::tests::a_formula_orders_texts_as_a_sort_does`; `::a_criterion_orders_texts_as_a_sort_does` -- `COUNTIF` and `SUMIF` | none | verified |
 | `TRAME-044` | `INV` | A range too large to hold in memory MUST read `#REF!`. | this spec section 3 | `ambre_trame::logic::formula::vm::tests::eval_range_over_cell_cap_yields_ref_error` | none | verified |
 | `TRAME-209` | `INV` | A range over that cap MUST NOT be materialized. | this spec section 3 | type-level -- the range buffer is sized by a `RangeGrant`, which only `grant_range` makes, after both caps; `ambre_trame::logic::formula::vm::tests::a_range_over_the_cap_is_granted_nothing` | none | verified |
 | `TRAME-210` | `INV` | The cells a single recompute materializes for ranges MUST be bounded across the whole pass, not one range at a time. | this spec section 6 | `ambre_trame::logic::formula::vm::tests::ranges_of_one_pass_share_one_budget` | none | verified |
@@ -105,7 +106,7 @@ status values are normative in `ambre-spec-template.md`.
   **None of the four has a mechanism**: no recipe runs a Trame benchmark.
 * **Boundary.** none of its own. `TRAME-010` keeps computed values out of the document, so only
   the raw source travels, and `ZK-001` seals it before it leaves the client.
-* **Verification.** 58 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
+* **Verification.** 59 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
   best-covered engine of the workspace, and the stored form a structural edit carries. A range
   buffer is sized by a grant that only the caps make, so a range over them allocates nothing.
 
@@ -325,6 +326,8 @@ cell's displayed text (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`).
 `<>` `<=` `>=` `<` `>`. Unary minus binds tighter than `^`, so `-2^2` is 4. Every binary operator
 groups to the left, `^` included (`TRAME-036`, `TRAME-037`). A comparison reads two texts through
 one case fold, as Excel does, so `="abc"="ABC"` is `TRUE` (`TRAME-252`).
+Their order is the one of a sort: `="Émile"<"Eric"` is `TRUE`. Two spellings of one accent differ for
+`=`, so the characters decide between them (`TRAME-444`).
 
 **Bounds.** The parser, the compiler and the drop of the tree all recurse. So a formula is refused
 before parsing past 8 192 characters, past 64 levels of parentheses or calls, or past 512

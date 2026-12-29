@@ -118,6 +118,18 @@ impl XmlWriter {
         }
     }
 
+    /// A run of elements, to stand inside a part written elsewhere.
+    #[must_use]
+    pub fn fragment() -> Self {
+        Self { out: String::new() }
+    }
+
+    /// The text written so far.
+    #[must_use]
+    pub fn into_text(self) -> String {
+        self.out
+    }
+
     /// The start of the element `tag`.
     pub fn open(&mut self, tag: &str, attrs: &[(&str, &str)]) {
         self.start(tag, attrs);

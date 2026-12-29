@@ -22,6 +22,7 @@ fn snap_active_to_master_rehomes_after_merge() {
         corner: CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     assert!(state.snap_active_to_master(), "covered active cell snaps");
     assert_eq!(
@@ -75,6 +76,7 @@ fn snap_keeps_multi_block_fill_selection() {
         corner: CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     state.selection = filled.clone();
     assert!(
@@ -91,6 +93,7 @@ fn snap_keeps_multi_block_fill_selection() {
         corner: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     assert!(
         state.snap_active_to_master(),
@@ -203,10 +206,9 @@ fn filtered_rows_collapse_geometry_and_nav() {
 // tests and by `editor_parity` (shim -> intent delegation).
 
 /// Absolute moves clamp to the grid and report the new active cell; a move
-/// to the current cell is a no-op. End/Ctrl+End scan the local cache for the
-/// last cell carrying content (the UI thread's only view of data).
+/// to the current cell is a no-op.
 #[test]
-fn move_to_and_content_scans() {
+fn move_to_clamps_and_reports() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
 
     // No change -> None.
@@ -232,66 +234,6 @@ fn move_to_and_content_scans() {
         (state.active_row(), state.active_col()),
         (crate::LAST_ROW, crate::LAST_COL),
     );
-
-    // Empty cache: no content cells.
-    assert_eq!(state.last_content_col(Pos::<Row>::new(0)), None);
-    assert_eq!(state.last_content_cell(), None);
-
-    state.on_viewport_data(TrameEvent::ViewportData {
-        version: ambre_core::Seq::nth(1),
-        row_start: Pos::<Row>::new(0),
-        col_start: Pos::<Col>::new(0),
-        col_widths: vec![],
-        row_heights: vec![],
-        frozen: crate::message::FrozenView::default(),
-        filtered: None,
-        cells: vec![
-            DisplayCell {
-                row: Pos::<Row>::new(2),
-                col: Pos::<Col>::new(5),
-                text: "x".into(),
-                raw: "x".into(),
-                bold: ambre_core::Weight::Regular,
-                italic: ambre_core::Slant::Upright,
-                is_merged: crate::message::Merge::Single,
-                merge_span: None,
-                is_filtered: crate::message::RowFilter::Shown,
-                ..Default::default()
-            },
-            DisplayCell {
-                row: Pos::<Row>::new(2),
-                col: Pos::<Col>::new(1),
-                text: "y".into(),
-                raw: "y".into(),
-                bold: ambre_core::Weight::Regular,
-                italic: ambre_core::Slant::Upright,
-                is_merged: crate::message::Merge::Single,
-                merge_span: None,
-                is_filtered: crate::message::RowFilter::Shown,
-                ..Default::default()
-            },
-            DisplayCell {
-                row: Pos::<Row>::new(4),
-                col: Pos::<Col>::new(3),
-                text: "".into(),
-                raw: "".into(),
-                bold: ambre_core::Weight::Regular,
-                italic: ambre_core::Slant::Upright,
-                is_merged: crate::message::Merge::Single,
-                merge_span: None,
-                is_filtered: crate::message::RowFilter::Shown,
-                ..Default::default()
-            },
-        ],
-    });
-    // Rightmost non-empty col in row 2 is col 5; row 4's only cell is empty.
-    assert_eq!(
-        state.last_content_col(Pos::<Row>::new(2)),
-        Some(Pos::<Col>::new(5))
-    );
-    assert_eq!(state.last_content_col(Pos::<Row>::new(4)), None);
-    // Bottom-right non-empty cell ignores the empty (4, 3): max is (2, 5).
-    assert_eq!(state.last_content_cell(), Some(at(2, 5)));
 }
 
 /// A formula cell arriving in a viewport batch keeps its computed result in

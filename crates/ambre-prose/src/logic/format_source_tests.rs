@@ -5,9 +5,8 @@ use crate::logic::document::mark::MarkRoot;
 use crate::logic::document::sheet::{StyleKind, read_sheet};
 use crate::logic::selection::tests::two_paragraphs;
 use crate::message::{
-    Align, BlockId, DocChar, HeadingLevel, MarkAction, ParagraphField, ParagraphStyle,
-    ProseCommand, ProseEvent, SourceLevel, SourceProperty, SourceRow, StyleCommand, StyleEdit,
-    StyleId,
+    Align, BlockId, DocChar, HeadingLevel, ParagraphField, ParagraphStyle, ProseCommand,
+    ProseEvent, SourceLevel, SourceProperty, SourceRow, StyleCommand, StyleEdit, StyleId,
 };
 use ambre_core::index::Pos;
 use ambre_core::{Opaque, PrintLength, Pt};
@@ -41,11 +40,10 @@ fn mark(root: MarkRoot) -> SourceProperty {
 }
 
 fn format(state: &mut ProseState, anchor: Spot, focus: Spot, root: MarkRoot) {
-    state.handle_command(ProseCommand::FormatSelection {
+    state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor,
         focus,
         key: root.key(),
-        action: MarkAction::Apply,
     });
 }
 

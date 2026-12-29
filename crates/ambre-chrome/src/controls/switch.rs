@@ -17,6 +17,7 @@ pub fn Switch(
 ) -> impl IntoView {
     view! {
         <button
+            r#type="button"
             class="ambre-switch"
             role="switch"
             data-reach=Reach::Property(property.id).marker()

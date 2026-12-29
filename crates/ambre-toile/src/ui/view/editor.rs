@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::message::TextEdit;
+#[cfg(any(test, target_arch = "wasm32"))]
 use crate::ui::style::StyleModel;
 use crate::ui::walk::TEXT_PAD;
 use ambre_canvas::TextLength as _;
@@ -549,6 +550,7 @@ impl ToileView {
 
     /// What the controls show for the text under edit (`TOILE-UI-513`), or
     /// `None` when no text with a look is.
+    #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn edited_model(&self) -> Option<StyleModel> {
         let editor = self.editor.as_ref()?;
         editor.style_model(self.find_element(editor.target().element()?)?)

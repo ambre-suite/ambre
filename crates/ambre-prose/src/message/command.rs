@@ -16,7 +16,7 @@ use super::style::StyleCommand;
 use super::suggestion::SuggestionVerdict;
 use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace};
 use super::toc::TocNumbering;
-use super::toolbar::{DefaultFont, IndentStep, MarkAction, MoveStep, ParagraphKind};
+use super::toolbar::{DefaultFont, IndentStep, MoveStep, ParagraphKind};
 use super::typeset::Typeset;
 use super::{CodeLang, HeadingLevel, HeldMarks, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
@@ -413,14 +413,15 @@ pub enum ProseCommand {
         /// The marks pressed at the caret, which plain text takes.
         held: HeldMarks,
     },
-    /// Apply one presence mark over a whole selection, or remove it. Every
-    /// block the selection covers changes in one commit, so one undo takes
-    /// the whole gesture back.
-    FormatSelection {
+    /// Turn one presence mark over a whole selection. The Logic thread reads
+    /// the document as the command runs: a mark the whole selection shows goes
+    /// away, and any other is applied (`PROSE-UI-760`). Every block the
+    /// selection covers changes in one commit, so one undo takes the whole
+    /// gesture back.
+    ToggleSelectionMark {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
         key: MarkKey,
-        action: MarkAction,
     },
 
     // -- Headers and footers (`features/ambre-spec-prose-headers-footers.md`) --
@@ -470,6 +471,11 @@ pub enum ProseCommand {
     /// (`LOCALE-001`). No block moves with it (`LOCALE-009`). An edit, so a
     /// viewer's is dropped (`LOCALE-007`).
     SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale,
+    },
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// It opens the document, so no undo takes it back (`UNDO-032`).
+    SeedDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
     /// Set the page the document lays out on: its size, its orientation and

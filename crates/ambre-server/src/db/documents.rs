@@ -44,8 +44,20 @@ pub struct DocumentSummaryRow {
     /// live document.
     pub trashed_at: Option<Instant<Relayed>>,
     /// The bytes the document holds in the trash, as the storage cap counts
-    /// them. `None` for a live document.
+    /// them, a channel and a space with all they group. `None` for a live
+    /// document.
     pub stored: Option<ambre_core::Count<ambre_core::Octets>>,
+    /// The channel a `meta` in the trash stands for. `None` for any other
+    /// document, and for a live one.
+    pub channel: Option<ChannelPlaceRow>,
+}
+
+/// Which channel a listed `meta` stands for, and where it was.
+#[derive(Debug, Clone, Copy)]
+pub struct ChannelPlaceRow {
+    pub channel: Id<Channel>,
+    pub space: Option<Id<Space>>,
+    pub visibility: ambre_core::Visibility,
 }
 
 /// Which documents of a user a listing reads.
@@ -53,8 +65,8 @@ pub struct DocumentSummaryRow {
 pub enum Shelf {
     /// Every live document the user is a member of.
     Live,
-    /// Every document in the trash that the user owns (`SRV-456`). One whose
-    /// erasure began is left out.
+    /// Every document in the trash that the user decides on (`SRV-456`,
+    /// `SRV-500`). One whose erasure began is left out.
     Trash,
 }
 
@@ -97,8 +109,20 @@ pub(super) fn relayed_at(
         .map_err(|_| AppError::Internal(format!("a relay time before the Unix epoch: {time}")))
 }
 
-/// Lists the documents of `shelf` the user is a member of, with role and
-/// doc_key_enc, the latest written or the latest deleted first.
+/// The columns of a listed document that both shelves answer.
+macro_rules! summary {
+    () => {
+        "SELECT d.id, d.owner_id, d.doc_type, d.name_enc, d.updated_at, d.created_at, d.trashed_at, \
+         dm.role, dm.doc_key_enc, \
+         inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
+         (SELECT COUNT(*) FROM document_members dm2 WHERE dm2.document_id = d.id) AS member_count, "
+    };
+}
+
+/// Lists the documents of `shelf` with role and doc_key_enc, the latest
+/// written or the latest deleted first. The live ones are those the user is a
+/// member of. The trash holds those they decide on, with each channel under
+/// its `meta` (`SRV-501`).
 pub async fn list_documents_for_user(
     pool: &PgPool,
     user_id: &Id<User>,
@@ -108,24 +132,46 @@ pub async fn list_documents_for_user(
     // `inv` resolves the exchange pubkey of whoever wrapped our `doc_key_enc`,
     // so the client can ECDH-unwrap each doc key and decrypt the name for the
     // launcher. The correlated subquery counts members for the shared badge.
-    let rows = sqlx::query(concat!(
-        "SELECT d.id, d.owner_id, d.doc_type, d.name_enc, d.updated_at, d.created_at, dm.role, dm.doc_key_enc, \
-         d.trashed_at, CASE WHEN $2 THEN (",
-        stored_bytes!("SELECT d.id"),
-        ")::BIGINT END AS stored, \
-         inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
-         (SELECT COUNT(*) FROM document_members dm2 WHERE dm2.document_id = d.id) AS member_count \
+    const LIVE: &str = concat!(
+        summary!(),
+        "NULL::BIGINT AS stored, NULL::UUID AS channel_id, NULL::UUID AS space_id, false AS is_public \
          FROM documents d \
          INNER JOIN document_members dm ON dm.document_id = d.id \
          LEFT JOIN users inv ON inv.id = dm.invited_by \
          WHERE dm.user_id = $1 AND NOT dm.pending AND d.doc_type <> 'settings' \
-           AND d.draft_since IS NULL AND (d.trashed_at IS NOT NULL) = $2 \
-           AND (NOT $2 OR (dm.role = 'owner' \
-             AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id))) \
-         ORDER BY COALESCE(d.trashed_at, d.updated_at) DESC",
-    ))
+           AND d.draft_since IS NULL AND NOT ",
+        waits!(),
+        " ORDER BY d.updated_at DESC",
+    );
+    // A row for each document the user decides on, with the key of the row
+    // that says so. A public channel takes the key of its space (`SRV-501`).
+    // A channel that waits with its space comes back with it, so it has no row.
+    const TRASH: &str = concat!(
+        summary!(),
+        "(",
+        stored_bytes!(
+            "SELECT d.id UNION SELECT g.document_id FROM channel_documents g \
+             JOIN channels gc ON gc.id = g.channel_id \
+             WHERE gc.id = c.id OR gc.space_id = d.id"
+        ),
+        ")::BIGINT AS stored, c.id AS channel_id, c.space_id, COALESCE(c.is_public, false) AS is_public \
+         FROM ",
+        decided!("$1"),
+        " y JOIN documents d ON d.id = y.id \
+         JOIN document_members dm ON dm.document_id = y.via AND dm.user_id = $1 \
+         LEFT JOIN users inv ON inv.id = dm.invited_by \
+         LEFT JOIN channel_documents k ON k.document_id = d.id AND k.kind = 'meta' \
+         LEFT JOIN channels c ON c.id = k.channel_id \
+         LEFT JOIN documents s ON s.id = c.space_id \
+         WHERE d.trashed_at IS NOT NULL AND s.trashed_at IS NULL AND d.draft_since IS NULL \
+           AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id) \
+         ORDER BY d.trashed_at DESC",
+    );
+    let rows = sqlx::query(match shelf {
+        Shelf::Live => LIVE,
+        Shelf::Trash => TRASH,
+    })
     .bind(uid)
-    .bind(shelf == Shelf::Trash)
     .fetch_all(pool)
     .await?;
 
@@ -156,6 +202,16 @@ pub async fn list_documents_for_user(
                 stored: r
                     .try_get::<Option<i64>, _>("stored")?
                     .map(ambre_core::Count::<ambre_core::Octets>::from_i64),
+                channel: match r.try_get::<Option<uuid::Uuid>, _>("channel_id")? {
+                    Some(channel) => Some(ChannelPlaceRow {
+                        channel: uuid_row_to_id(channel),
+                        space: r
+                            .try_get::<Option<uuid::Uuid>, _>("space_id")?
+                            .map(uuid_row_to_id),
+                        visibility: ambre_core::Visibility::public_if(r.try_get("is_public")?),
+                    }),
+                    None => None,
+                },
             })
         })
         .collect()
@@ -288,25 +344,17 @@ ambre_core::define_flag! {
 /// A second mark keeps the later of the two sweeps, so a delete begun again
 /// never sweeps before a link it handed out has expired.
 ///
-/// A space goes with every channel of it, in the same transaction
-/// (`SRV-143`). Each channel is deleted and its documents marked, then the
-/// space is marked. Those channels are answered, empty for any other
-/// document. A direct message belongs to no space, so none is touched.
+/// It takes one document alone. A space and a channel go through the trash
+/// (`super::begin_erasure`).
 pub async fn begin_deletion(
     pool: &PgPool,
     document_id: &Id<Document>,
     sweep_due: Instant<UnixSec>,
-) -> Result<Vec<super::DeletedChannel>, AppError> {
+) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
-    let channels = super::channel_membership::delete_space_channels_in(
-        &mut tx,
-        Id::<Space>::from_document(*document_id),
-        sweep_due,
-    )
-    .await?;
     begin_deletions_in(&mut tx, &[*document_id], sweep_due).await?;
     tx.commit().await?;
-    Ok(channels)
+    Ok(())
 }
 
 /// Marks the delete of each of `documents` inside `tx`, as [`begin_deletion`]

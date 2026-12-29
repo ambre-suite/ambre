@@ -3,6 +3,7 @@
 
 use super::QUOTE_PREFIX;
 use super::block::{Fit, chart_of, floating_of};
+use super::pivot::lift;
 use std::collections::BTreeMap;
 
 use ambre_chart::ChartLoss;
@@ -10,7 +11,8 @@ use ambre_core::index::Pos;
 use ambre_core::{Bounded, Grouping, Payload, Validated};
 
 use super::{
-    Book, BookCell, BookChart, BookContent, BookSheet, TrameCellStyle, TrameFormat, TrameStyle,
+    Book, BookCell, BookChart, BookContent, BookSheet, StyleBytes, TrameCellStyle, TrameFormat,
+    TrameStyle,
 };
 use crate::cellref::Col;
 use crate::formula::Formula;
@@ -19,6 +21,11 @@ use crate::model::{
     Workbook,
 };
 use crate::report::{Outcome, Report, XlsxConstruct};
+
+/// The bytes Trame stores for `style`.
+pub(super) fn style_bytes(style: &TrameStyle) -> Payload<StyleBytes> {
+    Payload::new(postcard::to_allocvec(style).unwrap_or_default())
+}
 
 /// The Trame twin of a cell style.
 fn trame_style(style: &CellStyle) -> TrameStyle {
@@ -173,16 +180,16 @@ fn charts_of(sheet: &Sheet, workbook: &Workbook, report: &mut Report) -> Vec<Boo
 /// and counted in `report`.
 #[must_use]
 pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
-    let styles = workbook
+    let mut styles: Vec<Payload<StyleBytes>> = workbook
         .styles
         .iter()
-        .map(|s| Payload::new(postcard::to_allocvec(&trame_style(s)).unwrap_or_default()))
+        .map(|style| style_bytes(&trame_style(style)))
         .collect();
     let sheets = workbook
         .sheets
         .iter()
         .map(|sheet| {
-            let cells: Vec<BookCell> = sheet
+            let mut cells: Vec<BookCell> = sheet
                 .cells
                 .iter()
                 .map(|cell| BookCell {
@@ -203,6 +210,7 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                     style: cell.style,
                 })
                 .collect();
+            let pivots = lift(sheet, &mut cells, &mut styles);
             let last_row = cells.iter().map(|c| c.at.row).max();
             let last_col = cells.iter().map(|c| c.at.col).max();
             let mut dropped = 0u32;
@@ -248,6 +256,7 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                 validations: sheet.validations.clone(),
                 conditional_formats: sheet.conditional_formats.clone(),
                 charts: charts_of(sheet, workbook, report),
+                pivots,
             }
         })
         .collect();
@@ -382,8 +391,25 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
             from.charts.iter().map(object).collect()
         })
         .collect();
-    for (sheet, floating) in sheets.iter_mut().zip(floating) {
+    let pivots: Vec<Vec<_>> = book
+        .sheets
+        .iter()
+        .map(|from| {
+            from.pivots
+                .iter()
+                .filter_map(|held| {
+                    let mut pivot = held.pivot.clone();
+                    let mut names = book.sheets.iter();
+                    let place = names.position(|sheet| sheet.name == pivot.source.sheet)?;
+                    pivot.source.sheet = sheets.get(place)?.name.as_str().to_owned();
+                    Some(pivot)
+                })
+                .collect()
+        })
+        .collect();
+    for ((sheet, floating), pivots) in sheets.iter_mut().zip(floating).zip(pivots) {
         sheet.floating = floating;
+        sheet.pivots = pivots;
     }
     Workbook { sheets, styles }
 }

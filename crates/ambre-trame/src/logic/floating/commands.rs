@@ -10,11 +10,11 @@ use super::write::{
     put_description, put_order, put_register, put_series, put_setting, put_shown, put_source,
 };
 use crate::TrameEvent;
-use crate::logic::cells::ids_exhausted;
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{Fields, FloatingKey, SheetRoot};
 use crate::logic::following::FollowingRange;
 use crate::logic::hash::HashMap;
+use crate::logic::unwritten::ids_exhausted;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{
     CellRect, ChartSource, CornerTie, FloatingPlace, FloatingWrite, SeriesChange, StackEnd,

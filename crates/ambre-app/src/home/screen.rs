@@ -59,6 +59,8 @@ pub(crate) struct HomeState {
     pub(crate) deletion: crate::deletion::Deletion,
     /// The trash of the user, and what the page asked of a document.
     pub(crate) trash: RwSignal<Trash>,
+    /// The question before the user leaves a place (`SYNC-418`).
+    pub(crate) departure: RwSignal<crate::departure_form_state::State>,
     /// Opens a document in place, once the shell mounted its router: the
     /// toast of a copy offers it (`CHROME-664`).
     pub(crate) opener: StoredValue<Option<Opener>>,
@@ -77,6 +79,7 @@ impl HomeState {
             devices: crate::devices::Devices::new(),
             deletion: crate::deletion::Deletion::new(),
             trash: RwSignal::new(Trash::default()),
+            departure: RwSignal::new(Default::default()),
             opener: StoredValue::new(None),
         }
     }
@@ -165,13 +168,17 @@ pub(super) struct Rows {
     pub(super) menu_for: RwSignal<Option<Id<Document>>>,
     /// The row whose name is a field.
     pub(super) renaming: RwSignal<Option<Id<Document>>>,
-    /// What waits for a confirmation: a departure, or a final erasure.
+    /// The final erasure that waits for a confirmation.
     pub(super) doubt: RwSignal<Option<Doubt>>,
     /// The trash of the user, and what the page asked of a document.
     pub(super) trash: RwSignal<Trash>,
     pub(super) booted: DocType,
     pub(super) toasts: Toasts,
     pub(super) to_logic: StoredValue<ShellOutbox, LocalStorage>,
+    /// Leaves a document, through the one dialog of a departure
+    /// (`CHROME-540`).
+    pub(super) departures: crate::shell::Departures,
+    pub(super) me: RwSignal<Option<Id<User>>>,
 }
 
 /// Whether a row opens while the home shows the offline state
@@ -258,6 +265,8 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         booted,
         toasts,
         to_logic: StoredValue::new_local(to_logic.clone()),
+        departures: crate::shell::Departures::new(wiring.state, toasts, to_logic.clone()),
+        me: wiring.me,
     };
     // The owners of the list are asked once each in the session
     // (`CHROME-539`): one member list per owner names them.

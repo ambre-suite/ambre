@@ -20,12 +20,16 @@ use ambre_trame::chrome::TrameHandler;
 
 use super::super::*;
 use super::app_root::{exec_clipboard, palette_command, read_clipboard, refused_head};
-use crate::chrome_status::Shows;
+use crate::chrome_status::{Saves, Shows};
 use ambre_chrome::{ToastKind, ToastVoice};
 
 /// The booted application's handler. The set is closed, as `AppView`'s is:
 /// naming the applications is the launcher's integration.
 #[derive(Clone, Copy)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "one handler lives per page, and each view copies it: a box is not `Copy`"
+)]
 pub(crate) enum AppHandler {
     Trame(TrameHandler),
     Toile(ToileHandler),
@@ -184,7 +188,7 @@ pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) ->
 }
 
 /// What a reader reads when they try to change the document (`BUS-051`).
-pub(crate) fn read_only_words() -> &'static str {
+pub(super) fn read_only_words() -> &'static str {
     ambre_chrome::commands::tr!("You can read this document, not change it.")
 }
 
@@ -208,8 +212,14 @@ impl CommandPath {
             }
             // A card in place of the document says why nothing is written.
             let card = self.chrome_status.with_untracked(|status| status.shows()) == Shows::Card;
+            // The notice of edits that stopped says more than the role.
+            let stopped = access.role == ambre_core::Role::Viewer
+                && self
+                    .chrome_status
+                    .with_untracked(|status| status.saves >= Saves::Barred);
             if changed
                 && !card
+                && !stopped
                 && let Some(notice) = access.notice(shown)
             {
                 self.toasts.raise_once(notice.kind, notice.text);
@@ -229,7 +239,7 @@ impl CommandPath {
     fn refuses_read_only(&self, id: StaticKey<Commands>) -> bool {
         let refused = !untrack(|| self.access.offers(id));
         if refused {
-            self.toasts.raise_once(ToastKind::Info, read_only_words());
+            super::say_read_only(self.chrome_status.get_untracked(), self.toasts);
         }
         refused
     }
@@ -359,6 +369,9 @@ impl CommandPath {
                 if let Some(win) = web_sys::window() {
                     let _ = win.navigator().clipboard().write_text(&text);
                 }
+            }
+            ShellAction::CopyAddress { path, said } => {
+                crate::host::copy_address(&path, self.toasts, said);
             }
             ShellAction::Paste(form) => {
                 read_clipboard(self.clipboard_paste.clone(), self.toasts, form);

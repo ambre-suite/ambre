@@ -11,9 +11,9 @@
 :root{
   --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
   --ink:#1f1b16; --muted:#595248; --faint:#726a5e;
-  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --accent-text:#9c4709; --sel:#b4530b22;
   --ok:#2f8f5b; --danger:#c23a2b;
-  --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
+  --role-file:#2b66c4; --role-me:#824bc6; --role-view:#107571; --role-doc:#a94e0a; --role-near:#c23a78; --role-modes:#367628; --role-cat:#5b6472; --role-ctx:#856300;
   --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --sheet-border:#d6d0c4;
   --cf-red-bg:#fde2df; --cf-red-fg:#9c1c12; --cf-yel-bg:#fff3a8; --cf-yel-fg:#7a5d00; --cf-grn-bg:#dff0e3; --cf-grn-fg:#1f6b35; --cf-redtext:#b42318;
   --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -24,7 +24,7 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#8c8274;
-  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --accent-text:#ec8a3c; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
@@ -33,7 +33,7 @@
 :root[data-theme="dark"]{
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#8c8274;
-  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --accent-text:#ec8a3c; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
@@ -115,7 +115,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .status .tabs{flex:none}
 .mode{flex:none;display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--surface);white-space:nowrap}
 .mode:hover{background:var(--sunken)}
-.mode.sug{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.mode.sug{border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
 .mode svg.i{width:14px;height:14px}
 .pinch .mode{padding:1px 8px;margin-left:-6px}
 .status .spacer{flex:1}
@@ -156,12 +156,12 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .mini .field{font-size:13px;color:var(--ink)}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
 .chip{padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);font-size:12px;display:flex;align-items:center;gap:4px}
-.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.chip.on{border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
 .segi{display:inline-flex;flex:none;justify-self:start;border:1px solid var(--line);border-radius:8px;background:var(--sunken);overflow:hidden}
 .segi button{display:grid;place-items:center;padding:4px 5px;color:var(--ink)}
 .segi button+button{border-left:1px solid var(--line)}
 .segi button:hover{background:var(--surface)}
-.segi button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.segi button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
 .segi button:focus-visible{outline-offset:-2px}
 /* the form of a control: dropdown buttons with a preview, the split button of Merge, the popovers they open */
 .row{position:relative}
@@ -192,7 +192,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .cpop .auto{display:flex;align-items:center;gap:8px;width:100%;padding:6px 6px;border-radius:6px;font-size:13px;text-align:left}
 .cpop .auto:hover{background:var(--sunken)}
 .cpop .auto .sw{width:16px;height:16px}
-.cpop .auto.on{background:var(--accent-soft);color:var(--accent)}
+.cpop .auto.on{background:var(--accent-soft);color:var(--accent-text)}
 .lpop{width:260px}
 .lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 2px}
 .lgrid.num{grid-template-columns:repeat(4,1fr)}
@@ -229,7 +229,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .btns2{padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px}
 .segt{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .segt button{padding:3px 9px;font-size:12px;color:var(--muted)}
-.segt button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.segt button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
 .stback{display:flex;align-items:center;gap:4px;padding:10px 14px 0;font-size:12.5px;color:var(--muted)}
 .stback .i{transform:rotate(90deg);width:14px;height:14px}
 .stback:hover{color:var(--ink)}
@@ -291,7 +291,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .float{position:absolute;display:flex;align-items:center;gap:2px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:5;white-space:nowrap}
 .float .b{height:30px;min-width:30px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:8px;font-size:13px;color:var(--ink)}
 .float .b:hover{background:var(--sunken)}
-.float .b.on{background:var(--accent-soft);color:var(--accent)}
+.float .b.on{background:var(--accent-soft);color:var(--accent-text)}
 .float .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .near{bottom:calc(100% + 10px);left:50%;transform:translateX(-50%)}
 .tools{bottom:14px;left:50%;transform:translateX(-50%);padding:5px}
@@ -443,7 +443,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .sheet td,.sheet th{height:26px;border:1px solid var(--line);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet th{background:var(--sunken);color:var(--muted);font-weight:500;font-size:11.5px}
 .sheet td.n{text-align:right}
-.sheet th.hd-on{background:var(--accent-soft);color:var(--accent)}
+.sheet th.hd-on{background:var(--accent-soft);color:var(--accent-text)}
 .sheet tr.h td{font-weight:600}
 .selbox{position:absolute;border:2px solid var(--accent);background:var(--sel);z-index:3;cursor:cell}
 .selbox::after{content:"";position:absolute;right:-4px;bottom:-4px;width:7px;height:7px;background:var(--accent);border:1px solid var(--surface)}
@@ -458,7 +458,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .vdrop{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:var(--sunken);color:var(--muted)}
 .vlist{position:absolute;z-index:6;min-width:180px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px;font-family:var(--font-ui,inherit);font-size:13px}
 .vlist .it{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;text-align:left}
-.vlist .it.on{background:var(--accent-soft);color:var(--accent)}
+.vlist .it.on{background:var(--accent-soft);color:var(--accent-text)}
 .vlist .src{border-top:1px solid var(--line);margin-top:4px;padding:6px 8px 2px;color:var(--faint);font-size:11.5px}
 .rulecard{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px;font-size:12.5px}
 .rulecard.on{border-color:var(--accent)}
@@ -482,9 +482,9 @@ details.adv{margin-top:10px}
 details.adv summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 /* an open view tints the headers a warm grey, a neutral token, so the active cell's headers stay the only orange; no outline */
 .sheet.inview th:not(.hd-on){background:var(--line)}
-.fvbar{position:absolute;top:0;left:0;right:0;height:28px;z-index:5;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;background:var(--accent-soft);color:var(--accent);font-family:var(--font-ui,inherit);font-size:12.5px;border-bottom:1px solid var(--accent)}
+.fvbar{position:absolute;top:0;left:0;right:0;height:28px;z-index:5;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;background:var(--accent-soft);color:var(--accent-text);font-family:var(--font-ui,inherit);font-size:12.5px;border-bottom:1px solid var(--accent)}
 .fvbar .nm{font-weight:600;display:flex;align-items:center;gap:6px}
-.fvbar button{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--accent)}
+.fvbar button{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--accent-text)}
 .fvbar button:hover{background:var(--surface)}
 .fvbar .x{margin-left:auto}
 .fvbar .lv{width:auto;padding:0 10px;font-weight:600;border:1px solid var(--accent)}
@@ -535,7 +535,7 @@ select.field{appearance:auto;width:100%;font:inherit}
 .pinch{display:flex;align-items:center;gap:6px;white-space:nowrap;position:absolute;left:12px;bottom:22px;font-size:12px;color:var(--faint);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 10px;z-index:4}
 .acc{flex:none;display:flex;align-items:center;gap:2px;padding:6px 6px;border-top:1px solid var(--line);background:var(--surface);position:relative}
 .acc .b{height:34px;min-width:36px;display:grid;place-items:center;border-radius:8px}
-.acc .b.on{background:var(--accent-soft);color:var(--accent)}
+.acc .b.on{background:var(--accent-soft);color:var(--accent-text)}
 .acc .grow{flex:1}
 .kb{flex:none;height:214px;background:#d4d1cc;padding:8px 4px;display:grid;grid-template-rows:repeat(4,1fr);gap:8px}
 :root[data-theme="dark"] .kb{background:#2a2723}

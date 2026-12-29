@@ -380,12 +380,9 @@ impl ProseState {
                 let over = over.map(|end| (tree_id(end.0), end.1));
                 self.paste(at, over, (&text, held), read, payload.as_ref())
             }
-            ProseCommand::FormatSelection {
-                anchor,
-                focus,
-                key,
-                action,
-            } => self.format_selection(anchor, focus, &key, action),
+            ProseCommand::ToggleSelectionMark { anchor, focus, key } => {
+                self.toggle_selection_mark(anchor, focus, &key)
+            }
             ProseCommand::SetHeaderEnabled { shown } => {
                 self.set_side_enabled(bands::Side::Header, shown)
             }
@@ -413,6 +410,7 @@ impl ProseState {
             }
             ProseCommand::StampModified { now } => self.stamp_modified(now),
             ProseCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
+            ProseCommand::SeedDocumentLocale { locale } => self.seed_document_locale(&locale),
             ProseCommand::SetPageFormat { format } => self.set_page_format(format),
             ProseCommand::ClearSelectionMarks { anchor, focus } => {
                 self.clear_selection_marks(anchor, focus)

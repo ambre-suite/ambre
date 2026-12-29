@@ -228,6 +228,11 @@ pub enum ToileCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// It opens the document, so no undo takes it back (`UNDO-032`).
+    SeedDocumentLocale {
+        locale: ambre_client_core::DocumentLocale,
+    },
     /// Write the defaults of a new board: the grid unit of the mockup
     /// (`TOILE-UI-440`). The launcher's create path alone sends it, and an
     /// undo never retracts it.
@@ -625,6 +630,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::RemoveFromFrames { .. }
             | Self::RenameFrame { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedDocumentLocale { .. }
             | Self::SeedNewDocument
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }

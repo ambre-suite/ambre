@@ -112,6 +112,9 @@ pub struct SyncState {
     pub(super) kept: kept::KeptSession,
     /// Authenticated user id, set after a sign-in, an unlock or a key setup.
     pub(super) user_id: Option<Id<User>>,
+    /// The name and the address of that user, of a session this device keeps
+    /// or not.
+    pub(super) profile: Option<kept::KeptProfile>,
 
     // -- Session-level crypto (derived once at Unlock, zeroized at Logout) ----
     pub(super) master_seed: Option<MasterSeed>,
@@ -376,6 +379,7 @@ impl SyncState {
             url_scheme,
             tokens: Rc::new(RefCell::new(None)),
             user_id: None,
+            profile: None,
             master_seed: None,
             signing_key: None,
             exchange_key: None,

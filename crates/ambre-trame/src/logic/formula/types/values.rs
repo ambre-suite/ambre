@@ -135,6 +135,19 @@ impl CellValue {
         }
     }
 
+    /// Whether the two show one value: the bits of a number, or the text of
+    /// anything else.
+    pub fn is_same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Number(a), Self::Number(b)) => a.to_bits() == b.to_bits(),
+            (Self::Number(_), _) | (_, Self::Number(_)) => false,
+            (a, b) => {
+                std::mem::discriminant(a) == std::mem::discriminant(b)
+                    && a.to_display() == b.to_display()
+            }
+        }
+    }
+
     /// String representation suitable for display in a spreadsheet cell.
     pub fn to_display(&self) -> String {
         match self {
@@ -261,6 +274,9 @@ pub enum FormulaError {
     NaError,
     /// A name the workbook does not define (`TRAME-065`). Rendered as `#NAME?`.
     NameError,
+    /// A table meets a cell it cannot have (`PIVOT-013`). Rendered as `#SPILL!`,
+    /// the word of Excel for a block of values that is stopped.
+    Blocked,
 }
 
 impl fmt::Display for FormulaError {
@@ -274,6 +290,7 @@ impl fmt::Display for FormulaError {
             FormulaError::NumError => write!(f, "#NUM!"),
             FormulaError::NaError => write!(f, "#N/A"),
             FormulaError::NameError => write!(f, "#NAME?"),
+            FormulaError::Blocked => write!(f, "#SPILL!"),
         }
     }
 }

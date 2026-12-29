@@ -114,6 +114,9 @@ ambre_core::crdt_names! {
         Category = "category_id",
         Position = "position",
         Key = "key",
+        /// When an owner put the channel in the trash. Absent for a channel no
+        /// owner deleted, and once a restore cleared it.
+        DeletedAt = "deleted_at",
     }
 }
 
@@ -122,6 +125,12 @@ ambre_core::crdt_names! {
     pub(crate) enum ChannelKey: FieldKey {
         Type = "type",
         Name = "name",
+        /// The topic of a private channel. The catalogue holds the one of a
+        /// public channel (`MURMURE-967`).
+        Topic = "topic",
+        /// The category of the space a private channel shows in, by its
+        /// identifier. Its members alone read it.
+        Category = "category_id",
     }
 }
 
@@ -382,6 +391,8 @@ impl ChannelType {
 pub(crate) enum NoticeKind {
     /// A member joins; the message names them under `member`.
     MemberAdded,
+    /// The author of the message leaves (`MURMURE-989`).
+    MemberLeft,
 }
 
 impl NoticeKind {
@@ -389,6 +400,7 @@ impl NoticeKind {
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::MemberAdded => "member_added",
+            Self::MemberLeft => "member_left",
         }
     }
 
@@ -396,6 +408,7 @@ impl NoticeKind {
     pub(crate) fn parse(word: &str) -> Option<Self> {
         match word {
             "member_added" => Some(Self::MemberAdded),
+            "member_left" => Some(Self::MemberLeft),
             _ => None,
         }
     }

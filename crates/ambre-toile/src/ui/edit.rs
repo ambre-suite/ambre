@@ -14,6 +14,7 @@
 use crate::message::{Body, DisplayElement, ElementStyle, TextEdit, TextPaste};
 use ambre_bus::Token;
 use ambre_canvas::{Palette, TextEditor, TextEditorStyle, TextSpan};
+#[cfg(any(test, target_arch = "wasm32"))]
 use ambre_commands::Reading;
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::{Pos, Span};
@@ -25,7 +26,9 @@ use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point}
 pub use ambre_canvas::EditIntent;
 
 use super::edit_body::{BodyEdit, Followed, ItemKey};
+#[cfg(any(test, target_arch = "wasm32"))]
 use super::panel::Lone;
+#[cfg(any(test, target_arch = "wasm32"))]
 use super::style::{StyleModel, Styled};
 use super::walk::TextHost;
 
@@ -239,6 +242,7 @@ impl InlineEditor {
     /// What the controls show for the letters selected, or for the next one
     /// typed (`TOILE-UI-513`). `shown` is the element under edit as the board
     /// holds it. `None` for a caption and a title, which carry no look.
+    #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn style_model(&self, shown: &DisplayElement) -> Option<StyleModel> {
         let (host, style) = self.dressed.as_ref()?;
         let (fold, mut text) = self.text.shown(self.held(), *host, style);

@@ -46,6 +46,8 @@ mod cond_format_panel;
 mod data_panel;
 /// The find and replace panel.
 mod find;
+/// The buttons that end a form of the panel.
+mod form_actions;
 /// The formula bar: the name box, the `fx` mark and the editable input.
 mod formula_bar;
 /// The functions and the arguments shown under the formula bar.
@@ -70,6 +72,8 @@ mod panel_cell;
 mod panel_link;
 /// The number format and the fill the panel and the range bar share.
 mod panel_style;
+/// The pivot table section of the panel.
+mod pivot_panel;
 /// The borders, colour and filter popovers.
 mod popovers;
 /// The protection section of the panel.

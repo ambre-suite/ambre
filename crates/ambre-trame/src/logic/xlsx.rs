@@ -10,6 +10,7 @@
 use super::comments::{ImportedNote, sheet_notes};
 use super::floating::ImportedChart;
 use super::links::{ImportedLink, sheet_links};
+use super::pivot::ImportedPivot;
 use super::xlsx_cells::{ImportedCellKind, calls_builtins, classify};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
@@ -23,7 +24,7 @@ use ambre_bus::interop::{
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Count, Payload};
-use ambre_xlsx::book::{Book, StyleBytes};
+use ambre_xlsx::book::{Book, BookCell, StyleBytes};
 use ambre_xlsx::formula::AmbreFormula;
 use ambre_xlsx::model as xl;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
@@ -71,9 +72,24 @@ struct ImportSheet {
 
 /// One cell of a running import: where it lands, the text it is written
 /// with, and the bytes of its style. The text is empty for a style alone.
-type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>);
+pub(super) type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>);
 
 impl ImportSheet {
+    /// Cells to write on a sheet that landed already.
+    fn of_cells(id: Id<Sheet>, cells: Vec<ImportedCell>) -> Self {
+        Self {
+            id,
+            cells: cells.into_iter(),
+            merges: Vec::new(),
+            widths: Vec::new(),
+            heights: Vec::new(),
+            notes: Vec::new(),
+            links: Vec::new(),
+            validations: Vec::new(),
+            conditions: Vec::new(),
+        }
+    }
+
     fn units(&self) -> Count<XlsxUnits> {
         let lines = self.widths.len() + self.heights.len();
         let marks =
@@ -103,6 +119,9 @@ pub(super) struct XlsxJob {
     /// The charts of each sheet. They land last: a chart follows the lines it
     /// reads, on any sheet of the file.
     charts: Vec<(Id<Sheet>, Vec<ImportedChart>)>,
+    /// The pivot tables of the file. They land once every cell stands, and
+    /// before the charts, which may read them.
+    pivots: Vec<ImportedPivot>,
     report: TrameReport,
     done: Count<XlsxUnits>,
     total: Count<XlsxUnits>,
@@ -347,7 +366,7 @@ impl TrameState {
         carry_report(&codec_report, &mut report, FormulaCounts::Recounted);
         let (mut parsed, mut verbatim, mut refused) = (0usize, 0usize, 0usize);
         let mut sheets = Vec::with_capacity(ids.len());
-        let mut charts = Vec::new();
+        let (mut charts, mut pivots) = (Vec::new(), Vec::new());
         let mut shown = None;
         let styles = &workbook.styles;
         for (sheet, id) in workbook.sheets.iter().zip(ids) {
@@ -358,11 +377,10 @@ impl TrameState {
                 (row < TOTAL_ROWS.get() && col < TOTAL_COLS.get())
                     .then(|| CellPos::new(Pos::new(row), Pos::new(col)))
             };
-            let mut cells = Vec::with_capacity(sheet.cells.len());
-            for cell in &sheet.cells {
+            let mut imported = |cell: &BookCell| -> Option<ImportedCell> {
                 let Some(at) = in_grid(cell.at.row.get(), cell.at.col.get()) else {
                     refused += 1;
-                    continue;
+                    return None;
                 };
                 let kind = classify(&cell.content, &runs);
                 match kind {
@@ -375,11 +393,20 @@ impl TrameState {
                     .flatten()
                     .and_then(|i| styles.get(i))
                     .cloned();
-                if kind.is_none() && style.is_none() {
-                    continue;
+                (kind.is_some() || style.is_some())
+                    .then(|| (at, kind.map(|k| k.source()).unwrap_or_default(), style))
+            };
+            let cells: Vec<ImportedCell> = sheet.cells.iter().filter_map(&mut imported).collect();
+            pivots.extend(sheet.pivots.iter().map(|held| {
+                ImportedPivot {
+                    on: id.clone(),
+                    source: SheetName::new(&held.pivot.source.sheet)
+                        .ok()
+                        .and_then(|name| name_to_id(&name)),
+                    cells: held.figures.iter().filter_map(&mut imported).collect(),
+                    held: held.clone(),
                 }
-                cells.push((at, kind.map(|k| k.source()).unwrap_or_default(), style));
-            }
+            }));
             let merges = sheet
                 .merges
                 .iter()
@@ -456,6 +483,7 @@ impl TrameState {
             .iter()
             .map(ImportSheet::units)
             .chain(charts.iter().map(|(_, charts)| Count::of(charts.len())))
+            .chain([Count::of(pivots.len())])
             .fold(Count::<XlsxUnits>::ZERO, |a, b| a.plus(b));
         // A slice writes the last entry, so the first sheet of the file sits
         // last and lands first.
@@ -466,6 +494,7 @@ impl TrameState {
             sheets,
             shown,
             charts,
+            pivots,
             report,
             done: Count::ZERO,
             total,
@@ -485,13 +514,20 @@ impl TrameState {
     /// for a message.
     #[must_use]
     pub fn has_pending_work(&self) -> bool {
-        self.xlsx_job.is_some() || self.sweeping() || self.is_printing() || self.measuring()
+        self.xlsx_job.is_some()
+            || self.sweeping()
+            || self.is_printing()
+            || self.measuring()
+            || self.pivots_pending()
     }
 
     /// Apply the next slice of the running import, and flush its delta. With
     /// no import running it takes the next slice of the work at rest.
     pub fn resume(&mut self) -> TrameOutcome {
         if self.xlsx_job.is_none() {
+            if self.pivots_pending() {
+                return self.pivot_slice();
+            }
             return self.rest_slice();
         }
         let mut outcome = self.run_xlsx(ImportPace::Slice);
@@ -527,12 +563,25 @@ impl TrameState {
         let Some(mut job) = self.xlsx_job.take() else {
             return TrameOutcome::display_only(Vec::new());
         };
-        let end = match pace {
-            ImportPace::Slice => job.done.plus(XLSX_SLICE).min(job.total),
+        let end_of = |job: &XlsxJob, done: Count<XlsxUnits>| match pace {
+            ImportPace::Slice => done.plus(XLSX_SLICE).min(job.total),
             ImportPace::Whole => job.total,
         };
+        let from = job.done;
+        let mut end = end_of(&job, from);
         while job.done < end {
             let Some(sheet) = job.sheets.last_mut() else {
+                if !job.pivots.is_empty() {
+                    let pivots = std::mem::take(&mut job.pivots);
+                    job.done = job.done.plus(Count::of(pivots.len()));
+                    for left in self.land_pivots(pivots, &mut job.report) {
+                        let sheet = ImportSheet::of_cells(left.on, left.cells);
+                        job.total = job.total.plus(sheet.units());
+                        job.sheets.push(sheet);
+                    }
+                    end = end_of(&job, from);
+                    continue;
+                }
                 let Some((sheet, charts)) = job.charts.pop() else {
                     break;
                 };
@@ -599,18 +648,7 @@ impl TrameState {
     fn apply_units(&mut self, sheet: &mut ImportSheet, room: Count<XlsxUnits>) -> Count<XlsxUnits> {
         let room = room.get() as usize;
         let cells: Vec<_> = sheet.cells.by_ref().take(room).collect();
-        // The far corner of the slice first: every line the slice needs
-        // lands in one growth, and each cell then finds its lines. A growth
-        // per cell costs a plan of the whole axis each time.
-        if let (Some(row), Some(col)) = (
-            cells.iter().map(|c| c.0.row).max(),
-            cells.iter().map(|c| c.0.col).max(),
-        ) {
-            let _ = self.materialize(CellPos::new(row, col));
-        }
-        for (at, _, _) in &cells {
-            let _ = self.materialize(*at);
-        }
+        self.add_lines_for(cells.iter().map(|cell| cell.0));
         let mut applied = cells.len();
         let mut styled = false;
         self.write_imported_cells(&cells);

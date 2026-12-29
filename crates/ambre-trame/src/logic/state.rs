@@ -224,6 +224,8 @@ pub struct TrameState {
     pub(super) owe_greeting: sweep::Greeting,
     /// What the view last heard of the objects of the active sheet.
     pub(super) floating: floating::ToldFloating,
+    /// The pivot tables, worked out on the document of now.
+    pub(super) pivots: pivot::LivePivots,
     /// The block of the last cut, until its paste moves it (`TRAME-391`).
     pub(super) cut: Option<cut::HeldCut>,
     /// The open edit session's cell, held by identity so a peer's structural
@@ -315,6 +317,9 @@ pub struct TrameState {
     /// The reader's own locale and convention, which the device holds and no
     /// document carries (`LOCALE-017`).
     pub(super) reader: ambre_client_core::ReaderLocale,
+    /// The language of the interface, which the words of a pivot table show
+    /// in.
+    pub(super) language: ambre_commands::Locale,
     /// What the imports since the last remote batch wrote, noted by a
     /// subscription to [`Self::doc`] (`TRAME-282`).
     pub(super) imported: remote::ImportSink,
@@ -402,13 +407,14 @@ impl TrameState {
         // The history starts after the initial commit. The implicit-sheet
         // registration is document scaffolding, not a user edit, so no undo
         // takes it back.
-        // The materialized lines are no edit of the user, and neither is a
-        // comment. An object over the cells is a map of its own, so the
+        // The materialized lines are no edit of the user, nor is what a new
+        // document takes from its creator (`UNDO-032`), nor a comment. An object over the cells is a map of its own, so the
         // history reaches nested maps.
         let history = ambre_crdt::history::UndoHistory::watch(
             &doc,
             &[
                 ambre_core::crdt::CommitOrigin::Materialize,
+                ambre_core::crdt::CommitOrigin::Load,
                 ambre_core::crdt::CommitOrigin::Sweep,
                 // A comment is no edit of the cell (`TRAME-FEAT-057`).
                 ambre_core::crdt::CommitOrigin::Comment,
@@ -420,6 +426,7 @@ impl TrameState {
             let mut oracle = UndoManager::new(&doc);
             for origin in [
                 ambre_core::crdt::CommitOrigin::Materialize,
+                ambre_core::crdt::CommitOrigin::Load,
                 ambre_core::crdt::CommitOrigin::Sweep,
                 ambre_core::crdt::CommitOrigin::Peers,
                 ambre_core::crdt::CommitOrigin::Recorded,
@@ -482,6 +489,7 @@ impl TrameState {
             live: HashSet::default(),
             owe_greeting: sweep::Greeting::Given,
             floating: floating::ToldFloating::default(),
+            pivots: pivot::LivePivots::default(),
             cut: None,
             edit_anchor: None,
             shown_lines: None,
@@ -505,6 +513,7 @@ impl TrameState {
             served_version: ambre_core::Seq::ZERO,
             spreads: std::cell::RefCell::default(),
             reader: ambre_client_core::ReaderLocale::default(),
+            language: ambre_commands::Locale::default(),
             imported,
             lines,
             _notes: notes,
@@ -530,8 +539,13 @@ impl TrameState {
 
     /// The cells the live selection takes, a band up to the used range.
     pub(super) fn selected_in_use(&self) -> CellRect {
-        self.selected()
-            .within(self.index.row_len(), self.index.col_len())
+        let (mut rows, mut cols) = (self.index.row_len(), self.index.col_len());
+        // A pivot table may stand past the last line.
+        if let Some(used) = self.used_range() {
+            rows = rows.max(used.bottom_right.row.next().len_from(Pos::ZERO));
+            cols = cols.max(used.bottom_right.col.next().len_from(Pos::ZERO));
+        }
+        self.selected().within(rows, cols)
     }
 
     /// The lines an insert beside the live selection counts (`TRAME-374`).

@@ -212,7 +212,8 @@ pub fn table_entry(signals: ProseSignals) -> ambre_chrome::CreationSlot {
 }
 
 /// The picker under the caret, which the slash item and the palette open
-/// (`PROSE-UI-486`). `None` draws nothing.
+/// (`PROSE-UI-486`). It stays in the window, and is a sheet on a phone
+/// (`PROSE-UI-756`). `None` draws nothing.
 #[component]
 pub fn ProseTablePicker(signals: ProseSignals) -> impl IntoView {
     move || {
@@ -221,10 +222,8 @@ pub fn ProseTablePicker(signals: ProseSignals) -> impl IntoView {
         Some(view! {
             <div
                 class="ambre-prose-table-float"
-                style:position="fixed"
-                style:left=format!("{}px", at.x.get())
-                style:top=format!("{}px", at.y.get() + 4.0)
-                style:z-index="61"
+                style:left=format!("min({}px, 100vw - 320px)", at.x.get())
+                style:top=format!("min({}px, 100dvh - 300px)", at.y.get() + 4.0)
                 on:keydown=move |ev: leptos::ev::KeyboardEvent| {
                     if ambre_chrome::typed_key(&ev) == "Escape" {
                         signals.table_pick.set(Some(TablePick::Close));

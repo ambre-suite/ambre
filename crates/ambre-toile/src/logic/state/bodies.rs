@@ -94,8 +94,8 @@ impl ToileState {
 }
 
 impl ToileState {
-    /// The elements a change of the look of `ids` writes: those with a body
-    /// that no lock holds, and the texts of the groups among them.
+    /// The elements a change of the look of `ids` writes. No lock holds them,
+    /// and the texts of a group among `ids` count.
     fn free_texts(&self, ids: &[Id<Element>]) -> Vec<ambre_crdt::Fields<ElementKey>> {
         let mut texts = ids.to_vec();
         for id in self.grouped_texts(ids) {

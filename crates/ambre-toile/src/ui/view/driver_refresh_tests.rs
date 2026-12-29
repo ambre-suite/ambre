@@ -813,7 +813,8 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::SetFrameChildren { .. } => Write::SetFrameChildren,
         C::RemoveFromFrames { .. } => Write::RemoveFromFrames,
         C::RenameFrame { .. } => Write::RenameFrame,
-        C::SetDocumentLocale { .. } => Write::SetDocumentLocale,
+        // The seed of a new document writes the same register.
+        C::SetDocumentLocale { .. } | C::SeedDocumentLocale { .. } => Write::SetDocumentLocale,
         C::SeedNewDocument => Write::SeedNewDocument,
         // Each setting of the board needs its own look, so a new one stops
         // the build here too.

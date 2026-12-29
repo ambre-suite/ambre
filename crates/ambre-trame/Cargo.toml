@@ -39,6 +39,8 @@ blake2    = { workspace = true }
 ambre-crdt = { path = "../ambre-crdt" }
 petgraph  = { workspace = true }
 nom       = { workspace = true }
+# The accents of a text, for the order of the labels of a pivot table.
+icu_normalizer = { workspace = true }
 # CSV import/export (`trame-import-export`): the request types and the loader
 # of the converter module, which reads and writes the bytes. The Main instance
 # links no CSV reader (`ARCH-078`).

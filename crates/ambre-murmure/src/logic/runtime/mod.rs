@@ -19,6 +19,8 @@ mod effect;
 mod erasing;
 /// The snapshots of the documents that hold no message.
 mod headers;
+/// The topic and the category of a channel.
+mod placing;
 /// The removals of a member from a channel.
 mod removals;
 /// The close of a full segment into its successor.

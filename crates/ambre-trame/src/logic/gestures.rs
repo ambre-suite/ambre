@@ -5,6 +5,8 @@
 //! the page runs. The module serves the tests, the benches and the fixtures.
 
 use ambre_bus::{CellPos, CellRect, Col, Row, Token};
+use ambre_core::Id;
+use ambre_core::id::CondFormat;
 use ambre_core::index::{Axis, Len, Pos};
 
 use super::{TrameOutcome, TrameState};
@@ -186,6 +188,17 @@ pub fn paste_text(target: CellPos, text: &str) -> TrameCommand {
 }
 
 impl TrameState {
+    /// The rules of the sheet on screen that find numbers in their ranges, each
+    /// asked as the next screen asks it (`TRAME-434`).
+    #[must_use]
+    pub fn read_spreads(&self) -> Vec<Id<CondFormat>> {
+        self.cond_formats()
+            .into_iter()
+            .filter(|rule| self.spread_of(rule).is_some())
+            .map(|rule| rule.id)
+            .collect()
+    }
+
     /// Run `gesture`, and answer what its act answered.
     pub fn act(&mut self, gesture: impl Into<Gesture>) -> TrameOutcome {
         gesture

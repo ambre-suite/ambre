@@ -7,7 +7,7 @@ use crate::relay::Relay;
 
 #[cfg(test)]
 #[path = "prose_leave_tests.rs"]
-mod leave;
+pub(crate) mod leave;
 
 /// The WebDriver codes of the keys these tests press.
 const ENTER: &str = "\u{E007}";
@@ -89,7 +89,7 @@ async fn export_markdown(page: &Page) -> String {
 
 /// Exports until the Markdown holds every one of `parts`, and answers it.
 /// A peer's change reaches the document a few frames after the count.
-async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
+pub(crate) async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
     let deadline = std::time::Instant::now() + STEP;
     loop {
         let text = export_markdown(page).await;

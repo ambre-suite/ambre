@@ -51,7 +51,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
     let invitee = match invitee_keys(http, &p).await {
         Ok(keys) => keys,
         Err(code) => {
-            return api_error(logic_tx, ApiRequest::InviteToDocument, code);
+            return api_error(logic_tx, p.id, ApiRequest::InviteToDocument, code);
         }
     };
     // TOFU pin: the re-fetched keys must match the ones confirmed in phase 1.
@@ -64,6 +64,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
         crate::log::warning!("Sync: invitee key changed since confirmation; invite refused");
         return api_error(
             logic_tx,
+            p.id,
             ApiRequest::InviteToDocument,
             ApiFailure::Local(LocalFailure::PinMismatch(p.invitee)),
         );
@@ -76,6 +77,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
     let (Some(member_keys), Some(xwing)) = (invitee.member_keys, invitee.xwing_pubkey) else {
         return failed(
             logic_tx,
+            p.id,
             ApiRequest::InviteToDocument,
             SyncError::NoPostQuantumKeys,
         );
@@ -96,14 +98,14 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             Ok(resp) => resp,
             Err(e) => {
                 crate::log::warning!("Sync: get members failed: {e}");
-                return api_error(logic_tx, ApiRequest::InviteToDocument, e.failure());
+                return api_error(logic_tx, p.id, ApiRequest::InviteToDocument, e.failure());
             }
         };
         // The log stands on the footing of the open, never on the anchor of
         // this answer (audit `P26`).
         let log = match p.footing.walk(&members.log, &p.rule) {
             Ok(log) => log,
-            Err(e) => return failed(logic_tx, ApiRequest::InviteToDocument, e),
+            Err(e) => return failed(logic_tx, p.id, ApiRequest::InviteToDocument, e),
         };
         // A signing key the log binds to another member binds nobody else:
         // every walk would stop at the entry (audit `P58`).
@@ -113,6 +115,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             );
             return api_error(
                 logic_tx,
+                p.id,
                 ApiRequest::InviteToDocument,
                 ApiFailure::Local(LocalFailure::PinMismatch(p.invitee)),
             );
@@ -136,6 +139,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             );
             return api_error(
                 logic_tx,
+                p.id,
                 ApiRequest::InviteToDocument,
                 ApiFailure::Local(LocalFailure::KeyReplaced(invitee_id)),
             );
@@ -170,7 +174,7 @@ pub(crate) async fn invite_task<H: ShareHttp>(
             },
         ) {
             Ok(req) => req,
-            Err(message) => return failed(logic_tx, ApiRequest::InviteToDocument, message),
+            Err(message) => return failed(logic_tx, p.id, ApiRequest::InviteToDocument, message),
         };
         let footing = log.after(body.entry.as_ref());
         match http
@@ -200,9 +204,9 @@ pub(crate) async fn invite_task<H: ShareHttp>(
         // A rotation landed first: the copy wraps a key the relay refuses.
         // Nothing was added, and an invitation sent again wraps the new key.
         Err(e) if e.is(RefusalCode::KeyChanged) => {
-            api_error(logic_tx, ApiRequest::InviteToDocument, e.failure());
+            api_error(logic_tx, p.id, ApiRequest::InviteToDocument, e.failure());
         }
-        Err(e) => failed(logic_tx, ApiRequest::InviteToDocument, e),
+        Err(e) => failed(logic_tx, p.id, ApiRequest::InviteToDocument, e),
     }
 }
 
@@ -323,12 +327,13 @@ pub(crate) async fn fetch_invitee_key_task<H: ShareHttp>(
         Ok(resp) => resp.users,
         Err(e) => {
             crate::log::warning!("Sync: user search failed: {e}");
-            return api_error(logic_tx, ApiRequest::FetchInviteeKey, e.failure());
+            return api_error(logic_tx, p.id, ApiRequest::FetchInviteeKey, e.failure());
         }
     };
     let Some(invitee) = users.iter().find(|u| u.email == p.invitee_email) else {
         return api_error(
             logic_tx,
+            p.id,
             ApiRequest::FetchInviteeKey,
             ApiFailure::Local(LocalFailure::UserNotFound),
         );
@@ -341,6 +346,7 @@ pub(crate) async fn fetch_invitee_key_task<H: ShareHttp>(
     let (Some(xwing), Some(mldsa)) = (invitee.xwing_pubkey, invitee.mldsa_pubkey) else {
         return failed(
             logic_tx,
+            p.id,
             ApiRequest::FetchInviteeKey,
             SyncError::NoPostQuantumKeys,
         );
@@ -392,7 +398,7 @@ pub(crate) async fn fetch_member_key_task<H: ShareHttp>(
         Ok(served) => served,
         Err(e) => {
             crate::log::warning!("Sync: key fetch failed: {e}");
-            return api_error(logic_tx, ApiRequest::FetchMemberKey, e.failure());
+            return api_error(logic_tx, p.id, ApiRequest::FetchMemberKey, e.failure());
         }
     };
     let exchange_pub_key = served.exchange_pubkey;
@@ -400,6 +406,7 @@ pub(crate) async fn fetch_member_key_task<H: ShareHttp>(
     let (Some(xwing), Some(mldsa)) = (served.xwing_pubkey, served.mldsa_pubkey) else {
         return failed(
             logic_tx,
+            p.id,
             ApiRequest::FetchMemberKey,
             SyncError::NoPostQuantumKeys,
         );

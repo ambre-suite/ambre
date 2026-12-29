@@ -106,14 +106,11 @@ pub enum LogicEvent {
         purpose: SnapshotPurpose,
     },
 
-    /// A snapshot the relay dropped on a member's report. It names its author
-    /// and its reporter, each `None` for a key no member holds.
+    /// A snapshot the relay dropped on a member's report.
     /// `after` says whether it was the final snapshot of a segment, which
     /// a member then finalizes again (the Murmure segments spec).
     SnapshotDropped {
         document_id: Id<Document>,
-        author: Option<Id<User>>,
-        reporter: Option<Id<User>>,
         after: ambre_core::AfterDrop,
     },
 
@@ -238,6 +235,13 @@ pub enum LogicEvent {
         code: SyncWarningCode,
     },
 
+    /// Whether the local edits of a document leave for the relay changed
+    /// (`BUS-070`).
+    Sending {
+        document_id: Id<Document>,
+        sending: crate::Sending,
+    },
+
     /// The server requests a snapshot (too many accumulated deltas).
     /// The Logic thread must produce `LoroDoc::export_snapshot()` and respond
     /// with `SyncCommand::SendSnapshot { document_id, payload }`.
@@ -299,6 +303,10 @@ pub enum LogicEvent {
     ///
     /// [`SyncCommand::FetchActivity`]: crate::SyncCommand::FetchActivity
     ChannelActivity { documents: Vec<DocumentActivity> },
+    /// The relay moved every read cursor of the user, and the activity that
+    /// follows was sent just before. It answers
+    /// [`SyncCommand::MarkAllRead`](crate::SyncCommand::MarkAllRead).
+    EverythingRead,
     /// The relay holds the new channel, answering
     /// [`SyncCommand::CreateChannel`](crate::SyncCommand::CreateChannel).
     /// `key` is the channel key sealed under the space key, for the catalogue
@@ -469,7 +477,7 @@ pub enum LogicEvent {
         requested: Id<Channel>,
         channel_id: Id<Channel>,
     },
-    /// The relay deleted the channel, answering
+    /// The relay put the channel in the trash, answering
     /// [`SyncCommand::DeleteChannel`](crate::SyncCommand::DeleteChannel).
     ChannelDeleted { channel_id: Id<Channel> },
     /// The relay removed this user from the channel, answering
@@ -492,13 +500,11 @@ pub enum LogicEvent {
     },
     /// The channels the relay holds as public in the space, answering
     /// [`SyncCommand::ListSpaceChannels`](crate::SyncCommand::ListSpaceChannels).
-    /// `removed` lists each channel whose signed removal from the catalogue
-    /// the Sync worker verified. An owner of the space signed it,
-    /// as the log of the space holds them (`SYNC-373`).
+    /// `trashed` lists those that wait in the trash (`SRV-502`).
     SpaceChannels {
         space_id: Id<Space>,
         channels: Vec<Id<Channel>>,
-        removed: Vec<Id<Channel>>,
+        trashed: Vec<Id<Channel>>,
     },
     /// Every channel and every space this user is a member of, answering
     /// [`SyncCommand::ListMemberChannels`](crate::SyncCommand::ListMemberChannels).

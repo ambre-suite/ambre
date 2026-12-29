@@ -29,9 +29,9 @@ use crate::message::{
     Align, AspectLock, BandState, CaseStep, CellFormat, ColSize, CrossRefKind, DefaultFont,
     DisplaySize, DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, FormatStep,
     HeaderField, HeadingLevel, HfTarget, ImageAlign, ImportFormat, IndentStep, LineAxis, LineSide,
-    ListStyle, MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle, ProseImport,
-    SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop, TablePlace,
-    TocNumbering, TodoMark,
+    ListStyle, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle, ProseImport, SourceProperty,
+    StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop, TablePlace, TocNumbering,
+    TodoMark,
 };
 use crate::message::{FindCommand, SuggestionVerdict};
 use ambre_bus::app::find::{FindQuery, FindText};
@@ -1030,8 +1030,8 @@ writes! { ids;
         html: Some("<p><b>bold</b></p><p>word</p>".to_owned()),
         rich: None,
     },
-    FormatSelection => over!(ids, FormatSelection,
-        key: MarkRoot::Italic.key(), action: MarkAction::Apply),
+    ToggleSelectionMark => over!(ids, ToggleSelectionMark,
+        key: MarkRoot::Italic.key()),
     SetHeaderEnabled => ProseCommand::SetHeaderEnabled { shown: BandState::On },
     SetFooterEnabled => ProseCommand::SetFooterEnabled { shown: BandState::Off },
     SetDifferentFirstPage => ProseCommand::SetDifferentFirstPage {
@@ -1152,9 +1152,8 @@ writes! { ids;
 fn ground(write: Covered, ids: &Ids) -> Vec<ProseCommand> {
     let underline = over!(
         ids,
-        FormatSelection,
-        key: MarkRoot::Underline.key(),
-        action: MarkAction::Apply
+        ToggleSelectionMark,
+        key: MarkRoot::Underline.key()
     );
     match write {
         Covered::Typeset => vec![ProseCommand::InsertText {
@@ -1246,7 +1245,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetImageAlt { .. } => Covered::SetImageAlt,
         C::SetImageCaption { .. } => Covered::SetImageCaption,
         C::Paste { .. } => Covered::Paste,
-        C::FormatSelection { .. } => Covered::FormatSelection,
+        C::ToggleSelectionMark { .. } => Covered::ToggleSelectionMark,
         C::SetHeaderEnabled { .. } => Covered::SetHeaderEnabled,
         C::SetFooterEnabled { .. } => Covered::SetFooterEnabled,
         C::SetDifferentFirstPage { .. } => Covered::SetDifferentFirstPage,
@@ -1255,7 +1254,8 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::InsertPageNumber { .. } => Covered::InsertPageNumber,
         C::SetBandAlign { .. } => Covered::SetBandAlign,
         C::StampModified { .. } => Covered::StampModified,
-        C::SetDocumentLocale { .. } => Covered::SetDocumentLocale,
+        // The seed of a new document writes the same register.
+        C::SetDocumentLocale { .. } | C::SeedDocumentLocale { .. } => Covered::SetDocumentLocale,
         C::SetPageFormat { .. } => Covered::SetPageFormat,
         C::ClearSelectionMarks { .. } => Covered::ClearSelectionMarks,
         C::MarkSelection { .. } => Covered::MarkSelection,

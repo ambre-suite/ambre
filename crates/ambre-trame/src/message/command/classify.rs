@@ -27,6 +27,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::ClearSelection
             | Self::CommitEdit
             | Self::SetCellStyle { .. }
+            | Self::ToggleCellStyle { .. }
             | Self::SetCellLink { .. }
             | Self::MoveRow { .. }
             | Self::MoveColumn { .. }
@@ -51,6 +52,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestActiveColumnValues
             | Self::RequestSortRange
             | Self::RequestUsedRange
+            | Self::RequestContentEnd { .. }
             | Self::RequestColumnContent { .. }
             | Self::CopyRange(_)
             | Self::CopyChart(..)
@@ -75,9 +77,11 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::CreateSheet { .. }
             | Self::RenameSheet { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedDocumentLocale { .. }
             | Self::SetPageSetup { .. }
             | Self::Freeze(_)
             | Self::SetReaderLocale { .. }
+            | Self::SetLanguage { .. }
             | Self::MoveSheet { .. }
             | Self::DeleteSheet { .. }
             | Self::SetSheetVisibility { .. }
@@ -98,6 +102,9 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RemoveValidation { .. }
             | Self::Protection(_)
             | Self::Floating { .. }
+            | Self::Pivot { .. }
+            | Self::RequestPivotSource
+            | Self::RequestPivotLabels { .. }
             | Self::AddComment { .. }
             | Self::ReplyComment { .. }
             | Self::EditReply { .. }
@@ -169,11 +176,15 @@ impl TrameCommand {
                 | Self::RequestCellList
                 // The reader's half lives on the device (`LOCALE-017`).
                 | Self::SetReaderLocale { .. }
+                | Self::SetLanguage { .. }
                 // Read-only queries: they reply with data, emit no CRDT delta.
                 | Self::RequestActiveColumnValues
                 | Self::RequestSelectionStats
                 | Self::RequestSortRange
+                | Self::RequestPivotSource
+                | Self::RequestPivotLabels { .. }
                 | Self::RequestUsedRange
+                | Self::RequestContentEnd { .. }
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange(_)
                 | Self::CopyChart(..)

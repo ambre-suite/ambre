@@ -7,7 +7,7 @@ use crate::logic::document::sheet::{NamedStyle, StyleKind, StyleSheet, read_shee
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::selection::tests::{two_paragraphs, values};
 use crate::message::{
-    Align, BlockId, DocChar, MarkAction, ParagraphField, ParagraphStyle, ProseCommand, ProseEvent,
+    Align, BlockId, DocChar, ParagraphField, ParagraphStyle, ProseCommand, ProseEvent,
     ProseRefusal, SourceProperty, StyleCommand, StyleEdit, StyleId, StyleRefusal,
 };
 use ambre_core::index::{Pos, Span};
@@ -134,7 +134,7 @@ fn a_character_style_takes_the_shared_marks_and_names_the_range() {
     let anchor = (first, Pos::<DocChar>::ZERO);
     let focus = (first, Pos::<DocChar>::new(3));
     for key in [MarkRoot::Bold, MarkRoot::Italic] {
-        state.handle_command(ProseCommand::FormatSelection {
+        state.handle_command(ProseCommand::ToggleSelectionMark {
             anchor,
             focus: if key == MarkRoot::Bold {
                 focus
@@ -142,7 +142,6 @@ fn a_character_style_takes_the_shared_marks_and_names_the_range() {
                 (first, Pos::<DocChar>::new(1))
             },
             key: key.key(),
-            action: MarkAction::Apply,
         });
     }
     let out = create(&mut state, anchor, focus, "Strong", StyleKind::Character);
@@ -315,11 +314,10 @@ fn a_parent_must_be_of_the_same_kind_and_close_no_cycle() {
     let cycle = edit(&mut state, &outer, StyleEdit::SetParent(inner.clone()));
     assert_eq!(style_refusal(&cycle), Some(StyleRefusal::Cycle));
     let span = (first, Pos::<DocChar>::new(2));
-    state.handle_command(ProseCommand::FormatSelection {
+    state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor: at(first),
         focus: span,
         key: MarkRoot::Bold.key(),
-        action: MarkAction::Apply,
     });
     create(&mut state, at(first), span, "Strong", StyleKind::Character);
     let strong = sheet(&state)
@@ -691,11 +689,10 @@ fn a_range_takes_a_live_character_style() {
         )
     };
     let (anchor, focus) = range(first);
-    state.handle_command(ProseCommand::FormatSelection {
+    state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor,
         focus,
         key: MarkRoot::Bold.key(),
-        action: MarkAction::Apply,
     });
     create(&mut state, anchor, focus, "Strong", StyleKind::Character);
     let strong = sheet(&state)

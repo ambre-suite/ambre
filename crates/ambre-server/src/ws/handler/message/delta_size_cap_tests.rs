@@ -8,12 +8,17 @@ use ambre_protocol::public_data::UpdatePublicData;
 use rustis::commands::{GenericCommands, ListCommands};
 
 async fn test_state(delta_max_bytes: u64) -> Option<Arc<AppState>> {
-    let redis = crate::test_helpers::connect_test_redis().await.ok()?;
-    let s3 = aws_sdk_s3::Client::from_conf(aws_sdk_s3::Config::builder().build());
-    let pubsub = crate::ws::PubSubHub::spawn(redis.clone());
     let db = sqlx::postgres::PgPoolOptions::new()
         .connect_lazy("postgres://localhost/ambre")
         .ok()?;
+    test_state_on(db, delta_max_bytes).await
+}
+
+/// As [`test_state`], on a database a test filled.
+async fn test_state_on(db: sqlx::PgPool, delta_max_bytes: u64) -> Option<Arc<AppState>> {
+    let redis = crate::test_helpers::connect_test_redis().await.ok()?;
+    let s3 = aws_sdk_s3::Client::from_conf(aws_sdk_s3::Config::builder().build());
+    let pubsub = crate::ws::PubSubHub::spawn(redis.clone());
     let config = crate::state::Config {
         delta_max_size: ambre_core::Count::<ambre_core::Octets>::new(delta_max_bytes),
         ..Default::default()
@@ -167,13 +172,17 @@ async fn oversized_delta_writes_no_pending() {
 /// sequenced, persisted, broadcast updates, despite REST write paths refusing
 /// them. A viewer is a legitimately invited member holding the doc key and
 /// its own signing key.
-#[tokio::test]
-#[cfg_attr(not(feature = "db"), ignore = "needs redis; run with --features db")]
-async fn viewer_role_delta_writes_no_pending() {
-    let Some(state) = test_state(1024).await else {
-        return;
-    };
-    let doc_id = Id::<Document>::mint();
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs a database; run with --features db"
+)]
+async fn viewer_role_delta_writes_no_pending(pool: sqlx::PgPool) {
+    let (doc_id, viewer) = super::access_tests::shared_document(&pool).await;
+    crate::db::update_document_member_role(&pool, &doc_id, &viewer, ambre_core::Role::Viewer, None)
+        .await
+        .expect("the role changes");
+    let state = test_state_on(pool, 1024).await.expect("redis is up");
     let session_key = FixedBytes::<PublicKey>::from_array([1u8; 32]);
     let pending_key = format!("doc:{{{doc_id}}}:pending");
     let _ = state.redis.del([&pending_key]).await;
@@ -181,6 +190,7 @@ async fn viewer_role_delta_writes_no_pending() {
     // Fresh membership, but a read-only role: the write permission is cached
     // read-only, exactly as `handle_subscribe` would set it for a `viewer`.
     let mut conn = conn_with(session_key, doc_id);
+    conn.user_id = viewer;
     conn.doc_write.insert(doc_id, DocWrite::ReadOnly);
     let (tx, mut rx) = mpsc::channel::<StoredPayload>(8);
 

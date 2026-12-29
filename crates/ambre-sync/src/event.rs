@@ -51,6 +51,11 @@ pub(super) enum SyncEvent {
         document_id: Id<Document>,
         ticket: ambre_core::Seq<generation::ResendTicket>,
     },
+    /// Fired a period after a batch of the edits that waited their turn: send
+    /// the next one (`SYNC-424`).
+    QueueDue {
+        document_id: Id<Document>,
+    },
     /// Fired at the end of the period of the read cursors owed: send them,
     /// one request per document (`SYNC-269`).
     CursorsDue,
@@ -403,7 +408,7 @@ pub(super) enum SyncEvent {
     /// (`SyncCommand::ListSpaceChannels`).
     SpaceChannelsListed {
         space_id: Id<Space>,
-        result: Result<crate::catalogue::Listed, http::HttpError>,
+        result: Result<http::SpaceChannelsResponse, http::HttpError>,
     },
     /// The answer to a listing of the user's channels
     /// (`SyncCommand::ListMemberChannels`).
@@ -415,6 +420,8 @@ pub(super) enum SyncEvent {
     /// The relay's activity answer (`SyncCommand::FetchActivity`,
     /// `SyncCommand::MarkAllRead`).
     ActivityFetched {
+        /// Whether the cursors moved first.
+        fetch: channels::ActivityFetch,
         result: Result<Vec<ambre_bus::DocumentActivity>, http::HttpError>,
     },
     /// The converter module's bytes, or why none came

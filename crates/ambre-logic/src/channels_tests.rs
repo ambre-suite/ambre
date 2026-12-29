@@ -15,7 +15,9 @@ use ambre_core::id::Lease;
 use ambre_core::index::Span;
 use ambre_core::{Ms, TimeSpan};
 use ambre_murmure::ChannelType;
-use ambre_murmure::message::{Attachment, Mention, MentionTarget, MessageDraft, MurmureEvent};
+use ambre_murmure::message::{
+    Attachment, Mention, MentionTarget, MessageDraft, MurmureEvent, PinAnswer, PinShown,
+};
 
 const NOW: Instant<Authored> = Instant::<Authored>::new(1_700_000_000_000);
 
@@ -1317,7 +1319,7 @@ fn sealed_names(sync: &Receiver<SyncCommand>) -> Vec<(Id<Meta>, Option<String>)>
     drain(sync)
         .into_iter()
         .filter_map(|cmd| match cmd {
-            SyncCommand::NameChannel { meta, name } => {
+            SyncCommand::NameChannel { meta, name, .. } => {
                 Some((meta, name.map(|n| n.as_str().to_owned())))
             }
             _ => None,
@@ -1347,6 +1349,7 @@ fn an_open_channel_seals_its_name_again_when_the_hint_is_stale() {
         names: vec![ambre_bus::ChannelName {
             channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse(hint).expect("a name"),
+            category: None,
         }],
         peers: Vec::new(),
         metas: vec![ambre_bus::ChannelMeta {
@@ -1405,6 +1408,7 @@ fn a_reader_of_meta_keeps_the_stale_hint_until_it_writes() {
         names: vec![ambre_bus::ChannelName {
             channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse("old board").expect("a name"),
+            category: None,
         }],
         peers: Vec::new(),
         metas: vec![ambre_bus::ChannelMeta {
@@ -1741,10 +1745,12 @@ fn the_users_channels_reach_the_view_and_open_nothing() {
     let names = vec![ambre_bus::ChannelName {
         channel_id: channels[0].channel_id,
         name: ambre_core::Validated::<ambre_core::Name>::parse("board").unwrap(),
+        category: None,
     }];
     let peers = vec![ambre_bus::DirectPeers {
         channel_id: channels[1].channel_id,
         names: vec![ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap()],
+        left: Vec::new(),
     }];
     state.handle_logic_event(LogicEvent::MemberChannels {
         channels: channels.clone(),
@@ -2434,6 +2440,34 @@ fn a_file_uploads_and_downloads_under_the_channels_meta() {
                 },
             ] if *a == up && *b == down && *d1 == meta && *d2 == meta
                 && data == &[1, 2, 3] && content_hash.as_str() == file.as_str()
+        ),
+        "got {sent:?}"
+    );
+}
+
+/// The members of a channel are listed on its `meta`, whose signed log says
+/// who holds its key, and never on the space.
+#[test]
+fn the_members_of_a_channel_are_listed_on_its_meta() {
+    let (mut state, _ui, sync) = harness();
+    signed_in(&mut state, Id::<User>::mint());
+    let (channel_id, _) = open_channel(&mut state);
+    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
+    let asked = Seq::nth(43);
+    drain(&sync);
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::ListMembers { id: asked },
+    );
+    let sent = drain(&sync);
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [SyncCommand::Rest {
+                id,
+                cmd: RestCommand::ListDocumentMembers { document_id },
+            }] if *id == asked && *document_id == meta
         ),
         "got {sent:?}"
     );
@@ -4090,11 +4124,11 @@ fn a_segment_that_fails_its_check_shows_as_damaged() {
     assert!(sent(&sync).contains(&Sent::Close(segment.document_id())));
 }
 
-/// A report dropped the final snapshot of a segment. The view names who
-/// sealed it and who reported it, and this client seals the segment
-/// again with no `meta` delta (the Murmure segments spec).
+/// A report dropped the final snapshot of a segment. The view is told
+/// nothing, and this client seals the segment again with no `meta` delta (the
+/// Murmure segments spec).
 #[test]
-fn a_dropped_final_snapshot_is_shown_and_sealed_again() {
+fn a_dropped_final_snapshot_is_sealed_again_and_told_to_no_page() {
     let (mut state, ui, sync) = harness();
     let (channel_id, closing) = closed_channel(&mut state, &sync);
     state.route(|m| {
@@ -4108,25 +4142,15 @@ fn a_dropped_final_snapshot_is_shown_and_sealed_again() {
     drain(&sync);
     drain(&ui);
 
-    let (author, reporter) = (Id::<User>::mint(), Id::<User>::mint());
     let dropped = |state: &mut LogicState, after| {
         state.handle_logic_event(LogicEvent::SnapshotDropped {
             document_id: closing.document_id(),
-            author: Some(author),
-            reporter: Some(reporter),
             after,
         });
     };
     dropped(&mut state, ambre_core::AfterDrop::Keep);
-    let shown = channel_events(&ui);
-    assert!(
-        matches!(
-            shown.as_slice(),
-            [(_, MurmureEvent::SnapshotDropped { segment, author: Some(a), reporter: Some(r) })]
-                if *segment == closing && *a == author && *r == reporter
-        ),
-        "the view was told {shown:?}"
-    );
+    let told = channel_events(&ui);
+    assert!(told.is_empty(), "the view was told {told:?}");
     command(&mut state, channel_id, MurmureCommand::Tick { now: at(1) });
     assert!(finalizes(&sync).is_empty(), "another member seals it");
 
@@ -6466,6 +6490,34 @@ fn the_reply_on_a_far_copy_loads_its_root_then_names_it() {
         .filter(|(_, event)| *event == MurmureEvent::RootLost { thread: unknown })
         .count();
     assert_eq!(lost, 1, "the view is told once");
+
+    // The message of a link takes the same walk, and says where it ended.
+    let (gone, never) = (Id::<Segment>::mint(), Id::<Message>::mint());
+    for (segment, message) in [(closed, root), (gone, never)] {
+        command(
+            &mut state,
+            channel_id,
+            MurmureCommand::SeekMessage { segment, message },
+        );
+    }
+    let answers: Vec<_> = channel_events(&ui)
+        .into_iter()
+        .map(|(_, event)| event)
+        .collect();
+    assert_eq!(
+        answers,
+        [
+            MurmureEvent::MessageReached {
+                segment: closed,
+                message: root,
+            },
+            MurmureEvent::MessageMissed {
+                segment: gone,
+                message: never,
+                start: None,
+            },
+        ]
+    );
 }
 
 /// A reply that mentions me in a thread the open channel holds counts
@@ -7651,4 +7703,166 @@ fn a_held_snapshot_of_an_opening_channel_is_answered() {
             if *d == document_id),
         "{sent:?}"
     );
+}
+
+/// A member pins a message, and unpins it. Each writes the `meta` document
+/// alone, tells the view the pins, and marks nothing read.
+#[test]
+fn a_pin_writes_the_meta_alone_and_tells_the_pins() {
+    let (mut state, ui, sync) = harness();
+    let (channel_id, closed) = closed_channel(&mut state, &sync);
+    let channel = &state.rt().channels()[&channel_id];
+    let meta = channel.meta_id().document_id();
+    let message = channel.messages(closed).expect("held")[0].id;
+    drain(&sync);
+    drain(&ui);
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::Pin {
+            segment: closed,
+            message,
+            now: NOW,
+        },
+    );
+    let only_meta = |sent: Vec<SyncCommand>| {
+        matches!(&sent[..], [SyncCommand::SendUpdate { document_id, summary: None, .. }]
+            if *document_id == meta)
+    };
+    assert!(only_meta(drain(&sync)));
+    let told: Vec<MurmureEvent> = channel_events(&ui).into_iter().map(|(_, e)| e).collect();
+    let answered = MurmureEvent::PinAnswered {
+        message,
+        answer: PinAnswer::Pinned,
+    };
+    assert!(
+        matches!(&told[..], [MurmureEvent::Pins { pins }, answer]
+            if pins.len() == 1 && pins[0].pin.message == message && *answer == answered),
+        "{told:?}"
+    );
+
+    command(&mut state, channel_id, MurmureCommand::Unpin { message });
+    assert!(only_meta(drain(&sync)));
+    let told: Vec<MurmureEvent> = channel_events(&ui).into_iter().map(|(_, e)| e).collect();
+    assert_eq!(told, [MurmureEvent::Pins { pins: Vec::new() }]);
+}
+
+/// A channel whose one pin names a final segment not loaded. Answers its
+/// stored copy, that segment and the segment's snapshot.
+fn pinned_behind(
+    state: &mut LogicState,
+    sync: &Receiver<SyncCommand>,
+) -> (
+    ChannelState,
+    Id<Segment>,
+    ambre_core::Payload<ambre_core::SnapshotBytes>,
+) {
+    let (channel_id, closed) = closed_channel(state, sync);
+    state.route(|m| {
+        m.record_channel_seq(
+            closed.document_id(),
+            ambre_core::Seq::<ambre_core::Relay>::new(1),
+            None,
+        )
+    });
+    finalize_at_one(state, sync, channel_id, closed, NOW);
+    let channel = state
+        .rt_mut()
+        .channels_mut()
+        .get_mut(&channel_id)
+        .expect("open");
+    let message = channel.messages(closed).expect("held")[0].id;
+    let _ = channel.pin(closed, message, NOW).expect("a pin");
+    let (meta, active) = (channel.meta_id(), channel.active_id());
+    let meta_bytes = channel.snapshot(meta.document_id()).expect("meta");
+    let payload = channel.snapshot(closed.document_id()).expect("closed");
+    let segments = HashMap::from([(
+        active,
+        channel.snapshot(active.document_id()).expect("active"),
+    )]);
+    let open = || {
+        let opened = ChannelState::open(channel_id, meta, &meta_bytes, &segments);
+        crate::identified(opened.expect("open"))
+    };
+    state.hold_channel(open());
+    (open(), closed, payload)
+}
+
+/// A channel read again from the relay drops its pins from the view first: one
+/// may be gone since. The list the user has open then asks for its pins again.
+#[test]
+fn a_channel_read_again_drops_its_pins_and_lists_them_again() {
+    let (mut state, ui, sync) = harness();
+    let (stored, closed, _) = pinned_behind(&mut state, &sync);
+    let channel_id = stored.channel_id();
+    let (meta, active) = (stored.meta_id().document_id(), stored.active_id());
+    command(&mut state, channel_id, MurmureCommand::ListPins);
+    drain(&sync);
+    drain(&ui);
+    state.handle_logic_event(LogicEvent::DocumentReread { document_id: meta });
+    let told: Vec<MurmureEvent> = channel_events(&ui).into_iter().map(|(_, e)| e).collect();
+    assert!(
+        told.contains(&MurmureEvent::Pins { pins: Vec::new() }),
+        "{told:?}"
+    );
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    serve(&mut state, &stored, meta);
+    drain(&sync);
+    serve(&mut state, &stored, active.document_id());
+    let sent = sent(&sync);
+    assert!(sent.contains(&Sent::Open(closed.document_id())), "{sent:?}");
+}
+
+/// The list of pins opens an old segment alone, and closes it. The view asks
+/// for the same segment meanwhile: it opens again once the first read ends.
+#[test]
+fn a_segment_the_view_asks_for_during_a_read_of_pins_opens_after_it() {
+    let (mut state, ui, sync) = harness();
+    let (stored, closed, payload) = pinned_behind(&mut state, &sync);
+    let (channel_id, active) = (stored.channel_id(), stored.active_id());
+    drain(&sync);
+    drain(&ui);
+    let document_id = closed.document_id();
+    let deliver = |state: &mut LogicState| {
+        state.handle_logic_event(LogicEvent::RemoteSnapshot {
+            document_id,
+            covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            payload: payload.clone(),
+        });
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id,
+            role: ambre_bus::Role::Editor,
+        });
+    };
+
+    command(&mut state, channel_id, MurmureCommand::ListPins);
+    assert_eq!(sent(&sync), [Sent::Open(document_id)]);
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::LoadOlder { segment: active },
+    );
+    assert_eq!(sent(&sync), [], "the read of the pins holds it");
+    deliver(&mut state);
+    assert_eq!(
+        sent(&sync),
+        [Sent::Close(document_id), Sent::Open(document_id)]
+    );
+    let listed = |events: &[(Id<Channel>, MurmureEvent)]| {
+        events.iter().any(|(_, event)| {
+            matches!(event, MurmureEvent::Messages { segment, .. } if *segment == closed)
+        })
+    };
+    let told = channel_events(&ui);
+    assert!(
+        !listed(&told),
+        "the list of messages hears nothing: {told:?}"
+    );
+    assert!(told.iter().any(|(_, event)| matches!(event,
+        MurmureEvent::Pins { pins } if matches!(pins[0].shown, PinShown::Message(_)))));
+    deliver(&mut state);
+    assert!(listed(&channel_events(&ui)), "the older segment loads");
 }

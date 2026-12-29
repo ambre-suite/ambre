@@ -69,7 +69,7 @@ pub(crate) fn MurmureShell(
     let call_phase = Signal::from(crate::call::phase());
     view! {
         <AppShell
-            focus=Signal::derive(move || ambre_murmure::chrome::focus_of(pane.get()))
+            focus=Signal::derive(move || relay.focus())
             panel_open=Signal::derive(move || ambre_murmure::chrome::panel_open(pane.get()))
             sidebar_open=sidebar_open
         >
@@ -87,17 +87,12 @@ pub(crate) fn MurmureShell(
                 <MessageSearch relay=relay send=send />
             </Toolbar>
             <Sidebar slot label=ambre_chrome::commands::tr!("Channels")>
-                // The view stamps a creation: the Logic thread reads no clock.
-                <SpaceList
-                    relay=relay
-                    send=send
-                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
-                />
+                <SpaceList relay=relay send=send />
                 <ChannelList
                     relay=relay
                     send=send
+                    on_setting=on_setting
                     in_call=Signal::derive(|| crate::call::where_from().get().map(|(channel, _)| channel))
-                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
                 />
                 <PhoneTabs relay=relay />
             </Sidebar>
@@ -108,15 +103,17 @@ pub(crate) fn MurmureShell(
                 <super::super::call_bar::PhoneCallControls pane=pane phase=call_phase relay=relay />
                 <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
                 <super::super::composer_bar::CapLine relay=relay />
-                <SpaceReady
-                    relay=relay
-                    send=send
-                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
-                />
+                <SpaceReady relay=relay />
+                <ChannelReady relay=relay />
+                <GonePage relay=relay send=send />
+                <DirectAlone relay=relay send=send region=ambre_murmure::Region::Channel />
+                <LinkPage relay=relay send=send />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show
-                    when=move || matches!(pane.get(), MurmurePane::Members { .. })
+                    when=move || {
+                        matches!(pane.get(), MurmurePane::Members { .. } | MurmurePane::Pins { .. })
+                    }
                     // The thread is a canvas of its own, in the panel's cell
                     // (the Murmure message list spec). Its header sits over
                     // it, and the controls of its composer over its foot.
@@ -126,19 +123,37 @@ pub(crate) fn MurmureShell(
                         <div class="murmure-thread-body">
                             <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread") />
                             <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Thread />
+                            <DirectAlone relay=relay send=send region=ambre_murmure::Region::Thread />
                         </div>
                     }
                 >
-                    <MemberList relay=relay send=send />
+                    <Show
+                        when=move || matches!(pane.get(), MurmurePane::Pins { .. })
+                        fallback=move || view! { <MemberList relay=relay send=send /> }
+                    >
+                        <PinList relay=relay send=send width=width />
+                    </Show>
                 </Show>
             </Panel>
         </AppShell>
+        // Outside the header and the sidebar, which a phone hides in turn.
+        {on_setting.map(|on_setting| view! {
+            <ChannelMenu relay=relay send=send on_setting=on_setting />
+        })}
         // The screen that creates or joins a space, outside the sidebar a phone hides.
         <SpaceScreen
             relay=relay
             send=send
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
+        // The view stamps a creation: the Logic thread reads no clock.
+        <NewChannelDialog
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
+        <DirectNameDialog relay=relay send=send />
+        <PlacingDialog relay=relay send=send />
         // The view stamps the deletion: the Logic thread reads no clock.
         <DeleteConfirm
             relay=relay

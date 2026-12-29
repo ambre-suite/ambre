@@ -190,7 +190,9 @@ takes the look of the next one. A control used with nothing selected waits for t
 
 **Command** (`ambre-bus`): `FormatText { ids, edit }` -- one field of the look of whole texts. The
 style of each element takes the field, and the runs and the paragraphs that set it otherwise give it
-up (`TOILE-UI-502`). A list sits on each paragraph, because the style holds none.
+up (`TOILE-UI-502`). A list sits on each paragraph, because the style holds none. `SwitchText { ids,
+edit }` is a press on a switch: the texts it reaches decide whether `edit` goes on or off
+(`TOILE-UI-608`).
 
 **How the pinned style is derived** (`TOILE-UI-063`). Both the editor and the renderer call the
 same two helpers, so the text does not change style at the seam:

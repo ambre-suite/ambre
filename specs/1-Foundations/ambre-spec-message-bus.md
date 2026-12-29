@@ -76,7 +76,8 @@ is what a full queue means.
 | `BUS-050` | `PRE` | The queue to the Logic thread MUST refuse a mutating command on a document the user can only read, before the view draws its effect. | this spec section 2, the role gate; `BUS-018` | `ambre_bus::outbox::tests::a_reader_writes_nothing_and_still_reads` -- a write is refused, a read passes, and a role given back opens the lane; `ambre_prose::ui::input_tests::a_reader_types_nothing_into_a_paragraph`; `ambre_trame::ui::view::view_tests::a_reader_types_nothing_into_a_cell`; `ambre_toile::ui::view::driver::view_tests::a_reader_moves_nothing_and_opens_no_editor` -- each from the real input; `ambre_chrome::toast_ui::a_notice_that_stands_is_not_raised_twice`; `ambre_belt::reader::tests::a_shape_a_reader_drags_goes_back`; `::a_reader_writes_only_while_the_owner_lets_them` | none | verified |
 | `BUS-051` | `POST` | A role that changes while the document is open MUST reach the view, and a view MUST take back what it drew of a write the gate dropped. | this spec section 2, the role gate; `SYNC-377` | `ambre_logic::dispatch::tests::a_role_changed_during_the_session_reaches_the_view`; `::viewer_edit_is_dropped_and_emits_no_update`; `ambre_prose::ui::input_tests::a_write_the_gate_took_is_taken_back`; `ambre_trame::ui::view::view_tests::a_write_the_gate_took_leaves_the_cell_as_it_was`; `ambre_toile::ui::view::driver::view_tests::a_move_the_gate_took_goes_back`; `ambre_app::switchboard::tests::a_role_that_changes_under_the_user_is_told`; `ambre_belt::reader::tests::a_reader_writes_only_while_the_owner_lets_them` | none | verified |
 | `BUS-052` | `PRE` | The page MUST take the role of a document from the list of the documents until its open names one. | this spec section 2, the role gate; `BUS-008` | `ambre_app::switchboard::tests::a_reader_is_known_before_the_open_answers` -- the list names a reader, a later list does not undo the open, and a document lost takes no write; `ambre_belt::reader::tests::a_reader_writes_only_while_the_owner_lets_them` | none | verified |
-| `BUS-053` | `POST` | Given a document the relay refused an edit of, a right to write given back MUST reopen it before the page hears of that right. | this spec section 2, the role gate; `ambre-spec-sync.md`, `SYNC-156`; `AUTHOR-028` | `ambre_logic::authorship_tests::a_right_given_back_after_a_refusal_reopens_the_document_first` -- the page hears of the right once the document is ready, and the refused edit leaves; `ambre_belt::reader::tests::an_edit_the_relay_refused_travels_once_the_right_comes_back` | none | verified |
+| `BUS-053` | `POST` | Given a document the relay refused an edit of, a right to write told after it MUST reopen it before the page hears of that right. | this spec section 2, the role gate; `ambre-spec-sync.md`, `SYNC-156`; `AUTHOR-028` | `ambre_logic::authorship_tests::a_right_given_back_after_a_refusal_reopens_the_document_first` -- the page hears of the right once the document is ready, and the refused edit leaves; `ambre_belt::reader::tests::an_edit_the_relay_refused_travels_once_the_right_comes_back` | none | verified |
+| `BUS-071` | `PRE` | A document whose edits stopped MUST take no further edit until it opens again. | this spec section 2, the role gate; `BUS-070`; `ambre-spec-sync.md`, `SYNC-156` | `ambre_logic::authorship_tests::a_document_whose_edits_stopped_takes_no_more_and_a_reload_sends_them` -- an edit made after the refusal changes nothing, and the page hears that it reads only; `ambre_belt::unsent::tests::a_reload_sends_the_edits_the_relay_refused_once` | none | verified |
 | `BUS-010` | `FRAME` | A command handler MUST NOT send on a queue: it returns an outcome and the dispatcher fans it out. | this spec section 2 | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves. It refuses above its tests a queue of the conduit, a sender or an outbox, a `try_send` or a `send_to_` call in the `src/logic` directory of any engine, under any name (`ambre_primitives::driver::wiring::a_queue_under_a_neutral_name_is_refused_in_a_command_handler`) | none | verified |
 
 ### 1.4 A service request crosses the hops
@@ -108,6 +109,7 @@ is what a full queue means.
 |---|---|---|---|---|---|---|
 | `BUS-038` | `POST` | An event for a view MUST reach that view in the order the Logic thread sent it, past a full queue. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::a_refused_main_view_event_waits_and_arrives_in_order` -- three events on a queue of one reach the main view in send order; `::the_main_view_backlog_drains_on_the_next_frame` -- the next frame's flush hands over what waited, ahead of that frame's fresh event; `::a_refused_event_waits_and_arrives_in_order` -- the same for an embedded view | none | verified |
 | `BUS-069` | `POST` | A document this build cannot read MUST be told to the page once, whatever its application, after the relay had its turn to serve one it reads. | this spec section 2; `ambre-spec-residency.md`, `RESID-053` | `ambre_logic::standing_tests::a_newer_document_the_relay_serves_is_refused_in_every_application` -- one event, then the role; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves` -- nothing told; `ambre_logic::waiting::tests::a_lost_delta_is_told_from_the_scaffold_of_a_newer_build` -- a newer build is told from a lost delta | none | verified |
+| `BUS-070` | `POST` | Whether the edits of a document leave for the relay MUST be told to the page each time it changes: they leave, the relay fails and they wait, or the relay refused one and they stopped. | this spec section 2; `ambre-spec-sync.md`, `SYNC-155`, `SYNC-159`; `AUTHOR-028` | `ambre_logic::authorship_tests::a_document_whose_edits_stopped_takes_no_more_and_a_reload_sends_them` -- the state with the role of the user, before the role that falls with it, and a page opened again sends what waited once, and sends nothing for a reader; `ambre_sync::updates::tests::a_delta_failing_past_the_budget_leaves_again_until_the_relay_takes_it` | none | verified |
 | `BUS-039` | `FAIL` | An event that a view's full queue refuses MUST NOT be dropped in silence. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::an_overflowing_main_view_backlog_says_what_it_dropped` -- past its bound the backlog drops its oldest event and logs one error per drop; `::an_overflowing_backlog_says_what_it_dropped` -- the same for an embedded view | none | verified |
 | `BUS-040` | `FRAME` | An event waiting for one view MUST NOT hold back the events of another view. | this spec section 2; `BUS-038` | `ambre_app::switchboard::tests::a_full_view_holds_back_no_other_view` -- a full main view leaves a child its events, and a full child leaves the main view its own | none | verified |
 | `BUS-041` | `POST` | A view that lost an event MUST have its document resent once its queue takes events again. | this spec section 2; `BUS-039`; `ambre-spec-budgets.md section 6` | `ambre_app::switchboard::tests::a_main_view_that_lost_an_event_has_its_document_resent_once_it_reads` -- once, and not while the view still lags; `::an_embedded_view_that_lost_an_event_has_its_document_resent_once_it_reads`; `::a_view_gone_after_a_loss_asks_for_nothing` | none | verified |
@@ -127,7 +129,7 @@ is what a full queue means.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: a byte
   leaves through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 53 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
+* **Verification.** 55 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
   role, a service round trip, the lossy gate, a full queue and a resend. Native views drive the
   input gate and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier
   reads the busy notice. The native tier drives the view fan-out past its bound, and the common
@@ -154,9 +156,9 @@ travels towards the downstream worker and an `Event` always flows back.
 | Flow | Type | Module | Variants |
 |---|---|---|---|
 | UI to Logic | `LogicCommand` | `logic.rs` | 22 |
-| Logic to UI | `UiEvent` | `ui.rs` | 34 |
+| Logic to UI | `UiEvent` | `ui.rs` | 35 |
 | Logic to Sync | `SyncCommand` | `command.rs` | 39 |
-| Sync to Logic | `LogicEvent` | `event/logic_event.rs` | 55 |
+| Sync to Logic | `LogicEvent` | `event/logic_event.rs` | 56 |
 | shared service plane | `RestCommand` / `RestEvent` / `Request` | `rest.rs` | 31 / 34 |
 
 ```rust
@@ -252,6 +254,15 @@ nothing, and one notice says why. A write already on the queue when the role cha
 of the dispatcher, and an edit meets a full local store (`RESID-018`). In both cases the view takes
 back what it drew (`BUS-051`). After a refusal of the relay, a right given back reopens the document
 first, and the refused edit then leaves (`BUS-053`).
+
+**The edits that do not leave.** A state travels from Sync to Logic to the page, with the role of the
+user (`BUS-070`). A relay that fails stops nothing: the page takes edits, and Sync sends them again.
+A refusal by name stops the document, which then reads only (`BUS-071`). What the user wrote before
+it stays in the store of the device. A reload sends it, each change once, if they may still write
+(`AUTHOR-028`).
+
+The store never drops an unsent change to make room (`RESID-019`), and a sign-out keeps it
+(`RESID-041`). It goes with the data of the browser, or with the document.
 
 **Two traffic classes.** They share the same bounded queues and differ in what a full queue
 means.

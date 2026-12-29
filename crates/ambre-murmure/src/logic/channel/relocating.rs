@@ -15,13 +15,13 @@
 
 use std::collections::HashMap;
 
-use crate::message::{Deletion, Mention, MessageDraft, MessageView, MurmureEvent, Notice};
+use crate::message::{Deletion, Mention, MessageDraft, MessageView, MurmureEvent};
 use ambre_core::id::{Channel, Document, Id, Message, Segment};
 use loro::{LoroDoc, LoroMap, LoroText, VersionVector};
 
 use super::{ChannelState, Sent, read_messages, summary_of};
 use crate::logic::delta;
-use crate::logic::document::schema::{self, MessageKey, NoticeKind};
+use crate::logic::document::schema::{self, MessageKey};
 use crate::logic::error::MurmureError;
 use crate::logic::{mention, reaction, style};
 
@@ -324,9 +324,8 @@ fn rewrite(
             )?;
         }
     }
-    if let Some(Notice::MemberAdded { member }) = view.notice {
-        message.insert(MessageKey::Notice, NoticeKind::MemberAdded.as_str())?;
-        message.insert(MessageKey::Member, member.to_string())?;
+    if let Some(notice) = view.notice {
+        super::records::write_notice(&message, notice)?;
     }
     Ok(id)
 }

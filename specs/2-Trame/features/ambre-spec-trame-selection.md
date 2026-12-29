@@ -41,6 +41,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-132` | `FRAME` | A move that does not extend MUST NOT keep a rectangle the modifier committed. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::selection_extend_disjoint_and_membership` -- after two rectangles, a plain `move_to` leaves a single cell; `::single_cell_selection_tracks_active` -- the arrow path | none | verified |
 | `TRAME-UI-182` | `POST` | With no session open, an arrow or `Tab` MUST move the active cell one cell its way. | this spec section 4 | `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the live region names each cell in turn | none | verified |
 | `TRAME-UI-298` | `POST` | With no session open, each jump key MUST land on the cell that section 4 names for it. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::each_jump_key_lands_where_the_table_says` -- `Enter` and `Tab` with `Shift`, the page keys, `Home` and `End`, each with the jump modifier | none | verified |
+| `TRAME-UI-388` | `POST` | `End` and its jump MUST reach the last cell with content of the whole row and of the whole sheet, the rows the page never loaded included. | this spec section 4 | `ambre_trame::logic::tests::group4::the_end_of_the_content_is_read_on_the_whole_sheet`; `ambre_trame::ui::view::view_tests::entries::each_jump_key_lands_where_the_table_says` -- the last cell is a thousand rows below the page | none | verified |
+| `TRAME-UI-389` | `FRAME` | A jump whose answer comes after the cursor moved, or after an editor opened, MUST move nothing. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::a_late_jump_leaves_the_cursor_where_the_user_put_it` | none | verified |
 
 ### 1.3 Take a whole column or row from its header
 
@@ -80,7 +82,7 @@ status values are normative in `ambre-spec-template.md`.
   ephemeral, which `ZK-005` seals with the `DocumentKey`. The relay is left `document_id`,
   `pub_key` and `counter` alone. The local selection stops at the Logic thread, which holds it in
   memory to resolve the parameterless intents (`TRAME-UI-032`).
-* **Verification.** 27 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
+* **Verification.** 29 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
   rules declared elsewhere and cited here. A merged block selects whole, a hidden row is stepped
   over, and hit-testing inverts the drawn geometry. A disjoint selection and a whole-axis band both
   reach the Logic thread whole, and no selection leaves the peer. What is loose is the `CellAnchor`
@@ -261,6 +263,10 @@ modifier.
 | `Home` | first column of the row; with the jump modifier, the top-left cell of the sheet (`TRAME-UI-298`) |
 | `End` | last cell of the row that carries content; with the jump modifier, the last such cell of the sheet (`TRAME-UI-298`) |
 | `Delete`, `Backspace` | clear every selected cell. `Shift` with `Delete` is left to the host, which serves the cut (`TRAME-UI-032`) |
+
+The page holds the loaded cells alone, so `End` asks the Logic thread and the cursor moves at the
+answer (`TRAME-UI-388`). A row a filter hides counts for nothing. A cursor that moved since, or an
+editor opened since, keeps its place (`TRAME-UI-389`).
 
 **Rendering** (`ui/renderer/overlay.rs`):
 

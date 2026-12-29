@@ -6,6 +6,8 @@ use ambre_bus::Char;
 use ambre_core::index::Span;
 use std::collections::HashMap;
 
+use crate::PinStep;
+use crate::message::PinShown;
 use crate::message::{MessageDraft, MessageView, MurmureEvent, StyleMark, TextStyle};
 use ambre_bus::{Authored, FoldAnswer, Instant, SnapshotVerdict};
 use ambre_core::id::{Channel, Document, Id, Lease, Message, Segment, User};
@@ -910,4 +912,78 @@ fn a_removal_reads_the_thread_the_amendments_of_a_segment_record() {
         "a new read starts anew"
     );
     assert_eq!(bob.end_sweep(), Some(segment));
+}
+
+/// Bob opens the list of pins of a channel that pinned three messages of an
+/// old segment. The segment opens alone, then its amendments. The edited one
+/// shows its edit and the deleted one leaves. The segment joins no list of
+/// messages. The next opening reads it again, and shows the words meanwhile.
+#[test]
+fn a_pin_of_an_old_segment_reads_that_segment_alone() {
+    let mut a = amended();
+    for (ms, id) in (1_u64..).zip(a.ids.clone()) {
+        let at = Instant::<Authored>::new(NOW.get() + ms);
+        let _ = a.alice.pin(a.segment, id, at);
+    }
+    let segment = a.segment.document_id();
+    let amendments = a.alice.snapshot(a.amendments).expect("amendments");
+    let mut bob = peer_of(&a.alice);
+    let shown = |pins: Vec<crate::message::PinView>| -> Vec<String> {
+        let words = |pin: crate::message::PinView| match pin.shown {
+            PinShown::Message(message) => message.text,
+            PinShown::Loading => "loading".to_owned(),
+            PinShown::Unreadable => "unreadable".to_owned(),
+        };
+        pins.into_iter().map(words).collect()
+    };
+    let first = shown(bob.pins_news().expect("the pins of a channel just opened"));
+    assert!(first.iter().all(|words| words == "loading"), "{first:?}");
+    assert_eq!(bob.pin_step(), PinStep::Rest, "nobody asked for the list");
+
+    bob.list_pins();
+    assert_eq!(bob.pin_step(), PinStep::Open(segment));
+    assert_eq!(bob.pin_step(), PinStep::Rest, "one at a time");
+    let _ = bob.apply_remote(segment, (&a.sealed).into()).expect("kept");
+    assert_eq!(bob.pin_ready(segment), Ok(Some(a.amendments)));
+    let _ = bob
+        .apply_remote(a.amendments, (&amendments).into())
+        .expect("kept");
+    assert_eq!(bob.pin_ready(a.amendments), Ok(None));
+    let read = ["three".to_owned(), "uno".to_owned()];
+    assert_eq!(shown(bob.pins_news().expect("read")), read);
+    assert_eq!(bob.pins_news(), None, "said once");
+    assert_eq!(bob.pin_step(), PinStep::Rest);
+    assert!(!bob.holds(segment) && !bob.holds(a.amendments));
+    assert_eq!(
+        bob.request_older(bob.active_id()),
+        Some(a.segment),
+        "no hole"
+    );
+    assert!(bob.cancel_older(segment));
+
+    bob.list_pins();
+    assert_eq!(bob.pins_news(), None, "the words stay meanwhile");
+    assert_eq!(bob.pin_step(), PinStep::Open(segment));
+    assert_eq!(bob.sweep_step(), crate::SweepStep::Wait, "a removal waits");
+    bob.pin_failed(segment);
+    assert_eq!(
+        bob.pin_step(),
+        PinStep::Rest,
+        "asked again at the next opening"
+    );
+    assert_eq!(
+        bob.pins_news(),
+        None,
+        "a failure hides no words read before"
+    );
+
+    let mut carol = peer_of(&a.alice);
+    carol.list_pins();
+    let _ = carol.pin_step();
+    carol.pin_failed(segment);
+    let failed = shown(carol.pins_news().expect("told"));
+    assert!(
+        failed.iter().all(|words| words == "unreadable"),
+        "{failed:?}"
+    );
 }

@@ -51,6 +51,15 @@ pub const DIRECT_MESSAGE_THROTTLED: ambre_commands::TitleWords =
 pub const REQUEST_NOT_ANSWERED: ambre_commands::TitleWords =
     ambre_commands::words!("Your answer could not be sent. Try again.");
 
+/// What the user reads when a link names a message older than the history the
+/// channel keeps (`MURMURE-414`).
+pub const MESSAGE_EXPIRED: ambre_commands::TitleWords =
+    ambre_commands::words!("That message is older than the history this channel keeps.");
+
+/// What the user reads when the channel could not load the message of a link.
+pub const MESSAGE_NOT_LOADED: ambre_commands::TitleWords =
+    ambre_commands::words!("The message of that link could not be loaded.");
+
 /// The warning `ev` raises, if any. A no-op for every other event.
 #[must_use]
 pub fn warning_of<S>(ev: &ambre_bus::UiEvent<S, crate::message::Murmure>) -> Option<&'static str> {
@@ -59,6 +68,14 @@ pub fn warning_of<S>(ev: &ambre_bus::UiEvent<S, crate::message::Murmure>) -> Opt
             event: MurmureEvent::RootLost { .. },
             ..
         } => Some(ambre_commands::shown(&ROOT_LOST)),
+        UiEvent::Channel {
+            event: MurmureEvent::MessageMissed { start, .. },
+            ..
+        } => Some(ambre_commands::shown(if start.is_some() {
+            &MESSAGE_EXPIRED
+        } else {
+            &MESSAGE_NOT_LOADED
+        })),
         UiEvent::Channel {
             event: MurmureEvent::OpenFailed,
             ..
