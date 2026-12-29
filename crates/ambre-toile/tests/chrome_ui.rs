@@ -2487,7 +2487,7 @@ fn click_in(root: &web_sys::Element, selector: &str, label: &str) -> bool {
 /// `TOILE-087`: the web dialog places the address it normalised, and keeps a
 /// refused one in the dialog, beside the field, with nothing placed.
 #[wasm_bindgen_test]
-fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
+async fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
     use ambre_toile::chrome::{AddressError, EmbedTarget};
     let (root, dialogs, placed) = mount_choosers(Vec::new(), Id::<Document>::mint());
     dialogs.embed_web_open.set(ambre_chrome::Openness::Open);
@@ -2504,6 +2504,7 @@ fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
         ambre_chrome::Openness::Open,
         "the refusal closed the dialog"
     );
+    leptos::task::tick().await;
     let field = root
         .query_selector(".ambre-embed-web input")
         .unwrap()
