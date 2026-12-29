@@ -1,5 +1,6 @@
 use super::*;
 use crate::TrameState;
+use ambre_core::schema::SCHEMA_VERSION_ABSENT;
 
 /// A filter record holds its column as a [`Uid`], and keeps the bytes it
 /// had when the column was the key part string. A column that is no key
@@ -1255,6 +1256,8 @@ fn a_version_17_name_reads_its_cells_and_follows_them() {
     );
     let doc = LoroDoc::new();
     doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.set_peer_id(ambre_crdt::version::migration_identity(&doc).get())
+        .expect("the identity of a build");
     doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
         .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
         .expect("version 17");
@@ -1318,6 +1321,8 @@ fn a_version_17_rule_covers_its_cells_and_follows_them() {
     old.act(crate::logic::gestures::delete(Pos::<Row>::new(3)));
     let doc = LoroDoc::new();
     doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.set_peer_id(ambre_crdt::version::migration_identity(&doc).get())
+        .expect("the identity of a build");
     doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
         .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
         .expect("version 17");
@@ -1421,6 +1426,8 @@ fn a_version_18_workbook_reads_with_no_object() {
     old.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "4".to_owned());
     let doc = LoroDoc::new();
     doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.set_peer_id(ambre_crdt::version::migration_identity(&doc).get())
+        .expect("the identity of a build");
     doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
         .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 18_i64)
         .expect("version 18");
@@ -1470,6 +1477,8 @@ fn a_version_19_workbook_reads_with_no_correction() {
     });
     let doc = LoroDoc::new();
     doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.set_peer_id(ambre_crdt::version::migration_identity(&doc).get())
+        .expect("the identity of a build");
     doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
         .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 19_i64)
         .expect("version 19");

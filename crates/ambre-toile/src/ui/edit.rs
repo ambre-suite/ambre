@@ -17,7 +17,7 @@ use ambre_canvas::{Palette, TextEditor, TextEditorStyle, TextSpan};
 use ambre_commands::Reading;
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Char, Px, Rgba, View, char_len};
+use ambre_core::{Char, Px, Rgba, StepDirection, View, char_len};
 use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point};
 
 // Re-export the shared intent type so the view keeps its `super::edit::EditIntent`
@@ -420,7 +420,9 @@ impl InlineEditor {
         self.dress(font_cx);
         let key = match intent {
             EditIntent::Newline => Some(ItemKey::Enter),
-            EditIntent::Backspace => Some(ItemKey::Backspace),
+            EditIntent::Backspace
+            | EditIntent::EraseWord(StepDirection::Backward)
+            | EditIntent::EraseLine => Some(ItemKey::Backspace),
             _ => None,
         };
         if let Some(key) = key {

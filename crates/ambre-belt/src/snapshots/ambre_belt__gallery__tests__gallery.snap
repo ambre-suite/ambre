@@ -29,10 +29,10 @@ stepper input#3 rest | pad 0px 2px 0px 2px | border none | radius 0px | bg rgba(
 stepper ambre-stepper-unit#4 rest | pad 0px 4px 0px 2px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/400 | fg rgb(154, 145, 132)
 stepper ambre-icon-button#5 rest | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92)
 stepper svg#6 rest | w 14px | h 14px | fg rgb(111, 103, 92)
-swatch ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(0, 0, 0)
-swatch.pressed ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0)
-swatch.empty ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(0, 0, 0)
-slider input#0 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142)
+swatch ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(0, 0, 0)
+swatch.pressed ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0)
+swatch.empty ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(0, 0, 0)
+slider input#0 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142)
 slider ambre-slider-readout#1 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/400 | fg rgb(111, 103, 92)
 action ambre-kit-command#0 rest | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 12px/400 | fg rgb(31, 27, 22)
 action svg#1 rest | w 16px | h 16px | fg rgb(111, 103, 92)
@@ -97,18 +97,18 @@ stepper ambre-icon-button#0 active | w 24px | h 26px | pad 0px 0px 0px 0px | bor
 stepper ambre-icon-button#1 hover | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(31, 27, 22)
 stepper ambre-icon-button#1 focus-visible | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92) | outline 2px solid rgb(180, 83, 11) +2px
 stepper ambre-icon-button#1 active | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92)
-swatch ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(0, 0, 0)
-swatch ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(0, 0, 0) | outline 2px solid rgb(180, 83, 11) +2px
-swatch ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(0, 0, 0)
-swatch.pressed ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0)
-swatch.pressed ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0) | outline 2px solid rgb(180, 83, 11) +2px
-swatch.pressed ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0)
-swatch.empty ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(0, 0, 0)
-swatch.empty ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(0, 0, 0) | outline 2px solid rgb(180, 83, 11) +2px
-swatch.empty ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(0, 0, 0)
-slider input#0 hover | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142)
-slider input#0 focus-visible | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142) | outline 2px solid rgb(180, 83, 11) +2px
-slider input#0 active | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142)
+swatch ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(0, 0, 0)
+swatch ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(0, 0, 0) | outline 2px solid rgb(180, 83, 11) +2px
+swatch ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(0, 0, 0)
+swatch.pressed ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0)
+swatch.pressed ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0) | outline 2px solid rgb(180, 83, 11) +2px
+swatch.pressed ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(255, 255, 255) 0px 0px 0px 2px, rgb(180, 83, 11) 0px 0px 0px 3.5px | fg rgb(0, 0, 0)
+swatch.empty ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(0, 0, 0)
+swatch.empty ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(0, 0, 0) | outline 2px solid rgb(180, 83, 11) +2px
+swatch.empty ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(189, 179, 164) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(0, 0, 0)
+slider input#0 hover | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142)
+slider input#0 focus-visible | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142) | outline 2px solid rgb(180, 83, 11) +2px
+slider input#0 active | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142)
 action ambre-kit-command#0 hover | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(231, 227, 220) | font 12px/400 | fg rgb(31, 27, 22)
 action ambre-kit-command#0 focus-visible | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 12px/400 | fg rgb(31, 27, 22) | outline 2px solid rgb(180, 83, 11) +2px
 action ambre-kit-command#0 active | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 12px/400 | fg rgb(31, 27, 22)
@@ -128,7 +128,7 @@ frame ambre-icon-button#3 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border
 frame ambre-icon-button#3 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92) | outline 2px solid rgb(180, 83, 11) +2px
 frame ambre-icon-button#3 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92)
 frame ambre-ctx-section-head#4 hover | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(31, 27, 22)
-frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(154, 145, 132) | outline 2px solid rgb(180, 83, 11) +2px
+frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(154, 145, 132) | outline 2px solid rgb(180, 83, 11) +-2px
 frame ambre-ctx-section-head#4 active | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(154, 145, 132)
 frame ambre-icon-button#5 hover | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(31, 27, 22)
 frame ambre-icon-button#5 focus-visible | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92) | outline 2px solid rgb(180, 83, 11) +2px
@@ -163,10 +163,10 @@ stepper input#3 rest | pad 0px 2px 0px 2px | border none | radius 0px | bg rgba(
 stepper ambre-stepper-unit#4 rest | pad 0px 4px 0px 2px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/400 | fg rgb(123, 114, 102)
 stepper ambre-icon-button#5 rest | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137)
 stepper svg#6 rest | w 14px | h 14px | fg rgb(165, 154, 137)
-swatch ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(255, 255, 255)
-swatch.pressed ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255)
-swatch.empty ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(255, 255, 255)
-slider input#0 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142)
+swatch ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(255, 255, 255)
+swatch.pressed ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255)
+swatch.empty ambre-swatch#0 rest | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(255, 255, 255)
+slider input#0 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142)
 slider ambre-slider-readout#1 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/400 | fg rgb(165, 154, 137)
 action ambre-kit-command#0 rest | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(49, 44, 37) | radius 8px | bg rgb(23, 21, 17) | font 12px/400 | fg rgb(238, 232, 223)
 action svg#1 rest | w 16px | h 16px | fg rgb(165, 154, 137)
@@ -231,18 +231,18 @@ stepper ambre-icon-button#0 active | w 24px | h 26px | pad 0px 0px 0px 0px | bor
 stepper ambre-icon-button#1 hover | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(238, 232, 223)
 stepper ambre-icon-button#1 focus-visible | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137) | outline 2px solid rgb(236, 138, 60) +2px
 stepper ambre-icon-button#1 active | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137)
-swatch ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(255, 255, 255)
-swatch ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(255, 255, 255) | outline 2px solid rgb(236, 138, 60) +2px
-swatch ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | fg rgb(255, 255, 255)
-swatch.pressed ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255)
-swatch.pressed ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255) | outline 2px solid rgb(236, 138, 60) +2px
-swatch.pressed ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13.3333px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255)
-swatch.empty ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(255, 255, 255)
-swatch.empty ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(255, 255, 255) | outline 2px solid rgb(236, 138, 60) +2px
-swatch.empty ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(255, 255, 255)
-slider input#0 hover | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142)
-slider input#0 focus-visible | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142) | outline 2px solid rgb(236, 138, 60) +2px
-slider input#0 active | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13.3333px/400 | fg rgb(157, 150, 142)
+swatch ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(255, 255, 255)
+swatch ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(255, 255, 255) | outline 2px solid rgb(236, 138, 60) +2px
+swatch ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | fg rgb(255, 255, 255)
+swatch.pressed ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255)
+swatch.pressed ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255) | outline 2px solid rgb(236, 138, 60) +2px
+swatch.pressed ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgb(180, 83, 9) | font 13px/400 | shadow rgb(29, 26, 22) 0px 0px 0px 2px, rgb(236, 138, 60) 0px 0px 0px 3.5px | fg rgb(255, 255, 255)
+swatch.empty ambre-swatch#0 hover | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(255, 255, 255)
+swatch.empty ambre-swatch#0 focus-visible | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(255, 255, 255) | outline 2px solid rgb(236, 138, 60) +2px
+swatch.empty ambre-swatch#0 active | w 20px | h 20px | pad 0px 0px 0px 0px | border 1px solid rgb(69, 62, 53) | radius 4px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(255, 255, 255)
+slider input#0 hover | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142)
+slider input#0 focus-visible | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142) | outline 2px solid rgb(236, 138, 60) +2px
+slider input#0 active | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(157, 150, 142)
 action ambre-kit-command#0 hover | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(49, 44, 37) | radius 8px | bg rgb(42, 38, 32) | font 12px/400 | fg rgb(238, 232, 223)
 action ambre-kit-command#0 focus-visible | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(49, 44, 37) | radius 8px | bg rgb(23, 21, 17) | font 12px/400 | fg rgb(238, 232, 223) | outline 2px solid rgb(236, 138, 60) +2px
 action ambre-kit-command#0 active | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(49, 44, 37) | radius 8px | bg rgb(23, 21, 17) | font 12px/400 | fg rgb(238, 232, 223)
@@ -262,7 +262,7 @@ frame ambre-icon-button#3 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border
 frame ambre-icon-button#3 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137) | outline 2px solid rgb(236, 138, 60) +2px
 frame ambre-icon-button#3 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137)
 frame ambre-ctx-section-head#4 hover | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(238, 232, 223)
-frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(123, 114, 102) | outline 2px solid rgb(236, 138, 60) +2px
+frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(123, 114, 102) | outline 2px solid rgb(236, 138, 60) +-2px
 frame ambre-ctx-section-head#4 active | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(123, 114, 102)
 frame ambre-icon-button#5 hover | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(238, 232, 223)
 frame ambre-icon-button#5 focus-visible | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137) | outline 2px solid rgb(236, 138, 60) +2px

@@ -10,6 +10,7 @@
 // ============================================================================
 
 use ambre_chrome::{ActionButton, ActionFace, ActionFlow, ChoiceView};
+use ambre_commands::Reach;
 use ambre_core::index::Pos;
 use ambre_core::{PanelSections, StaticKey};
 use leptos::prelude::*;
@@ -19,6 +20,7 @@ use crate::logic::document::BuiltInStyle;
 use crate::logic::document::sheet::StyleKind;
 use crate::message::{ActiveMarks, SourceProperty, StyleEdit, StyleId, StyleShown};
 use crate::ui::commands::{DELETE_STYLE, EDIT_STYLE};
+use crate::ui::format_source::{Shows, ValueOwner, sets_own};
 use crate::ui::panel::{self, TextValue};
 use crate::ui::style_list::{
     GENERAL, STYLE_NAME, STYLE_NEXT, STYLE_PARENT, StylePanel, style_label,
@@ -71,9 +73,29 @@ pub(super) enum Inheritable {
     LineSpacing,
     Space,
     Indents,
+    KeepNext,
+    KeepLines,
+    LoneLines,
 }
 
 impl Inheritable {
+    /// What the cross of the field reaches.
+    const fn reach(self) -> Reach {
+        Reach::Property(match self {
+            Self::Font => panel::FONT,
+            Self::Size => panel::SIZE,
+            Self::Marks => return Reach::Command(crate::ui::commands::BOLD),
+            Self::Colour => panel::COLOUR,
+            Self::Align => panel::ALIGN,
+            Self::LineSpacing => panel::LINE_SPACING,
+            Self::Space => crate::ui::panel_properties::SPACE_BEFORE,
+            Self::Indents => panel::INDENT_LEFT,
+            Self::KeepNext => panel::KEEP_NEXT,
+            Self::KeepLines => panel::KEEP_LINES,
+            Self::LoneLines => panel::LONE_LINES,
+        })
+    }
+
     /// The properties of the format source the field shows.
     fn properties(self) -> Vec<SourceProperty> {
         use crate::logic::document::mark::MarkRoot;
@@ -95,6 +117,7 @@ impl Inheritable {
             Self::Size => marks(&[MarkRoot::FontSize]),
             Self::Marks => marks(&[
                 MarkRoot::Bold,
+                MarkRoot::Regular,
                 MarkRoot::Italic,
                 MarkRoot::Underline,
                 MarkRoot::Strike,
@@ -104,6 +127,9 @@ impl Inheritable {
             Self::LineSpacing => fields(&[F::LineHeight]),
             Self::Space => fields(&[F::SpaceBefore, F::SpaceAfter]),
             Self::Indents => fields(&[F::IndentLeft, F::IndentFirst, F::IndentRight]),
+            Self::KeepNext => fields(&[F::KeepWithNext]),
+            Self::KeepLines => fields(&[F::KeepTogether]),
+            Self::LoneLines => fields(&[F::LoneLines]),
         }
     }
 }
@@ -127,6 +153,74 @@ pub(super) fn inherited(
         });
         crate::ui::format_source::inherited_from(&shown.sources, &field.properties(), &styles)
     })
+}
+
+/// The cross that clears the value of `field`, named after `label`, and
+/// nothing while a style, a parent or the document gives it. In the edit view
+/// the parent decides again, over a selection the style (`PROSE-UI-722`).
+pub(super) fn clear_button(
+    signals: ProseSignals,
+    editing: Memo<Option<StyleId>>,
+    field: Inheritable,
+    label: ambre_commands::TitleWords,
+) -> impl IntoView {
+    let set = Memo::new(move |_| {
+        let properties = field.properties();
+        match editing.get() {
+            Some(style) => shown(signals, &style).map_or(ValueOwner::Elsewhere, |shown| {
+                sets_own(&shown.sources, &properties, Shows::Style)
+            }),
+            None => signals.toolbar.with(|bar| {
+                bar.active.as_ref().map_or(ValueOwner::Elsewhere, |active| {
+                    sets_own(&active.source, &properties, Shows::Selection)
+                })
+            }),
+        }
+    });
+    let clear = Callback::new(move |()| {
+        let properties = field.properties();
+        signals.pick_text_write(match editing.get_untracked() {
+            Some(style) => TextValue::EditStyle {
+                style,
+                edit: StyleEdit::Reset(properties),
+            },
+            None => TextValue::ClearSource(properties),
+        });
+    });
+    move || {
+        (set.get() == ValueOwner::Shown).then(|| {
+            view! {
+                <ambre_chrome::IconButton
+                    icon=icondata::LuX
+                    label=format!("{}: {}", ambre_commands::tr!("Clear"), ambre_commands::shown(&label))
+                    on_press=clear
+                    size=ambre_chrome::ControlSize::Small
+                    look=ambre_chrome::IconLook::Ghost
+                    reach=Some(field.reach())
+                />
+            }
+        })
+    }
+}
+
+/// The line under a field whose value is set here, with its cross
+/// (`PROSE-UI-722`).
+pub(super) fn set_line(
+    signals: ProseSignals,
+    editing: Memo<Option<StyleId>>,
+    field: Inheritable,
+    label: ambre_commands::TitleWords,
+) -> impl IntoView {
+    let words = move || match editing.get() {
+        Some(_) => ambre_commands::tr!("Set in this style"),
+        None => ambre_commands::tr!("Set here"),
+    };
+    view! {
+        <span class="ambre-prose-set">
+            <span>{words}</span>
+            {clear_button(signals, editing, field, label)}
+        </span>
+    }
 }
 
 /// The values of `style`, once the Logic thread read them.
@@ -233,7 +327,7 @@ fn style_select(
             choices=views
             selected=Signal::stored(selected)
             on_pick=pick
-            reach=ambre_commands::Reach::Property(property)
+            reach=Reach::Property(property)
         />
     }
 }
@@ -344,7 +438,7 @@ fn name_field(signals: ProseSignals, style: StyleId) -> impl IntoView {
     let current = name_of(signals, &style);
     view! {
         <ambre_chrome::Field label=ambre_commands::tr!("Name")>
-            <span data-reach=ambre_commands::Reach::Property(STYLE_NAME).marker()>
+            <span data-reach=Reach::Property(STYLE_NAME).marker()>
                 <input
                     type="text"
                     class="ambre-prose-style-name"

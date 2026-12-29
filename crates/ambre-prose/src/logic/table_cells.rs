@@ -99,6 +99,7 @@ impl ProseState {
         anchor: &TreeID,
         covered: &[TreeID],
     ) -> Result<(), WriteError> {
+        let space = self.tight_space();
         for cell in covered.iter().filter(|cell| *cell != anchor) {
             if !holds_text(&self.doc, tree, cell) {
                 continue;
@@ -107,11 +108,21 @@ impl ProseState {
                 let at = document::children_of(tree, Some(*anchor)).len();
                 tree.mov_to(block, *anchor, at)?;
             }
-            if document::create_block(&self.doc, Some(*cell), BlockType::Paragraph).is_none() {
-                return Err(WriteError::Refused(RefusalCause::TreeRefusedBlock));
-            }
+            self.refill_cell(cell, space)?;
         }
         Ok(())
+    }
+
+    /// Put one empty paragraph in a cell that lost its blocks, with `space`
+    /// below it (`PROSE-UI-738`).
+    pub(super) fn refill_cell(
+        &self,
+        cell: &TreeID,
+        space: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    ) -> Result<(), WriteError> {
+        let text = document::create_block(&self.doc, Some(*cell), BlockType::Paragraph)
+            .ok_or(WriteError::Refused(RefusalCause::TreeRefusedBlock))?;
+        super::spacing::write_tight(&self.doc, &text, space)
     }
 
     /// Write one region record: its anchor, its extent and its stamp

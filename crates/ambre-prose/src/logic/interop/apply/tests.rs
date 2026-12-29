@@ -96,8 +96,9 @@ fn a_file_in_a_new_document_takes_the_space_after_each_paragraph() {
     let roots = state.root_blocks();
     assert_eq!(texts(&state), ["Title", "One.", "Two."]);
     assert_eq!(state.paragraph_style_of(&roots[0]).space_after, None);
+    assert_eq!(state.body_space(), nine, "the text reads it off Body");
     for paragraph in &roots[1..] {
-        assert_eq!(state.paragraph_style_of(paragraph).space_after, nine);
+        assert_eq!(state.paragraph_style_of(paragraph).space_after, None);
     }
     // A document whose empty paragraph names no space lands none.
     let mut plain = document();
@@ -127,7 +128,8 @@ fn a_file_in_a_new_document_takes_no_first_line_indent_of_the_empty_paragraph() 
     for paragraph in &state.root_blocks() {
         let style = state.paragraph_style_of(paragraph);
         assert_eq!(style.indent_first, None, "the file names no indent");
-        assert_eq!(style.space_after, nine, "the space still carries");
+        assert_eq!(state.body_space(), nine, "Body gives the space");
+        assert_eq!(style.space_after, None);
     }
 }
 
@@ -949,7 +951,8 @@ mod word {
                 ambre_core::Weight::Regular,
             );
             let text = crate::logic::document::get_block_text(&state.doc, &block);
-            let (body, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, &|_| None);
+            let (body, spans) =
+                crate::logic::layout::marked::marked_text(&text, &sheet, None, &|_| None);
             let drawn =
                 crate::logic::layout::measure::drawn_text(&body, &spans, style.casing).into_owned();
             (body, drawn)
@@ -1062,7 +1065,8 @@ mod word {
         assert_eq!(style.weight, ambre_core::Weight::Bold, "the style is bold");
         let text = crate::logic::document::get_block_text(&state.doc, &block);
         let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
-        let (body, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, &|_| None);
+        let (body, spans) =
+            crate::logic::layout::marked::marked_text(&text, &sheet, None, &|_| None);
         let weight_at = |at: usize| {
             spans
                 .iter()
@@ -1127,8 +1131,7 @@ mod word {
     fn a_word_file_in_a_new_document_keeps_its_own_spacing() {
         let mut state = signed_in();
         state.handle_command(crate::message::ProseCommand::SeedNewDocument);
-        let blank = state.root_blocks()[0];
-        assert!(state.paragraph_style_of(&blank).space_after.is_some());
+        assert!(state.body_space().is_some(), "Body gives the space first");
         let pt = ambre_core::PrintLength::<ambre_core::Pt>::new;
         // Every Word file gives its page.
         let model = WordDocument {
@@ -1156,7 +1159,8 @@ mod word {
                 .into_bytes(),
         );
         let landed = *state.root_blocks().last().expect("the paragraph lands");
-        assert_eq!(state.paragraph_style_of(&landed).space_after, None);
+        let landed = crate::logic::outcome::tree_id(landed);
+        assert_eq!(state.space_shown(&landed, &state.sheet()), None);
     }
 
     /// `PROSE-IO-165`: the footer of a Word file lands as the document's

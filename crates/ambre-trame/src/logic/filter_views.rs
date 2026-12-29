@@ -45,8 +45,9 @@ impl FilterViews {
 
 impl TrameState {
     /// Save a view of the active sheet into the workbook (`TRAME-FEAT-090`).
-    /// It is kept, not opened. Without a criterion, it keeps what the sheet
-    /// shows: the open view, else the shared filter (`TRAME-FEAT-097`).
+    /// Without a criterion, it keeps what the sheet shows: the open view, else
+    /// the shared filter (`TRAME-FEAT-097`). A temporary view saved so is the
+    /// one open from then on (`TRAME-FEAT-112`). Any other save opens nothing.
     pub(super) fn save_filter_view(
         &mut self,
         name: String,
@@ -56,6 +57,11 @@ impl TrameState {
         if *sheet_id != self.active_sheet {
             return refused(TrameRefusal::FilterOffScreen);
         }
+        let keeps_open = criterion.is_none()
+            && matches!(
+                self.filter_views.open.get(sheet_id),
+                Some(OpenView::Temporary { .. })
+            );
         let shown = match criterion {
             Some(c) => self.index.col_id(c.col).map(|col| (col, c.kind)),
             None => self
@@ -74,6 +80,11 @@ impl TrameState {
         let id = Id::<FilterView>::mint_from(uid.peer, uid.counter);
         self.write_view(sheet_id, &id, &FilterViewRecord { name, col, kind });
         self.doc.commit();
+        if keeps_open {
+            self.filter_views
+                .open
+                .insert(sheet_id.clone(), OpenView::Saved(id.clone()));
+        }
         TrameOutcome {
             display: vec![
                 TrameEvent::FilterViewSaved { view_id: id },

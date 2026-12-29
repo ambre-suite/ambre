@@ -452,3 +452,37 @@ fn the_bar_stands_over_a_text_under_edit() {
     assert_eq!(editing(&rig), Some(eid("r")));
     assert_eq!(bar(&rig).map(|bar| bar.at), Some(before.at));
 }
+
+/// `TOILE-UI-595`: Ctrl takes a word with Backspace and with Delete, and moves
+/// by word. Option does on a Mac. The element stays, and at the start of an
+/// item the key leaves the list, as Backspace does.
+#[test]
+fn ctrl_with_backspace_or_delete_erases_a_word_of_the_text() {
+    use ambre_commands::{Keyboard, set_keyboard};
+    for (keyboard, held) in [
+        (Keyboard::Mac, ModifierKeys::ALT),
+        (Keyboard::Other, ModifierKeys::PRIMARY),
+    ] {
+        set_keyboard(keyboard);
+        let mut rig = editing_rig("one two three four".into());
+        rig.key(Key::End, ModifierKeys::NONE);
+        rig.key(Key::Backspace, held);
+        rig.key(Key::ArrowLeft, held);
+        rig.key(Key::ArrowLeft, held);
+        rig.key(Key::Delete, held);
+        rig.paint();
+        assert_eq!(editing(&rig), Some(eid("r")), "the shape is still there");
+        let body = closed(&mut rig).expect("the text changed");
+        assert_eq!(body.text(), "one  three ", "{held:?}");
+    }
+    let mut rig = editing_rig(dressed());
+    rig.key(Key::End, ModifierKeys::PRIMARY);
+    for _ in 0..2 {
+        rig.key(Key::Backspace, ModifierKeys::PRIMARY);
+        rig.paint();
+    }
+    let body = closed(&mut rig).expect("the text changed");
+    assert_eq!(body.text(), "one two\n");
+    let last = body.paragraphs().last().expect("a paragraph");
+    assert!(last.2.list.is_none(), "the item left its list");
+}

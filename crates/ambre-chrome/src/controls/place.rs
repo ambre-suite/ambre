@@ -45,6 +45,16 @@ pub(super) fn hang(button: Stretch, tall: Px<Css>, gap: Px<Css>, seen: Stretch) 
     }
 }
 
+/// The left edge of a list `wide` px across, under a button that starts at
+/// `left`. A list that would leave the window moves back in.
+pub(super) fn aligned(left: Px<Css>, wide: Px<Css>) -> Px<Css> {
+    let across = web_sys::window()
+        .and_then(|w| w.document()?.document_element())
+        .map_or(0, |page| page.client_width());
+    let last = Px::<Css>::new(across as f32) - EDGE - wide;
+    left.min(last).max(EDGE)
+}
+
 /// The part of the page a person sees: the window, less what an on-screen
 /// keyboard covers.
 pub(super) fn seen() -> Stretch {

@@ -513,11 +513,11 @@ async fn the_clear_of_a_direct_row_asks_to_take_its_property_off() {
     leptos::task::tick().await;
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::ClearSource(
+        Some(TextValue::ClearSource(vec![
             ambre_prose::message::SourceProperty::Mark(ambre_prose::message::MarkKey::new(
                 "b".to_owned()
             ))
-        ))
+        ]))
     );
     root.remove();
 }

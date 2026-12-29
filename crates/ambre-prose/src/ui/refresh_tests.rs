@@ -127,6 +127,8 @@ struct Ids {
     next_item: BlockId,
     code: BlockId,
     picture: BlockId,
+    /// A picture with a text beside it.
+    wrapped: BlockId,
     /// The section break at the end of the text.
     opened: BlockId,
     table: BlockId,
@@ -205,9 +207,10 @@ fn document() -> (ProseState, Ids) {
         DisplaySize::new(Px::<Doc>::new(160.0), Px::<Doc>::new(120.0)),
     );
     let picture = *st.root_blocks().last().expect("the picture");
+    let under = append(&mut st, BlockInit::Paragraph, "under word");
     st.handle_command(ProseCommand::InsertTable {
         parent_id: None,
-        after_id: Some(picture),
+        after_id: Some(under),
         rows: Len::<Row>::new(3),
         cols: Len::<Col>::new(3),
     });
@@ -232,7 +235,20 @@ fn document() -> (ProseState, Ids) {
     append(&mut st, BlockInit::PageBreak, "");
     let closing = append(&mut st, heading(HeadingLevel::H2), "Closing word");
     let last = append(&mut st, BlockInit::Paragraph, "last words stay");
+    st.insert_picture(
+        None,
+        Some(last),
+        &hash_of("a"),
+        &Validated::new("A boat."),
+        DisplaySize::new(Px::<Doc>::new(80.0), Px::<Doc>::new(60.0)),
+    );
+    let wrapped = *st.root_blocks().last().expect("the picture");
+    append(&mut st, BlockInit::Paragraph, "beside word");
     for command in [
+        ProseCommand::SetImageWrap {
+            block_id: wrapped,
+            wrap: crate::message::ImageWrap::Side,
+        },
         ProseCommand::SetFooterEnabled {
             shown: BandState::On,
         },
@@ -315,6 +331,7 @@ fn document() -> (ProseState, Ids) {
         next_item,
         code,
         picture,
+        wrapped,
         table,
         in_cell,
         corner,
@@ -996,7 +1013,7 @@ writes! { ids;
         block_id: ids.picture, wrap: crate::message::ImageWrap::Side,
     },
     SetImageDistance => ProseCommand::SetImageDistance {
-        block_id: ids.picture, distance: points(12.0),
+        block_id: ids.wrapped, distance: points(12.0),
     },
     SetSection => ProseCommand::SetSection {
         block_id: ids.opened,
@@ -1077,8 +1094,9 @@ writes! { ids;
     DeleteStyle => ProseCommand::Style(StyleCommand::DeleteStyle { style: ids.style.clone() }),
     RestoreStyle => ProseCommand::Style(StyleCommand::RestoreStyle { style: ids.style.clone() }),
     ClearSourceProperty => over!(ids, in Style StyleCommand, ClearSourceProperty,
-        property: SourceProperty::Mark(MarkRoot::Underline.key())),
+        properties: vec![SourceProperty::Mark(MarkRoot::Underline.key())]),
     IndentSelection => over!(ids, IndentSelection, step: IndentStep::In),
+    DeleteBlocks => over!(ids, DeleteBlocks),
     MoveSelection => over!(ids, MoveSelection, step: crate::message::MoveStep::Down),
     SetDefaultFont => ProseCommand::SetDefaultFont {
         font: DefaultFont::Body(ambre_core::FontFamily::Serif),
@@ -1259,6 +1277,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Style(StyleCommand::ClearSourceProperty { .. }) => Covered::ClearSourceProperty,
         C::IndentSelection { .. } => Covered::IndentSelection,
         C::MoveSelection { .. } => Covered::MoveSelection,
+        C::DeleteBlocks { .. } => Covered::DeleteBlocks,
         C::SetDefaultFont { .. } => Covered::SetDefaultFont,
         C::Find(FindCommand::ReplaceOne { .. }) => Covered::ReplaceOne,
         C::Find(FindCommand::ReplaceAll { .. }) => Covered::ReplaceAll,
@@ -1405,9 +1424,6 @@ fn unseen(write: Covered) -> Option<&'static str> {
         Covered::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
         Covered::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
         Covered::StampModified => Some("no surface shows the stamp"),
-        Covered::SetImageWrap | Covered::SetImageDistance => {
-            Some("`Text wrapped around a picture` lays the text beside it")
-        }
         Covered::SetSection => Some("`A document holds sections` lays the parts out"),
         _ => None,
     }

@@ -104,6 +104,19 @@ impl FloatingViews {
         }
     }
 
+    /// Whether the cells of the selected chart still stand.
+    #[cfg(any(target_arch = "wasm32", test))]
+    #[must_use]
+    pub fn chart_cells(&self) -> crate::ui::why_off::ChartCells {
+        use crate::ui::why_off::ChartCells;
+        match self.selected().map(|view| &view.body) {
+            Some(crate::message::FloatingBody::Chart(chart)) if chart.source.is_none() => {
+                ChartCells::Gone
+            }
+            _ => ChartCells::Standing,
+        }
+    }
+
     pub fn select(&mut self, id: Option<Id<Floating>>) {
         self.selected = id;
         self.news = PanelNews::Waiting;

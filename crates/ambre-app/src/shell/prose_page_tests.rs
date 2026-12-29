@@ -17,7 +17,8 @@ use ambre_chrome::commands::{Keymap, ModifierKeys};
 use ambre_core::id::{Document, Id, User};
 use ambre_core::index::Pos;
 use ambre_core::{
-    DisplayName, Flags, Instant, PageLoad, PeerId, Point, Px, Scale, Validated, View,
+    DisplayName, Flags, FracMs, Instant, PageLoad, PeerId, Point, Px, Scale, TimeSpan, Validated,
+    View,
 };
 use ambre_logic::app::{AppEvent, LogicCommand, UiEvent};
 use ambre_prose::ProseState;
@@ -57,6 +58,8 @@ pub(super) struct Page {
     _listeners: Listeners,
     /// The commands the document took, in order, the syncs left out.
     pub(super) sent: Vec<ProseCommand>,
+    /// The time each frame reads once a test holds the clock.
+    held: Option<Instant<PageLoad>>,
     notices: ambre_canvas::NoticePublisher,
     /// What the view told the user in a notice, in order.
     pub(super) told: Vec<String>,
@@ -75,6 +78,11 @@ impl Drop for Page {
         clear_body();
         set_address(&self.address);
     }
+}
+
+/// The time of the page, as the browser tells it.
+fn now() -> Instant<PageLoad> {
+    Instant::new(web_sys::window().unwrap().performance().unwrap().now())
 }
 
 /// Send `target` the pointer of a press.
@@ -198,6 +206,7 @@ impl Page {
             address,
             _listeners: listeners,
             sent: Vec::new(),
+            held: None,
             notices: raised,
             told: Vec::new(),
             others: 0,
@@ -236,10 +245,10 @@ impl Page {
 
     /// One frame of the page, then what the document answers to it.
     fn frame(&mut self) -> bool {
-        let now = web_sys::window().unwrap().performance().unwrap().now();
+        let now = self.held.unwrap_or_else(now);
         self.view(|view| {
             view.update();
-            view.plan_repaint(Instant::<PageLoad>::new(now), ambre_canvas::HudTick::Idle);
+            view.plan_repaint(now, ambre_canvas::HudTick::Idle);
         });
         self.host.borrow_mut().publish_copy();
         self.outbox.flush();
@@ -284,6 +293,19 @@ impl Page {
             self.lay();
         }
         took
+    }
+
+    /// Stop the clock of the frames. A slow machine then moves no wait of the
+    /// view on by itself: [`Self::pass`] alone does.
+    pub(super) fn hold_clock(&mut self) {
+        self.held = Some(now());
+    }
+
+    /// Let `span` pass on a held clock, then run the frames it wakes.
+    pub(super) async fn pass(&mut self, span: TimeSpan<FracMs>) {
+        let held = self.held.expect("the clock is held");
+        self.held = Some(held.after(span));
+        self.settle().await;
     }
 
     /// Run frames until the page is quiet. An effect of the shell sends its

@@ -49,13 +49,13 @@ fn fill(state: &mut TrameState, rows: &[[&str; 3]]) {
     }
 }
 
-fn sales(peer: u64) -> TrameState {
+pub(in crate::logic) fn sales(peer: u64) -> TrameState {
     let mut state = TrameState::with_peer(PeerId::new(peer));
     fill(&mut state, &SALES);
     state
 }
 
-fn write(state: &mut TrameState, write: FloatingWrite) -> TrameOutcome {
+pub(in crate::logic) fn write(state: &mut TrameState, write: FloatingWrite) -> TrameOutcome {
     let sheet_id = state.active_sheet.clone();
     state.handle_command(TrameCommand::Floating { sheet_id, write })
 }
@@ -68,7 +68,7 @@ fn told(outcome: &TrameOutcome) -> Option<&FloatingSheet> {
     })
 }
 
-fn add(state: &mut TrameState, range: CellRect) -> Id<Floating> {
+pub(in crate::logic) fn add(state: &mut TrameState, range: CellRect) -> Id<Floating> {
     let outcome = write(
         state,
         FloatingWrite::AddChart {
@@ -81,7 +81,7 @@ fn add(state: &mut TrameState, range: CellRect) -> Id<Floating> {
 }
 
 /// The objects as the view would hold them, read again from the document.
-fn views(state: &mut TrameState) -> Vec<FloatingView> {
+pub(in crate::logic) fn views(state: &mut TrameState) -> Vec<FloatingView> {
     state.floating = super::ToldFloating::default();
     let mut display = Vec::new();
     state.tell_floating(&mut display);

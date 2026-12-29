@@ -177,7 +177,7 @@ async fn the_sort_dialog_orders_by_each_level_under_the_header() {
     page.select_range((0, 0), (3, 1)).await;
     page.choose_in_palette("Sort range...").await;
     assert_eq!(
-        page.texts(".ambre-sort-col option"),
+        page.texts(".ambre-sort-col [role=option]"),
         ["Column A", "Column B"]
     );
     assert!(page.el(".ambre-sort-remove").has_attribute("disabled"));
@@ -186,7 +186,7 @@ async fn the_sort_dialog_orders_by_each_level_under_the_header() {
         page.el(".ambre-sort-add").has_attribute("disabled"),
         "both are used"
     );
-    page.type_in(".ambre-sort-level:last-child .ambre-sort-dir", "desc")
+    page.press_on(".ambre-sort-level:last-child .ambre-sort-dir [role=option]:last-child")
         .await;
     page.press_on(".ambre-sort-header-toggle input").await;
     page.press_on(".ambre-sort-apply").await;
@@ -207,14 +207,14 @@ async fn the_sort_dialog_offers_the_columns_the_sort_orders() {
     page.select_range((0, 1), (1, 2)).await;
     page.choose_in_palette("Sort range...").await;
     assert_eq!(
-        page.texts(".ambre-sort-col option"),
+        page.texts(".ambre-sort-col [role=option]"),
         ["Column B", "Column C"]
     );
     page.press_on(".ambre-sort-cancel").await;
     page.drag_pointer(row_header(0), row_header(1)).await;
     page.choose_at(row_header(0), "Sort range...").await;
     assert_eq!(
-        page.texts(".ambre-sort-col option"),
+        page.texts(".ambre-sort-col [role=option]"),
         ["Column A", "Column B", "Column C"]
     );
 }
@@ -489,6 +489,46 @@ async fn a_thread_lives_from_its_entry_to_its_deletion() {
     assert!(page.all("[data-resolved]").is_empty(), "a reply reopens it");
     page.press_on(".ambre-trame-comment-delete").await;
     assert!(page.all(".ambre-trame-comment-thread").is_empty());
+    assert_eq!(page.text(1, 0), "a");
+}
+
+/// `TRAME-UI-341`, `TRAME-UI-342`, `TRAME-UI-343`: from Comment, the author
+/// corrects their reply, and it says so. A blank text cannot be saved, and
+/// Escape gives the correction up.
+#[wasm_bindgen_test]
+async fn the_author_corrects_their_reply() {
+    const TEXT: &str = ".ambre-trame-comment-text";
+    const FIELD: &str = ".ambre-trame-comment-correction";
+    const EDIT: &str = ".ambre-trame-comment-edit";
+    const EDITED: &str = ".ambre-trame-comment-edited";
+    let mut page = Page::with(&[(1, 0, "a")]).await;
+    page.press_point(cell(1, 0)).await;
+    page.choose_in_palette("Comment").await;
+    page.settle_later().await;
+    page.type_in(".ambre-trame-comment-field", "tipo").await;
+    let new = page.el(".ambre-trame-comment-field");
+    page.press_key_on(&new, "Enter", NONE).await;
+    assert!(page.all(EDITED).is_empty());
+
+    page.press_on(EDIT).await;
+    assert!(page.el(FIELD).matches(":focus").unwrap());
+    page.type_in(FIELD, " ").await;
+    assert!(
+        page.el(".ambre-trame-comment-save")
+            .has_attribute("disabled")
+    );
+    let field = page.el(FIELD);
+    page.press_key_on(&field, "Escape", NONE).await;
+    assert_eq!(page.texts(TEXT), ["tipo"]);
+    page.settle_later().await;
+    assert!(page.el(EDIT).matches(":focus").unwrap());
+
+    page.press_on(EDIT).await;
+    page.type_in(FIELD, "typo").await;
+    let field = page.el(FIELD);
+    page.press_key_on(&field, "Enter", NONE).await;
+    assert_eq!(page.texts(TEXT), ["typo"]);
+    assert_eq!(page.texts(EDITED), ["edited"]);
     assert_eq!(page.text(1, 0), "a");
 }
 
@@ -1018,6 +1058,8 @@ async fn a_user_filters_for_their_eyes_alone() {
     assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
 
     page.press_on(".ambre-trame-view-save").await;
+    assert_eq!(page.texts(".ambre-trame-view-name"), ["View 1"]);
+    assert!(page.all(".ambre-trame-view-save").is_empty(), "saved once");
     page.press_on(".ambre-trame-view-leave").await;
     assert!(page.all(BAR).is_empty(), "the view is left");
     page.press_on("[aria-label=\"Rename the view\"]").await;
@@ -1038,4 +1080,70 @@ async fn a_user_filters_for_their_eyes_alone() {
         .await;
     assert_eq!(page.all(BAR).len(), 1, "a reader has a view");
     assert!(page.all(".ambre-trame-view-save").is_empty());
+}
+
+/// `CHROME-745`: Conditional formatting... from the palette brings its section
+/// into view, with the keyboard focus on it.
+#[wasm_bindgen_test]
+async fn a_command_that_opens_a_section_shows_it() {
+    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
+    let mut page = Page::with(&[(0, 0, "3"), (1, 0, "4")]).await;
+    page.select_range((0, 0), (1, 0)).await;
+    page.choose_in_palette("Conditional formatting...").await;
+    page.settle_later().await;
+    let head = page.el("[data-section=\"trame.cond_formats\"] .ambre-ctx-section-head");
+    let list = page.el(".ambre-ctx-sections").get_bounding_client_rect();
+    let at = head.get_bounding_client_rect();
+    assert!(
+        at.top() >= list.top() - 1.0 && at.bottom() <= list.bottom() + 1.0,
+        "the head stands at {} in {}..{}",
+        at.top(),
+        list.top(),
+        list.bottom()
+    );
+    let focused = document().active_element();
+    assert!(
+        head.is_same_node(focused.as_deref()),
+        "the head has the focus"
+    );
+}
+
+/// `TRAME-UI-382`: on a phone, the bar of a view shows in a row of its own, in
+/// an edit and out of one. Its name, its note and its buttons stay inside.
+#[wasm_bindgen_test]
+async fn the_bar_of_a_view_fits_a_phone() {
+    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Phone);
+    let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
+    let holds = |page: &Page, when: &str| {
+        let bar = page.el(".ambre-trame-view-bar").get_bounding_client_rect();
+        let grid = page.el(".ambre-content").get_bounding_client_rect();
+        let across = page.el(".ambre-shell").get_bounding_client_rect();
+        assert!(bar.height() > 0.0, "{when}: the bar shows");
+        assert_eq!(bar.width(), across.width(), "{when}: a row of its own");
+        assert_eq!(bar.bottom(), grid.top(), "{when}: over the grid");
+        for part in page.all(".ambre-trame-view-bar > *") {
+            let at = part.get_bounding_client_rect();
+            let inside = at.left() >= bar.left() && at.right() <= bar.right();
+            assert!(
+                inside,
+                "{when}: {} ends at {}",
+                part.class_name(),
+                at.right()
+            );
+        }
+    };
+    const PHONE: &str = "390px";
+    let shell = page.el(".ambre-shell");
+    shell.style().set_property("width", PHONE).unwrap();
+    page.choose_at(cell(1, 0), "Filter the column").await;
+    page.press_labelled(".ambre-filter-popover button", "Only for me")
+        .await;
+    holds(&page, "a view of one's own");
+    page.press_key("F2", NONE).await;
+    holds(&page, "in an edit");
+    page.press_on(".ambre-trame-view-save").await;
+    assert_eq!(page.all(".ambre-trame-view-anchor").len(), 1, "it is open");
+    holds(&page, "a saved view");
+    page.press_on(".ambre-trame-view-leave").await;
+    assert!(page.all(".ambre-trame-view-bar").is_empty());
 }

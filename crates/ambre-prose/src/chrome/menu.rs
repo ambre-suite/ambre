@@ -11,11 +11,11 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
-    COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, DELETE_FOOTNOTE, MENU_CLIPBOARD,
+    BLOCK_MENU, COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, DELETE_FOOTNOTE, MENU_CLIPBOARD,
     MENU_GROUP_ENDS, NOTE_MENU, PICTURE_MENU, SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU,
     spelling_rows,
 };
-use crate::ui::panel::TableFocus;
+use crate::ui::panel::{TableFocus, TextSelected};
 
 /// Whether the page holds a selection the menu acts on, which picks the
 /// rows and the note of the menu (`CHROME-355`).
@@ -25,6 +25,16 @@ pub enum MenuSelection {
     Caret,
     /// A selection of text: every row applies.
     Text,
+}
+
+/// Which menu the page opens.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MenuKind {
+    /// The one of the pointer, or of the caret.
+    #[default]
+    Page,
+    /// The one of a block, from its handle.
+    Block,
 }
 
 /// The entries of the context menu in a cell: the entries of what is
@@ -130,6 +140,20 @@ pub fn page_entries(signals: ProseSignals) -> Vec<MenuEntry> {
         };
         (selection, bar.contents, bar.picture)
     });
+    if signals.menu_kind.get() == MenuKind::Block {
+        let held = picture.is_some()
+            || signals
+                .place
+                .with(|place| place.selected == TextSelected::Held);
+        let selection = if held {
+            MenuSelection::Text
+        } else {
+            MenuSelection::Caret
+        };
+        let mut entries = command_entries(&BLOCK_MENU, selection);
+        entries.insert(2, MenuEntry::separator());
+        return entries;
+    }
     // Cut and copy act on the selected picture, with no text selected.
     if picture.is_some() {
         return block_entries(&PICTURE_MENU, MenuSelection::Text);

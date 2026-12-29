@@ -162,6 +162,9 @@ pub(super) struct Reader {
     pub(super) fields: Fields,
     /// Comment starts met between blocks, for the next paragraph.
     pub(super) pending_starts: Vec<Inline>,
+    /// The width of the text of the page, which a floating picture placed by
+    /// a distance is read against.
+    pub(super) column: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
 /// One level of a list definition, and whether the model carries its

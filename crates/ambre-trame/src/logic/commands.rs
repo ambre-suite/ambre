@@ -442,6 +442,11 @@ impl TrameState {
                 command.direction(),
                 InteropError::Stopped(ambre_core::StopCause::Misrouted),
             ))]),
+            // The same, and it ends the copy that waits for the picture.
+            TrameCommand::Interop(InteropRequest::Export(TrameExport::Picture(picture))) => {
+                let cause = ambre_core::StopCause::Misrouted;
+                TrameOutcome::display_only(crate::message::export_stopped(Some(picture.to), cause))
+            }
             // Served by the Logic thread: the container's header carries the
             // document's identity, which a workbook does not know
             // (`ambre-spec-docfile.md`). Its dispatcher intercepts the command

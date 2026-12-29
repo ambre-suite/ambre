@@ -101,6 +101,7 @@ fn ir_image(
         alt: record.alt.clone(),
         caption: record.caption.clone(),
         align: form_align(record.align),
+        wrap: form_wrap(record),
         width: pt(record.size.width),
         height: pt(record.size.height),
         address: record.address.clone(),
@@ -108,6 +109,19 @@ fn ir_image(
         indent: paragraph.indent_left.unwrap_or_default(),
         // The room above the picture, which its line set (`PROSE-IO-163`).
         room: paragraph.space_before.unwrap_or_default(),
+    }
+}
+
+/// The text beside a picture, as the form carries it.
+pub(in crate::logic) fn form_wrap(
+    record: &crate::logic::document::picture::ImageRecord,
+) -> ambre_prose_form::IrImageWrap {
+    match record.wrap {
+        Some(crate::message::ImageWrap::Alone) => ambre_prose_form::IrImageWrap::Alone,
+        Some(crate::message::ImageWrap::Side) => {
+            ambre_prose_form::IrImageWrap::Beside(record.distance)
+        }
+        None => ambre_prose_form::IrImageWrap::Unknown,
     }
 }
 
@@ -211,13 +225,26 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
 /// The stored style the block `id` names, as the form names it. A deleted
 /// style leaves as the live style it resolves to (`PROSE-STYLE-077`,
 /// `PROSE-STYLE-078`). An entry in the place of a built-in leaves under
-/// the id of its role.
+/// the id of its role. A body paragraph stores no name, and leaves under Body
+/// when the document sets it (`PROSE-IO-196`). A file reads the values of
+/// Body off that name alone.
 fn named_style(
     tree: &loro::LoroTree,
     id: &TreeID,
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
-    document::style_of(tree, id)
+    let named = document::style_of(tree, id);
+    let of_body = named.is_none()
+        && document::block_type_of(tree, id) != Some(BlockType::Heading)
+        && maps.sheet.override_of(BuiltInStyle::Body).is_some();
+    if of_body {
+        return super::export_styles::file_id(
+            &maps.sheet,
+            &crate::message::StyleId::new(BuiltInStyle::Body.name().to_owned()),
+        )
+        .map(ambre_core::Redacted::new);
+    }
+    named
         .filter(|style| BuiltInStyle::of(style).is_none())
         .and_then(|style| super::export_styles::file_id(&maps.sheet, &style))
         .map(ambre_core::Redacted::new)
@@ -256,6 +283,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
     if let Some(id) = character.and_then(|id| maps.sheet.live_of(&id)) {
         let flags = [
             MarkRoot::Bold,
+            MarkRoot::Regular,
             MarkRoot::Italic,
             MarkRoot::Underline,
             MarkRoot::Strike,
@@ -263,9 +291,17 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             MarkRoot::Superscript,
             MarkRoot::Subscript,
         ];
+        // A weight of the run hides that of its style (`PROSE-FEAT-544`).
+        let weight = |key: &crate::message::MarkKey| {
+            [MarkRoot::Bold, MarkRoot::Regular]
+                .iter()
+                .any(|root| key.as_str() == root.as_str())
+        };
+        let weighed = marks.iter().any(|(held, _)| weight(held));
         for (key, value) in maps.sheet.marks_of(&id) {
             let flag = flags.iter().any(|root| key.as_str() == root.as_str());
-            if flag && !marks.iter().any(|(held, _)| *held == key) {
+            let held = marks.iter().any(|(held, _)| *held == key) || (weighed && weight(&key));
+            if flag && !held {
                 marks.push((key, LoroValue::from(value.as_str())));
             }
         }
@@ -415,7 +451,12 @@ impl ProseState {
                 styles: ambre_prose_form::IrStyles {
                     named: super::export_styles::word_styles(&maps.sheet),
                     default_paragraph: default_paragraph(&self.doc, &self.roots),
-                    ..ambre_prose_form::IrStyles::default()
+                    // A file that names styles and gives no size reads in
+                    // Word at 10 points (`PROSE-IO-198`).
+                    default_run: ambre_prose_form::style_model::RunFormat {
+                        size: Some(document::read_defaults(&self.doc, &self.roots).font_size),
+                        ..Default::default()
+                    },
                 },
             },
             maps,

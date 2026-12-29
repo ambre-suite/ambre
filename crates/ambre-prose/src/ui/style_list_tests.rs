@@ -155,7 +155,9 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
         write(TextValue::Size(None)),
         Some(ProseCommand::Style(StyleCommand::EditStyle {
             style: style.clone(),
-            edit: StyleEdit::ResetMark(MarkRoot::FontSize.key()),
+            edit: StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(
+                MarkRoot::FontSize.key()
+            )]),
         }))
     );
     assert_eq!(write(TextValue::UpdateStyle), None);
@@ -167,8 +169,18 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
         Some(ProseCommand::Style(StyleCommand::ReadStyle { style }))
     );
     assert_eq!(
+        super::mark_toggle_of(MarkRoot::Italic, crate::message::TriState::On),
+        StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(
+            MarkRoot::Italic.key()
+        )])
+    );
+    // A heading gives the bold itself, so bold off is set (`PROSE-FEAT-544`).
+    assert_eq!(
         super::mark_toggle_of(MarkRoot::Bold, crate::message::TriState::On),
-        StyleEdit::ResetMark(MarkRoot::Bold.key())
+        StyleEdit::SetMark {
+            key: MarkRoot::Regular.key(),
+            value: None,
+        }
     );
 }
 

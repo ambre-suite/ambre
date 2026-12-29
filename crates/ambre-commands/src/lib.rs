@@ -40,6 +40,8 @@ pub mod options;
 mod reach;
 /// The clipboard identities and the chords every application shares.
 pub mod shared;
+/// What a chord does in a text under edit, on the keyboard of the machine.
+mod text_chord;
 
 pub use command::{
     CallVerb, Chip, Command, CommandDescription, CommandSource, CommandState, CommandTitle, Home,
@@ -61,6 +63,7 @@ pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
 pub use reach::{
     MENU_CLIPBOARD, Property, Reach, ReachDefect, Reading, bar_defects, find_property, menu_defects,
 };
+pub use text_chord::{Keyboard, TextChord, TextReach, set_keyboard, text_chord};
 
 /// The unit tests of this module.
 #[cfg(test)]

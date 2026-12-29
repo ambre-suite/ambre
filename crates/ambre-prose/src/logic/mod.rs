@@ -65,6 +65,8 @@ mod marks;
 pub(crate) mod notes;
 /// The outcome of one command, and the renames between a block id and a CRDT id.
 pub mod outcome;
+/// The text beside a picture, set by a command, a file or a copy.
+mod picture_wrap;
 /// The picture commands and the answers of the media flow.
 mod pictures;
 /// The presence sample of the cursor, outbound and inbound.
@@ -80,8 +82,12 @@ mod roots;
 mod sections;
 /// The commands that write one value over every block a selection covers.
 mod selection;
+/// What a run shows, and the weight written against it.
+mod shown;
 /// A conversion applied one slice per pass of the Logic thread.
 mod sliced;
+/// The space after the paragraphs of a new document.
+mod spacing;
 /// Spell checking over the document text.
 mod spelling;
 /// The engine state: the document, its history and the caches beside it.

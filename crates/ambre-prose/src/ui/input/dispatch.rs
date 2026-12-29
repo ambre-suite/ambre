@@ -2,15 +2,16 @@
 
 use crate::message::HeldMarks;
 use crate::message::{DocChar, ProseCommand};
-use crate::ui::caret::{Direction, Spot};
+use crate::ui::caret::Direction;
 use crate::ui::presence::Told;
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
-use ambre_commands::{ModifierKeys, SelectionMode};
+use ambre_commands::{ModifierKeys, SelectionMode, TextChord, TextReach};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
-use ambre_core::index::{Pos, Span};
+use ambre_core::index::Span;
 use ambre_draw::Consumed;
 
+use super::delete::erased_by;
 pub use super::event::ProseInput;
 pub use super::keys::ProseKey;
 use super::sent::Sent;
@@ -380,6 +381,8 @@ impl ProseUiState {
                     self.copy_format(step, send);
                 } else if let Some(step) = crate::ui::commands::move_step(*id) {
                     self.move_blocks(step, send);
+                } else if *id == crate::ui::commands::DELETE_BLOCK {
+                    self.delete_blocks(send);
                 } else if let Some(side) = crate::ui::commands::band_side(*id) {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
@@ -388,6 +391,10 @@ impl ProseUiState {
                     // The entry removes it as the key does (`PROSE-UI-645`).
                     if let Some(picture) = self.selected_picture() {
                         self.remove_object(picture.block, send);
+                    }
+                } else if *id == crate::ui::commands::PICTURE_BESIDE {
+                    if let Some(command) = self.turn_beside() {
+                        send(command);
                     }
                 } else if *id == crate::ui::commands::INSERT_REFERENCE {
                     self.open_ref_picker(send);
@@ -622,7 +629,7 @@ impl ProseUiState {
             });
             return Consumed::Yes;
         }
-        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
+        if key == ProseKey::Escape && self.gives_up().is_yes() {
             return Consumed::Yes;
         }
         // The whole text needs no caret to start from (`PROSE-UI-167`).
@@ -633,10 +640,21 @@ impl ProseUiState {
         if self.cursor.is_none() {
             return Consumed::No;
         }
+        if let Some(TextChord::Move(way, reach)) = key.chord(mods) {
+            let back = way == StepDirection::Backward;
+            let direction = match reach {
+                TextReach::Word if back => Direction::WordLeft,
+                TextReach::Word => Direction::WordRight,
+                TextReach::Line if back => Direction::LineStart,
+                TextReach::Line => Direction::LineEnd,
+                TextReach::Text if back => Direction::DocStart,
+                TextReach::Text => Direction::DocEnd,
+            };
+            self.move_cursor(direction, SelectionMode::from_mods(mods));
+            return Consumed::Yes;
+        }
         let direction = match key {
-            ProseKey::Left if ctrl => Direction::WordLeft,
             ProseKey::Left => Direction::Left,
-            ProseKey::Right if ctrl => Direction::WordRight,
             ProseKey::Right => Direction::Right,
             ProseKey::Up => Direction::Up,
             ProseKey::Down => Direction::Down,
@@ -646,8 +664,12 @@ impl ProseUiState {
             ProseKey::End => Direction::LineEnd,
             ProseKey::PageUp => Direction::PageUp,
             ProseKey::PageDown => Direction::PageDown,
-            ProseKey::Backspace => return self.delete(StepDirection::Backward, send),
-            ProseKey::Delete => return self.delete(StepDirection::Forward, send),
+            ProseKey::Backspace => {
+                return self.delete(StepDirection::Backward, erased_by(key, mods), send);
+            }
+            ProseKey::Delete => {
+                return self.delete(StepDirection::Forward, erased_by(key, mods), send);
+            }
             ProseKey::Enter => return self.split(send),
             ProseKey::Escape => {
                 if !self.escape_band() && !self.escape_note() {
@@ -669,92 +691,6 @@ impl ProseUiState {
         };
         self.move_cursor(direction, SelectionMode::from_mods(mods));
         Consumed::Yes
-    }
-
-    /// Backspace, or Delete forward: the selection, else the grapheme beside
-    /// the caret, else the join with the paragraph beside it.
-    fn delete(
-        &mut self,
-        direction: StepDirection,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let forward = direction == StepDirection::Forward;
-        if let Some(command) = self.delete_over_cells() {
-            let _ = send(command);
-            return Consumed::Yes;
-        }
-        if self.taken().is_some() {
-            self.take_selection(send);
-            return Consumed::Yes;
-        }
-        let Some(cursor) = self.cursor else {
-            return Consumed::No;
-        };
-        let here: Spot = (cursor.block_id, cursor.offset);
-        let beside = self.grapheme_beside(here, direction);
-        let (command, caret) = match beside {
-            Some(other) if forward => (
-                ProseCommand::DeleteText {
-                    block_id: here.0,
-                    range: Span::<DocChar>::new(here.1, other),
-                },
-                here,
-            ),
-            Some(other) => (
-                ProseCommand::DeleteText {
-                    block_id: here.0,
-                    range: Span::<DocChar>::new(other, here.1),
-                },
-                (here.0, other),
-            ),
-            // The Logic thread finds the block beside it, and joins the two
-            // or neither (`PROSE-190`). A text the view does not hold has no
-            // edge here (`PROSE-UI-696`).
-            None if self.run_of(here.0).is_none() => return Consumed::Yes,
-            None if self.delete_beside(here.0, direction, send).is_yes() => {
-                return Consumed::Yes;
-            }
-            None => {
-                let caret = match self.beside(here.0, direction) {
-                    Some(before) if !forward => (before, self.block_len(before).as_end()),
-                    _ => here,
-                };
-                (
-                    ProseCommand::JoinBlock {
-                        block_id: here.0,
-                        pos: here.1,
-                        side: direction,
-                    },
-                    caret,
-                )
-            }
-        };
-        if send(command).accepted() {
-            self.set_caret(caret);
-            self.reveal_caret();
-        }
-        Consumed::Yes
-    }
-
-    /// The grapheme boundary beside a place, in document offsets, reading the
-    /// text the view shows. `None` at the edge of the block.
-    fn grapheme_beside(&self, spot: Spot, direction: StepDirection) -> Option<Pos<DocChar>> {
-        use unicode_segmentation::UnicodeSegmentation;
-        let text = self.shown_text(spot.0)?;
-        let boundaries = text
-            .grapheme_indices(true)
-            .map(|(byte, _)| {
-                ambre_core::char_len(text.get(..byte).unwrap_or(""))
-                    .as_axis::<DocChar>()
-                    .as_end()
-            })
-            .chain(std::iter::once(
-                ambre_core::char_len(&text).as_axis::<DocChar>().as_end(),
-            ));
-        match direction {
-            StepDirection::Forward => boundaries.into_iter().find(|b| *b > spot.1),
-            StepDirection::Backward => boundaries.into_iter().rfind(|b| *b < spot.1),
-        }
     }
 
     /// Enter: the selection goes, then the paragraph parts at the caret. The

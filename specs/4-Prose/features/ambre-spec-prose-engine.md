@@ -270,8 +270,9 @@ impl ProseState {
     /// lacks, such as its own change echoed by the relay, answers nothing (`PROSE-126`).
     pub fn apply_remote(&mut self, payload: &DeltaBytes) -> Vec<ProseEvent>;
 
-    /// A remote snapshot, trusted the way a remote delta is: the two share one path.
-    pub fn apply_remote_snapshot(&mut self, payload: &SnapshotBytes) -> Vec<ProseEvent>;
+    /// A snapshot of the relay, through the schema gate, then merged as a remote delta is.
+    pub fn apply_served_snapshot(&mut self, payload: &SnapshotBytes)
+        -> Result<Vec<ProseEvent>, SchemaError>;
 
     /// A remote presence sample. The author is the **Sync-resolved `from_user_id`**, never
     /// read from the payload (`PRESENCE-003`, `ambre-spec-membership.md`).

@@ -22,9 +22,7 @@ use ambre_commands::{
 };
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
-pub use super::menu_layout::{
-    CHART_COMMANDS, CHART_MENU, MenuRow, SheetFilter, context_layout, filter_command, merge_command,
-};
+pub use super::menu_layout::{MenuRow, SheetFilter, context_layout, filter_command, merge_command};
 
 /// Declare one command per line: the constant, its identity, its label, its
 /// icon, its default chord, its category and its home region (`CHROME-148`).
@@ -160,10 +158,14 @@ commands! {
     // The panel asks for the source and the place, then makes the table.
     INSERT_PIVOT = StaticKey::<Commands>::new("trame.insert.pivot"), words!("Insert a pivot table"), Some(StaticKey::<Icons>::new("table-pivot")), &[], INSERT, CreationBar;
     NEXT_CHART = StaticKey::<Commands>::new("trame.chart.next"), words!("Select the next chart"), None, &[], CHART, ContextMenu;
-    CHART_FRONT = StaticKey::<Commands>::new("trame.chart.front"), words!("Bring the chart to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], CHART, ContextMenu;
-    CHART_BACK = StaticKey::<Commands>::new("trame.chart.back"), words!("Send the chart to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], CHART, ContextMenu;
-    DUPLICATE_CHART = StaticKey::<Commands>::new("trame.chart.duplicate"), words!("Duplicate the chart"), Some(StaticKey::<Icons>::new("content-copy")), &[], CHART, ContextMenu;
-    DELETE_CHART = StaticKey::<Commands>::new("trame.chart.delete"), words!("Delete the chart"), Some(StaticKey::<Icons>::new("delete")), &[], CHART, ContextMenu;
+    CHART_FRONT = StaticKey::<Commands>::new("trame.chart.front"), words!("Bring the chart to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], CHART, ContextPanel;
+    CHART_BACK = StaticKey::<Commands>::new("trame.chart.back"), words!("Send the chart to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], CHART, ContextPanel;
+    DUPLICATE_CHART = StaticKey::<Commands>::new("trame.chart.duplicate"), words!("Duplicate the chart"), Some(StaticKey::<Icons>::new("content-copy")), &[], CHART, ContextPanel;
+    SWITCH_CHART = StaticKey::<Commands>::new("trame.chart.switch"), words!("Switch rows and columns"), None, &[], CHART, ContextPanel;
+    // A reader takes a picture too: it writes nothing (`CHART-049`).
+    COPY_CHART_PICTURE = StaticKey::<Commands>::new("trame.chart.copy_picture"), words!("Copy as a picture"), Some(StaticKey::<Icons>::new("image")), &[], CHART, ContextPanel;
+    SAVE_CHART_PICTURE = StaticKey::<Commands>::new("trame.chart.save_picture"), words!("Save as a picture..."), Some(StaticKey::<Icons>::new("image-down")), &[], CHART, ContextPanel;
+    DELETE_CHART = StaticKey::<Commands>::new("trame.chart.delete"), words!("Delete the chart"), Some(StaticKey::<Icons>::new("delete")), &[], CHART, ContextPanel;
     // The toggle of the number section, beside the decimal steps. A press
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), words!("Group thousands"), Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
@@ -204,6 +206,8 @@ pub const READS: &[StaticKey<Commands>] = &[
     PALETTE,
     OPEN_LINK,
     NEXT_CHART,
+    COPY_CHART_PICTURE,
+    SAVE_CHART_PICTURE,
     // It opens the popover, which offers a reader a view of their own.
     FILTER_COLUMN,
     FILTER_VIEW_LEAVE,

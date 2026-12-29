@@ -44,7 +44,7 @@ impl LogicState {
         // The deltas logged since the snapshot, imported the way a relay's
         // replay is. The log is folded into a snapshot at once, so the next
         // restore reads one row.
-        if !deltas.is_empty() {
+        if opened && !deltas.is_empty() {
             events.extend(doc.apply_remote_batch(&deltas));
             if restore != Restore::Shown {
                 self.owe_snapshot(document_id);
@@ -60,6 +60,9 @@ impl LogicState {
                 continue;
             }
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
+        }
+        if !opened {
+            self.copy_refused(document_id);
         }
         self.owe_layout(document_id);
         opened
@@ -460,7 +463,7 @@ impl LogicState {
         if doc.ready == Readiness::Opening
             || doc.identity.is_none()
             || !doc.held_restores.is_empty()
-            || !doc.role.can_write_document()
+            || doc.edits() == Edits::Refused
         {
             return;
         }

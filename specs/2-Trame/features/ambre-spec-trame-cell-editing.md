@@ -61,6 +61,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-363` | `POST` | In a typed formula, an arrow MUST pick the cell beside the edited one where a reference can stand, and move the caret elsewhere. `Shift` MUST stretch the reference. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::an_arrow_picks_a_cell_where_a_reference_may_stand` | none | verified |
 | `TRAME-UI-364` | `POST` | While a formula is edited, a `$` button beside it MUST turn the reference at the caret as `F4` does, and leave the focus where it is. | this spec section 4, the references of a formula; `TRAME-UI-255`, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::the_anchor_button_turns_the_reference_at_the_caret`; `ambre_trame::tests::chrome_ui::the_anchor_button_turns_the_reference_in_the_bar` -- wasm tier, with the caret and the focus of the bar | none | verified |
 | `TRAME-UI-056` | `FRAME` | A composition in progress MUST NOT reach the document before it ends. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- a composition update and its end send no write | none | verified |
+| `TRAME-UI-383` | `POST` | In a cell under edit, the chords of the keyboard MUST move and erase by word, by line and by text. | this spec section 4; `UI-THREAD-096`; `CANVAS-118`; `CANVAS-121` | `ambre_app::shell::text_chord::a_cell_under_edit_answers_the_chords_of_the_keyboard` -- wasm tier | none | verified |
 
 ### 1.3 Commit the edit
 
@@ -163,7 +164,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation, the conditional formatting, the protection and the names sections each only over a selection that holds such a rule or meets a name, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::ui::data_tools::tests::the_protections_show_over_a_protected_cell`; `ambre_trame::ui::names::tests::a_selection_meets_a_name_by_one_cell`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation, the conditional formatting, the protection and the names sections each only over a selection that holds such a rule or meets a name, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::ui::data_tools::tests::the_protections_show_over_a_protected_cell`; `ambre_trame::ui::names::tests::a_selection_meets_a_name_by_one_cell`; `ambre_trame::tests::chrome_ui::an_opened_section_outlives_the_size_of_a_row` -- wasm tier, a row that grows keeps it, a move closes it; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach each data section after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
 | `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::ui::validation_form_state::tests::a_save_asks_for_each_value_the_user_gave`; `ambre_trame::ui::validation_form_state::tests::a_repeated_answer_keeps_the_typed_values_and_a_new_selection_drops_them`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
@@ -203,7 +204,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 106 `verified`, 2 `unimplemented`. What holds is the commit path into the
+* **Verification.** 107 `verified`, 2 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate and the protections hold through a write, a commit and a merged delta.
@@ -488,6 +489,7 @@ session is open. The two undo chords are read before that split and reach the do
 | `Enter` | commits and moves down (`TRAME-UI-161`) |
 | `Tab` | commits and moves right (`TRAME-UI-171`) |
 | `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) (`TRAME-UI-157`) |
+| `Ctrl` with Left, Right, Backspace or Delete, or Option with one on a Mac | moves or erases by word. Command goes by line on a Mac (`TRAME-UI-383`, `UI-THREAD-096`) |
 | `Ctrl+Enter` | writes the value into every selected cell and keeps the selection (`TRAME-UI-053`) |
 | `Escape` | cancels: nothing leaves the UI thread (`TRAME-UI-015`) |
 | `Tab`, `Up`, `Down`, `Escape`, with a list of functions open | take a function, choose another, close the list (`TRAME-UI-372`) |

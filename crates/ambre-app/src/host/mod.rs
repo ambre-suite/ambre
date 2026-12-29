@@ -56,6 +56,8 @@ mod cell;
 mod children;
 /// The clipboard formats, their transport and the async write.
 mod clipboard;
+/// The picture a copy promises the clipboard before its pixels exist.
+mod copied_picture;
 /// The DOM reads of the host: the pointer offset, the width, the editable target.
 mod dom;
 /// The frame host: one view driven across the GPU and the rAF loop.
@@ -64,6 +66,8 @@ mod frame;
 mod links;
 /// The page side of a Murmure message region.
 mod murmure;
+/// The input of a page while its document opens.
+mod opening;
 /// The pastes whose clipboard read is under way, and a paste that cannot be served.
 mod paste;
 /// The pictures a paste reads beside its text.

@@ -375,7 +375,7 @@ fn last_child(state: &ProseState) -> Option<crate::message::BlockId> {
 /// A picture block at the end of the document, with every key an image
 /// carries: its address, size, text, caption and a non-default alignment.
 fn write_a_picture(state: &mut ProseState) {
-    use crate::message::{DisplaySize, ImageAlign};
+    use crate::message::{DisplaySize, ImageWrap};
     use ambre_core::{Doc, Px};
     state.insert_picture(
         None,
@@ -391,9 +391,10 @@ fn write_a_picture(state: &mut ProseState) {
         block_id: picture,
         caption: ambre_core::Validated::new("The lighthouse at dusk."),
     });
-    state.handle_command(ProseCommand::SetImageAlign {
+    // The text goes beside it first: a picture in the middle would move.
+    state.handle_command(ProseCommand::SetImageWrap {
         block_id: picture,
-        align: ImageAlign::Center,
+        wrap: ImageWrap::Side,
     });
 }
 
@@ -555,16 +556,16 @@ pub(super) fn document_of_every_key() -> ProseState {
 /// setting of its part. Written last, so no earlier line moves.
 fn write_a_section(state: &mut ProseState) {
     use crate::message::{
-        BandState, FirstPage, ImageWrap, PageMargin, PageNumbering, PageStart, SectionBands,
+        BandState, FirstPage, ImageAlign, PageMargin, PageNumbering, PageStart, SectionBands,
         SectionEdit,
     };
     use ambre_core::{Bounded, Mm};
     let Some(picture) = last_child(state) else {
         panic!("the scenario inserted a picture");
     };
-    state.handle_command(ProseCommand::SetImageWrap {
+    state.handle_command(ProseCommand::SetImageAlign {
         block_id: picture,
-        wrap: ImageWrap::Side,
+        align: ImageAlign::Center,
     });
     state.handle_command(ProseCommand::SetImageDistance {
         block_id: picture,

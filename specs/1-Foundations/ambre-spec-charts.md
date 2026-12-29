@@ -45,7 +45,7 @@ prefix is `CHART`.
 | `CHART-023` | `OBS` | A series MUST keep its colour when another series goes. | this spec section 3, the painter | `ambre_chart::paint::tests::a_series_keeps_its_colour_when_another_goes` | none | verified |
 | `CHART-024` | `OBS` | A label that does not fit its place MUST be left out, never cut. | this spec section 3, the painter | `ambre_chart::paint::tests::a_text_that_does_not_fit_is_left_out` | none | verified |
 | `CHART-025` | `OBS` | The screen and the PDF MUST draw a chart through one painter. | this spec section 3; `1-Foundations/ambre-spec-pdf-export.md section 3` | `ambre_trame::logic::print::tests::a_chart_prints_over_its_cells`; `ambre_trame::logic::print::tests::a_chart_past_the_cells_opens_the_pages_it_needs` | none | verified |
-| `CHART-026` | `OBS` | A chart in a PDF, a print or a saved picture MUST take the light colours. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::print::tests::a_printed_chart_takes_the_light_colours` | none | verified |
+| `CHART-026` | `OBS` | A chart in a PDF, a print or a saved picture MUST take the light colours. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::print::tests::a_printed_chart_takes_the_light_colours`; `ambre_trame::logic::floating::picture::tests::a_picture_takes_the_light_colours` | none | verified |
 | `CHART-056` | `OBS` | The words Ambre adds to a chart MUST leave in a PDF in the language its exporter reads. | this spec section 3, the painter; `SETTINGS-044` | `ambre_trame::logic::print::tests::a_printed_chart_speaks_the_language_of_the_user` | none | verified |
 | `CHART-027` | `OBS` | A screen reader MUST hear the kind, the title, the count of series and points, the highest and the lowest value. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` -- the new chart is said at once | none | verified |
 | `CHART-028` | `OBS` | The description a user writes MUST replace the text Ambre builds. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_trame::ui::view::view_tests::chart_panel::a_description_replaces_the_built_one`; `ambre_trame::tests::chrome_chart::a_text_is_written_when_the_user_leaves_its_field` | none | verified |
@@ -92,14 +92,14 @@ the UI thread receives what it can draw.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHART-048` | `POST` | Copy as a picture MUST hand the clipboard the chart alone, drawn by the painter of the screen. | this spec section 4, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-049` | `FRAME` | Copy as a picture and Save as a picture MUST NOT write the document. | this spec section 4 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-048` | `POST` | Copy as a picture MUST hand the clipboard the chart alone, drawn by the painter of the screen. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::picture::tests::a_copy_answers_the_picture_of_the_chart_and_writes_nothing`; `ambre_trame::logic::floating::picture::tests::a_saved_picture_takes_the_title_of_the_chart`; `ambre_trame::ui::view::view_tests::floating::copy_as_a_picture_opens_the_clipboard_at_once`; `ambre_belt::trame_grid::tests::charts::a_chart_leaves_as_a_picture` -- browser tier: the clipboard and the file hold the PNG | none | verified |
+| `CHART-049` | `FRAME` | Copy as a picture and Save as a picture MUST NOT write the document. | this spec section 4 | `ambre_trame::logic::floating::picture::tests::a_copy_answers_the_picture_of_the_chart_and_writes_nothing` | none | verified |
 
 * **Budget.** the two chart rows of `ambre-spec-budgets.md section 1`: the read and the reduction of
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 54 `verified`, 5 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 56 `verified`, 3 `unimplemented`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -222,7 +222,7 @@ a file, and `crates/ambre-trame/src/logic/floating/files.rs` writes it in the do
 | a press on a kind, in the panel or in the bar above the chart | the chart redraws as that kind and keeps every other setting |
 | Data, Look, Axes, Description, in the panel | one section opens, with the settings of section 3 |
 | the pointer over a mark | its series, its label and its value, for a reader too |
-| Copy as a picture, Save as a picture | the chart alone, in the light colours (`CHART-026`), for a reader too |
+| Copy as a picture, Save as a picture | the chart alone, in the light colours (`CHART-026`, `CHART-048`), as a PNG at twice its size, for a reader too |
 
 The mockup the owner approved is `research/mockups/charts.html`. Making, moving, resizing and deleting
 a chart belong to each application (section 7).

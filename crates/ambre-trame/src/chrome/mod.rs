@@ -30,6 +30,8 @@
 
 /// The dropdown of a list cell, under the cell or as a phone sheet.
 mod cell_list;
+/// The bar above the selected chart.
+mod chart_bar;
 /// The sections of the panel over a selected chart.
 mod chart_panel;
 /// The themed colour defaults of the formatting controls.
@@ -92,6 +94,7 @@ mod view_bar;
 mod views_panel;
 
 pub use cell_list::CellListPopover;
+pub use chart_bar::ChartBar;
 pub use commands::{
     ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, CtxScope, DELETE_COLS, DELETE_ROWS,
     DOC_TYPE, EXPORT_CSV, FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV,
@@ -115,7 +118,7 @@ pub use panel::{TramePanelSignals, trame_panel};
 pub use panel_cell::{CellAction, cell_action};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
 pub use protection_panel::protection_section;
-pub use range_bar::{RangeBar, quick_entries};
+pub use range_bar::{RangeBar, quick_entries, selection_held};
 pub use relay::{TrameIntent, TrameRelay};
 pub use sheet_tabs::{ReorderSheet, SheetTabs};
 pub use sort_dialog::{SortApply, SortDialog, SortDialogState};

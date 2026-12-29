@@ -233,6 +233,83 @@ async fn show_panel_opens_a_collapsed_panel() {
     root.remove();
 }
 
+/// Let the page draw a frame, and what waited for it.
+async fn frame() {
+    leptos::task::tick().await;
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        let window = web_sys::window().unwrap();
+        let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 80);
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
+/// `CHROME-745`: a section a command opens unfolds, scrolls into the panel and
+/// takes the keyboard focus on its head. A field that holds the focus in the
+/// section keeps it.
+#[wasm_bindgen_test]
+async fn a_section_a_command_opens_is_in_view_and_takes_the_focus() {
+    // A panel another test left in the page would take the ask too.
+    while let Some(left) = document().query_selector(".ambre-ctx-panel").unwrap() {
+        left.remove();
+    }
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Rail);
+    let root = mount_panel(prefs);
+    leptos::task::tick().await;
+    let head = q(&root, "[data-section=\"t.text\"] .ambre-ctx-section-head");
+    let list = q(&root, ".ambre-ctx-sections");
+    ambre_chrome::show_section(TEXT);
+    frame().await;
+    let (at, within) = (
+        head.get_bounding_client_rect(),
+        list.get_bounding_client_rect(),
+    );
+    assert!(at.top() >= within.top() - 1.0 && at.bottom() <= within.bottom() + 1.0);
+    let focused = document().active_element();
+    assert!(
+        head.is_same_node(focused.as_deref()),
+        "the head has the focus"
+    );
+    let field: web_sys::HtmlElement = q(&root, ".t-edit").dyn_into().unwrap();
+    field.focus().unwrap();
+    ambre_chrome::show_section(PAGE);
+    frame().await;
+    let focused = document().active_element();
+    assert!(field.is_same_node(focused.as_deref()), "the field keeps it");
+    root.remove();
+}
+
+/// `CHROME-746`: another kind of subject starts the panel at its top, and the
+/// same kind keeps the place of the scroll.
+#[wasm_bindgen_test]
+async fn another_kind_of_subject_starts_the_panel_at_its_top() {
+    with_styles();
+    let sections = RwSignal::new(two_sections());
+    let root = mount_in_container(move || {
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! {
+            <div class="ambre-body" style="height:400px;width:900px">
+                <ContextPanel prefs=prefs title="Cells" sections=sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+            </div>
+        }
+    });
+    leptos::task::tick().await;
+    let list = q(&root, ".ambre-ctx-sections");
+    list.set_scroll_top(120);
+    sections.update(|all| all.truncate(1));
+    frame().await;
+    assert_eq!(list.scroll_top(), 120, "the same kind keeps its place");
+    let another = StaticKey::<PanelSections>::new("t.chart");
+    sections.set(two_sections());
+    sections.update(|all| {
+        if let Some(first) = all.first_mut() {
+            first.key = another;
+        }
+    });
+    frame().await;
+    assert_eq!(list.scroll_top(), 0, "another kind starts at the top");
+    root.remove();
+}
+
 #[wasm_bindgen_test]
 async fn ctrl_period_collapses_an_open_panel_and_opens_a_collapsed_one() {
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);

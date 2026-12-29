@@ -61,12 +61,26 @@ pub enum IrImageAlign {
     Center,
 }
 
+/// The text beside a picture, as the form carries it. The alignment names the
+/// side the picture stands on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum IrImageWrap {
+    /// The picture stands alone on its lines.
+    #[default]
+    Alone,
+    /// The text runs beside it, at this distance.
+    Beside(ambre_core::PrintLength<ambre_core::Pt>),
+    /// A word a newer build wrote, which this one reads as alone.
+    Unknown,
+}
+
 /// A picture in the form.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrImage {
     pub alt: Validated<ambre_core::AltText>,
     pub caption: Validated<ambre_core::Caption>,
     pub align: IrImageAlign,
+    pub wrap: IrImageWrap,
     /// The display size, in points. Zero when the file gave none.
     pub width: ambre_core::PrintLength<ambre_core::Pt>,
     pub height: ambre_core::PrintLength<ambre_core::Pt>,
@@ -89,6 +103,7 @@ impl std::fmt::Debug for IrImage {
             .field("alt", &self.alt)
             .field("caption", &self.caption)
             .field("align", &self.align)
+            .field("wrap", &self.wrap)
             .field("width", &self.width)
             .field("height", &self.height)
             .field("address", &self.address)

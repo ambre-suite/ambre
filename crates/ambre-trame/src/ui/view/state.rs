@@ -369,4 +369,8 @@ pub struct TrameView {
     /// it at full fidelity, whatever became of the OS custom MIME type
     /// (`trame-clipboard`).
     pub(super) copies: ambre_bus::KeptCopy,
+
+    /// The steps of the copies of a chart as a picture that the host has not
+    /// taken (`UI-THREAD-095`).
+    pub(super) picture_steps: Vec<ambre_bus::PictureStep>,
 }

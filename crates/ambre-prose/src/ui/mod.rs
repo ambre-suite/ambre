@@ -14,8 +14,12 @@ pub mod a11y;
 pub mod annotate;
 /// The misspelled word the page menu acts on, and the keys that name it.
 mod annotate_spelling;
+/// The scroll of a drag held near an edge.
+mod autoscroll;
 /// The caret in a header or a footer, the way in and the way back.
 pub mod band;
+/// The handle beside a block, its drag and its menu.
+pub mod block_handle;
 /// The block a menu press falls on.
 mod block_menu;
 /// The blocks a key moves, and the caret that goes with them.
@@ -78,6 +82,8 @@ pub mod panel;
 mod panel_contents;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
+/// The settings of a paragraph the panel folds, and a fixed line height.
+pub mod panel_more;
 /// The papers and the orientations of the page section.
 mod panel_paper;
 /// The selected picture, and the writes of its section.
@@ -154,6 +160,10 @@ mod paint_sheet;
 mod scroll;
 pub use scroll::WINDOW_SLACK;
 
+/// A picture with text beside it, under a press and while the user types.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod beside_tests;
 /// The input handler tests, driven through the view state.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

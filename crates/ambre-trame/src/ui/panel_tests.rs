@@ -435,6 +435,11 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         ambre_commands::bar_defects(&BAR, cmd::COMMANDS, PROPERTIES),
         vec![]
     );
+    let chart = crate::ui::chart_commands::CHART_BAR;
+    assert_eq!(
+        ambre_commands::bar_defects(&chart, cmd::COMMANDS, PROPERTIES),
+        vec![]
+    );
 }
 
 /// `TRAME-UI-227`: the link field writes a web address, takes the link off

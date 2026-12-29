@@ -153,6 +153,11 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-135` | `POST` | The Word reader MUST read a style that the writer gives a role, as the writer writes it, as no style: a paragraph and a run that name it name none. | this spec section 3; `PROSE-IO-133` | `ambre_docx::roundtrip::the_styles_of_the_roles_read_back_as_no_style`; `ambre_docx::roundtrip::a_paragraph_without_a_style_names_the_style_of_its_role` -- the heading falls back on the style of its role and reads back with none | none | verified |
 | `PROSE-IO-136` | `POST` | A Word import MUST write each paragraph and character style of the file that the document lacks into the style store, with its parent and the built-in it takes the place of. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-361`); `PROSE-IO-134` | `ambre_prose::logic::interop::apply::tests::word::a_word_import_keeps_the_named_styles_of_the_file` -- `Normal` takes the place of the body, `Fancy` keeps its parent; `ambre_prose::logic::interop::apply::styles::tests::a_word_id_names_the_built_in_it_takes_the_place_of`; `::a_run_format_crosses_the_store_whole`; `::a_paragraph_format_crosses_the_store_whole` | none | verified |
 | `PROSE-IO-137` | `POST` | A block and a run that a Word import brings MUST name the style they named in the file. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-020`, `PROSE-FEAT-362`) | `ambre_prose::logic::interop::apply::tests::word::a_word_import_keeps_the_named_styles_of_the_file` -- the paragraph names `Fancy`, the run `Strong`, and the report names no paragraph look | none | verified |
+| `PROSE-IO-196` | `POST` | A body paragraph MUST name the style of the body in a Word and in an OpenDocument export when the document sets Body. | this spec section 3; `PROSE-IO-134`; `PROSE-UI-285` | `ambre_prose::logic::interop::apply::style_files_tests::a_new_document_reads_back_with_its_space_in_body` -- no paragraph and no list item stores a space once read back, in both formats | none | verified |
+| `PROSE-IO-199` | `POST` | A paragraph of a new document MUST show the same space after it once a Word or an OpenDocument export is read back. | this spec section 3; `PROSE-IO-196` | `ambre_prose::logic::interop::apply::style_files_tests::a_new_document_reads_back_with_its_space_in_body` -- a paragraph, a heading, two cells and a list item | none | verified |
+| `PROSE-IO-197` | `FRAME` | A file brought into a document that holds text MUST NOT change the style of a built-in the document sets. | this spec section 3; `PROSE-IO-136`; `PROSE-IO-139` | `ambre_prose::logic::interop::apply::style_files_tests::a_file_brought_in_moves_no_paragraph_already_there` -- the text already there keeps 9 points, and the text of the file its 30 | none | verified |
+| `PROSE-IO-198` | `POST` | A Word export MUST write the size of the text of the document in the defaults of the file. | this spec section 3; `PROSE-IO-140` | `ambre_prose::logic::interop::apply::style_files_tests::a_word_file_of_a_new_document_gives_its_size` -- 11 points, where a file that gives none reads at 10 in Word | none | verified |
+| `PROSE-IO-200` | `POST` | A Word export MUST mark the style `Normal` as the default paragraph style when the document sets Body. | this spec section 3; `PROSE-IO-134` | `ambre_docx::write::styles::tests::the_normal_style_of_a_document_is_its_default` | none | verified |
 | `PROSE-IO-138` | `POST` | A run that a Word import brings under a character style MUST carry no mark of its own that the style sets to the same value. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-362`) | `ambre_prose::logic::interop::apply::tests::word::a_word_import_keeps_the_named_styles_of_the_file` -- the run holds the style mark alone | none | verified |
 | `PROSE-IO-139` | `POST` | A style the document holds MUST keep its fields when a Word import brings a style of the same id, and a block of the file MUST still name it. | this spec section 3; `PROSE-IO-136` | `ambre_prose::logic::interop::apply::styles::tests::the_document_wins_over_the_file` | none | verified |
 | `PROSE-IO-140` | `POST` | A Word import MUST write the family and the size the file gives its text into the document defaults when the file replaces the empty document, and only then. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-311`) | `ambre_prose::logic::interop::apply::tests::word::a_word_file_in_an_empty_document_brings_its_defaults` | none | verified |
@@ -239,7 +244,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 148 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 153 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 
@@ -796,7 +801,7 @@ What the reader does with a construct the model has no form for:
 
 | Construct | Outcome |
 |---|---|
-| a computed field, a content control, a tracked move, a floating picture, a section past the first | approximated: the last result, the content, a deletion and an insertion, a picture on its side with no wrap (`PROSE-IO-190`), the first section |
+| a computed field, a content control, a tracked move, a floating picture, a section past the first | approximated: the last result, the content, a deletion and an insertion, a picture where its frame has no twin (`PROSE-IO-202`), the first section |
 | a tracked format change | dropped: the format now in force is kept |
 | a shape, a chart, a text box, an embedded object, an equation, a bookmark | dropped |
 | a header or a footer for a first or an even page | dropped: the default band is kept |
@@ -856,7 +861,7 @@ values. So the mapping writes and reads the structures below, and the report nam
 | the page | approximated: an A4 page | the flag alone |
 | a to-do item, inline code, merged cells, a list past nine levels | approximated: a bullet, a monospace run, single cells, the ninth level (`PROSE-IO-006`) | -- |
 | a style, a colour, a size, a family, a cell format, a header and a footer | dropped | the flag alone |
-| a picture | carried, with its bytes, its size and its alignment (`PROSE-IO-108`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
+| a picture | carried, with its bytes, its size, its alignment and the text beside it (`PROSE-IO-108`, `PROSE-IO-203`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
 | a code language, a rule, a table of contents, a cross reference | dropped | -- |
 
 An imported thread and an imported suggestion carry the name the file gives. They also carry the
@@ -1019,8 +1024,9 @@ comment a span carrying the identifiers of its threads. The threads follow the t
 with its author. Both are gated by the export options (`PROSE-IO-022`). The header and the footer
 have no element at all, so the writer reports them (`PROSE-IO-019`).
 
-The head holds a content security policy that refuses every script and every load. The writer
-writes none, so the policy only backs up the escaping should it fail (`PROSE-IO-064`).
+The head holds a content security policy that refuses every script and every load but the inline
+pictures of the file (`PROSE-IO-109`). The writer writes no script, so the policy only backs up the
+escaping should it fail (`PROSE-IO-064`).
 
 **HTML import is the paste path.** The same reader serves a file the user chose and the rich half
 of a paste. A paste from a web page and an import of the same page produce the same blocks

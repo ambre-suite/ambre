@@ -125,7 +125,9 @@ impl TrameCommand {
                 Import(TrameImport::Xlsx(_) | TrameImport::Ods(_))
                 | Export(TrameExport::Xlsx | TrameExport::Ods),
             ) => Some(ambre_core::ConverterFamily::Office),
-            Self::Interop(Export(TrameExport::Pdf(_))) => Some(ambre_core::ConverterFamily::Pdf),
+            Self::Interop(Export(TrameExport::Pdf(_) | TrameExport::Picture(_))) => {
+                Some(ambre_core::ConverterFamily::Pdf)
+            }
             _ => None,
         }
     }

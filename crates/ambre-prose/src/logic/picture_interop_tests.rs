@@ -18,7 +18,7 @@ use ambre_docx::model::{
 };
 
 use super::ProseState;
-use crate::logic::tests::{hash_of, png};
+use crate::logic::tests::{hash_of, history_of, png};
 use crate::message::ProseEvent;
 use crate::message::{
     BlockType, ConversionReport, ExportFormat, ImportFormat, MediaRequest, ProseCommand,
@@ -33,6 +33,7 @@ fn picture(alt: &str, bytes: Vec<u8>) -> Inline {
         format: ImageFormat::Png,
         bytes: Payload::new(bytes),
         place: None,
+        beside: None,
     })
 }
 
@@ -163,7 +164,14 @@ fn an_import_lands_once_every_picture_is_stored() {
     );
     let mut events = Vec::new();
     for upload in rest {
-        events.extend(answer(&mut state, upload).expect("this document's").display);
+        let landed = answer(&mut state, upload).expect("this document's");
+        // A write no command made still offers its undo (`UNDO-006`).
+        assert_eq!(
+            history_of(&landed).len(),
+            usize::from(landed.update.is_some())
+        );
+        assert!(landed.update.is_some());
+        events.extend(landed.display);
     }
     events.extend(drain(&mut state));
     let report = report_of(&events);
@@ -641,6 +649,87 @@ fn an_alignment_comes_back_from_each_office_export_and_is_drawn() {
     }
 }
 
+/// `PROSE-IO-203`, `PROSE-IO-204`: a picture with text beside it comes back
+/// from each Office export on its side, with its distance, before that
+/// text. An HTML export floats its figure.
+#[test]
+fn the_text_beside_a_picture_comes_back_from_each_office_export() {
+    use crate::message::{ImageAlign, ImageWrap};
+    let odt = ExportFormat::OpenDocument(crate::message::WordExport {
+        review: crate::message::ReviewExport::Omitted,
+        zone: crate::message::TimeZone::UTC,
+    });
+    let distance = ambre_core::PrintLength::new(18.0);
+    for (align, back, css) in [
+        (
+            ImageAlign::Left,
+            ImageAlign::Block,
+            "float:left;margin:0;margin-right:18pt;",
+        ),
+        (
+            ImageAlign::Right,
+            ImageAlign::Right,
+            "float:right;margin:0;margin-left:18pt;",
+        ),
+    ] {
+        let document = || {
+            let mut state = with_picture("placed");
+            let block_id = state.root_blocks()[1];
+            for command in [
+                ProseCommand::SetImageAlign { block_id, align },
+                ProseCommand::SetImageWrap {
+                    block_id,
+                    wrap: ImageWrap::Side,
+                },
+                ProseCommand::SetImageDistance { block_id, distance },
+            ] {
+                state.handle_command(command);
+            }
+            state.handle_command(ProseCommand::InsertBlock {
+                parent_id: None,
+                after_id: Some(block_id),
+                init: crate::message::BlockInit::Paragraph,
+                style_id: None,
+            });
+            let after = state.root_blocks()[2];
+            state.handle_command(ProseCommand::InsertText {
+                block_id: after,
+                pos: ambre_core::index::Pos::new(0),
+                text: "beside it".to_owned(),
+            });
+            state
+        };
+        for (format, read) in [
+            (word_export(), ImportFormat::Word),
+            (odt.clone(), ImportFormat::OpenDocument),
+        ] {
+            let (file, report) = export(&mut document(), format, Some(png(4, 2)));
+            assert!(
+                report
+                    .entries()
+                    .iter()
+                    .all(|entry| entry.outcome == Outcome::Carried),
+                "{align:?}: {:?}",
+                report.entries()
+            );
+            let state = imported(read, file.data.into_bytes());
+            let [record] = &pictures_of(&state)[..] else {
+                panic!("one picture comes back");
+            };
+            assert_eq!(record.align, back, "{align:?} in {read:?}");
+            assert_eq!(record.wrap, Some(ImageWrap::Side), "{align:?} in {read:?}");
+            let lost = (record.distance.get() - distance.get()).abs();
+            assert!(lost < 0.01, "{:?} in {read:?}", record.distance);
+            let last = state.root_blocks().last().copied().expect("a block");
+            assert_eq!(state.text_of(&last).as_deref(), Some("beside it"));
+        }
+        let html = ExportFormat::Html(crate::message::ReviewExport::Omitted);
+        let (file, _) = export(&mut document(), html, Some(png(4, 2)));
+        let html = String::from_utf8(file.data.into_bytes()).expect("the file is UTF-8");
+        assert!(html.contains(css), "{align:?}: {html}");
+    }
+}
+
 /// `PROSE-IO-008`: a picture whose bytes did not come back is a
 /// placeholder in the file and a line in the report; the export finishes.
 #[test]
@@ -772,6 +861,8 @@ fn an_html_export_holds_each_picture_as_a_data_address() {
         "{html}"
     );
     assert!(html.contains("alt=\"inline\""));
+    // The policy of the file lets a browser draw it.
+    assert!(html.contains("img-src data:;"), "{html}");
     assert!(html.contains("width=\"200\" height=\"100\""));
     assert!(
         !html.contains("src=\"http"),
@@ -792,6 +883,7 @@ fn an_imported_picture_is_stored_without_its_metadata() {
         format: ImageFormat::Jpeg,
         bytes: Payload::new(jpeg_with_metadata()),
         place: None,
+        beside: None,
     })])]);
     start_import(&mut state, ImportFormat::Word, file);
     let asked = uploads(&mut state);

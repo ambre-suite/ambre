@@ -40,6 +40,31 @@ impl LogicState {
         }
     }
 
+    /// Record the picture of one chart now, and leave its pixels to the
+    /// converter thread (`CHART-048`). It writes nothing (`CHART-049`).
+    pub(crate) fn start_chart_picture(
+        &mut self,
+        document_id: Id<Document>,
+        picture: &ambre_trame::message::ChartPicture,
+    ) {
+        let Self {
+            docs, export_cx, ..
+        } = self;
+        let Some(DocState::Trame(state)) = docs.get_mut(&document_id).map(|d| &mut d.state) else {
+            return;
+        };
+        let started = match export_cx.as_mut() {
+            Some(font_cx) => state.picture_start(picture, font_cx),
+            None => Err(ambre_core::StopCause::FontsLoading),
+        };
+        if let Err(cause) = started {
+            let answer = ambre_trame::message::export_stopped(Some(picture.to), cause);
+            let answer = answer.into_iter().map(AppEvent::Trame).collect();
+            self.dispatch_outcome(document_id, answer, None, None, Vec::new());
+        }
+        self.offload_trame_files(document_id);
+    }
+
     /// Walk `pace` of a sheet's running PDF export, through the export
     /// context, and fan out what it answers. The write of the file leaves for
     /// the converter thread, and the Logic thread never waits for it

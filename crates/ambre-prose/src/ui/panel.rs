@@ -31,13 +31,14 @@ pub use super::code_block::{CODE_BLOCK, CODE_LANGUAGE, CodeAsk, CodeFocus, CodeN
 pub use super::panel_contents::{CONTENTS, ContentsEdit, ContentsFocus, EmptyContents};
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
 pub use super::panel_paper::{Paper, orientation_of, page_words, with_orientation, with_paper};
-pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords};
+pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords, asked};
 pub use crate::ui::panel_properties::{
     ALIGN, BAND_FIELD, BODY_FONT, COLOUR, CONTENTS_DEPTH, CONTENTS_NUMBERS, DROP_CAP,
     DROP_CAP_FONT, DROP_CAP_LINES, FIRST_PAGE, FONT, FOOTER_SHOWN, HEADER_SHOWN, HEADING_FONT,
-    HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
-    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PICTURE_ALT,
-    PICTURE_CAPTION, PROPERTIES, SCRIPT, SIZE, property,
+    HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KEEP_LINES, KEEP_NEXT, KIND,
+    LINE_HEIGHT, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP,
+    ORIENTATION, PAPER, PICTURE_ALT, PICTURE_BESIDE, PICTURE_CAPTION, PICTURE_DISTANCE, PROPERTIES,
+    SCRIPT, SIZE, STOP_ADD, STOP_ALIGN, STOP_AT, STOP_LEADER, STOP_REMOVE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -467,7 +468,8 @@ pub enum TextValue {
     /// One setting of a table of contents (`PROSE-UI-582`). It needs no
     /// selection.
     Contents(crate::message::BlockId, ContentsEdit),
-    /// One text of a picture (`PROSE-UI-581`). It needs no selection.
+    /// One text of a picture (`PROSE-UI-581`), or the text beside it
+    /// (`PROSE-UI-743`). It needs no selection.
     PictureWords(crate::message::BlockId, PictureEdit),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
@@ -512,9 +514,12 @@ pub enum TextValue {
     CharacterStyle(Option<crate::message::StyleId>),
     /// A write of a control of the edit view, into the style it edits.
     InStyle(crate::message::StyleId, Box<TextValue>),
-    /// The clear of a direct row of the format source over the selection
-    /// (`PROSE-STYLE-075`).
-    ClearSource(crate::message::SourceProperty),
+    /// The clear of what the selection sets itself: a direct row of the
+    /// format source, or the cross of a field (`PROSE-STYLE-075`).
+    ClearSource(Vec<crate::message::SourceProperty>),
+    /// A tab stop of the paragraph of the caret, placed, changed or removed
+    /// (`PROSE-UI-721`).
+    TabStop(super::panel_more::StopEdit),
     /// A read of the values of a style, which the edit view shows. It
     /// writes nothing and needs no selection.
     ReadStyle(crate::message::StyleId),
@@ -523,74 +528,23 @@ pub enum TextValue {
     DropCap(crate::message::DropCapEdit),
 }
 
-/// The line spacings the paragraph section offers. `None` is the
-/// document's own.
-/// The two choices of the widow and orphan control (`PROSE-UI-410`).
-pub const LONE_CHOICES: [(crate::message::LoneLines, ambre_commands::TitleWords); 2] = [
-    (
-        crate::message::LoneLines::Guarded,
-        ambre_commands::words!("Avoided"),
-    ),
-    (
-        crate::message::LoneLines::Allowed,
-        ambre_commands::words!("Allowed"),
-    ),
-];
-
-pub const LINE_SPACINGS: [(
-    Option<crate::message::LineHeight>,
-    ambre_commands::TitleWords,
-); 6] = {
-    use crate::message::{LineHeight, LineSpacingMultiple};
+/// The paragraph kinds the paragraph style section offers, in order, with
+/// their labels (`PROSE-UI-294`).
+pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 9] = {
+    use crate::message::{HeadingLevel as H, ListStyle, ParagraphKind as K};
+    use ambre_commands::words;
     [
-        (None, ambre_commands::words!("Default")),
-        (
-            Some(LineHeight::Multiple(LineSpacingMultiple::SINGLE)),
-            ambre_commands::words!("1"),
-        ),
-        (
-            Some(LineHeight::Multiple(LineSpacingMultiple::SEEDED)),
-            ambre_commands::words!("1.1"),
-        ),
-        (
-            Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_FIFTEEN)),
-            ambre_commands::words!("1.15"),
-        ),
-        (
-            Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_HALF)),
-            ambre_commands::words!("1.5"),
-        ),
-        (
-            Some(LineHeight::Multiple(LineSpacingMultiple::DOUBLE)),
-            ambre_commands::words!("2"),
-        ),
+        (K::Body, words!("Body")),
+        (K::Heading(H::H1), words!("Heading 1")),
+        (K::Heading(H::H2), words!("Heading 2")),
+        (K::Heading(H::H3), words!("Heading 3")),
+        (K::Heading(H::H4), words!("Heading 4")),
+        (K::Heading(H::H5), words!("Heading 5")),
+        (K::Heading(H::H6), words!("Heading 6")),
+        (K::Quote, words!("Quote")),
+        (K::List(ListStyle::Bullet), words!("List")),
     ]
 };
-
-/// The paragraph kinds the paragraph style section offers, in the mockup's
-/// order, with their labels.
-pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5] = [
-    (
-        crate::message::ParagraphKind::Body,
-        ambre_commands::words!("Body"),
-    ),
-    (
-        crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H1),
-        ambre_commands::words!("Heading 1"),
-    ),
-    (
-        crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H2),
-        ambre_commands::words!("Heading 2"),
-    ),
-    (
-        crate::message::ParagraphKind::Quote,
-        ambre_commands::words!("Quote"),
-    ),
-    (
-        crate::message::ParagraphKind::List(crate::message::ListStyle::Bullet),
-        ambre_commands::words!("List"),
-    ),
-];
 
 /// The paragraph kinds the floating bar's list offers, with their labels.
 pub const BAR_KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5] = [

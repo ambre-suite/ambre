@@ -383,6 +383,11 @@ impl TextEditor {
                 self.seeded = true;
             }
             for intent in intents {
+                if matches!(intent, EditIntent::EraseLine)
+                    && self.editor.raw_selection().is_collapsed()
+                {
+                    self.select_line_start(font_cx);
+                }
                 if self.laid_apart() && reads_geometry(&intent) {
                     self.apply_by_spans(font_cx, &intent);
                     continue;
@@ -391,8 +396,10 @@ impl TextEditor {
                 match intent {
                     EditIntent::Insert(s) => drv.insert_or_replace_selection(&s),
                     EditIntent::Newline => drv.insert_or_replace_selection("\n"),
-                    EditIntent::Backspace => drv.backdelete(),
+                    // The line to erase is selected above.
+                    EditIntent::Backspace | EditIntent::EraseLine => drv.backdelete(),
                     EditIntent::Delete => drv.delete(),
+                    EditIntent::EraseWord(direction) => super::erase::word(&mut drv, direction),
                     EditIntent::DeleteSelection => drv.delete_selection(),
                     EditIntent::Left { select, word } => match (select, word) {
                         (Extend::Move, Stride::Char) => drv.move_left(),
@@ -434,6 +441,14 @@ impl TextEditor {
                             drv.move_to_line_end()
                         }
                     }
+                    EditIntent::TextStart { select } => match select {
+                        Extend::Select => drv.select_to_text_start(),
+                        Extend::Move => drv.move_to_text_start(),
+                    },
+                    EditIntent::TextEnd { select } => match select {
+                        Extend::Select => drv.select_to_text_end(),
+                        Extend::Move => drv.move_to_text_end(),
+                    },
                     EditIntent::SelectAll => drv.select_all(),
                     EditIntent::PointerDown(at) => drv.move_to_point(at.x.get(), at.y.get()),
                     EditIntent::PointerDrag(at) => {
@@ -591,6 +606,17 @@ impl TextEditor {
         let width = self.wrap_w.layout_units();
         break_paragraphs(&mut layout, &text, width, self.align, &places);
         self.styled = Some(Styled { text, layout });
+    }
+
+    /// Extend the selection to the start of the line drawn.
+    fn select_line_start(&mut self, font_cx: &mut FontContext) {
+        let select = Extend::Select;
+        if self.laid_apart() {
+            self.apply_by_spans(font_cx, &EditIntent::LineStart { select });
+        } else {
+            let mut drv = self.editor.driver(font_cx, &mut self.layout_cx);
+            drv.select_to_line_start();
+        }
     }
 
     /// Apply an intent whose outcome hangs on the geometry through the layout

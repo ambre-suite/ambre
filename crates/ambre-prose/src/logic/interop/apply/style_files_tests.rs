@@ -46,6 +46,12 @@ fn export(state: &mut ProseState, format: ExportFormat) -> Vec<u8> {
 fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
     let mut state = ProseState::new().expect("a document is built");
     state.set_user_id(ALICE);
+    import_into(&mut state, bytes, format);
+    state
+}
+
+/// Import `bytes` as `format` into `state`.
+fn import_into(state: &mut ProseState, bytes: Vec<u8>, format: ImportFormat) {
     let outcome = state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(
         ProseImport {
             format,
@@ -62,7 +68,6 @@ fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
         )),
         "the import completes: {shown}"
     );
-    state
 }
 
 /// The style each paragraph of `state` names, in order, as a file would.
@@ -326,4 +331,142 @@ fn a_list_item_reads_back_in_the_style_it_names() {
         let again = imported(export(&mut state, export_as), import_as);
         assert_eq!(item_style_names(&again), before, "{import_as:?}");
     }
+}
+
+/// A new document with a heading, a paragraph, a table and a list item.
+fn new_document_of_each_kind() -> ProseState {
+    use crate::message::{DocChar, HeadingLevel, ListStyle, ParagraphKind};
+    use ambre_core::index::{Len, Pos};
+    let mut state = ProseState::new().expect("a document is built");
+    state.set_user_id(ALICE);
+    state.handle_command(ProseCommand::SeedNewDocument);
+    let first = state.root_blocks()[0];
+    for text in ["item", "body", "title"] {
+        state.handle_command(ProseCommand::InsertText {
+            block_id: first,
+            pos: Pos::ZERO,
+            text: text.to_owned(),
+        });
+        state.handle_command(ProseCommand::SplitBlock {
+            block_id: first,
+            pos: Pos::ZERO,
+        });
+    }
+    let roots = state.root_blocks();
+    for (block, kind) in [
+        (roots[1], ParagraphKind::Heading(HeadingLevel::H1)),
+        (roots[3], ParagraphKind::List(ListStyle::Bullet)),
+    ] {
+        let at = (block, Pos::<DocChar>::ZERO);
+        state.handle_command(ProseCommand::SetSelectionKind {
+            anchor: at,
+            focus: at,
+            kind,
+        });
+    }
+    let body = crate::logic::outcome::tree_id(roots[2]);
+    assert!(
+        state
+            .mint_table(None, Some(body), Len::new(1), Len::new(2))
+            .is_ok()
+    );
+    state.doc.commit();
+    state
+}
+
+/// The text of each paragraph of `state`, with the space it stores and the
+/// space it shows, in points.
+fn spaces(state: &ProseState) -> Vec<(String, Option<f32>, Option<f32>)> {
+    use crate::logic::document;
+    let tree = document::blocks(&state.doc);
+    let sheet = state.sheet();
+    document::flow(&tree)
+        .iter()
+        .filter(|id| {
+            use crate::message::BlockType::{Heading, ListItem, Paragraph};
+            matches!(
+                document::block_type_of(&tree, id),
+                Some(Heading | ListItem | Paragraph)
+            )
+        })
+        .map(|id| {
+            (
+                document::get_block_text(&state.doc, id).to_string(),
+                document::read_paragraph_style(&tree, id)
+                    .space_after
+                    .map(ambre_core::PrintLength::get),
+                state
+                    .space_shown(id, &sheet)
+                    .map(ambre_core::PrintLength::get),
+            )
+        })
+        .collect()
+}
+
+/// `PROSE-IO-196`, `PROSE-IO-199`: the space of Body leaves in the style of the file, and
+/// each paragraph names it. Read back, no paragraph stores a space Body
+/// gives, and each shows the space it had.
+#[test]
+fn a_new_document_reads_back_with_its_space_in_body() {
+    let row = |text: &str, own, shown| (text.to_owned(), own, shown);
+    let wanted = [
+        row("", None, Some(9.0)),
+        row("title", None, Some(10.5)),
+        row("body", None, Some(9.0)),
+        row("", Some(0.0), Some(0.0)),
+        row("", Some(0.0), Some(0.0)),
+        row("item", None, Some(9.0)),
+    ];
+    for (export_as, import_as) in formats() {
+        let mut state = new_document_of_each_kind();
+        assert_eq!(spaces(&state), wanted);
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(spaces(&again), wanted, "{import_as:?}");
+    }
+}
+
+/// `PROSE-IO-197`: a file brought into a document that has text restyles no
+/// paragraph of it, though both set Body.
+#[test]
+fn a_file_brought_in_moves_no_paragraph_already_there() {
+    use crate::logic::document::BuiltInStyle;
+    use crate::message::{ParagraphStyle, StyleEdit, StyleId};
+    for (export_as, import_as) in formats() {
+        let mut other = new_document_of_each_kind();
+        other.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+            style: StyleId::new(BuiltInStyle::Body.name().to_owned()),
+            edit: StyleEdit::SetParagraph(ParagraphStyle {
+                space_after: Some(ambre_core::PrintLength::new(30.0)),
+                ..ParagraphStyle::default()
+            }),
+        }));
+        let bytes = export(&mut other, export_as);
+        let mut state = new_document_of_each_kind();
+        let before = spaces(&state);
+        import_into(&mut state, bytes, import_as);
+        let after = spaces(&state);
+        assert_eq!(after[..before.len()], before[..], "{import_as:?}");
+        let body = after[before.len()..].iter().find(|row| row.0 == "body");
+        assert_eq!(
+            body.and_then(|row| row.2),
+            Some(30.0),
+            "{import_as:?}: the text of the file keeps its own look"
+        );
+    }
+}
+
+/// `PROSE-IO-198`: a Word file of a new document gives the size of its
+/// text, so Word does not read it at its own 10 points.
+#[test]
+fn a_word_file_of_a_new_document_gives_its_size() {
+    let mut state = new_document_of_each_kind();
+    let [(word, _), _] = formats();
+    let read = ambre_docx::read(&export(&mut state, word)).expect("the file reads");
+    assert_eq!(
+        read.document
+            .default_run
+            .size
+            .map(ambre_core::FontSize::points),
+        Some(11.0)
+    );
 }

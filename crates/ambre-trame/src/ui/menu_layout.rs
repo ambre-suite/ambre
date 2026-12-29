@@ -63,20 +63,6 @@ const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN]
 /// The data tools of the cell menu (`TRAME-UI-234`).
 const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
 
-/// The commands of the chart under the pointer (`TRAME-UI-335`).
-pub const CHART_MENU: &[StaticKey<Commands>] =
-    &[DUPLICATE_CHART, CHART_FRONT, CHART_BACK, DELETE_CHART];
-
-/// The commands the view runs on the charts it holds.
-pub const CHART_COMMANDS: &[StaticKey<Commands>] = &[
-    INSERT_CHART,
-    NEXT_CHART,
-    DUPLICATE_CHART,
-    CHART_FRONT,
-    CHART_BACK,
-    DELETE_CHART,
-];
-
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];
 
@@ -187,7 +173,7 @@ pub fn context_layout(
             rows.push(MenuRow::Separator);
             group(&mut rows, &[FREEZE_ROWS, UNFREEZE]);
         }
-        CtxScope::Chart => group(&mut rows, CHART_MENU),
+        CtxScope::Chart => group(&mut rows, super::chart_commands::CHART_MENU),
         CtxScope::Corner => {
             // The corner selects the whole sheet: only whole-sheet ops apply.
             group(&mut rows, CORNER_SORT_GROUP);

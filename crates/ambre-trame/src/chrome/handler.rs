@@ -172,7 +172,7 @@ impl CommandHandler for TrameHandler {
                 return Vec::new();
             }
             // The view holds the charts and the selected one.
-            id if crate::ui::commands::CHART_COMMANDS.contains(&id) => {
+            id if crate::ui::chart_commands::CHART_COMMANDS.contains(&id) => {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }

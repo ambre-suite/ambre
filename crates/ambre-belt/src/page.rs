@@ -315,11 +315,22 @@ impl Page {
     }
 
     /// Runs the command whose palette row reads `label`: the palette chord, the
-    /// label typed into the query, then the row clicked.
+    /// label typed into the query, then the row clicked. A row that is off
+    /// comes on once the answer it waits for lands (`CANVAS-119`), and a click
+    /// before that runs nothing (`CHROME-728`).
     pub async fn command(&self, label: &str) {
         self.palette_row(label).await;
+        let row = palette_row_js(label);
         self.browser
-            .script(&format!("{}.click();", palette_row_js(label)), json!([]))
+            .wait_for(
+                &format!("the palette row {label:?} to come on"),
+                &format!(
+                    "const row = {row}; \
+                     if (!row || row.getAttribute('aria-disabled') === 'true') return false; \
+                     row.click(); return true;"
+                ),
+                STEP,
+            )
             .await;
     }
 

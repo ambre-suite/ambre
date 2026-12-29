@@ -184,3 +184,27 @@ fn an_arrow_held_on_a_locked_element_does_nothing() {
     assert_eq!(boxes(&wired), before);
     assert!(wired.rig.notices.take().is_empty());
 }
+
+/// `CANVAS-119`: an undo that lands behind a modal, such as the palette,
+/// changes what the reasons of the commands read. The view asks the data of the
+/// selection again there, though it plans no frame.
+#[test]
+fn an_answer_behind_a_modal_reaches_the_reasons() {
+    let mut wired = Wired::selecting(1);
+    wired.rig.view.apply_menu_command(crate::ui::menu::LOCK);
+    wired.settle();
+    let locked = |wired: &Wired| wired.rig.view.menu_scope().locks;
+    let before = locked(&wired);
+    let undone = wired.state.handle_command(ToileCommand::Undo);
+    let mut answers = undone.display;
+    for _ in 0..4 {
+        for event in answers.drain(..) {
+            wired.rig.land(event);
+        }
+        wired.rig.view.hear();
+        for command in wired.rig.sent() {
+            answers.extend(wired.state.handle_command(command).display);
+        }
+    }
+    assert_ne!(locked(&wired), before, "the reasons read the old lock");
+}

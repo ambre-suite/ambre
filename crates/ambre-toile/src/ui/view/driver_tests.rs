@@ -267,12 +267,17 @@ impl Rig {
     /// Deliver a Logic-thread answer the way the host does: queued on the
     /// inbound channel, drained by the frame's `update`.
     fn answer(&mut self, ev: ToileEvent) {
+        self.land(ev);
+        self.view.update();
+    }
+
+    /// Leave an answer in the inbound channel, and run no frame.
+    fn land(&mut self, ev: ToileEvent) {
         let sent = self.from_logic.try_send(UiEvent::Viewport {
             document_id: self.view.document_id,
             event: ev,
         });
         assert!(sent.is_ok(), "the inbound channel has room");
-        self.view.update();
     }
 
     /// Plan one frame, where the view sends what a changed selection asks for.
@@ -1414,11 +1419,11 @@ fn the_board_editor_drives_the_shared_core() {
             EditIntent::Backspace,
         ),
         (
-            key(Key::ArrowLeft, ModifierKeys::ALT),
+            key(Key::ArrowLeft, ModifierKeys::PRIMARY),
             left(ambre_canvas::Extend::Move, ambre_canvas::Stride::Word),
         ),
         (
-            key(Key::ArrowRight, ModifierKeys::ALT_SHIFT),
+            key(Key::ArrowRight, ModifierKeys::PRIMARY_SHIFT),
             right(ambre_canvas::Extend::Select, ambre_canvas::Stride::Word),
         ),
         (text("X"), EditIntent::Insert("X".to_owned())),

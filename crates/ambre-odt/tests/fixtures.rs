@@ -868,22 +868,23 @@ fn a_letter_in_the_margin_leaves_as_a_dropped_one() {
 }
 
 /// `PROSE-IO-190`: a floating picture lands on the side its graphic style
-/// names, or the parent of that style. The report still names the picture,
-/// which lost its wrap. The paragraph is centred, which a picture in the line, or one
-/// placed by a distance, follows.
+/// names, or the parent of that style, with its text beside it
+/// (`PROSE-IO-201`). The report names a picture placed by a distance, which
+/// lands on the nearest side. The paragraph is centred, which a picture in
+/// the line follows.
 #[test]
 fn a_floating_picture_lands_on_the_side_its_frame_names() {
-    use ambre_prose_form::IrImageAlign;
+    use ambre_prose_form::{IrImageAlign, IrImageWrap};
     for (anchor, style, lands) in [
         ("paragraph", "Right", IrImageAlign::Right),
         ("paragraph", "Child", IrImageAlign::Right),
         ("paragraph", "Left", IrImageAlign::Block),
-        ("paragraph", "Away", IrImageAlign::Center),
+        ("paragraph", "Away", IrImageAlign::Block),
         ("as-char", "Right", IrImageAlign::Center),
     ] {
         let graphic = |name: &str, parent: &str, place: &str| {
             format!(
-                r#"<style:style style:name="{name}" style:family="graphic"{parent}><style:graphic-properties{place} style:wrap="parallel"/></style:style>"#
+                r#"<style:style style:name="{name}" style:family="graphic"{parent}><style:graphic-properties{place} fo:margin-left="9pt" fo:margin-right="12pt" style:wrap="parallel"/></style:style>"#
             )
         };
         let at = |side: &str| format!(r#" style:horizontal-pos="{side}""#);
@@ -918,6 +919,13 @@ fn a_floating_picture_lands_on_the_side_its_frame_names() {
             panic!("one picture, got {:?}", ir.blocks);
         };
         assert_eq!(image.align, lands, "{anchor} {style}");
+        let beside = |points| IrImageWrap::Beside(ambre_core::PrintLength::new(points));
+        let wrap = match lands {
+            IrImageAlign::Right => beside(9.0),
+            IrImageAlign::Center => IrImageWrap::Alone,
+            _ => beside(12.0),
+        };
+        assert_eq!(image.wrap, wrap, "{anchor} {style}");
         let lost = ambre_odt::read(&bytes)
             .expect("the text reads")
             .report
@@ -925,6 +933,6 @@ fn a_floating_picture_lands_on_the_side_its_frame_names() {
                 ambre_docx::WordConstruct::FloatingPicture,
                 ambre_docx::Outcome::Approximated,
             );
-        assert_eq!(lost.get(), u32::from(anchor == "paragraph"), "{anchor}");
+        assert_eq!(lost.get(), u32::from(style == "Away"), "{style}");
     }
 }

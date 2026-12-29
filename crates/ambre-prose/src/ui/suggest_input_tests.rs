@@ -204,3 +204,83 @@ fn backspace_goes_on_from_one_page_to_the_page_before() {
     rig.settle();
     assert_eq!(rig.marked(), (vec![(next - 5, next + 3)], next - 5));
 }
+
+/// `PROSE-UI-742`: with Ctrl, each press marks one word more, whether or not
+/// the document answers between two. The caret stands past what is marked.
+#[test]
+fn ctrl_marks_one_word_after_the_other() {
+    for answered in [true, false] {
+        for (key, from, marked, caret) in [
+            (ProseKey::Backspace, 13, (4, 13), 4),
+            (ProseKey::Delete, 0, (0, 7), 7),
+        ] {
+            let mut rig = Rig::suggesting_in("one two three");
+            let block = rig.logic.root_blocks()[1];
+            caret_at(&mut rig, block, from);
+            for _ in 0..2 {
+                rig.key(key, false, true);
+                if answered {
+                    rig.settle();
+                }
+            }
+            rig.settle();
+            assert_eq!(rig.logic.text_of(&block).as_deref(), Some("one two three"));
+            let found = rig.marked();
+            let start = found.0.first().map(|range| range.0);
+            let end = found.0.last().map(|range| range.1);
+            assert_eq!((start, end), (Some(marked.0), Some(marked.1)));
+            assert!(found.0.windows(2).all(|pair| pair[0].1 == pair[1].0));
+            assert_eq!(found.1, caret, "{key:?}, answered: {answered}");
+        }
+    }
+}
+
+/// `PROSE-UI-742`: a word that holds letters the user
+/// suggested loses them, and the letters that were there before are marked.
+#[test]
+fn ctrl_takes_out_its_own_letters_and_marks_the_old_ones() {
+    let mut rig = Rig::suggesting();
+    let block = rig.logic.root_blocks()[1];
+    caret_at(&mut rig, block, 5);
+    rig.type_text("ab");
+    rig.settle();
+    rig.key(ProseKey::Backspace, false, true);
+    rig.settle();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("Hello"));
+    assert_eq!(rig.marked(), (vec![(0, 5)], 0));
+}
+
+/// `PROSE-UI-742`: a word another member marked in part is
+/// marked in the rest alone, and the caret goes past the whole of it.
+#[test]
+fn ctrl_goes_over_the_letters_another_member_marked() {
+    let mut rig = Rig::suggesting();
+    let block = rig.logic.root_blocks()[1];
+    let delete = ProseCommand::DeleteText {
+        block_id: block,
+        range: Span::<DocChar>::new(Pos::new(3), Pos::new(5)),
+    };
+    rig.bob(true, delete);
+    caret_at(&mut rig, block, 5);
+    rig.key(ProseKey::Backspace, false, true);
+    rig.settle();
+    assert_eq!(rig.marked(), (vec![(0, 3), (3, 5)], 0));
+}
+
+/// `PROSE-UI-742`: what a peer types at the caret goes before
+/// it, while a press with Ctrl waits for its answer.
+#[test]
+fn text_a_peer_types_while_a_word_is_marked_goes_before_the_caret() {
+    let mut rig = Rig::suggesting_in("one two");
+    let block = rig.logic.root_blocks()[1];
+    caret_at(&mut rig, block, 7);
+    rig.key(ProseKey::Backspace, false, true);
+    let insert = ProseCommand::InsertText {
+        block_id: block,
+        pos: Pos::<DocChar>::new(4),
+        text: "XY".to_owned(),
+    };
+    rig.bob(false, insert);
+    rig.settle();
+    assert_eq!(rig.marked(), (vec![(6, 9)], 6));
+}

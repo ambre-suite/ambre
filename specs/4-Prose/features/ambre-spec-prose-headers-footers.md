@@ -33,7 +33,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-283` | `INV` | A field MUST be selected whole and deleted whole. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::typing_beside_a_field_never_extends_it_and_a_deletion_takes_it_whole` | none | verified |
 | `PROSE-UI-047` | `OBS` | A field MUST be resolved when the page is drawn, from the page it is drawn on. | this spec section 4 | `ambre_prose::logic::bands::tests::a_field_is_resolved_from_the_page_it_is_drawn_on`; `ambre_prose::logic::interop::apply::tests::word::a_word_footer_lands_with_its_page_number` -- the run each page of the view draws | none | verified |
 | `PROSE-FEAT-164` | `CONC` | Two peers editing one band's block concurrently MUST converge on the text a body paragraph would carry for the same two edits. | this spec section 3 | `ambre_prose::logic::bands::tests::two_peers_typing_in_one_band_converge_as_a_paragraph_would` | none | verified |
-| `PROSE-UI-618` | `OBS` | An arrow key MUST pass a field in one step, and Backspace beside a field MUST delete it whole. | this spec section 4; `PROSE-FEAT-163`; `PROSE-FEAT-283` | `ambre_prose::ui::input_tests::bands::a_field_is_one_step_and_one_backspace` | none | verified |
+| `PROSE-UI-618` | `OBS` | An arrow key MUST pass a field in one step, and Backspace beside a field MUST delete it whole. | this spec section 4; `PROSE-FEAT-163`; `PROSE-FEAT-283` | `ambre_prose::ui::input_tests::bands::a_field_is_one_step_and_one_backspace`; `ambre_prose::ui::input_tests::words::a_field_of_a_header_goes_as_a_word` | none | verified |
 | `PROSE-UI-619` | `OBS` | While the caret is in a band, the keys of the document ends and the selection of everything MUST stay in that band. | this spec section 4 | `ambre_prose::ui::input_tests::bands::select_all_and_the_ends_stay_in_the_band` | none | verified |
 | `PROSE-UI-605` | `OBS` | While the caret is in a band, the page MUST show a dashed frame around it, a label that names it, a paler body and a grey ground behind each field. | this spec section 4 | `ambre_prose::ui::input_tests::bands::the_band_is_framed_and_the_body_is_veiled`; `ambre_prose::ui::input_tests::bands::entering_a_band_shows_it_whole_with_its_label`; `ambre_app::shell::prose_band::a_double_press_in_the_margin_writes_a_header` -- wasm tier; `ambre_app::shell::prose_band::the_veil_has_the_colour_of_the_sheet_in_both_themes` -- wasm tier | none | verified |
 | `PROSE-UI-606` | `OBS` | An empty band that holds the caret MUST show its name as a hint, until the first character. | this spec section 4 | `ambre_prose::ui::input_tests::bands::the_band_is_framed_and_the_body_is_veiled` | none | verified |
@@ -53,6 +53,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-617` | `POST` | On a phone, while the caret is in a band, the bar over the keyboard MUST offer three fields, the next alignment and the way back to the text. | this spec section 4; `PROSE-UI-612` | `ambre_app::shell::prose_band::the_phone_bar_writes_the_fields_of_a_band` -- wasm tier | none | verified |
 | `PROSE-UI-613` | `POST` | The page number command MUST leave the caret after the number. | this spec section 4; `PROSE-FEAT-498` | `ambre_prose::ui::input_tests::bands::the_page_number_command_leaves_the_caret_after_the_number`; `ambre_app::shell::prose_band::the_page_number_row_numbers_the_footer` -- wasm tier | none | verified |
 | `PROSE-UI-612` | `POST` | A field or an alignment picked in the panel MUST apply to the band that holds the caret, the field at the caret. | this spec section 4; `PROSE-FEAT-165`; `PROSE-FEAT-171` | `ambre_prose::ui::input_tests::bands::the_picks_of_the_panel_act_on_the_band_of_the_caret`; `ambre_app::shell::prose_band::the_panel_of_a_header_inserts_a_field_and_aligns_it` -- wasm tier | none | verified |
+| `PROSE-UI-723` | `POST` | The panel MUST insert the date in the format picked: long, short, or year, month and day in figures. | this spec section 4; `PROSE-FEAT-162`; `PROSE-UI-612` | `ambre_app::shell::prose_band::the_panel_inserts_a_date_in_each_format` -- wasm tier; `ambre_prose::logic::document::band::tests::the_date_follows_the_document_language` -- what each format draws | none | verified |
 | `PROSE-UI-712` | `FAIL` | With the caret in a band, Justify MUST be off, since a band stands left, centred or right. | this spec section 4; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_band_and_a_note_hold_one_line_of_text`; `ambre_app::shell::prose_off::a_header_says_that_it_is_not_justified` -- wasm tier, the chord raises the notice | none | verified |
 | `PROSE-FEAT-067` | `FAIL` | Inserting a field into the first page's own block MUST be refused while the setting is off, and the refusal MUST be reported. | this spec section 3 | `ambre_prose::logic::bands::tests::a_field_in_the_first_page_block_is_refused_while_the_setting_is_off` | none | verified |
 | `PROSE-FEAT-166` | `FRAME` | An insertion MUST NOT change any band's configuration, the document-level setting, or the text on either side of the mark. | this spec section 3 | `ambre_prose::logic::bands::tests::a_field_lands_in_the_target_block_as_one_marked_character` | none | verified |
@@ -106,7 +107,7 @@ status values are normative in `ambre-spec-template.md`.
   the pagination rows of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a header is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 53 `verified`. `PROSE-FEAT-160` is compiler-held the day the command enum
+* **Verification.** 54 `verified`. `PROSE-FEAT-160` is compiler-held the day the command enum
   exists, because a nested content command is a variant that is not there. `PROSE-FEAT-065`,
   `PROSE-FEAT-066` and `PROSE-FEAT-164` are the three a two-peer test reaches without a page. Two
   peers whose clocks differ must render one date, and two peers typing in one band must converge.
@@ -244,7 +245,8 @@ page height. Both are `features/ambre-spec-prose-pagination.md`, `PROSE-016`.
 | a double click in the top or bottom margin | shows the band of that page and puts the caret in it (`PROSE-UI-620`) |
 | Header or Footer, in the menu of the creation bar | the same, on the page in view (`PROSE-UI-602`) |
 | Page number, in the same menu | the number lands in the footer, and the caret after it (`PROSE-UI-613`) |
-| a field button of the panel or of the phone bar | a page number, a page count, a date or the title, at the caret (`PROSE-UI-612`) |
+| a field button of the panel or of the phone bar | a page number, a page count, the title or a date, at the caret (`PROSE-UI-612`) |
+| one of the three dates of the panel | the date in that format (`PROSE-UI-723`); the phone bar has room for the long one alone |
 | the alignment chips of the panel | left, centre or right for that band (`PROSE-UI-612`) |
 | the three switches of the Page section | the header, the footer, and a different first page (`PROSE-UI-616`) |
 | Escape in a band, or a click in the body | returns the caret to the document (`PROSE-UI-604`) |

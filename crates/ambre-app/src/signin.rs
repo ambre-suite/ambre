@@ -224,6 +224,27 @@ pub(crate) fn take_pick() -> Option<ambre_client_core::DocumentLocale> {
     ambre_client_core::DocumentLocale::parse(&tag?).ok()
 }
 
+/// Tells the next page of this tab which document this one created
+/// (`CHROME-750`). The storage of the tab has this one owner (`UI-THREAD-004`).
+pub(crate) fn keep_document(
+    key: &ambre_core::StaticKey<ambre_core::StorageKeys>,
+    document_id: ambre_core::Id<ambre_core::id::Document>,
+) {
+    if let Some(storage) = session_storage() {
+        let _ = storage.set_item(key.as_str(), &document_id.to_string());
+    }
+}
+
+/// Reads and clears what [`keep_document`] left under `key`.
+pub(crate) fn take_document(
+    key: &ambre_core::StaticKey<ambre_core::StorageKeys>,
+) -> Option<ambre_core::Id<ambre_core::id::Document>> {
+    let storage = session_storage()?;
+    let kept = storage.get_item(key.as_str()).ok().flatten();
+    let _ = storage.remove_item(key.as_str());
+    ambre_core::Id::parse_str(&kept?).ok()
+}
+
 fn session_storage() -> Option<web_sys::Storage> {
     web_sys::window()?.session_storage().ok().flatten()
 }

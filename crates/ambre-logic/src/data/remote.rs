@@ -16,6 +16,11 @@ impl LogicState {
         {
             return;
         }
+        // Not even its number is noted: the document reopens from the first
+        // delta (`RESID-053`).
+        if self.standing(document_id) == Standing::Sealed {
+            return;
+        }
         let own = authored_by(&delta.payload, delta.peer);
         let unclaimed = own && self.peer_unclaimed(document_id, delta, None);
         self.record_seq(document_id, delta, unclaimed.then_some(&delta.payload));
@@ -160,6 +165,9 @@ impl LogicState {
         if !self.docs.contains_key(&document_id) && self.murmure_signed(document_id, &deltas) {
             return;
         }
+        if self.standing(document_id) == Standing::Sealed {
+            return;
+        }
         let last = deltas.iter().map(|delta| delta.seq).max();
         // The nonce of the first session each PeerID of the batch accepted: a
         // later delta of the batch reads it before the registry holds it.
@@ -250,37 +258,18 @@ impl LogicState {
             );
             return;
         };
-        let (events, persist): (Vec<AppEvent>, bool) = match doc {
-            DocState::Trame(state) => {
-                let events = match payload {
-                    LoroPayloadRef::Delta(delta) => state.apply_remote(delta),
-                    LoroPayloadRef::Snapshot(snapshot) => state.apply_remote_snapshot(snapshot),
-                };
-                // Persist the merged state locally whenever the remote delta
-                // actually changed the document (it emitted display events). A
-                // refresh then restores it even for a client that only ever
-                // receives, never edits. Otherwise such a client has no local
-                // snapshot and depends entirely on a fresh server replay.
-                let persist = !events.is_empty();
-                (events.into_iter().map(AppEvent::Trame).collect(), persist)
-            }
-            DocState::Toile(state) => {
-                let events = match payload {
-                    LoroPayloadRef::Delta(delta) => state.apply_remote(delta),
-                    LoroPayloadRef::Snapshot(snapshot) => state.apply_remote_snapshot(snapshot),
-                };
-                let persist = !events.is_empty();
-                (events.into_iter().map(AppEvent::Toile).collect(), persist)
-            }
-            DocState::Prose(state) => {
-                let events = match payload {
-                    LoroPayloadRef::Delta(delta) => state.apply_remote(delta),
-                    LoroPayloadRef::Snapshot(snapshot) => state.apply_remote_snapshot(snapshot),
-                };
-                let persist = !events.is_empty();
-                (events.into_iter().map(AppEvent::Prose).collect(), persist)
-            }
+        let held = doc.crdt().oplog_vv();
+        let events = match doc.merge_remote(payload) {
+            Ok(events) => events,
+            Err(error) => return self.refuse_served(document_id, &error),
         };
+        // Persist the merged state locally whenever the remote change actually
+        // changed the document (it emitted display events). A refresh then
+        // restores it even for a client that only ever receives, never edits.
+        // Otherwise such a client has no local snapshot and depends entirely
+        // on a fresh server replay. A delta that waits on another changed
+        // nothing, and the relay sends it again (`AUTHOR-052`).
+        let persist = !events.is_empty() && doc.crdt().oplog_vv() != held;
         for event in events {
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
@@ -304,7 +293,7 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if !doc.role.can_write_document() {
+        if doc.edits() == Edits::Refused {
             return;
         }
         let DocState::Prose(state) = &mut doc.state else {
@@ -334,23 +323,10 @@ impl LogicState {
             );
             return;
         };
-        let (events, persist): (Vec<AppEvent>, bool) = match doc {
-            DocState::Trame(state) => {
-                let events = state.apply_remote_batch(payloads);
-                let persist = !events.is_empty();
-                (events.into_iter().map(AppEvent::Trame).collect(), persist)
-            }
-            DocState::Toile(state) => {
-                let events = state.apply_remote_batch(payloads);
-                let persist = !events.is_empty();
-                (events.into_iter().map(AppEvent::Toile).collect(), persist)
-            }
-            DocState::Prose(state) => {
-                let events = state.apply_remote_batch(payloads);
-                let persist = !events.is_empty();
-                (events.into_iter().map(AppEvent::Prose).collect(), persist)
-            }
-        };
+        let held = doc.crdt().oplog_vv();
+        let events = doc.apply_remote_batch(payloads);
+        // As for one delta: what only waits changed nothing.
+        let persist = !events.is_empty() && doc.crdt().oplog_vv() != held;
         for event in events {
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
@@ -492,12 +468,16 @@ impl LogicState {
 
     /// The snapshot for compaction, and the last delta it folds in. No number
     /// is missing up to that delta, and no delta up to it still waits
-    /// (`SRV-083`, `AUTHOR-052`).
+    /// (`SRV-083`, `AUTHOR-052`). `None` for a document this build cannot read:
+    /// its state would replace the good one on the relay (`RESID-053`).
     pub(crate) fn export_covered_snapshot(
         &self,
         document_id: Id<Document>,
     ) -> Option<(ambre_core::Payload<ambre_core::SnapshotBytes>, Seq<Relay>)> {
         let doc = self.docs.get(&document_id)?;
+        if doc.standing != Standing::Readable {
+            return None;
+        }
         Some((doc.state.export_snapshot(), doc.ledger.contiguous_end()))
     }
 
@@ -511,7 +491,7 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if doc.identity.is_none() || !doc.role.can_write_document() {
+        if doc.identity.is_none() || doc.edits() == Edits::Refused {
             return;
         }
         let state = match &mut doc.state {
@@ -536,7 +516,15 @@ impl LogicState {
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
         covered: Seq<Relay>,
     ) {
+        if self.standing(document_id) == Standing::Sealed {
+            return;
+        }
         self.apply_remote(document_id, covered, LoroPayloadRef::Snapshot(payload));
+        // A refused snapshot brought nothing, so its horizon covers nothing
+        // here (`RESID-053`).
+        if self.standing(document_id) == Standing::Sealed {
+            return;
+        }
         if let Some(doc) = self.docs.get_mut(&document_id) {
             let base = doc.state.crdt().oplog_vv();
             doc.ledger.reset(covered, base);
@@ -562,6 +550,8 @@ impl LogicState {
         // One verdict per question, whoever holds the document: the open that
         // held the snapshot back is ready only once it lands (`AUTHOR-050`).
         let verdict = match self.docs.get_mut(&document_id) {
+            // The state is not the document, so it judges no snapshot of it.
+            Some(doc) if doc.standing == Standing::Sealed => SnapshotVerdict::Unchecked,
             Some(doc) => {
                 let verdict = snapshot_check::check_snapshot(
                     doc.state.crdt(),

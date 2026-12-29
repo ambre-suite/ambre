@@ -149,7 +149,8 @@ impl ProseUiState {
             // The Backspace over the slash closes the menu; one over the
             // query narrows it less. Both delete like any Backspace.
             ProseKey::Backspace
-                if !mods.contains(ModifierKeys::PRIMARY) && menu.query.pop().is_some() =>
+                if super::delete::erased_by(key, mods) == super::delete::Erased::Grapheme
+                    && menu.query.pop().is_some() =>
             {
                 menu.selected = Pos::<crate::ui::slash::SlashChoice>::ZERO;
                 None

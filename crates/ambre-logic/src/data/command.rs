@@ -49,10 +49,11 @@ impl LogicState {
         // viewer keeps scrolling, selecting, copying and showing a cursor.
         // The page refuses such a command itself (`BUS-050`): what arrives here
         // left before the page heard of the role.
-        if command.is_mutating() && !doc.role.can_write_document() {
+        if command.is_mutating() && doc.edits() == Edits::Refused {
             tracing::warn!(
-                "Logic: dropping mutating command on doc {document_id}: role {:?} is not writable",
+                "Logic: dropping mutating command on doc {document_id}: role {:?}, {:?}",
                 doc.role,
+                doc.standing,
             );
             self.refuse_write(document_id, command);
             return;

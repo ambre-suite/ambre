@@ -9,8 +9,8 @@ use ambre_bus::interop::InteropRequest;
 use ambre_canvas::InputEvent;
 use ambre_chrome::commands::ModifierKeys;
 use ambre_client_core::dictionary::SpellWord;
-use ambre_core::Validated;
 use ambre_core::index::Len;
+use ambre_core::{TimeSpan, Validated};
 use ambre_prose::logic::gestures;
 use ambre_prose::message::{
     BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand, SpellingCommand,
@@ -362,12 +362,12 @@ async fn the_status_bar_counts_the_document_opened_then_what_is_typed() {
     assert!(bar(&page).contains("2 words"), "{}", bar(&page));
     page.press_key("End", PRIMARY).await;
     page.sent.clear();
+    page.hold_clock();
     page.raise(typed(" again")).await;
     page.raise(typed(&" word".repeat(900))).await;
     let shown = bar(&page);
     assert!(shown.contains("2 words"), "{shown}");
-    wait(600).await;
-    page.settle().await;
+    page.pass(TimeSpan::new(600.0)).await;
     let shown = bar(&page);
     assert!(shown.contains("903 words"), "{shown}");
     assert!(!shown.contains("of 1"), "{shown}");
@@ -387,10 +387,10 @@ async fn the_panel_counts_a_selection_past_the_pages_in_view() {
     let head = |page: &Page| page.texts(".ambre-ctx-subtitle").join(" ");
     page.press_key("Home", PRIMARY).await;
     page.sent.clear();
+    page.hold_clock();
     page.press_key("a", PRIMARY).await;
     assert_eq!(head(&page), "\u{2026}", "the count is on its way");
-    wait(300).await;
-    page.settle().await;
+    page.pass(TimeSpan::new(300.0)).await;
     assert_eq!(head(&page), "1,800 words");
     let asked = page
         .sent
@@ -728,4 +728,22 @@ async fn a_key_the_page_has_no_use_for_stays_the_browsers() {
     assert!(!page.press_key_on(&pipe, "F5", NONE).await);
     assert!(!page.press_key_on(&pipe, "l", PRIMARY).await);
     assert!(page.press_key_on(&pipe, "ArrowRight", NONE).await);
+}
+
+/// `PROSE-UI-740`, `PROSE-UI-741`: Ctrl with Backspace takes the word before
+/// the caret, and Ctrl with Delete the one after it. One undo brings each
+/// back.
+#[wasm_bindgen_test]
+async fn ctrl_with_backspace_or_delete_takes_a_word() {
+    let mut page = Page::with(&["one two three"]).await;
+    page.press_key("End", PRIMARY).await;
+    page.press_key("Backspace", PRIMARY).await;
+    assert_eq!(page.text(), "one two ");
+    page.press_key("z", PRIMARY).await;
+    assert_eq!(page.text(), "one two three");
+    page.press_key("Home", NONE).await;
+    page.press_key("Delete", PRIMARY).await;
+    assert_eq!(page.text(), " two three");
+    page.press_key("z", PRIMARY).await;
+    assert_eq!(page.text(), "one two three");
 }

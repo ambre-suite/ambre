@@ -5,7 +5,7 @@
 
 use super::super::super::*;
 use super::super::prose_status::ProseFigures;
-use super::super::share::{ShareInviteLink, ShareMembers};
+use super::super::share::{RoleList, ShareInviteLink, ShareMembers};
 use super::gone::{gone_card, trash_card};
 use super::murmure_shell::MurmureShell;
 use super::phone::{PhoneSurfaces, phone_surfaces};
@@ -237,6 +237,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }
     });
 
+    // The dialog is modal, so it would cover the card of a document in the
+    // trash and its Restore (`CHROME-749`).
+    let gone = Memo::new(move |_| chrome_status.with(|status| status.gone.is_some()));
+    Effect::new(move |_| {
+        if gone.get() {
+            share_open.set(ambre_chrome::Openness::Closed);
+        }
+    });
+
     // Follow the outbound half of a link the board handed back (`toile-links`).
     // The board decided; this only performs, which is why nothing here reads a
     // target or writes one.
@@ -324,6 +333,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             if ctx_menu.with(Option::is_none) && prose_signals.menu.with_untracked(Option::is_some)
             {
                 prose_signals.menu.set(None);
+                prose_signals
+                    .menu_kind
+                    .set(ambre_prose::chrome::MenuKind::Page);
             }
         });
     }
@@ -691,7 +703,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let held = if boot_is_prose {
             prose_signals.toolbar.with(|bar| bar.anchor.is_some())
         } else if boot_is_trame {
-            selection_ref.with(|sel| sel.cells.get() > 1)
+            return trame_chrome::selection_held(selection_ref, trame_relay.data);
         } else if boot_is_toile {
             sel_stats_toile.with(|sel| sel.is_some_and(|s| s.selected().get() > 0))
         } else {
@@ -748,6 +760,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
         ambre_chrome::PanelContent::empty()
     };
 
+    let on_chart = Callback::new({
+        let commands = commands.clone();
+        move |command: ambre_trame::message::TrameCommand| commands.send(command)
+    });
+
     // On a phone the three applications hold their panel back until a
     // request opens its sheet (`CHROME-459`, `CHROME-470`). Prose keeps the
     // sheet among its signals, which its page commands read.
@@ -768,7 +785,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         prose_zoom,
         board_zoom,
         quick: if boot_is_trame {
-            Some(trame_chrome::quick_entries(style_state))
+            Some(trame_chrome::quick_entries(style_state, trame_relay.data))
         } else if boot_is_prose {
             Some(Signal::stored(ambre_prose::chrome::quick_entries()))
         } else if boot_is_toile {
@@ -988,14 +1005,19 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         locale=trame_locale
                         live=live_edit
                     />
-                    // The bar of the view this reader has open, under the
-                    // formula bar and over the grid (`trame-shared-filter`).
+                })}
+            </FormulaBar>
+            // The bar of the view this reader has open, under the formula bar
+            // and over the grid (`trame-shared-filter`). A phone hides the
+            // formula bar outside an edit, and never this one.
+            <ContentBar slot>
+                {boot_is_trame.then(|| view! {
                     <trame_chrome::FilterViewBar
                         views=trame_relay.data.views
                         on_data=on_view_data
                     />
                 })}
-            </FormulaBar>
+            </ContentBar>
             <StatusBar slot>
                 {if boot_is_prose {
                     // The five figures of the Prose document
@@ -1165,18 +1187,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         prop:value=move || invitee_input.get()
                         on:input=move |ev| invitee_input.set(event_target_value(&ev))
                     />
-                    <select
-                        aria-label=ambre_chrome::commands::tr!("Role")
-                        on:change=move |ev| {
-                            if let Ok(role) = event_target_value(&ev).parse::<Role>() {
-                                invite_role.set(role);
-                            }
-                        }
-                    >
-                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor")}</option>
-                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer")}</option>
-                        <option value="owner">{ambre_chrome::commands::tr!("Owner")}</option>
-                    </select>
+                    <RoleList
+                        role=invite_role
+                        on_pick=Callback::new(move |role| invite_role.set(role))
+                    />
                     <button r#type="submit">{ambre_chrome::commands::tr!("Invite")}</button>
                 </form>
 
@@ -1352,6 +1366,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // publishes.
         {boot_is_trame.then(|| view! {
             <WriterOnly>
+                <trame_chrome::ChartBar
+                    anchor=range_bar
+                    data=trame_relay.data
+                    theme=theme_sig
+                    on_data=on_chart
+                    on_command=on_command
+                />
                 <trame_chrome::RangeBar
                     anchor=range_bar
                     style=style_state
@@ -1372,6 +1393,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
             <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseBlockHandle signals=prose_signals />
                 <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />

@@ -21,7 +21,7 @@ Never bend a pillar ([Core Principles](#core-principles-non-negotiable-pillars))
 
 Never re-propose a rejected alternative ([Rejected Alternatives](#rejected-alternatives)):
 
-* JavaScript or TypeScript, a DOM UI, raw WebGL, Electron or Tauri ([Rejected Alternatives](#rejected-alternatives)).
+* JavaScript or TypeScript, document content drawn in the DOM, raw WebGL, Electron or Tauri ([Rejected Alternatives](#rejected-alternatives)).
 * OnlyOffice, CryptPad, and Matrix or XMPP for Murmure ([Rejected Alternatives](#rejected-alternatives)).
 * The architectural rejections are in `ambre-spec-architecture.md` section 4.
 
@@ -120,7 +120,7 @@ runs the conversions the logic thread never waits on.
 | Domain | Choice | Justification |
 |--------|--------|---------------|
 | **Language** | Rust -> WebAssembly (client), native Rust (server) | Memory safety without GC, performance, compiler as safety net for generated code. |
-| **Rendering** | wgpu + lyon + Parley/Swash | Vertex/fragment shaders only. Path tessellation via lyon, text via Parley/Swash glyph atlas. No DOM HTML for application UI. WebGPU is the target backend, WebGL2 the current default (`ambre-canvas`, see below). |
+| **Rendering** | wgpu + lyon + Parley/Swash | Vertex/fragment shaders only. Path tessellation via lyon, text via Parley/Swash glyph atlas. The content of a document never goes through the DOM; the bars, panels, menus and dialogs around it are HTML (`ambre-chrome`). WebGPU is the target backend, WebGL2 the current default (`ambre-canvas`, see below). |
 | **Collaboration** | CRDT | Conflict resolution without a central truth server. Compatible with E2EE (no server content understanding). Offline-first editing. |
 | **Internal serialization** | Compact binary format | IPC between workers and network protocol. Small, fast to parse, no textual overhead. JSON only for REST API. |
 | **Real-time transport** | Binary WebSocket | CRDT deltas, presence, cursors. Persistent connection, low per-message overhead. |
@@ -142,7 +142,7 @@ section 4.
 | Alternative | Rejected because |
 |-------------|-------------------|
 | **JavaScript / TypeScript** | Incompatible with the Rust-first pillar. No memory safety guarantee. Performance insufficient for heavy client-side computation (formulas, CRDT, crypto). |
-| **DOM / HTML for the application UI** | Performance insufficient for 60 FPS rendering of complex documents (a 100k-cell spreadsheet, an infinite whiteboard). The DOM is not designed for high-performance custom rendering. |
+| **DOM / HTML for the content of a document** | Performance insufficient for 60 FPS rendering of complex documents (a 100k-cell spreadsheet, an infinite whiteboard). The DOM is not designed for high-performance custom rendering. The chrome around the content is HTML by choice: the browser brings the focus, the screen readers, the input methods and the layout. |
 | **Raw WebGL, without the wgpu abstraction** | Low-level API with no 2D abstraction and no portability across backends. wgpu drives WebGL2 and WebGPU from one code path, which is what makes the default above switchable. |
 | **OnlyOffice** | No native E2EE. Server-centric architecture, incompatible with the blind relay model. |
 | **CryptPad** | JavaScript stack, OT instead of CRDT, DOM rendering. Fails the Rust-first and Performance pillars. |

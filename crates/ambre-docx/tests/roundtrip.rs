@@ -14,6 +14,7 @@ mod support;
 
 use ambre_core::Flag as _;
 use ambre_core::{Bounded, FontSize, LinkUrl, Payload, PrintLength, Pt, Rgb};
+use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentState, GridSpan, HeadingDepth, Image, ImageFormat,
     Inline, Link, LinkTarget, ListDepth, ListKind, ListMembership, Margins, Note, NoteKind,
@@ -123,6 +124,10 @@ fn run() -> impl Strategy<Value = Run> {
         })
 }
 
+const fn side(left: bool) -> Side {
+    if left { Side::Left } else { Side::Right }
+}
+
 fn image() -> impl Strategy<Value = Image> {
     (
         "[a-z ]{0,10}",
@@ -130,14 +135,20 @@ fn image() -> impl Strategy<Value = Image> {
         1_u16..600,
         prop::sample::select(vec![ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::Gif]),
         vec(any::<u8>(), 0..64),
+        prop::option::of((any::<bool>(), 0_u16..72)),
     )
-        .prop_map(|(description, w, h, format, bytes)| Image {
+        .prop_map(|(description, w, h, format, bytes, beside)| Image {
             description: ambre_core::Validated::new(description),
             width: PrintLength::new(f32::from(w)),
             height: PrintLength::new(f32::from(h)),
             format,
             bytes: Payload::new(bytes),
-            place: None,
+            // The side of the text beside it is the only place written.
+            place: beside.map(|(left, _)| side(left).alignment()),
+            beside: beside.map(|(left, distance)| Beside {
+                side: side(left),
+                distance: PrintLength::new(f32::from(distance)),
+            }),
         })
 }
 

@@ -88,6 +88,7 @@ pub(in crate::logic) enum ImportOp {
         caption: ambre_core::Validated<ambre_core::Caption>,
         size: crate::message::DisplaySize,
         align: crate::message::ImageAlign,
+        wrap: ambre_prose_form::IrImageWrap,
         /// The picture's left indent: the first line of its paragraph.
         indent: ambre_core::PrintLength<ambre_core::Pt>,
         /// The room its line sets above it (`PROSE-IO-163`).
@@ -377,6 +378,7 @@ impl Builder<'_, '_> {
                     caption: image.caption.clone(),
                     size: display_of(image),
                     align: image_align(image.align),
+                    wrap: image.wrap,
                     indent: image.indent,
                     room: image.room,
                 }),

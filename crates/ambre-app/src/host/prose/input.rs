@@ -43,6 +43,12 @@ impl ProseView {
         self.take_asked();
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
+            self.session.pointed = Some(*at);
+        }
+        if matches!(ev, InputEvent::PointerDown { .. }) {
+            self.annotations
+                .menu_kind
+                .set(ambre_prose::chrome::MenuKind::Page);
         }
         match ev {
             // A wheel held with `Ctrl`, a trackpad pinch included, zooms about
@@ -135,6 +141,10 @@ impl ProseView {
                         .page_setup
                         .set(ambre_prose::ui::panel::PageSetup::Closed);
                 }
+                // Typing hides the handle until the pointer moves.
+                if matches!(input, ProseInput::Key { .. } | ProseInput::Text(_)) {
+                    self.session.pointed = None;
+                }
                 let start = super::super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);
                 let session = &mut self.session;
@@ -183,10 +193,20 @@ impl ProseView {
     /// to the host.
     fn translate(&self, ev: &InputEvent) -> Option<ProseInput> {
         Some(match ev {
-            InputEvent::Key { key, mods } if !mods.contains(ModifierKeys::ALT) => ProseInput::Key {
-                key: ProseKey::from_key(*key, *mods)?,
-                mods: *mods,
-            },
+            // Alt with a key is the browser's, but for the chords of the
+            // Option key of a Mac (`PROSE-UI-740`).
+            InputEvent::Key { key, mods }
+                if !mods.contains(ModifierKeys::ALT)
+                    || !matches!(
+                        ambre_chrome::commands::text_chord(*key, *mods),
+                        None | Some(ambre_chrome::commands::TextChord::Browser)
+                    ) =>
+            {
+                ProseInput::Key {
+                    key: ProseKey::from_key(*key, *mods)?,
+                    mods: *mods,
+                }
+            }
             InputEvent::Text { text } => ProseInput::Text(text.clone()),
             InputEvent::CompositionUpdate { text } => ProseInput::Compose(text.clone()),
             InputEvent::CompositionEnd { text } => ProseInput::ComposeEnd(text.clone()),

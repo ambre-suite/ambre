@@ -9,7 +9,7 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 use leptos_icons::Icon;
 
-use super::place::{Stretch, fixed_origin, hang, seen};
+use super::place::{Stretch, aligned, hang, seen};
 use crate::menu::{MenuKey, MenuRow, Openness, Selected, initial, menu_key};
 use crate::{ChoiceRow, ChoiceView, ControlSize};
 
@@ -38,7 +38,7 @@ fn options(list: &web_sys::Element) -> Vec<web_sys::HtmlElement> {
         .collect()
 }
 
-/// Hang `list`, which is shown, from `button`. A height an earlier opening set
+/// Hang `list`, which is shown over the page, from `button`. A height an earlier opening set
 /// is taken off first, so the list measures its own.
 fn hang_list(button: &web_sys::Element, list: &web_sys::HtmlElement) {
     let css = |value: f64| Px::<Css>::new(value as f32);
@@ -51,11 +51,10 @@ fn hang_list(button: &web_sys::Element, list: &web_sys::HtmlElement) {
     };
     let tall = css(f64::from(list.offset_height()));
     let place = hang(trigger_box, tall, GAP, seen());
-    let origin = fixed_origin(button);
-    let middle = css(trigger.left() + trigger.width() / 2.0);
+    let left = aligned(css(trigger.left()), css(f64::from(list.offset_width())));
     for (name, value) in [
-        ("left", middle - origin.x),
-        ("top", place.top - origin.y),
+        ("left", left),
+        ("top", place.top),
         ("max-height", place.bottom - place.top),
     ] {
         let _ = style.set_property(name, &format!("{}px", value.get()));
@@ -100,7 +99,12 @@ pub fn Select(
     let initials: Vec<char> = choices.iter().map(|c| initial(&c.label)).collect();
     let count = choices.len();
 
-    let close = move || open.set(Openness::Closed);
+    let close = move || {
+        if let Some(list) = list.get_untracked() {
+            let _ = list.hide_popover();
+        }
+        open.set(Openness::Closed);
+    };
     let press = window_event_listener(leptos::ev::pointerdown, move |ev| {
         if open.get_untracked() == Openness::Closed {
             return;
@@ -125,6 +129,8 @@ pub fn Select(
         // The attribute follows the signal on a later tick. An element still
         // hidden has no height and refuses the focus, so show it now.
         list.set_hidden(false);
+        // Over the page, no box that scrolls or cuts holds the list.
+        let _ = list.show_popover();
         hang_list(&button, &list);
         open.set(Openness::Open);
         if focus == Openness::Open {
@@ -242,6 +248,7 @@ pub fn Select(
     view! {
         <span class="ambre-select" node_ref=root data-reach=reach.map(|r| r.marker())>
             <button
+                r#type="button"
                 class="ambre-select-trigger"
                 node_ref=trigger
                 data-size=size.as_str()
@@ -263,6 +270,7 @@ pub fn Select(
             </button>
             <div
                 class="ambre-select-list"
+                popover="manual"
                 role="listbox"
                 aria-label=label
                 node_ref=list

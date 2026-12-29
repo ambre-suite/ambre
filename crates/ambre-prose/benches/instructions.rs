@@ -1062,6 +1062,40 @@ fn style_pick() {
     ambre_budget_prose_style_pick(&mut state, middle);
 }
 
+/// The paragraphs of `PARAGRAPH_CHARS` characters whose case changes: 5,000
+/// characters, about two pages.
+const CASE_BLOCKS: usize = 10;
+
+/// A capital per word over a selection, from the command to its outcome.
+/// Counted alone by `callgrind`.
+#[inline(never)]
+fn ambre_budget_prose_letter_case(
+    state: &mut ambre_prose::logic::ProseState,
+    [first, last]: [ambre_prose::message::BlockId; 2],
+) {
+    use ambre_core::index::Pos;
+    use ambre_prose::message::{CaseStep, DocChar, LetterCase, ProseCommand};
+    let out = state.handle_command(black_box(ProseCommand::SetSelectionCase {
+        anchor: (first, Pos::<DocChar>::ZERO),
+        focus: (last, Pos::<DocChar>::from_usize(PARAGRAPH_CHARS)),
+        step: CaseStep::To(LetterCase::Words),
+    }));
+    assert!(out.update.is_some(), "the case writes the letters");
+}
+
+/// The "Prose change of case" row of `ambre-spec-budgets.md section 1`.
+fn letter_case() {
+    let mut state = document_of(CASE_BLOCKS, |_| paragraph("red card means stop"));
+    let blocks = state.root_blocks();
+    let [.., last] = blocks.as_slice() else {
+        panic!("the document holds its paragraphs");
+    };
+    let Some(first) = blocks.get(blocks.len() - CASE_BLOCKS) else {
+        panic!("the document holds its paragraphs");
+    };
+    ambre_budget_prose_letter_case(&mut state, [*first, *last]);
+}
+
 /// The paragraphs of a document of about three hundred pages, and how many of
 /// them stand under one heading.
 const BOOK_BLOCKS: usize = 3 * PAGE_BLOCKS;
@@ -1109,11 +1143,12 @@ fn headings_list() {
 }
 
 /// Each operation, by the name `scripts/instructions.py` passes.
-const OPERATIONS: [(&str, fn()); 15] = [
+const OPERATIONS: [(&str, fn()); 16] = [
     ("paragraph_shape", paragraph_shape),
     ("key_undo", key_undo),
     ("key_redo", key_redo),
     ("style_pick", style_pick),
+    ("letter_case", letter_case),
     ("headings_list", headings_list),
     ("import_slice", import_slice),
     ("export_slice", export_slice),

@@ -87,11 +87,14 @@ async fn a_member_who_does_not_own_the_document_leaves_it_from_their_row() {
 #[wasm_bindgen_test]
 fn a_role_picked_on_a_row_asks_for_that_role() {
     let (root, sent, document_id) = mount(1);
-    let roles = root.query_selector_all("select").unwrap();
-    let role: web_sys::HtmlSelectElement = roles.item(1).unwrap().dyn_into().unwrap();
-    role.set_value("viewer");
-    role.dispatch_event(&web_sys::Event::new("change").unwrap())
+    let roles = root
+        .query_selector_all("li:nth-child(2) [role=option]")
         .unwrap();
+    let viewer = (0..roles.length())
+        .filter_map(|at| roles.item(at)?.dyn_into::<web_sys::HtmlElement>().ok())
+        .find(|row| row.text_content().as_deref() == Some("Viewer"))
+        .expect("the role of a viewer");
+    viewer.click();
     let sent = sent.get_untracked();
     assert!(
         matches!(
@@ -114,8 +117,8 @@ fn a_role_picked_on_a_row_asks_for_that_role() {
 async fn a_row_follows_a_role_that_changed() {
     let members = RwSignal::new(vec![member(1, Role::Owner), member(2, Role::Owner)]);
     let (root, _sent, _) = mount_members(1, members);
-    let select = || -> web_sys::HtmlSelectElement {
-        root.query_selector("select")
+    let select = || -> web_sys::HtmlElement {
+        root.query_selector(".ambre-select-trigger")
             .unwrap()
             .unwrap()
             .dyn_into()
@@ -125,7 +128,7 @@ async fn a_row_follows_a_role_that_changed() {
     before.focus().unwrap();
     members.set(vec![member(1, Role::Editor), member(2, Role::Owner)]);
     leptos::task::tick().await;
-    assert_eq!(select().value(), "editor");
+    assert_eq!(select().text_content().as_deref(), Some("Editor"));
     assert!(root.query_selector(".ambre-share-leave").unwrap().is_some());
     assert_eq!(
         document().active_element().as_ref(),
@@ -178,7 +181,7 @@ async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() 
     page.asked.clear();
     page.type_in(".ambre-share-input", " bob@example.org ")
         .await;
-    page.press_on(".ambre-share-invite button").await;
+    page.press_on(".ambre-share-invite > button").await;
     let [
         RestCommand::FetchInviteeKey {
             document_id,
@@ -193,6 +196,23 @@ async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() 
     // The hold of an open modal outlives the page, and the tests that follow
     // would run under it.
     page.close_dialog().await;
+}
+
+/// `CHROME-749`: the dialog a press on Share opened closes once another device
+/// moves the document to the trash.
+#[wasm_bindgen_test]
+async fn the_share_dialog_closes_when_its_document_goes_to_the_trash() {
+    let mut page = crate::shell::trame_page::Page::open().await;
+    page.press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    assert_eq!(page.all("dialog.ambre-share[open]").len(), 1);
+    page.move_to_trash().await;
+    let open = page.all("dialog.ambre-share[open]").len();
+    if open > 0 {
+        // The hold of an open modal outlives the page.
+        page.close_dialog().await;
+    }
+    assert_eq!(open, 0, "the dialog covers the card of the trash");
 }
 
 /// `SYNC-245`: the dialog shows the link of the last invite of the
@@ -242,4 +262,24 @@ async fn the_dialog_shows_the_last_invite_link_of_its_document() {
         );
     }
     container.remove();
+}
+
+/// `CHROME-747`: Close of the share dialog is plain beside Invite, which is
+/// filled.
+#[wasm_bindgen_test]
+async fn close_is_plain_beside_the_action_of_a_dialog() {
+    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
+    let mut page = crate::shell::trame_page::Page::open().await;
+    page.press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    let ground = |selector: &str| {
+        let button = page.el(selector);
+        let style = web_sys::window().unwrap().get_computed_style(&button);
+        let style = style.unwrap().unwrap();
+        style.get_property_value("background-color").unwrap()
+    };
+    let close = ground(".ambre-share-panel .ambre-dialog-actions button");
+    assert_eq!(close, "rgba(0, 0, 0, 0)");
+    assert_ne!(ground(".ambre-share-invite > button"), close);
+    page.close_dialog().await;
 }

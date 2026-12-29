@@ -497,8 +497,12 @@ impl ProseState {
     }
 
     /// Write the body style of a new document on a new paragraph: the space
-    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`).
+    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`). A
+    /// document whose Body gives a space needs none on the paragraph.
     fn write_body_style(&self, target: &TreeID) -> Result<(), document::WriteError> {
+        if self.body_space().is_some() {
+            return Ok(());
+        }
         let tree = document::blocks(&self.doc);
         let Some(node) = document::node_of(&tree, target) else {
             return Err(document::WriteError::Refused(
@@ -507,7 +511,7 @@ impl ProseState {
         };
         node.insert(
             document::NodeKey::SpaceAfter,
-            f64::from(super::selection::NEW_SPACE_AFTER.get()),
+            f64::from(super::spacing::NEW_SPACE_AFTER.get()),
         )?;
         Ok(())
     }
@@ -524,6 +528,22 @@ pub(super) fn body_span(body: &LoroText) -> Span<DocChar> {
 pub(super) struct MarkedRun {
     pub(super) text: String,
     pub(super) marks: Vec<(MarkKey, loro::LoroValue)>,
+}
+
+impl MarkedRun {
+    /// The marks of the run, as the cascade reads them. A presence mark
+    /// stores an empty string, which reads as on.
+    pub(super) fn stored_marks(self) -> document::sheet::StyleMarks {
+        let mut out = document::sheet::StyleMarks::new();
+        for (key, value) in self.marks {
+            let text = match value {
+                loro::LoroValue::String(text) => text.to_string(),
+                _ => String::new(),
+            };
+            out.insert(key, ambre_core::Opaque::new(text));
+        }
+        out
+    }
 }
 
 impl std::fmt::Debug for MarkedRun {

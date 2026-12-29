@@ -50,6 +50,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-489` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | `ambre_prose::tests::chrome_table_picker::in_a_cell_the_entry_shows_disabled`; `ambre_prose::ui::table_picker::tests::a_caret_in_a_cell_takes_no_table` | none | verified |
 | `PROSE-UI-691` | `OBS` | Unmerge MUST be off over any cell that is not merged, and outside a table each command of a table MUST be off in the palette. | this spec section 4, the context menu; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_command_of_a_table_asks_for_its_table`; `ambre_app::shell::prose_off::unmerge_asks_for_a_merged_cell` -- wasm tier, the palette, the panel and the menu | none | verified |
 | `PROSE-UI-710` | `OBS` | A merge MUST be off over cells it joins none of: Merge under two cells, Merge horizontally under two columns, and Merge vertically under two rows. | this spec section 4, the context menu; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_merge_asks_for_two_cells`; `ambre_app::shell::prose_off::unmerge_asks_for_a_merged_cell` -- wasm tier, the merge options of a caret in a cell | none | verified |
+| `PROSE-UI-746` | `OBS` | The width and the height fields of a table MUST read in the measure system of the document locale, and follow it while their section stays open. | this spec section 4; `PROSE-UI-293` | `ambre_prose::tests::chrome_table::the_lengths_of_a_table_follow_the_measure_of_the_document` -- wasm tier, over cells and over a table: the units read `cm`, then `in`, then `cm` | none | verified |
 
 ### 1.2 Insert a table of a chosen size
 
@@ -90,7 +91,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-399` | `POST` | A preset MUST write the width, the line and the colour of the pen on each edge it names. | this spec section 3, the stored edge; `CHROME-644` | `ambre_prose::logic::table_borders::tests::all_borders_write_the_whole_pen_on_each_edge` | none | verified |
-| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | `ambre_prose::logic::table_borders::tests::an_inner_edge_is_written_on_both_cells` | none | verified |
+| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | `ambre_prose::logic::table_borders::tests::an_inner_edge_is_written_on_both_cells`; `ambre_app::shell::prose_paragraph::the_inner_borders_are_drawn_from_the_panel` -- wasm tier, from the list of borders | none | verified |
 | `PROSE-FEAT-401` | `POST` | Clear borders MUST remove the four edges of each selected cell. | this spec section 3, the stored edge; `CHROME-644` | `ambre_prose::logic::table_borders::tests::clear_borders_removes_the_four_edges` | none | verified |
 
 **Frame:** `CHROME-647`; `PROSE-FEAT-398`
@@ -176,7 +177,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 85 `verified`. Every gesture of section 3 is built as a command, and the view
+* **Verification.** 86 `verified`. Every gesture of section 3 is built as a command, and the view
   tints the selection of cells. The panel, the bar, the menu and the size picker show the table, and
   Word and OpenDocument carry it. The keys of section 4 walk and type in a cell. The table model
   under it is held by `features/ambre-spec-prose-tables.md`.
@@ -352,7 +353,7 @@ The sections:
 
 A caret in a cell leads with its text, so its cell sections close the panel, folded but for Cell.
 A selection of cells leads with the cell. A selected table leads with the table. A length reads in
-the measure of the document locale, as an indent does (`PROSE-UI-293`).
+the measure of the document locale, as an indent does (`PROSE-UI-746`).
 
 **The context bar.** A selection of cells shows Fill, Borders and Merge, then Insert a row below,
 Insert a column to the right and Delete row (`PROSE-UI-478`). Docs and Word put the same formats and
