@@ -45,7 +45,6 @@ prose StyleEdit::ResetParagraph	story	A paragraph offers every setting it stores
 prose TabLeader::Dashed	story	A paragraph offers every setting it stores
 prose TabLeader::Dotted	story	A paragraph offers every setting it stores
 prose TabLeader::Line	story	A paragraph offers every setting it stores
-toile BoolOp::Exclude	story	The last stored choices get their control
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole

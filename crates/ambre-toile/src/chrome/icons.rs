@@ -37,6 +37,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "vector-union" => icondata::LuSquaresUnite,
         "vector-intersection" => icondata::LuSquaresIntersect,
         "vector-difference" => icondata::LuSquaresSubtract,
+        "vector-exclude" => icondata::LuSquaresExclude,
         "link-variant" => icondata::LuLink,
         "link-variant-off" => icondata::LuUnlink,
         "align-horizontal-left" => icondata::LuAlignStartVertical,

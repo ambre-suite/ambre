@@ -229,8 +229,6 @@ pub enum ChartLoss {
     CombinedStack,
     /// A pie of a pie, drawn as one pie.
     SplitPie,
-    /// The rings of a doughnut past the first.
-    OuterRings,
     /// The lines between the points of a scatter.
     ScatterLines,
     /// An axis that runs backwards.
@@ -268,7 +266,6 @@ impl ChartLoss {
             Self::StackedLines => "stacked lines of a chart",
             Self::CombinedStack => "stack of a combined chart",
             Self::SplitPie => "pie split in two",
-            Self::OuterRings => "outer rings of a doughnut",
             Self::ScatterLines => "lines between the points of a scatter",
             Self::ReversedAxis => "reversed axis of a chart",
             Self::HiddenAxis => "hidden axis of a chart",

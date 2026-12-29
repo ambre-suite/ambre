@@ -178,7 +178,7 @@ pub(super) fn wheel_device(delta: WheelDelta, px: Vector<Px<Css>>) -> Option<Whe
 ///   chose in the View menu, and the view obeys.
 ///
 /// Dragging always pans as well (Hand tool / Space-drag).
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PointerMode {
     /// Detect the device per event; fall back to trackpad behaviour until a
     /// confident mouse signature latches (the gentler wrong default).

@@ -133,6 +133,8 @@ pub struct BoardLook {
     /// The snap the account or the device keeps, which the view has not
     /// adopted yet. The shell sets it; the view clears it.
     pub kept: Option<SnapToGrid>,
+    /// How the wheel of this user moves the board, which the palette marks.
+    pub pointer: super::view::PointerMode,
 }
 
 impl Default for BoardLook {
@@ -144,6 +146,7 @@ impl Default for BoardLook {
             ground: crate::message::BoardGround::default(),
             asked: None,
             kept: None,
+            pointer: super::view::PointerMode::default(),
         }
     }
 }

@@ -203,7 +203,7 @@ async fn the_menu_edits_the_link_and_lists_the_emoji_in_one_row() {
         view! {
             <ambre_chrome::ContextMenu
                 pos=pos
-                entries=RwSignal::new(context_entries_for(&scope))
+                entries=RwSignal::new(context_entries_for(&scope, ambre_chrome::Writing::Allowed))
                 on_command=Callback::new(move |id| fired.set(Some(id)))
             />
         }

@@ -548,6 +548,11 @@ impl ToileState {
             framed,
             missing,
             own: self.own_reactions(ids),
+            texts: self
+                .grouped_texts(ids)
+                .iter()
+                .filter_map(|id| self.display_element(id))
+                .collect(),
         }])
     }
 

@@ -40,7 +40,7 @@ pub const LINK: StaticKey<PanelSections> = StaticKey::new("toile.link");
 pub const REACTIONS: StaticKey<PanelSections> = StaticKey::new("toile.reactions");
 /// The layout rule of a lone selected frame (`TOILE-UI-572`).
 pub const LAYOUT_RULE: StaticKey<PanelSections> = StaticKey::new("toile.layout");
-/// The three combinations of two shapes or more (`TOILE-FEAT-018`).
+/// The four combinations of two shapes or more (`TOILE-FEAT-018`).
 pub const COMBINED: StaticKey<PanelSections> = StaticKey::new("toile.combined");
 /// The text of the selected shapes.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("toile.text");
@@ -62,7 +62,7 @@ pub const STROKE_WIDTH: StaticKey<Properties> = StaticKey::new("toile.style.stro
 pub const OPACITY: StaticKey<Properties> = StaticKey::new("toile.style.opacity");
 /// The emoji the user has on an element.
 pub const REACT: StaticKey<Properties> = StaticKey::new("toile.react");
-/// The three combinations of the selected shapes.
+/// The four combinations of the selected shapes.
 pub const COMBINE: StaticKey<Properties> = StaticKey::new("toile.combine");
 /// Where a frame runs its content, or that it leaves it.
 pub const LAYOUT: StaticKey<Properties> = StaticKey::new("toile.layout.direction");
@@ -423,6 +423,8 @@ impl PanelKind {
             .into_iter()
             .chain(laid.then_some(LAYOUT_RULE))
             .chain(Self::of(model).sections().iter().copied())
+            // A frame alone, a picture or a line holds no text (`TOILE-UI-590`).
+            .filter(|&key| key != TEXT || model.is_some_and(|m| m.text.is_some()))
             .collect()
     }
 
@@ -462,12 +464,23 @@ impl PanelKind {
             && model.is_some_and(|m| !m.locks.any_locked())
     }
 
+    /// Whether the selection `model` describes offers to open its text. It is
+    /// one unlocked element with a text of its own, which a frame and a group
+    /// have not (`TOILE-UI-590`).
+    #[must_use]
+    pub fn edits_text(model: Option<&StyleModel>) -> bool {
+        let lone = model.and_then(|m| m.lone.as_ref());
+        Self::opens(model) && lone.is_some_and(|lone| lone.kind.carries_body())
+    }
+
     /// The entries of [`Self::bar`] that apply to the selection `model`
     /// describes. `locks` picks the lock or the unlock, and a locked element
-    /// drops its text and its link (`TOILE-UI-564`). A note alone takes a vote.
+    /// drops its text and its link (`TOILE-UI-564`). It drops each entry that
+    /// writes it too (`TOILE-UI-591`). A note alone takes a vote.
     #[must_use]
     pub fn bar_of(model: Option<&StyleModel>, locks: menu::LockMix) -> Vec<Reach> {
         let opens = Self::opens(model);
+        let held = locks == menu::LockMix::Locked;
         Self::of(model)
             .bar()
             .iter()
@@ -475,12 +488,15 @@ impl PanelKind {
             .filter(|reach| match *reach {
                 Reach::Command(menu::LOCK) => locks.any_unlocked(),
                 Reach::Command(menu::UNLOCK) => locks.any_locked(),
-                Reach::Command(menu::EDIT_TEXT) => opens || Self::of(model) == Self::Connector,
+                Reach::Command(menu::EDIT_TEXT) => {
+                    Self::edits_text(model) || Self::of(model) == Self::Connector
+                }
                 Reach::Command(super::menu_bar::LINK_SET) => opens,
                 Reach::Command(menu::VOTE) => {
                     model.is_some_and(|m| m.marks.votable == super::marks::Votable::Yes)
                 }
-                _ => true,
+                Reach::Property(REACT) => true,
+                _ => !held,
             })
             .collect()
     }

@@ -116,6 +116,9 @@ pub enum ToileEvent {
         missing: Vec<Id<Element>>,
         /// What the user put on all of them.
         own: OwnReactions,
+        /// The elements with a text that the requested groups hold, at any
+        /// depth. A control of a text reads them (`TOILE-UI-589`).
+        texts: Vec<DisplayElement>,
     },
     /// Every element id on the board, for select-all (`TOILE-UI-033`).
     BoardIds(Vec<Id<Element>>),
@@ -289,12 +292,14 @@ impl fmt::Debug for ToileEvent {
                 framed,
                 missing,
                 own,
+                texts,
             } => f
                 .debug_struct("SelectionData")
                 .field("elements", elements)
                 .field("framed", framed)
                 .field("missing", missing)
                 .field("own", own)
+                .field("texts", texts)
                 .finish(),
             Self::BoardIds(ids) => tuple!("BoardIds", ids),
             Self::FindResults(results) => tuple!("FindResults", results),

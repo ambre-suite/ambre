@@ -151,7 +151,7 @@ properties! {
     CHART_TITLE: CHART_TITLE, words!("Title");
     CHART_LEGEND: CHART_LEGEND, words!("Legend");
     CHART_LABELS: CHART_LABELS, words!("Labels");
-    CHART_GAP: CHART_GAP, words!("Gap between bars");
+    CHART_GAP: CHART_GAP, words!("Bar gap");
     CHART_MARKERS: CHART_MARKERS, words!("Markers");
     CHART_SMOOTH: CHART_SMOOTH, words!("Smoothed line");
     CHART_AXIS: CHART_AXIS, words!("Axis");

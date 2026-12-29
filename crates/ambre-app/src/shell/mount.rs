@@ -348,6 +348,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                     history: toile_toggles,
                     tool: toile_active_tool,
                     zoom: board_zoom,
+                    board: toile_board,
                 },
             ),
             to_logic: to_logic.clone(),
