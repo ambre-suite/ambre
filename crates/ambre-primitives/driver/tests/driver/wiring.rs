@@ -739,7 +739,7 @@ fn a_frame_relay_that_does_not_drain_the_sync_queue_is_refused() {
     ws.compile("ambre_bus", "ambre-bus", &[], Build::Shipped);
     ws.file(
         "crates/ambre-canvas/src/lib.rs",
-        "pub fn drive_frame(_: &u8, mut relay: impl FnMut(), mut render: impl FnMut()) { relay(); render(); }\n",
+        "pub fn drive_frame(_: &u8, mut relay: impl FnMut(), _: impl FnMut(), mut render: impl FnMut()) { relay(); render(); }\n",
     );
     ws.compile("ambre_canvas", "ambre-canvas", &[], Build::Shipped);
     ws.file(
@@ -759,13 +759,13 @@ fn a_frame_relay_that_does_not_drain_the_sync_queue_is_refused() {
         "crates/ambre-app/src/host.rs",
         "pub fn run_with<P: FnMut()>(pre_frame: P) {\n\
              let mut relay = pre_frame;\n\
-             ambre_canvas::drive_frame(&0, || relay(), || {});\n\
+             ambre_canvas::drive_frame(&0, || relay(), || {}, || {});\n\
          }\n",
     );
     ws.file(
         "crates/ambre-app/src/other.rs",
         "pub fn boot() { crate::host::run_with(|| {}); }\n\
-         pub fn draw() { ambre_canvas::drive_frame(&0, || {}, || {}); }\n",
+         pub fn draw() { ambre_canvas::drive_frame(&0, || {}, || {}, || {}); }\n",
     );
     let externs = ["ambre_bus", "ambre_canvas"];
     let app = ws.compile("ambre_app", "ambre-app", &externs, Build::Shipped);
