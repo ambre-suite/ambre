@@ -323,6 +323,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             if ctx_menu.with(Option::is_none) && prose_signals.menu.with_untracked(Option::is_some)
             {
                 prose_signals.menu.set(None);
+                prose_signals
+                    .menu_kind
+                    .set(ambre_prose::chrome::MenuKind::Page);
             }
         });
     }
@@ -1370,6 +1373,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
             <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseBlockHandle signals=prose_signals />
                 <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />

@@ -24,6 +24,8 @@ pub mod chart_range_form_state;
 pub mod chart_sections;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
+/// The form state of the correction of a reply.
+pub mod comment_edit_form_state;
 /// What the comments section of the context panel shows and asks.
 pub mod comments;
 /// The form state of the conditional formats of the context panel.

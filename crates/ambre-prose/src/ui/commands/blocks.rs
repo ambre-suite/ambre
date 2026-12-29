@@ -28,6 +28,13 @@ pub const MOVE_UP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.block
 /// Move the block of the caret, or those of the selection, down one place.
 pub const MOVE_DOWN: StaticKey<Commands> = StaticKey::<Commands>::new("prose.block.down");
 
+/// Delete the block of the caret, or those of the selection.
+pub const DELETE_BLOCK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.block.delete");
+
+/// The entries of the menu of a block, which its handle opens
+/// (`PROSE-UI-714`).
+pub const BLOCK_MENU: [StaticKey<Commands>; 4] = [MOVE_UP, MOVE_DOWN, super::COPY, DELETE_BLOCK];
+
 /// The way `id` moves the blocks, if it moves any (`PROSE-UI-700`).
 #[must_use]
 pub fn move_step(id: StaticKey<Commands>) -> Option<crate::message::MoveStep> {
@@ -58,6 +65,13 @@ pub(super) const MOVE_DOWN_ENTRY: Command = Command {
         StaticKey::<Icons>::new("block-down"),
     )
 };
+
+/// The entry of [`DELETE_BLOCK`].
+pub(super) const DELETE_BLOCK_ENTRY: Command = entry(
+    DELETE_BLOCK,
+    ambre_commands::words!("Delete block"),
+    StaticKey::<Icons>::new("table-remove"),
+);
 
 /// A command of a block menu, with its title and its icon.
 const fn entry(

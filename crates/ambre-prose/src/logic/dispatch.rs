@@ -498,8 +498,8 @@ impl ProseState {
             ProseCommand::Style(StyleCommand::ClearSourceProperty {
                 anchor,
                 focus,
-                property,
-            }) => self.clear_source_property(anchor, focus, &property),
+                properties,
+            }) => self.clear_source_properties(anchor, focus, &properties),
             ProseCommand::Style(StyleCommand::DeleteStyle { style }) => {
                 // The edit view of a style closes as it deletes it.
                 if self.shown_style.as_ref().is_some_and(|s| s.style == style) {
@@ -518,6 +518,7 @@ impl ProseState {
                 focus,
                 step,
             } => self.move_selection(anchor, focus, step),
+            ProseCommand::DeleteBlocks { anchor, focus } => self.delete_blocks(anchor, focus),
             ProseCommand::SetDefaultFont { font } => self.set_default_font(font),
             ProseCommand::SeedNewDocument => self.seed_new_document(),
             ProseCommand::Find(FindCommand::FindStart { query }) => self.find_start(query),

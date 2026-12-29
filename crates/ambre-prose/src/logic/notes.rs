@@ -137,6 +137,7 @@ impl ProseState {
         text: &str,
     ) -> Result<TreeID, document::WriteError> {
         let block = write_note_block(&self.doc, text)?;
+        super::spacing::write_tight(&self.doc, &block, self.tight_space())?;
         let annots = document::annots(&self.doc);
         let entry = annots
             .insert_container(&id.to_hyphenated(), LoroMap::new())

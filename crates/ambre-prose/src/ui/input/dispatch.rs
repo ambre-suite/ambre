@@ -380,6 +380,8 @@ impl ProseUiState {
                     self.copy_format(step, send);
                 } else if let Some(step) = crate::ui::commands::move_step(*id) {
                     self.move_blocks(step, send);
+                } else if *id == crate::ui::commands::DELETE_BLOCK {
+                    self.delete_blocks(send);
                 } else if let Some(side) = crate::ui::commands::band_side(*id) {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
@@ -622,7 +624,7 @@ impl ProseUiState {
             });
             return Consumed::Yes;
         }
-        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
+        if key == ProseKey::Escape && self.gives_up().is_yes() {
             return Consumed::Yes;
         }
         // The whole text needs no caret to start from (`PROSE-UI-167`).

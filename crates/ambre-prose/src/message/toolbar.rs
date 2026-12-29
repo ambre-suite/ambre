@@ -105,6 +105,10 @@ pub struct SelectionValues {
     /// Whether a break may leave one line of the paragraphs alone on a page
     /// (`PROSE-164`).
     pub lone_lines: ambre_commands::Reading<super::LoneLines>,
+    /// Whether the paragraphs may split across a page break.
+    pub keep_together: ambre_commands::Reading<super::KeepTogether>,
+    /// Whether the paragraphs stay on the page of the next one.
+    pub keep_with_next: ambre_commands::Reading<super::KeepWithNext>,
     /// `None` for a block the paragraph style control does not name: a code
     /// block, a table cell's own structure.
     pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
@@ -181,6 +185,8 @@ impl Default for SelectionValues {
             space_before: Uniform(PrintLength::<Pt>::ZERO),
             space_after: Uniform(PrintLength::<Pt>::ZERO),
             lone_lines: Uniform(super::LoneLines::Guarded),
+            keep_together: Uniform(super::KeepTogether::Splittable),
+            keep_with_next: Uniform(super::KeepWithNext::Free),
             text_kind: Uniform(crate::logic::layout::measure::TextKind::Prose),
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),

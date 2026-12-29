@@ -121,6 +121,75 @@ async fn a_move_is_off_while_the_user_suggests() {
     assert_eq!(words.filter(|text| text.contains("Move:")).count(), 2);
 }
 
+/// `PROSE-UI-717`: at an end of the document the move that way is off, and a
+/// chord says why. A second move sent before the page is drawn still leaves.
+#[wasm_bindgen_test]
+async fn a_move_past_an_end_is_off() {
+    let off = |page: &Page| -> Vec<String> {
+        let found = page.all(".ambre-ctx-panel .ambre-action:disabled");
+        let words = found.into_iter().filter_map(|el| el.text_content());
+        words.filter(|text| text.contains("Move ")).collect()
+    };
+    let mut page = four().await;
+    assert!(off(&page).is_empty());
+    page.press_key("Home", PRIMARY).await;
+    page.told.clear();
+    page.press_key("ArrowUp", MOVE).await;
+    assert_eq!(page.told, ["Move up: nothing stands above"]);
+    let shown = off(&page);
+    assert!(matches!(shown.as_slice(), [up] if up.contains("Move up")));
+    page.press_key("End", PRIMARY).await;
+    page.press_key("ArrowDown", MOVE).await;
+    assert_eq!(page.told[1..], ["Move down: nothing stands below"]);
+    assert_eq!(moves(&page), 0);
+}
+
+/// `PROSE-UI-717`: a table at the end of the document has nothing below, and
+/// neither has the last item nested under another.
+#[wasm_bindgen_test]
+async fn a_table_and_a_nested_item_know_their_ends() {
+    let mut page = Page::of(|state| {
+        append(state, BlockInit::Paragraph, "before");
+        let after_id = state.root_blocks().last().copied();
+        let _ = state.handle_command(ProseCommand::InsertTable {
+            parent_id: None,
+            after_id,
+            rows: Len::new(1),
+            cols: Len::new(1),
+        });
+    })
+    .await;
+    page.press_key("End", PRIMARY).await;
+    page.told.clear();
+    page.press_key("ArrowDown", MOVE).await;
+    assert_eq!(page.told, ["Move down: nothing stands below"]);
+    page.press_key("ArrowUp", MOVE).await;
+    assert_eq!(moves(&page), 1);
+    let mut page = Page::of(|state| {
+        for text in ["first", "nested", "last"] {
+            append(
+                state,
+                BlockInit::ListItem {
+                    style: ListStyle::Bullet,
+                },
+                text,
+            );
+        }
+    })
+    .await;
+    page.press_key("End", PRIMARY).await;
+    page.press_key("ArrowUp", NONE).await;
+    page.press_key("Tab", NONE).await;
+    page.told.clear();
+    page.press_key("ArrowDown", MOVE).await;
+    page.press_key("ArrowUp", MOVE).await;
+    let ends = [
+        "Move down: nothing stands below",
+        "Move up: nothing stands above",
+    ];
+    assert_eq!(page.told, ends);
+}
+
 /// `PROSE-UI-700`: from a cell the table moves whole, and an item of a list
 /// goes past the item before it.
 #[wasm_bindgen_test]

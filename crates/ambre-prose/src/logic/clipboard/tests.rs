@@ -856,3 +856,75 @@ fn a_paste_over_a_selection_that_writes_nothing_leaves_the_selection() {
         "the undo side stands"
     );
 }
+
+/// A new document, its Body giving the space of each paragraph.
+fn new_document() -> (ProseState, BlockId) {
+    let (mut state, first) = document();
+    state.handle_command(ProseCommand::SeedNewDocument);
+    (state, first)
+}
+
+/// The space `block` stores and the space it shows, in points.
+fn space_of(state: &ProseState, block: BlockId) -> (Option<f32>, Option<f32>) {
+    (
+        state
+            .paragraph_style_of(&block)
+            .space_after
+            .map(ambre_core::PrintLength::get),
+        state
+            .space_shown(&tree_id(block), &state.sheet())
+            .map(ambre_core::PrintLength::get),
+    )
+}
+
+/// `PROSE-UI-285`: a pasted paragraph takes the space of the document that
+/// receives it. The clipboard carries none, so a document whose Body gives
+/// none shows none.
+#[test]
+fn a_pasted_paragraph_takes_the_space_of_its_new_document() {
+    let (mut source, _) = new_document();
+    let one = append(&mut source, BlockInit::Paragraph, "one");
+    let two = append(&mut source, BlockInit::Paragraph, "two");
+    let (text, payload, _) = copied(&mut source, (one, 0), (two, 3));
+    for ((mut state, _), wanted) in [
+        (new_document(), (None, Some(9.0))),
+        (document(), (None, None)),
+    ] {
+        let target = append(&mut state, BlockInit::Paragraph, "");
+        state.handle_converted(ProseCommand::Paste {
+            at: (target, Pos::<DocChar>::ZERO),
+            over: None,
+            text: text.clone(),
+            html: None,
+            payload: Some(payload.clone()),
+            held: crate::message::HeldMarks::default(),
+        });
+        let roots = state.root_blocks();
+        for block in &roots[roots.len() - 2..] {
+            assert_eq!(space_of(&state, *block), wanted);
+        }
+    }
+}
+
+/// `PROSE-UI-738`: each paragraph and list item of a pasted table stands
+/// tight, the second of a cell as the first.
+#[test]
+fn a_table_pasted_in_a_new_document_stands_tight() {
+    let (mut state, first) = new_document();
+    paste_html(
+        &mut state,
+        (first, 0),
+        "<table><tr><td><p>a</p><p>b</p><ul><li>c</li></ul></td></tr></table>",
+    );
+    let tree = document::blocks(&state.doc);
+    let mut seen = Vec::new();
+    for id in document::flow(&tree) {
+        let block = block_id(id);
+        let text = state.text_of(&block).unwrap_or_default();
+        if ["a", "b", "c"].contains(&text.as_str()) {
+            seen.push((text, space_of(&state, block).1));
+        }
+    }
+    let tight = |text: &str| (text.to_owned(), Some(0.0));
+    assert_eq!(seen, [tight("a"), tight("b"), tight("c")]);
+}

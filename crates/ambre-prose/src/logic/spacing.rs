@@ -1,0 +1,220 @@
+//! The space after the paragraphs of a new document
+//! (`features/ambre-spec-prose-page-rendering.md section 3`, the defaults of
+//! a new document).
+//!
+//! The style Body carries it, so a paragraph stores none of its own
+//! (`PROSE-UI-285`). Three places read Body and stand tight all the same: a
+//! cell, a note and a band. Each stores a space of zero (`PROSE-UI-738`).
+//! A document an earlier release created holds the space on each paragraph,
+//! and keeps it there.
+
+use ambre_core::{PrintLength, Pt};
+use loro::TreeID;
+
+use super::ProseState;
+use super::lists::parent_of;
+use crate::logic::document::sheet::{
+    EntryWrite, StyleSheet, read_sheet, style_of_block, write_entry,
+};
+use crate::logic::document::{self, BuiltInStyle, NodeKey, WriteError};
+use crate::message::{BlockType, ParagraphField, ParagraphStyle, SourceProperty, StyleId};
+
+/// The space after each body paragraph of a new document: 9 points. The
+/// office formats store a print length, and 9 points draw as 12 CSS pixels
+/// at 96 DPI (`PROSE-UI-285`).
+pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
+
+/// The space after a heading made from a body paragraph of a new document:
+/// 10.5 points. It draws the 14 CSS pixels the mockup sets under its heading
+/// (`PROSE-UI-394`).
+pub(super) const NEW_HEADING_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(10.5);
+
+/// The space a block shows below it, and what the block was, before a
+/// command changes its kind.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SpaceBefore {
+    shown: Option<PrintLength<Pt>>,
+    kind: Option<BlockType>,
+}
+
+/// The name of the built-in body style.
+fn body_name() -> StyleId {
+    StyleId::new(BuiltInStyle::Body.name().to_owned())
+}
+
+/// The entry a new document, or an edit of the user, stores for Body.
+fn body_entry() -> StyleId {
+    super::styles::override_key(BuiltInStyle::Body)
+}
+
+/// The space after that `sheet` gives a body paragraph from the entry of
+/// Ambre. A style of a file in the place of Body answers `None`: the file
+/// then says how its cells and its notes stand.
+fn own_body_space(sheet: &StyleSheet) -> Option<PrintLength<Pt>> {
+    sheet
+        .override_entry(BuiltInStyle::Body)
+        .filter(|(id, _)| **id == body_entry())
+        .and_then(|(_, style)| style.paragraph.space_after)
+}
+
+impl ProseState {
+    /// The named styles of the document, read once for a command.
+    pub(super) fn sheet(&self) -> StyleSheet {
+        read_sheet(&self.doc, &self.roots)
+    }
+
+    /// Take the space off the entry Ambre stores for Body, and answer it.
+    /// A file that states its own spacing replaces it.
+    pub(super) fn take_body_space(&self) -> Result<Option<PrintLength<Pt>>, WriteError> {
+        let space = own_body_space(&self.sheet());
+        if space.is_some() {
+            let after = [SourceProperty::Paragraph(ParagraphField::SpaceAfter)];
+            write_entry(&self.doc, &body_entry(), EntryWrite::Reset(&after))?;
+        }
+        Ok(space)
+    }
+
+    /// Write `space` after each body paragraph, in the style Body.
+    pub(super) fn write_body_space(&self, space: PrintLength<Pt>) -> Result<(), WriteError> {
+        let entry = body_entry();
+        write_entry(&self.doc, &entry, EntryWrite::Overrides(BuiltInStyle::Body))?;
+        write_entry(
+            &self.doc,
+            &entry,
+            EntryWrite::Paragraph(&ParagraphStyle {
+                space_after: Some(space),
+                ..ParagraphStyle::default()
+            }),
+        )
+    }
+
+    /// The space after that Body gives a paragraph, from any style.
+    pub(super) fn body_space(&self) -> Option<PrintLength<Pt>> {
+        self.sheet().paragraph_of(&body_name()).space_after
+    }
+
+    /// The space a new paragraph of a cell, a note or a band stores, so the
+    /// space of Body does not reach it (`PROSE-UI-738`). `None` when Body
+    /// gives none, and the paragraph then stores nothing.
+    pub(super) fn tight_space(&self) -> Option<PrintLength<Pt>> {
+        own_body_space(&self.sheet()).map(|_| PrintLength::<Pt>::ZERO)
+    }
+
+    /// Store the space of a new paragraph or list item that a cell holds, at
+    /// any depth (`PROSE-UI-738`). A block of the body flow stores none.
+    pub(super) fn tighten_in_cell(&self, id: &TreeID) -> Result<(), WriteError> {
+        let tree = document::blocks(&self.doc);
+        if !matches!(
+            document::block_type_of(&tree, id),
+            Some(BlockType::Paragraph | BlockType::ListItem)
+        ) {
+            return Ok(());
+        }
+        let in_cell = std::iter::successors(parent_of(&tree, id), |at| parent_of(&tree, at))
+            .any(|at| document::block_type_of(&tree, &at) == Some(BlockType::TableCell));
+        if !in_cell {
+            return Ok(());
+        }
+        write_tight(&self.doc, id, self.tight_space())
+    }
+
+    /// Take off the space a new cell gave its paragraph, for a style of a
+    /// file that says its own.
+    pub(super) fn loosen(&self, id: &TreeID) -> Result<(), WriteError> {
+        let tree = document::blocks(&self.doc);
+        match document::node_of(&tree, id) {
+            Some(node) => document::sheet::delete_key(&node, NodeKey::SpaceAfter),
+            None => Ok(()),
+        }
+    }
+
+    /// What `id` shows below it now, for [`Self::settle_space`].
+    pub(super) fn space_before_change(&self, id: &TreeID, sheet: &StyleSheet) -> SpaceBefore {
+        let tree = document::blocks(&self.doc);
+        SpaceBefore {
+            shown: self.space_shown(id, sheet),
+            kind: document::block_type_of(&tree, id),
+        }
+    }
+
+    fn space_given(&self, id: &TreeID, sheet: &StyleSheet) -> Option<PrintLength<Pt>> {
+        let tree = document::blocks(&self.doc);
+        style_of_block(&tree, id).and_then(|style| sheet.paragraph_of(&style).space_after)
+    }
+
+    /// The space after `id`: its own, else that of its style.
+    pub(super) fn space_shown(&self, id: &TreeID, sheet: &StyleSheet) -> Option<PrintLength<Pt>> {
+        document::read_paragraph_style(&document::blocks(&self.doc), id)
+            .space_after
+            .or_else(|| self.space_given(id, sheet))
+    }
+
+    /// Keep the space after `id` once a command changed its kind
+    /// (`PROSE-UI-394`). The default of the body becomes that of a heading,
+    /// and back. Body gives its space to a paragraph alone, so a heading and
+    /// a quote store the space they had. A block stores none that its style
+    /// gives.
+    pub(super) fn settle_space(
+        &self,
+        id: &TreeID,
+        sheet: &StyleSheet,
+        was: SpaceBefore,
+    ) -> Result<(), WriteError> {
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, id) else {
+            return Ok(());
+        };
+        let own = document::read_paragraph_style(&tree, id).space_after;
+        let from_body = own_body_space(sheet).is_some();
+        if own.is_none() && !from_body {
+            return Ok(());
+        }
+        let given = self.space_given(id, sheet);
+        if own.is_none() && given.is_some() {
+            return Ok(());
+        }
+        let now = document::block_type_of(&tree, id);
+        let turned = |to| now == Some(to) && was.kind != Some(to);
+        let wanted = if turned(BlockType::Heading) && was.shown == Some(NEW_SPACE_AFTER) {
+            Some(NEW_HEADING_SPACE_AFTER)
+        } else if was.kind == Some(BlockType::Heading)
+            && now != Some(BlockType::Heading)
+            && was.shown == Some(NEW_HEADING_SPACE_AFTER)
+        {
+            Some(NEW_SPACE_AFTER)
+        } else {
+            was.shown
+        };
+        match wanted {
+            Some(_) if from_body && wanted == given => {
+                document::sheet::delete_key(&node, NodeKey::SpaceAfter)
+            }
+            Some(space) => {
+                node.insert(NodeKey::SpaceAfter, f64::from(space.get()))?;
+                Ok(())
+            }
+            None => Ok(()),
+        }
+    }
+}
+
+/// Store `space` below the new paragraph `id`, when there is one to store.
+pub(super) fn write_tight(
+    doc: &loro::LoroDoc,
+    id: &TreeID,
+    space: Option<PrintLength<Pt>>,
+) -> Result<(), WriteError> {
+    let Some(space) = space else {
+        return Ok(());
+    };
+    let tree = document::blocks(doc);
+    if let Some(node) = document::node_of(&tree, id) {
+        node.insert(NodeKey::SpaceAfter, f64::from(space.get()))?;
+    }
+    Ok(())
+}
+
+/// The unit tests of the `spacing` module.
+#[cfg(test)]
+#[path = "spacing_tests.rs"]
+mod tests;

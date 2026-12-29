@@ -1668,6 +1668,65 @@ button.ambre-code-name:focus-visible {
     height: 1em;
 }
 
+/* The handle beside the block under the pointer (`PROSE-UI-724`). It lies on
+   the paper, which no theme changes. A finger has no pointer to rest, so a
+   touch screen shows none: its panel holds the same moves. */
+.ambre-block-handle {
+    position: fixed;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--prose-ink);
+    opacity: 0.7;
+    cursor: grab;
+    touch-action: none;
+}
+
+.ambre-block-handle:hover,
+.ambre-block-handle:active {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    opacity: 1;
+}
+
+.ambre-block-handle:active {
+    cursor: grabbing;
+}
+
+.ambre-block-handle svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* The picture of a dragged block beside the pointer (`PROSE-UI-726`). The
+   pointer passes through it, and the paper has one colour in both themes. */
+.ambre-block-ghost {
+    position: absolute;
+    max-width: 300px;
+    padding: var(--space-3) var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--prose-sheet);
+    color: var(--prose-ink);
+    box-shadow: var(--shadow-mid);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.95;
+}
+
+@media (hover: none) {
+    .ambre-block-handle {
+        display: none;
+    }
+}
+
 .ambre-code-list {
     position: fixed;
     z-index: 900;
@@ -5274,6 +5333,111 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
+/* A text button of the comments of a cell. The one that sends is filled. */
+.ambre-kit-button {
+    box-sizing: border-box;
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    cursor: pointer;
+}
+
+.ambre-kit-button:hover {
+    border-color: var(--border-strong);
+}
+
+.ambre-kit-button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: 0;
+}
+
+.ambre-kit-button.ambre-trame-comment-save,
+.ambre-kit-button.ambre-trame-comment-post {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.ambre-kit-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ambre-trame-comment-new > .ambre-kit-button {
+    justify-self: start;
+}
+
+.ambre-trame-comments {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-comments textarea.ambre-kit-text {
+    height: auto;
+    min-height: 60px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-ui);
+    resize: vertical;
+}
+
+@media (hover: none) {
+    .ambre-kit-button {
+        min-height: 44px;
+    }
+}
+
+/* The replies of a cell: the name, the day, the word that says a reply was
+   corrected, and the button of its author (`TRAME-UI-341`, `TRAME-UI-343`). */
+.ambre-trame-comments,
+.ambre-trame-comment-thread,
+.ambre-trame-comment-new,
+.ambre-trame-comment-reply {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.ambre-trame-comment-reply {
+    gap: var(--space-1);
+}
+
+.ambre-trame-comment-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+}
+
+.ambre-trame-comment-author {
+    font-weight: 600;
+}
+
+.ambre-trame-comment-day,
+.ambre-trame-comment-edited {
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+
+.ambre-trame-comment-edit {
+    margin-inline-start: auto;
+}
+
+.ambre-trame-comment-text {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.ambre-trame-comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
 /* A name of the panel: the press that goes to its cells (`TRAME-UI-313`). */
 .ambre-trame-name-go {
     display: flex;
@@ -6315,6 +6479,136 @@ button.ambre-code-name:focus-visible {
     padding-left: var(--space-2);
     color: var(--text);
     font-size: var(--font-ui);
+}
+
+/* What sets a value here, with the cross that clears it (`PROSE-UI-722`). The
+   line goes with its cross. */
+.ambre-prose-set {
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+.ambre-prose-set:not(:has(button)) {
+    display: none;
+}
+
+/* The fold of the paragraph section: the seldom settings, under a head that
+   names what it hides (`PROSE-UI-719`). */
+.ambre-prose-more {
+    grid-column: 1 / -1;
+    margin: 0 calc(-1 * var(--space-7)) calc(-1 * var(--space-6));
+    border-top: 1px solid var(--border);
+}
+
+.ambre-prose-more > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control);
+    padding: var(--space-3) var(--space-7);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.ambre-prose-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ambre-prose-more > summary::before {
+    content: "\203a";
+    color: var(--text-faint);
+}
+
+.ambre-prose-more[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.ambre-prose-more > summary:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
+.ambre-prose-more > summary > small {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-prose-more-body {
+    display: grid;
+    grid-template-columns: var(--ctx-label-w) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-7) var(--space-6);
+}
+
+.ambre-prose-more-body > b {
+    grid-column: 1 / -1;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.ambre-prose-check {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+}
+
+.ambre-prose-check > label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ambre-prose-stop {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.ambre-prose-stop .ambre-stepper {
+    width: 100%;
+    min-width: 0;
+}
+
+.ambre-prose-stop .ambre-select-trigger {
+    gap: var(--space-1);
+    padding: 0 var(--space-3);
+}
+
+.ambre-prose-stop .ambre-stepper-step {
+    display: none;
+}
+
+.ambre-prose-stop-add {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+@media (hover: none) {
+    .ambre-prose-more > summary,
+    .ambre-prose-check > label,
+    .ambre-prose-stop-add {
+        min-height: 44px;
+    }
 }
 
 /* A list that stands alone in a section, as the paragraph style, takes the

@@ -153,6 +153,20 @@ impl ImportStyles {
         }
     }
 
+    /// Leave each built-in the document already sets to the document. A file
+    /// brought into a document of its own keeps its look under its own
+    /// styles, and restyles no paragraph around it (`PROSE-IO-197`).
+    pub(super) fn yield_to(&mut self, sheet: &StyleSheet) {
+        for (_, style) in &mut self.written {
+            if style
+                .overrides
+                .is_some_and(|built_in| sheet.override_of(built_in).is_some())
+            {
+                style.overrides = None;
+            }
+        }
+    }
+
     /// Write the family and the size of the file's text into the document
     /// defaults. A default the file does not set leaves the document's.
     ///

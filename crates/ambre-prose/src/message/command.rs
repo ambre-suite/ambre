@@ -575,6 +575,12 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         step: MoveStep,
     },
+    /// Delete every block a selection touches, with the blocks under it, in
+    /// one commit (`PROSE-198`).
+    DeleteBlocks {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
     /// Set the body font or the heading font of the document,
     /// `meta/defaults` (`PROSE-UI-261`, `PROSE-UI-266`).
     SetDefaultFont {
