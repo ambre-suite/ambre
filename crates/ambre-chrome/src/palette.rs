@@ -237,9 +237,10 @@ struct Drawn {
     /// The chord, the two-step chord or the slash word (`CHROME-574`).
     chord: Option<Chip>,
     /// Why the command cannot run now (`CHROME-727`).
-    off: Option<&'static str>,
-    /// Whether what the command sets holds now.
-    checked: Option<crate::Checked>,
+    off: Option<TitleWords>,
+    /// Whether the document already holds the choice the command gives
+    /// (`CHROME-733`).
+    current: Option<crate::menu::Checked>,
 }
 
 /// What a drawn row runs once chosen.
@@ -271,10 +272,6 @@ pub fn CommandPalette(
     /// The title that counts the selection, over the one the table declares.
     #[prop(optional_no_strip)]
     counted: Option<crate::CountedTitleOf>,
-    /// Whether what a command sets holds now. Its row is marked, in the place
-    /// of its glyph (`CHROME-732`).
-    #[prop(optional_no_strip)]
-    checked: Option<crate::CheckedOf>,
     /// The entries of the application, listed before the commands.
     #[prop(optional, into)]
     entries: Option<Signal<Vec<PaletteEntry>>>,
@@ -338,7 +335,7 @@ pub fn CommandPalette(
             home: None,
             chord: None,
             off: None,
-            checked: None,
+            current: None,
         });
         self::rows(&entries, table, &counted, shell, &query, &crate::language())
             .into_iter()
@@ -359,24 +356,20 @@ pub fn CommandPalette(
                     home: None,
                     chord: None,
                     off: None,
-                    checked: None,
+                    current: None,
                 },
-                PaletteRow::Command(c) => {
-                    let checked = checked.and_then(|checked| checked.run(c.id));
-                    let mark = (checked == Some(crate::Checked::On)).then_some(icondata::LuCheck);
-                    Drawn {
-                        chosen: Chosen::Command(c.id),
-                        label: counted(c.id)
-                            .unwrap_or_else(|| c.title.pick(&crate::language()))
-                            .into_string(),
-                        hint: None,
-                        icon: mark.or_else(|| icon(c)),
-                        home: (!untagged.contains(&c.id)).then_some(c.home),
-                        chord: c.chip(),
-                        off: access.why_off(c.id).map(|why| ambre_commands::shown(&why)),
-                        checked,
-                    }
-                }
+                PaletteRow::Command(c) => Drawn {
+                    chosen: Chosen::Command(c.id),
+                    label: counted(c.id)
+                        .unwrap_or_else(|| c.title.pick(&crate::language()))
+                        .into_string(),
+                    hint: None,
+                    icon: icon(c),
+                    home: (!untagged.contains(&c.id)).then_some(c.home),
+                    chord: c.chip(),
+                    off: access.why_off(c.id),
+                    current: access.current(c.id),
+                },
                 PaletteRow::Shell(row) => Drawn {
                     chosen: Chosen::Shell(row),
                     label: row.title().pick(&crate::language()).into_string(),
@@ -385,17 +378,17 @@ pub fn CommandPalette(
                     home: Some(row.home()),
                     chord: row.chord().map(Chip::Chord),
                     off: None,
-                    checked: None,
+                    current: None,
                 },
             })
             .chain(find)
             .collect::<Vec<_>>()
     });
 
-    let run = move |chosen: Chosen, off: Option<&'static str>| {
+    let run = move |chosen: Chosen, off: Option<TitleWords>| {
         // A row that is off keeps the palette open, and says why.
         if off.is_some() {
-            said.set(off);
+            said.set(off.map(|why| ambre_commands::shown(&why)));
             return;
         }
         open.set(crate::Openness::Closed);
@@ -492,7 +485,10 @@ pub fn CommandPalette(
                             .enumerate()
                             .map(|(i, row)| {
                                 let i = Pos::<PaletteLine>::from_usize(i);
-                                let Drawn { chosen, label, hint, icon, home, chord, off, checked } = row;
+                                let Drawn { chosen, label, hint, icon, home, chord, off, current } = row;
+                                // The mark takes the slot of the icon.
+                                let held = current == Some(crate::menu::Checked::On);
+                                let icon = if held { Some(icondata::LuCheck) } else { icon };
                                 view! {
                                     <li
                                         class="ambre-palette-row"
@@ -500,7 +496,7 @@ pub fn CommandPalette(
                                         class:off=off.is_some()
                                         role="option"
                                         aria-disabled=off.map(|_| "true")
-                                        aria-checked=checked.map(crate::Checked::aria)
+                                        aria-checked=current.map(crate::menu::Checked::aria)
                                         aria-selected=move || {
                                             crate::menu::Selected::from_bool(focused.get() == i).aria()
                                         }
@@ -521,7 +517,7 @@ pub fn CommandPalette(
                                         </span>
                                         <span class="ambre-palette-label">{label}</span>
                                         {hint
-                                            .or(off)
+                                            .or(off.map(|why| ambre_commands::shown(&why)))
                                             .map(|hint| {
                                                 view! {
                                                     <span class="ambre-palette-hint">{hint}</span>

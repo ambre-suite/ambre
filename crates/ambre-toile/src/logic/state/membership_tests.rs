@@ -4,7 +4,7 @@ use kurbo::{Point, Rect, Size, Vec2};
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
 use crate::logic::state::ToileState;
-use crate::message::{AlignOp, BoolOp, Cap, LockState, PlaceField, Side, Sources, StrokePoint};
+use crate::message::{AlignOp, BoolOp, Cap, LockState, PlaceField, Side, StrokePoint};
 
 const RECT: ElementKind = ElementKind::Shape(ShapeKind::Rect);
 
@@ -194,7 +194,6 @@ fn what_is_born_over_a_frame_joins_it() {
     let merged = born(&st.handle_command(ToileCommand::BooleanOp {
         ids: vec![drawn, twin],
         op: BoolOp::Union,
-        sources: Sources::Consume,
         correlate: None,
     }));
     assert_eq!(st.membership_of(&f), [stroke, merged]);

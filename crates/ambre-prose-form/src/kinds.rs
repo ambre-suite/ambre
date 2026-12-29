@@ -257,11 +257,9 @@ pub enum UnsupportedFeature {
     ListInCell,
     BlockInCell,
     ParagraphsInCell,
-    Footnote,
     Underline,
     Superscript,
     Subscript,
-    Strikethrough,
     Styling,
     Comment,
     Suggestion,
@@ -317,11 +315,9 @@ impl UnsupportedFeature {
             Self::ListInCell => "list in a table cell",
             Self::BlockInCell => "block in a table cell",
             Self::ParagraphsInCell => "several paragraphs in a table cell",
-            Self::Footnote => "footnote",
             Self::Underline => "underline",
             Self::Superscript => "superscript",
             Self::Subscript => "subscript",
-            Self::Strikethrough => "strikethrough",
             Self::Styling => "colour, size or font",
             Self::Comment => "comment",
             Self::Suggestion => "suggestion",
@@ -490,14 +486,6 @@ impl fmt::Display for DroppedElement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.label())
     }
-}
-
-/// The Markdown dialects a writer targets. GFM adds the table, the to-do item
-/// and the footnote that CommonMark has no syntax for (`PROSE-IO-061`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MarkdownFlavor {
-    Gfm,
-    CommonMark,
 }
 
 /// How an ordered item's ordinal is spelled. Toile numbers a list too, so the

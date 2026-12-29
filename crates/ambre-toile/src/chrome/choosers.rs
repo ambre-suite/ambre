@@ -82,6 +82,7 @@ pub fn ToileChoosers(
                 <h2>{ambre_commands::tr!("Embed a web page")}</h2>
                 <input
                     type="url"
+                    aria-label=ambre_commands::tr!("Web address")
                     placeholder="example.com"
                     prop:value=move || embed_web_text.get()
                     on:input=move |ev| {
@@ -142,6 +143,7 @@ pub fn ToileChoosers(
                 <h3>{ambre_commands::tr!("To a web page")}</h3>
                 <input
                     type="url"
+                    aria-label=ambre_commands::tr!("Web address")
                     placeholder="example.com"
                     prop:value=move || link_text.get()
                     on:input=move |ev| {

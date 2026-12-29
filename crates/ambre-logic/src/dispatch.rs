@@ -248,6 +248,7 @@ impl LogicState {
                 snapshot,
                 deltas,
                 sessions,
+                read,
             } => {
                 // The local copy of the settings document (`SETTINGS-035`).
                 if doc_type == DocType::Settings && self.is_settings(document_id) {
@@ -260,6 +261,14 @@ impl LogicState {
                     self.route(|m| m.channel_copy_landed(document_id, snapshot, &deltas));
                     return;
                 }
+                let Some(HeldRestore { snapshot, deltas }) = self.take_late_copy(
+                    document_id,
+                    doc_type,
+                    read,
+                    HeldRestore { snapshot, deltas },
+                ) else {
+                    return;
+                };
                 // The local copy a reopen asked for (`RESID-010`).
                 if let Some(horizon) = self
                     .docs

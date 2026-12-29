@@ -34,6 +34,13 @@ pub(super) const PICTURE_TOO_LARGE: ambre_commands::TitleWords =
 /// The same, when this board could not store the file.
 pub(super) const PICTURE_NOT_STORED: ambre_commands::TitleWords =
     ambre_commands::words!("The picture could not be saved. Paste it again.");
+/// What the user is told when the shapes to intersect share no area
+/// (`TOILE-UI-594`).
+pub(super) const NO_OVERLAP: ambre_commands::TitleWords =
+    ambre_commands::words!("The shapes do not overlap");
+/// The same, when the shapes on top cover the bottom one whole.
+pub(super) const NOTHING_LEFT: ambre_commands::TitleWords =
+    ambre_commands::words!("The top shapes cover the bottom one, so nothing would be left");
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]

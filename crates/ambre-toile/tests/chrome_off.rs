@@ -10,10 +10,10 @@
 use ambre_chrome::{MenuEntry, Openness, PageAccess, Writing};
 use ambre_commands::{Reach, Reading};
 use ambre_core::cell::CellVAlign;
-use ambre_core::{Commands, Count, Px, StaticKey, TextAlign};
+use ambre_core::{Availability, Commands, Count, Px, Scale, StaticKey, TextAlign};
 use ambre_toile::chrome::{
-    PresentSplit, SelectionToolbar, ToilePanelSignals, context_entries_for, page_access,
-    pointer_checked, toile_panel,
+    PresentSplit, Reads, SelectionToolbar, Toggles, ToilePanelSignals, context_entries_for,
+    page_access, toile_panel,
 };
 use ambre_toile::message::{Broadcast, ElementKind};
 use ambre_toile::ui::PanelState;
@@ -64,7 +64,7 @@ fn reading(root: &web_sys::Element, selector: &str, words: &str) -> Option<web_s
 async fn a_reader_is_offered_no_slide_order() {
     let owner = Owner::new();
     owner.set();
-    let access = page_access();
+    let access = board_access(RwSignal::default());
     provide_context(access);
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let root = mounted(move || {
@@ -98,7 +98,21 @@ async fn a_reader_is_offered_no_slide_order() {
     root.remove();
 }
 
-/// `TOILE-UI-588`, `CHROME-732`: the palette marks the way the wheel moves the
+/// The access of the page of a board, over `board` and an empty selection.
+fn board_access(board: RwSignal<BoardLook>) -> PageAccess {
+    page_access(Reads {
+        scope: RwSignal::default(),
+        history: Toggles {
+            undo_enabled: RwSignal::new(Availability::Enabled),
+            redo_enabled: RwSignal::new(Availability::Enabled),
+        },
+        tool: RwSignal::default(),
+        zoom: RwSignal::new(Scale::ONE),
+        board,
+    })
+}
+
+/// `TOILE-UI-588`, `CHROME-732`, `CHROME-733`: the palette marks the way the wheel moves the
 /// board, and that way alone. A press on another runs its command, and the
 /// mark follows the board. A command that sets nothing carries no mark.
 #[wasm_bindgen_test]
@@ -107,6 +121,7 @@ async fn the_palette_marks_the_pointer_that_holds() {
     owner.set();
     let board = RwSignal::new(BoardLook::default());
     let open = RwSignal::new(Openness::Open);
+    provide_context(board_access(board));
     let root = mounted(move || {
         view! {
             <ambre_chrome::CommandPalette
@@ -117,7 +132,6 @@ async fn the_palette_marks_the_pointer_that_holds() {
                         board.update(|b| b.pointer = PointerMode::Mouse);
                     }
                 })
-                checked=Some(pointer_checked(board))
             />
         }
     });
@@ -313,7 +327,7 @@ async fn the_bar_of_a_locked_shape_offers_no_write() {
 async fn the_menu_of_a_reader_shows_the_view() {
     let owner = Owner::new();
     owner.set();
-    let access = page_access();
+    let access = board_access(RwSignal::default());
     provide_context(access);
     access.set(Writing::ReadOnly);
     let arrow = CtxScope {
@@ -359,7 +373,7 @@ async fn the_menu_of_a_reader_shows_the_view() {
 fn a_reader_keeps_each_command_of_their_menu() {
     let owner = Owner::new();
     owner.set();
-    let access: PageAccess = page_access();
+    let access: PageAccess = board_access(RwSignal::default());
     access.set(Writing::ReadOnly);
     assert!(menu::READER.into_iter().all(|id| access.offers(id)));
 }

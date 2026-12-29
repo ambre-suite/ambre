@@ -117,6 +117,7 @@ fn a_reopen_starts_from_the_local_copy() {
         snapshot: saved,
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::ToReopen,
     });
     assert!(matches!(
         drain(&sync).as_slice(),
@@ -151,6 +152,7 @@ fn a_reopen_with_no_usable_copy_fetches_from_the_relay() {
             snapshot: snapshot.map(Into::into),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::ToReopen,
         });
         let commands = drain(&sync);
         assert!(
@@ -211,6 +213,7 @@ fn a_reopened_board_with_no_usable_copy_goes_on_from_its_view() {
         snapshot: Some(b"not a document".to_vec().into()),
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::ToReopen,
     });
     assert!(look(&mut state, 300.0) > held, "newer than the view holds");
 }

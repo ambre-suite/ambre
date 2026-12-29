@@ -92,12 +92,12 @@ pub use marks::quick_reactions;
 mod icons;
 /// The entry points the launcher calls on Toile.
 mod launcher;
-pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label, page_access};
+pub use launcher::{DOC_TYPE, Reads, bind_keys, icon_of, new_doc_label, page_access};
 
 pub use palette::{ToolPalette, creation_run};
 pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel, live_title};
 pub use presenter_view::{PresenterRemote, PresenterScreen, PresenterView};
-pub use status::{StatusBar, pointer_checked};
+pub use status::StatusBar;
 
 // The presenter panel's pure model (counter + notes diff) is host-tested in
 // `ui::presenter`, like `ui::find`. Re-export it so the launcher and tests

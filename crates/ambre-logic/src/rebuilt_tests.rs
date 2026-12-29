@@ -17,6 +17,12 @@ struct Copy {
     deltas: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
 }
 
+/// A copy as the store holds it.
+type Rows = (
+    Option<ambre_core::Payload<ambre_core::SnapshotBytes>>,
+    Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
+);
+
 fn copy() -> Copy {
     let mut author = ProseState::new().expect("a page");
     let block = author.root_blocks()[0];
@@ -48,11 +54,37 @@ struct Opening {
     sent: Vec<ProseCommand>,
     document_id: Id<Document>,
     _sync: Receiver<SyncCommand>,
-    _persist: Receiver<(Id<Document>, PersistWrite)>,
+    persist: Receiver<(Id<Document>, PersistWrite)>,
 }
 
 impl Opening {
     fn new() -> Self {
+        let mut page = Self::unread();
+        page.restore();
+        page.state.answer_pass();
+        page
+    }
+
+    /// The local copy lands.
+    fn restore(&mut self) {
+        let Copy { snapshot, deltas } = copy();
+        self.land((Some(snapshot), deltas), ambre_bus::CopyRead::AtBoot);
+    }
+
+    fn land(&mut self, (snapshot, deltas): Rows, read: ambre_bus::CopyRead) {
+        self.state
+            .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+                document_id: self.document_id,
+                doc_type: DocType::Prose,
+                snapshot,
+                deltas,
+                sessions: Vec::new(),
+                read,
+            });
+    }
+
+    /// The page asked for, before its local copy is read.
+    fn unread() -> Self {
         let (to_ui, ui) = test_link();
         let (to_sync, sync) = test_link();
         let (to_persist, persist) = test_link();
@@ -63,15 +95,6 @@ impl Opening {
             doc_type: DocType::Prose,
         });
         state.answer_pass();
-        let Copy { snapshot, deltas } = copy();
-        state.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
-            document_id,
-            doc_type: DocType::Prose,
-            snapshot: Some(snapshot),
-            deltas,
-            sessions: Vec::new(),
-        });
-        state.answer_pass();
         Self {
             state,
             ui,
@@ -79,7 +102,7 @@ impl Opening {
             sent: Vec::new(),
             document_id,
             _sync: sync,
-            _persist: persist,
+            persist,
         }
     }
 
@@ -230,4 +253,62 @@ fn a_view_takes_each_layout_of_a_rebuilt_page() {
         .collect();
     assert!(!layouts.is_empty(), "the rebuilt page is laid out");
     assert!(layouts.iter().all(|layout| layout.version > shown));
+}
+
+/// `RESID-052`: the copy read at boot may land after the page closed, or while
+/// the reopen reads the newer one. The page keeps what the close saved, and
+/// what the older copy alone holds.
+#[test]
+fn a_late_boot_copy_takes_nothing_from_a_page_that_closed() {
+    use ambre_bus::CopyRead;
+    for reopened_first in [false, true] {
+        let Copy { snapshot, deltas } = copy();
+        let mut offline = ProseState::new().expect("a page");
+        offline.import_snapshot(&snapshot).expect("the copy opens");
+        let block = offline.root_blocks()[0];
+        let unsent = offline.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::new(4),
+            text: "!".to_owned(),
+        });
+        let boot = (
+            Some(snapshot.clone()),
+            vec![unsent.update.expect("a delta")],
+        );
+
+        let mut page = Opening::unread();
+        page.identified();
+        page.land((Some(snapshot), deltas), CopyRead::AtBoot);
+        assert_eq!(page.text(), "one kept");
+        let document_id = page.document_id;
+        page.state
+            .handle_logic_command(LogicCommand::CloseDocument { document_id });
+        if !reopened_first {
+            page.land(boot.clone(), CopyRead::AtBoot);
+            assert!(
+                !page.state.docs.contains_key(&document_id),
+                "it stays closed"
+            );
+        }
+        page.state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id,
+            doc_type: DocType::Prose,
+        });
+        if reopened_first {
+            page.land(boot, CopyRead::AtBoot);
+        }
+        // The store: a snapshot takes the place of the rows before it.
+        let mut stored = (None, Vec::new());
+        for (_, write) in page.persist.try_iter() {
+            match write {
+                PersistWrite::Snapshot(bytes) => stored = (Some(bytes), Vec::new()),
+                PersistWrite::Delta(bytes) => stored.1.push(bytes),
+                _ => {}
+            }
+        }
+        page.land(stored, CopyRead::ToReopen);
+        assert_eq!(page.text(), "one kept!", "reopened first: {reopened_first}");
+        page.identified();
+        assert_eq!(page.text(), "one kept!", "rebuilt: {reopened_first}");
+    }
 }

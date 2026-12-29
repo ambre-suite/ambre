@@ -233,6 +233,10 @@ pub struct CtxScope {
     pub marks: super::marks::Marks,
     /// The selection holds two shapes to combine (`TOILE-UI-573`).
     pub combines: Combinable,
+    /// The arrows selected, beside elements or alone.
+    pub arrows: Count<Elements>,
+    /// The Text entry opens a text (`CHROME-338`).
+    pub text: Openable,
 }
 
 impl CtxScope {
@@ -260,6 +264,12 @@ ambre_core::define_flag! {
     pub enum NoteLines {
         Whole,
         Splits,
+    }
+
+    /// Whether a selection is one object whose text the user can open.
+    pub enum Openable {
+        No,
+        Yes,
     }
 
     /// Whether a frame holds any element of a selection.
@@ -400,6 +410,8 @@ pub fn ctx_scope_for(
         wire: None,
         marks: super::marks::Marks::default(),
         combines: Combinable::of(selection, selected),
+        arrows: Count::ZERO,
+        text: Openable::No,
     }
 }
 

@@ -96,6 +96,10 @@ impl ToileView {
         if scope.wire.is_some() {
             scope.site = super::menu::ClickSite::Selection;
         }
+        scope.arrows = ambre_core::Count::of(self.arrows.len());
+        let opens = super::arrow::lone(&self.selection, &self.arrows).is_some()
+            || self.single_editable_selection().is_some();
+        scope.text = <super::menu::Openable as ambre_core::Flag>::from_bool(opens);
         scope
     }
 

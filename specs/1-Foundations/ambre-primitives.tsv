@@ -2770,7 +2770,6 @@ ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wal
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed
-ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::PLACEHOLDER | const | &'static str	free-text	the words the band of an unnamed frame reads
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::label() | ret | &'a str	free-text	the text a frame's band draws: a user title or the placeholder
 ambre-toile | src/ui/render.rs | crate::ui::render | frame_title_label(title) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | frame_size_label() | ret | String	free-text	the size a drawn frame shows, as text to paint
@@ -2848,7 +2847,6 @@ ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label()
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(content) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FILTER_OPS | const | &[(FilterOp,&str)]	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FilterPopover(values) | param | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::Listed.0 | field | Vec<String>	free-text	the text of a cell as the sheet shows it, the user's words with no rule
 ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::OperandTyped.0 | field | String	free-text	the operand of a condition as the user types it, as FilterKind::Condition holds it
@@ -3838,6 +3836,7 @@ ambre-bus | src/content.rs | crate::content | Mutation::is_mutating() | ret | bo
 ambre-bus | src/content.rs | crate::content | <Infallible as Mutation>::is_mutating() | ret | bool	generic	predicate, never called: no value of the type exists
 ambre-bus | src/outbox.rs | crate::outbox | Outbox<A,P>::is_busy() | ret | bool	generic	predicate or internal state flag
 ambre-logic | src/app.rs | crate::app | <AppCommand as Mutation>::is_mutating() | ret | bool	generic	predicate
+ambre-logic | src/app.rs | crate::app | AppCommand::places_edits() | ret | bool	generic	predicate or did-it-change return
 ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate
@@ -5661,7 +5660,6 @@ ambre-chrome | src/kit.rs | crate::kit | property_label() | ret | String	free-te
 ambre-chrome | src/kit.rs | crate::kit | reach_markers() | ret | Vec<String>	foreign-api	the data-reach attributes the DOM holds, which a test reads back with Reach::matches_marker
 ambre-chrome | src/kit.rs | crate::kit | repeated_title() | ret | Option<String>	foreign-api	the text the DOM holds for a section label the header repeats, which a test prints
 ambre-chrome | src/kit.rs | crate::kit | native_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for native controls a primitive replaces, which a test prints
-ambre-commands | src/reach.rs | crate::reach | NOTHING_SELECTED | const | &str	free-text	the subtitle a person reads over an empty selection
 ambre-commands | src/reach.rs | crate::reach | Reach::COMMAND | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/reach.rs | crate::reach | Reach::PROPERTY | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/reach.rs | crate::reach | Reach::marker() | ret | String	generic	the codec of an enum that carries data: its data-reach attribute, read back by matches_marker
@@ -7514,8 +7512,6 @@ ambre-xlsx | src/book/chart.rs | crate::book::chart | BookChart.description | fi
 ambre-xlsx | src/book/chart.rs | crate::book::chart | ChartBlock.sheet | field | String	free-text	the name of a sheet, as the book holds each of them
 ambre-xlsx | src/floating.rs | crate::floating | last_before(holds) | param | impl Fn(Pos<A>)->bool	local	the predicate of a binary search
 ambre-trame | src/logic/floating/files.rs | crate::logic::floating::files | TrameState::imported(stack) | param | f64	local	the place of an object in the stacking order, a fraction between two others as the record stores it
-ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem.why | field | Option<&'static str>	free-text	why a command is off, the words of the interface, in its language
-ambre-chrome | src/palette.rs | crate::palette | Drawn.off | field | Option<&'static str>	free-text	why a command is off, the words of the interface, in its language
 ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::edit_reply(text) | param | &str	free-text	the words of the user, the text of a comment
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | edited_reply_v20() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the words of the user, the text of a comment

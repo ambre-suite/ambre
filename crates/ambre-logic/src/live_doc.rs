@@ -103,6 +103,7 @@ pub(super) enum Restore {
 }
 
 /// A local restore held until the document has its session identity.
+#[derive(Clone)]
 pub(super) struct HeldRestore {
     pub(super) snapshot: Option<ambre_core::Payload<ambre_core::SnapshotBytes>>,
     pub(super) deltas: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,

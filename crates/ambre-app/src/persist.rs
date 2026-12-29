@@ -128,6 +128,7 @@ impl PersistLink {
                             snapshot: None,
                             deltas: Vec::new(),
                             sessions: Vec::new(),
+                            read: ambre_bus::CopyRead::ToReopen,
                         });
                     }
                     // No write landed: the create opens nothing (`BUS-048`).

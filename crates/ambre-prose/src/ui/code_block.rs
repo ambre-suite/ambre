@@ -85,7 +85,7 @@ impl PanelKind {
 
 impl ProseUiState {
     /// The code block that holds the caret. `None` over a selection.
-    fn code_focus(&self) -> Option<CodeFocus> {
+    pub(super) fn code_focus(&self) -> Option<CodeFocus> {
         if self.selection().is_some() {
             return None;
         }

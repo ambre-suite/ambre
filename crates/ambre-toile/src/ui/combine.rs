@@ -6,7 +6,7 @@ use ambre_core::id::{Element, Id};
 use ambre_core::{Commands, Flag as _, StaticKey};
 
 use crate::logic::boolean::is_closed;
-use crate::message::{BoolOp, DisplayElement, DisplayGeom, LockState, Sources, ToileCommand};
+use crate::message::{BoolOp, DisplayElement, DisplayGeom, LockState, ToileCommand};
 
 /// Make one shape of all of them.
 pub const UNITE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.combine.unite");
@@ -72,7 +72,6 @@ pub fn command_for(
     let combine = || ToileCommand::BooleanOp {
         op,
         ids: selection.to_vec(),
-        sources: Sources::Consume,
         correlate: None,
     };
     let holds = Combinable::of(selection, selected);

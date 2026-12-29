@@ -18,7 +18,7 @@ use ambre_convert::{Conversion, ConvertError, Converted};
 use ambre_core::{Count, Octets, Payload};
 
 use super::ProseIr;
-use crate::message::{ConversionReport, InteropError, MarkdownFlavor};
+use crate::message::{ConversionReport, InteropError};
 
 /// The largest file a Markdown import reads: 3.5 MiB.
 ///
@@ -64,19 +64,19 @@ pub fn read_answer(
     super::read_form(answer, FileFormat::Markdown, super::refusal_stops)
 }
 
-/// The request that writes `ir` as Markdown in `flavor`, for the markup
+/// The request that writes `ir` as Markdown, for the markup
 /// module on the converter thread.
 ///
 /// # Errors
 ///
 /// [`InteropError::Stopped`] when the form does not encode.
-pub fn write_request(ir: &ProseIr, flavor: MarkdownFlavor) -> Result<Conversion, InteropError> {
+pub fn write_request(ir: &ProseIr) -> Result<Conversion, InteropError> {
     let form = ambre_prose_form::encode(ir).map_err(|e| super::form_unreadable(&e))?;
-    Ok(Conversion::WriteMarkdown { form, flavor })
+    Ok(Conversion::WriteMarkdown { form })
 }
 
 /// The text the module answered a [`write_request`], and the report of what
-/// the flavour could not hold (`PROSE-IO-018`).
+/// Markdown could not hold (`PROSE-IO-018`).
 ///
 /// # Errors
 ///
@@ -102,10 +102,9 @@ pub(crate) fn read(
 #[cfg(test)]
 pub(crate) fn write(
     ir: &ProseIr,
-    flavor: MarkdownFlavor,
     converter: &Converter,
 ) -> Result<(Payload<FileBytes>, ConversionReport), InteropError> {
-    write_answer(converter.convert(&write_request(ir, flavor)?))
+    write_answer(converter.convert(&write_request(ir)?))
 }
 
 /// The unit tests of the `markdown` module.

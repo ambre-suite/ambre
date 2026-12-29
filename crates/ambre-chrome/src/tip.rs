@@ -38,11 +38,6 @@ pub type CountedTitleOf = leptos::prelude::Callback<
     Option<Validated<CommandTitle>>,
 >;
 
-/// Whether what a command sets holds now, and `None` for a command that sets
-/// nothing. The palette marks the row that holds.
-pub type CheckedOf =
-    leptos::prelude::Callback<ambre_core::StaticKey<ambre_core::Commands>, Option<crate::Checked>>;
-
 /// What the tooltip of a command's icon shows: its name, its chord and its
 /// line of description (`CHROME-186`).
 ///

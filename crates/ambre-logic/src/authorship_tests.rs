@@ -905,6 +905,7 @@ fn a_cached_document_shows_before_the_identity_and_is_rebuilt_under_it() {
                 snapshot: Some(cached.into()),
                 deltas,
                 sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
             });
         assert!(
             rig.ui
@@ -986,6 +987,7 @@ fn reopened_as(
             snapshot: Some(snapshot_of(&hers).into()),
             deltas: Vec::new(),
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let peer = rig.state.grant_identity(rig.document_id);
     for (seq, delta) in hers.iter().take(relayed).enumerate() {
@@ -1134,6 +1136,7 @@ fn an_edit_the_trash_caught_travels_after_the_restore() {
             snapshot,
             deltas,
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::ToReopen,
         });
     identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
     ready(&mut rig);
@@ -1331,6 +1334,7 @@ fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
             snapshot,
             deltas,
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::ToReopen,
         });
     identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
     ready(&mut rig);
@@ -1472,6 +1476,7 @@ fn a_copy_restored_after_the_ready_has_its_entries_checked() {
             snapshot: Some(snapshot_of(&[written_by(MALLORY, "folded")]).into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let checked = rig.sync.try_iter().find_map(|cmd| match cmd {
         SyncCommand::CheckPeers { entries, .. } => Some(entries),
@@ -1519,6 +1524,7 @@ fn a_board_rebuilt_under_the_identity_goes_on_from_its_view() {
             snapshot: Some(author.export_snapshot().as_bytes().to_vec().into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let look = |rig: &mut Rig, center| {
         rig.state.handle_logic_command(LogicCommand::App {
@@ -1648,6 +1654,7 @@ fn a_workbook_rebuilt_under_the_identity_goes_on_from_its_view() {
             snapshot: Some(author.export_snapshot().as_bytes().to_vec().into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     look(&mut rig);
     let last = look(&mut rig);
@@ -1709,6 +1716,7 @@ fn a_held_edit_whose_sheet_is_gone_writes_nothing_and_says_so() {
                 snapshot: Some(snapshot.clone()),
                 deltas: Vec::new(),
                 sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
             });
     };
     restore(&mut rig, &whole);

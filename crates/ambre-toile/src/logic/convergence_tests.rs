@@ -19,8 +19,8 @@ use crate::logic::align::AlignOp;
 use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     BoolOp, Broadcast, CommentAnchor, DisplayGeom, DisplayNode, End, InitContent, PresencePayload,
-    PresentMode, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta, ThreadMessage,
-    ToileCommand, ToileError, ToileEvent, ZTarget,
+    PresentMode, ReactionKind, Slide, StatsRequestKind, TextDelta, ThreadMessage, ToileCommand,
+    ToileError, ToileEvent, ZTarget,
 };
 use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, LinkTarget, NodeId, PathType, ShapeKind,
@@ -7192,7 +7192,6 @@ fn apply_local(
         PeerOp::CombineNth { op, i, j } => st.handle_command(ToileCommand::BooleanOp {
             op: *op,
             ids: vec![nth(*i)?, nth(*j)?],
-            sources: Sources::Consume,
             correlate: None,
         }),
         PeerOp::FormatNth { nth: n, bold } => {
@@ -8535,7 +8534,6 @@ fn a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects() {
         let out = st.handle_command(ToileCommand::BooleanOp {
             op,
             ids: vec![red, blue],
-            sources: Sources::Consume,
             correlate: None,
         });
         let result = created_id(&out);
@@ -8565,7 +8563,6 @@ fn a_combine_consumes_only_its_sources() {
     st.handle_command(ToileCommand::BooleanOp {
         op: BoolOp::Union,
         ids: vec![locked.clone(), note.clone(), one.clone(), two.clone()],
-        sources: Sources::Consume,
         correlate: None,
     });
     assert!(st.bounds_of(&locked).is_some(), "the locked shape stays");
@@ -8584,12 +8581,11 @@ fn an_empty_combine_is_refused() {
     let out = st.handle_command(ToileCommand::BooleanOp {
         op: BoolOp::Intersect,
         ids: vec![a, b],
-        sources: Sources::Consume,
         correlate: None,
     });
     assert!(matches!(
         out.display.as_slice(),
-        [ToileEvent::Error(ToileError::BooleanEmpty)]
+        [ToileEvent::Error(ToileError::NoOverlap)]
     ));
     assert!(out.update.is_none());
     assert_eq!(st.crdt().oplog_vv(), before);

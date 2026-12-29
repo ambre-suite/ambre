@@ -53,6 +53,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-617` | `POST` | On a phone, while the caret is in a band, the bar over the keyboard MUST offer three fields, the next alignment and the way back to the text. | this spec section 4; `PROSE-UI-612` | `ambre_app::shell::prose_band::the_phone_bar_writes_the_fields_of_a_band` -- wasm tier | none | verified |
 | `PROSE-UI-613` | `POST` | The page number command MUST leave the caret after the number. | this spec section 4; `PROSE-FEAT-498` | `ambre_prose::ui::input_tests::bands::the_page_number_command_leaves_the_caret_after_the_number`; `ambre_app::shell::prose_band::the_page_number_row_numbers_the_footer` -- wasm tier | none | verified |
 | `PROSE-UI-612` | `POST` | A field or an alignment picked in the panel MUST apply to the band that holds the caret, the field at the caret. | this spec section 4; `PROSE-FEAT-165`; `PROSE-FEAT-171` | `ambre_prose::ui::input_tests::bands::the_picks_of_the_panel_act_on_the_band_of_the_caret`; `ambre_app::shell::prose_band::the_panel_of_a_header_inserts_a_field_and_aligns_it` -- wasm tier | none | verified |
+| `PROSE-UI-712` | `FAIL` | With the caret in a band, Justify MUST be off, since a band stands left, centred or right. | this spec section 4; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_band_and_a_note_hold_one_line_of_text`; `ambre_app::shell::prose_off::a_header_says_that_it_is_not_justified` -- wasm tier, the chord raises the notice | none | verified |
 | `PROSE-FEAT-067` | `FAIL` | Inserting a field into the first page's own block MUST be refused while the setting is off, and the refusal MUST be reported. | this spec section 3 | `ambre_prose::logic::bands::tests::a_field_in_the_first_page_block_is_refused_while_the_setting_is_off` | none | verified |
 | `PROSE-FEAT-166` | `FRAME` | An insertion MUST NOT change any band's configuration, the document-level setting, or the text on either side of the mark. | this spec section 3 | `ambre_prose::logic::bands::tests::a_field_lands_in_the_target_block_as_one_marked_character` | none | verified |
 
@@ -104,12 +105,11 @@ status values are normative in `ambre-spec-template.md`.
   the pagination rows of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a header is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 51 `verified`.
-  `PROSE-FEAT-160` is compiler-held the day the command enum exists, because a nested content
-  command is a variant that is not there. `PROSE-FEAT-065`, `PROSE-FEAT-066` and `PROSE-FEAT-164`
-  are the three a two-peer test reaches without a page. Two peers whose clocks differ must render
-  one date, and two peers typing in one band must converge. The rows of section 1.6 and of the
-  panel start from the real press, menu row or key.
+* **Verification.** 52 `verified`. `PROSE-FEAT-160` is compiler-held the day the command enum
+  exists, because a nested content command is a variant that is not there. `PROSE-FEAT-065`,
+  `PROSE-FEAT-066` and `PROSE-FEAT-164` are the three a two-peer test reaches without a page. Two
+  peers whose clocks differ must render one date, and two peers typing in one band must converge.
+  The rows of section 1.6 and of the panel start from the real press, menu row or key.
 
 ---
 
