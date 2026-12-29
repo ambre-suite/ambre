@@ -255,6 +255,13 @@ impl TrameState {
         }
     }
 
+    /// The width a text that wraps has from `at` to `end`.
+    fn text_width(&self, at: CellPos, end: CellPos) -> Px<Doc> {
+        let columns = at.col.through(end.col).into_iter();
+        let width: Px<Doc> = columns.map(|col| self.col_width(col)).sum();
+        (width - CELL_PAD_X * 2.0).max(Px::<Doc>::ZERO)
+    }
+
     /// The height the tallest cell of `row` asks for (`TRAME-UI-272`).
     fn asked_height<'a>(
         &'a self,
@@ -302,13 +309,7 @@ impl TrameState {
                     .style_at(at, &text)
                     .is_some_and(|c| c.style.bold == Weight::Bold);
             let max_width = if wraps {
-                let width: Px<Doc> = at
-                    .col
-                    .through(end.col)
-                    .into_iter()
-                    .map(|col| self.col_width(col))
-                    .sum();
-                (width - CELL_PAD_X * 2.0).max(Px::<Doc>::ZERO)
+                self.text_width(at, end)
             } else {
                 Px::<Doc>::new(f32::MAX)
             };
@@ -319,6 +320,23 @@ impl TrameState {
                 word_break: if wraps { style.wrap } else { Wrapping::Clip }.word_break(),
                 ..Look::body(cell_font_size(style.size), max_width)
             };
+            let shaped = measurer
+                .layouts
+                .get_or_build(&mut measurer.font_cx, &text, look);
+            tallest = tallest.max(shaped.height());
+        }
+        for (at, title) in self.pivot_titles(row) {
+            let look = Look {
+                weight: title.weight.into(),
+                slant: Slant::from_bool(self.italic.contains(&at)),
+                family: title.style.font.as_ref(),
+                word_break: title.style.wrap.word_break(),
+                ..Look::body(cell_font_size(title.style.size), self.text_width(at, at))
+            };
+            let text = self.displayed_text(at, &context.forms);
+            if text.is_empty() {
+                continue;
+            }
             let shaped = measurer
                 .layouts
                 .get_or_build(&mut measurer.font_cx, &text, look);
@@ -383,4 +401,4 @@ impl TrameState {
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "auto_height_tests.rs"]
-mod tests;
+pub(super) mod tests;

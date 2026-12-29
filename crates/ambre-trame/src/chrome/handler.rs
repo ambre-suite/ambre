@@ -138,6 +138,13 @@ impl CommandHandler for TrameHandler {
                 self.data.open(id);
                 return Vec::new();
             }
+            // The section asks for the source and the place, then makes it.
+            crate::ui::commands::INSERT_PIVOT => {
+                self.data
+                    .tell_pivot(crate::ui::pivot_form_state::Msg::InsertPressed);
+                ambre_chrome::show_panel();
+                return Vec::new();
+            }
             // The palette saves what the sheet shows under the next free
             // name, and leaves the view open (`TRAME-UI-238`).
             crate::ui::commands::FILTER_VIEW_SAVE => {

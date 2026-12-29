@@ -119,6 +119,49 @@ impl Worked {
         self.standing
     }
 
+    /// The last row that counts.
+    pub(super) const fn last(&self) -> Pos<Row> {
+        self.last
+    }
+
+    /// Where the last row it counted stands in `index` now.
+    pub(super) fn last_counted(&self, index: &SheetIndex) -> Option<Pos<Row>> {
+        let source = self.asked.source?;
+        let row = self.last.len_from(source.rect.top_left.row);
+        index.row_pos(&self.read.row(row)?)
+    }
+
+    /// The cells it asks for.
+    pub(super) fn needs(&self) -> CellRect {
+        let corner = self.asked.corner;
+        let Some(shown) = &self.shown else {
+            return CellRect::cell(corner);
+        };
+        let (height, width) = (shown.table.height(), shown.table.width());
+        CellRect::spanning(
+            corner,
+            CellPos::new(
+                corner.row + Len::new(height.get().saturating_sub(1)),
+                corner.col + Len::new(width.get().saturating_sub(1)),
+            ),
+        )
+    }
+
+    /// The first cell no figure could count, and how many come after it.
+    pub(super) fn unread(&self) -> Option<(CellPos, Len<SourceRow>)> {
+        let left_out = self.shown()?.table.left_out()?;
+        let first = self.asked.source?.rect.top_left;
+        let at = CellPos::new(
+            first.row.next() + Len::new(left_out.row.get()),
+            first.col + Len::new(left_out.column.get()),
+        );
+        Some((at, left_out.more))
+    }
+
+    pub(super) const fn shown(&self) -> Option<&Shown> {
+        self.shown.as_ref()
+    }
+
     /// A source that changed starts its pass again.
     fn mark(&mut self, stale: Stale) {
         if stale == Stale::Pass {
@@ -178,7 +221,10 @@ impl Worked {
     /// new pass, and another corner for a new place.
     fn ask(&mut self, asked: Asked) {
         let same_read = match (self.asked.source, asked.source) {
-            (Some(a), Some(b)) => a.sheet == b.sheet && a.grows == b.grows,
+            // A column with no title shows its letters, which follow its place.
+            (Some(a), Some(b)) => {
+                (a.sheet, a.grows, a.rect.top_left.col) == (b.sheet, b.grows, b.rect.top_left.col)
+            }
             (None, None) => true,
             _ => false,
         };
@@ -275,28 +321,24 @@ impl Worked {
 
     /// Where the table would stand over `shown`.
     fn find_place(&self, engine: &FormulaEngine, around: &Around<'_>) -> Standing {
-        let corner = self.asked.corner;
         if self.asked.settings.is_empty() {
             return Standing::Nowhere;
         }
         if self.asked.source.is_none() {
             return Standing::NoSource;
         }
-        let Some(shown) = &self.shown else {
+        if self.shown.is_none() {
             return Standing::Nowhere;
-        };
-        let (height, width) = (shown.table.height(), shown.table.width());
-        let last = CellPos::new(
-            corner.row + Len::new(height.get().saturating_sub(1)),
-            corner.col + Len::new(width.get().saturating_sub(1)),
-        );
-        if last.row > LAST_ROW
-            || last.col > LAST_COL
-            || height.to_usize().saturating_mul(width.to_usize()) > MAX_CELLS
+        }
+        let rect = self.needs();
+        let cells = rect
+            .row_count()
+            .to_usize()
+            .saturating_mul(rect.col_count().to_usize());
+        if rect.bottom_right.row > LAST_ROW || rect.bottom_right.col > LAST_COL || cells > MAX_CELLS
         {
             return Standing::TooLarge;
         }
-        let rect = CellRect::spanning(corner, last);
         let first_of = |other: CellRect| {
             other.overlaps(rect).then(|| {
                 CellPos::new(
@@ -346,6 +388,10 @@ impl PivotTables {
         self.tables.iter()
     }
 
+    pub(in crate::logic) fn is_empty(&self) -> bool {
+        self.tables.is_empty()
+    }
+
     /// Whether a table waits for the rest of its pass.
     pub(in crate::logic) fn is_pending(&self) -> bool {
         self.tables.iter().any(|table| table.pass.is_some())
@@ -393,8 +439,8 @@ impl PivotTables {
         Progress::Done
     }
 
-    /// Follow the list of the document. A table that is gone, or that moved,
-    /// leaves its cells before any other one reads them.
+    /// Follow the list of the document. A table that is gone, that moved or
+    /// that lost its last field leaves its cells before any other reads them.
     fn ask(&mut self, ground: &mut Ground<'_>, mut asked: Vec<Asked>) -> List {
         asked.sort_by(|a, b| a.id.cmp(&b.id));
         if self.tables.iter().map(Worked::asked).eq(&asked) {
@@ -406,10 +452,14 @@ impl PivotTables {
                     .iter()
                     .find(|asked| asked.id == table.asked.id)
                     .is_some_and(|asked| {
-                        (asked.sheet, asked.corner) == (table.asked.sheet, table.asked.corner)
+                        !asked.settings.is_empty()
+                            && (asked.sheet, asked.corner)
+                                == (table.asked.sheet, table.asked.corner)
                     })
             };
-            if !self.tables.get(at).is_none_or(stays) {
+            // An engine that started again holds no cell of a table, and may
+            // number the sheets another way.
+            if !ground.engine.restarted() && !self.tables.get(at).is_none_or(stays) {
                 self.put(ground, at, Standing::Nowhere);
             }
         }
@@ -556,11 +606,17 @@ impl PivotTables {
             Standing::Circular => Some(error(FormulaError::CircularReference)),
             Standing::NoSource => Some(error(FormulaError::BrokenRef)),
         };
+        // A formula follows the lines of the cells it reads. One that read
+        // the table may read a blank now, where its line went.
+        let left = ground
+            .indices
+            .get(&sheet)
+            .map_or_else(Vec::new, |index| table.under.moved_to(index, read_before));
         table.under = table.lines_under(ground.indices);
         let (after, read_after) = (table.covers(), table.occupies());
         let id = table.asked.id.clone();
         let block = cells.map(|(rect, cells)| Block { sheet, rect, cells });
-        ground.engine.place(&id, block, ground.indices);
+        ground.engine.place(&id, block, &left, ground.indices);
         let changed: Vec<CellRect> = [read_before, read_after].into_iter().flatten().collect();
         for (other, table) in self.tables.iter_mut().enumerate() {
             if changed.iter().any(|rect| table.reads_in(sheet, *rect)) {

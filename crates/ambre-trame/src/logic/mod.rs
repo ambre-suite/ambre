@@ -122,13 +122,6 @@ pub(crate) mod packing;
 /// The page setup a sheet stores.
 mod page_setup;
 /// The pivot tables of a sheet: a source summed by category.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the pass stands alone until the engine reads its tables"
-    )
-)]
 mod pivot;
 /// The PDF export of a sheet.
 mod print;
@@ -167,12 +160,16 @@ mod sync;
 pub mod test_support;
 /// A number pattern tried on the active cell.
 mod try_pattern;
+/// Why a write found no line to land on.
+mod unwritten;
 /// The data validations: the store, and the warning on a remote write.
 mod validation_form;
 /// The gate every local write path takes against the data validations.
 mod validation_gate;
 /// The data validations of a sheet, and the warning on a remote write.
 mod validations;
+/// The cells a window shows.
+mod window;
 /// The Excel import.
 mod xlsx;
 /// What a cell of an Excel file becomes, and back.
@@ -252,7 +249,6 @@ mod rename_name_tests;
 #[path = "cut/convergence_tests.rs"]
 mod cut_convergence_tests;
 
-use cells::Unmaterialized;
 #[cfg(test)]
 pub(super) use document::schema::SCHEMA_VERSION;
 pub(super) use document::schema::{
@@ -272,3 +268,4 @@ pub use print::PrintPace;
 use scaffold::{scaffold_identity, write_scaffold};
 pub use state::TrameState;
 use state::{TrackedSelection, WriteRefusal};
+use unwritten::Unmaterialized;

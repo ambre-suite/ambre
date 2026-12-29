@@ -9,7 +9,7 @@ use std::cmp::Ordering;
 
 use icu_normalizer::DecomposingNormalizerBorrowed;
 
-use super::settings::Part;
+use super::settings::{LabelKey, Part};
 use super::total::is_empty;
 use crate::logic::formula::text::fold_char;
 use crate::logic::formula::types::{CellValue, FormulaError};
@@ -31,31 +31,6 @@ pub(in crate::logic) enum Label {
 impl std::fmt::Debug for Label {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.value().fmt(f)
-    }
-}
-
-/// What two cells of one group share.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub(in crate::logic) enum LabelKey {
-    /// The bits of the number, on fifteen digits.
-    Number(u64),
-    /// The text, its case folded.
-    Text(String),
-    Boolean(bool),
-    /// The error as a cell shows it.
-    Error(String),
-    Empty,
-}
-
-impl std::fmt::Debug for LabelKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Number(bits) => write!(f, "Number({})", f64::from_bits(*bits)),
-            Self::Text(text) => write!(f, "Text({} chars)", text.chars().count()),
-            Self::Boolean(b) => write!(f, "Boolean({b})"),
-            Self::Error(_) => write!(f, "Error"),
-            Self::Empty => write!(f, "Empty"),
-        }
     }
 }
 

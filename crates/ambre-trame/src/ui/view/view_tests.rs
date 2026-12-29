@@ -3258,6 +3258,7 @@ fn each_command_keeps_the_rules_of_its_home() {
         COND_FORMAT,
         PROTECT,
         NAME_CELLS,
+        INSERT_PIVOT,
         FILTER_VIEW_SAVE,
         FILTER_VIEW_LEAVE,
     ];

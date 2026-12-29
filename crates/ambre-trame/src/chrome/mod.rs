@@ -68,6 +68,8 @@ mod panel_cell;
 mod panel_link;
 /// The number format and the fill the panel and the range bar share.
 mod panel_style;
+/// The pivot table section of the panel.
+mod pivot_panel;
 /// The borders, colour and filter popovers.
 mod popovers;
 /// The protection section of the panel.

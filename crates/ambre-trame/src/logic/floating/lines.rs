@@ -7,8 +7,8 @@ use ambre_core::{Flag as _, Validated};
 
 use crate::logic::document::columns::{col_to_alpha, row_label};
 use crate::logic::document::{SheetIndex, Uid};
+use crate::logic::formula::EngineSheet;
 use crate::logic::formula::types::CellValue;
-use crate::logic::formula::{CellId, EngineSheet};
 use crate::logic::{HashSet, SheetRoot, TrameState};
 use crate::message::{
     CellPos, CellRect, CellStyle, ChartHeads, ChartSource, Col, LineNames, Row, SeriesIn,
@@ -57,13 +57,9 @@ impl<'a> ReadSheet<'a> {
 
     /// The value of `at`, `Empty` for a cell no engine holds.
     pub(super) fn value(&self, at: CellPos) -> CellValue {
-        self.index
-            .row_id(at.row)
-            .zip(self.index.col_id(at.col))
-            .and_then(|(row, col)| {
-                let cell = CellId::bound(self.engine, row, col);
-                self.state.engine.evaluated_value(cell)
-            })
+        self.state
+            .engine
+            .value_at(self.engine, self.index, at)
             .unwrap_or(CellValue::Empty)
     }
 
@@ -80,7 +76,9 @@ impl<'a> ReadSheet<'a> {
     pub(super) fn text(&self, at: CellPos) -> Validated<ChartText> {
         let text = self.value(at).to_display();
         let forms = self.state.shown_forms();
-        let shown = self.state.format_display(at, text, &self.style(at), &forms);
+        let shown = self
+            .state
+            .face_text((self.engine, at), text, &self.style(at), &forms);
         Validated::new(shown)
     }
 }

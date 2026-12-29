@@ -16,7 +16,7 @@ use ambre_core::{Commands, PanelSections, StaticKey};
 use leptos::prelude::*;
 
 use super::panel::{label, reach};
-use crate::message::{RuleKind, TrameCommand, ValidationForm};
+use crate::message::{RuleKind, SheetTab, TrameCommand, ValidationForm};
 use crate::ui::data_forms::{ViewList, a1};
 use crate::ui::data_tools::{RULE_KINDS, SelectionRules, add_offers, section_of};
 use crate::ui::panel;
@@ -39,6 +39,14 @@ pub struct DataSignals {
     pub opened: RwSignal<Vec<StaticKey<PanelSections>>>,
     /// The dropdown of a list cell (`TRAME-UI-248`).
     pub list: RwSignal<crate::ui::cell_list::CellList>,
+    /// The pivot table section, which the relay feeds.
+    pub pivot: RwSignal<crate::ui::pivot_form_state::State>,
+    /// What the section asks of the sheet, until the panel sends it.
+    pub pivot_asks: RwSignal<Vec<TrameCommand>>,
+    /// The shown sheets and the hidden ones, the signals of the relay
+    /// themselves. The section names the sheet of a source from them.
+    pub sheets: RwSignal<Vec<SheetTab>>,
+    pub hidden_sheets: RwSignal<Vec<SheetTab>>,
     /// The selected chart, which the view publishes. The panel shows it in
     /// place of the cells (`TRAME-UI-332`).
     pub chart: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
@@ -54,6 +62,10 @@ impl DataSignals {
             pattern: RwSignal::new(None),
             opened: RwSignal::new(Vec::new()),
             list: RwSignal::new(crate::ui::cell_list::CellList::Closed),
+            pivot: RwSignal::new(crate::ui::pivot_form_state::State::default()),
+            pivot_asks: RwSignal::new(Vec::new()),
+            sheets: RwSignal::new(Vec::new()),
+            hidden_sheets: RwSignal::new(Vec::new()),
             chart: RwSignal::new(None),
         }
     }
@@ -256,6 +268,12 @@ pub fn data_section(
     on_data: Callback<TrameCommand>,
 ) -> Option<PanelSection> {
     Some(match key {
+        k if k == panel::PIVOT => PanelSection::new(
+            k,
+            ambre_commands::tr!("Pivot table"),
+            icondata::LuTableProperties,
+            move || super::pivot_panel::pivot_section(data),
+        ),
         k if k == panel::VALIDATION => PanelSection::new(
             k,
             ambre_commands::tr!("Data validation"),

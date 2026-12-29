@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::grid::{CtxScope, MenuLink};
 
 /// `CHROME-572`: the delete of a row and of a column name the glyphs of
 /// the mockup, never the trash of a lone delete.

@@ -61,6 +61,7 @@ fn a_lone_cell_and_a_range_show_one_order_of_sections() {
     assert_eq!(
         SECTIONS,
         [
+            PIVOT,
             NUMBER,
             CELL,
             ROWS_COLS,

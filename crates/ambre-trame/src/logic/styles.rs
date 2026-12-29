@@ -5,7 +5,9 @@
 // Submodule of `logic`, so it reaches the private fields/helpers of the parent
 // module through the `use super::*` glob.
 
+use super::pivot::Face;
 use super::*;
+use crate::logic::formula::ACTIVE_SHEET;
 use ambre_client_core::NumberForms;
 use ambre_core::CellEdges;
 use ambre_core::Flag as _;
@@ -256,7 +258,7 @@ impl TrameState {
     /// toolbar alike (`TRAME-UI-093`, `TRAME-UI-094`, `TRAME-186`).
     pub(super) fn cell_is_numeric(&self, at: CellPos) -> bool {
         matches!(
-            self.engine.evaluated_value(self.active_cell_id(at)),
+            self.value_at(at),
             Some(CellValue::Number(n)) if n.is_finite()
         )
     }
@@ -351,9 +353,25 @@ impl TrameState {
     /// same wherever it is shown as text (`TRAME-108`).
     pub(super) fn displayed_text(&self, at: CellPos, forms: &NumberForms) -> String {
         let text = self.cell_text(at);
-        match self.styles.get(&at) {
-            Some(style) => self.format_display(at, text, style, forms),
-            None => self.format_display(at, text, &self.style_base, forms),
+        let style = self.styles.get(&at).unwrap_or(&self.style_base);
+        self.face_text((ACTIVE_SHEET, at), text, style, forms)
+    }
+
+    /// `text` as the cell shows it: in the words and the format of a pivot
+    /// table that stands there, else in the format of `style`.
+    pub(super) fn face_text(
+        &self,
+        (sheet, at): (Pos<EngineSheet>, CellPos),
+        text: String,
+        style: &CellStyle,
+        forms: &NumberForms,
+    ) -> String {
+        match self.pivot_face(sheet, at, style, self.language) {
+            Some(Face {
+                word: Some(word), ..
+            }) => word,
+            Some(face) => self.format_display(at, text, &face.style, forms),
+            None => self.format_display(at, text, style, forms),
         }
     }
 

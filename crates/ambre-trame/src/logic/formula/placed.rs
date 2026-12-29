@@ -62,6 +62,36 @@ impl Placed {
             })
     }
 
+    /// `used` with the cells the tables of `sheet` cover.
+    pub(in crate::logic) fn around(
+        &self,
+        sheet: Pos<EngineSheet>,
+        used: Option<CellRect>,
+    ) -> Option<CellRect> {
+        self.blocks
+            .values()
+            .filter(|block| block.sheet == sheet)
+            .fold(used, |used, block| {
+                Some(used.map_or(block.rect, |used| used.union(block.rect)))
+            })
+    }
+
+    /// The finite numbers the tables work out in `rect`.
+    pub(in crate::logic) fn numbers_in(
+        &self,
+        sheet: Pos<EngineSheet>,
+        rect: CellRect,
+    ) -> impl Iterator<Item = f64> {
+        self.blocks
+            .values()
+            .filter(move |block| block.sheet == sheet && block.rect.overlaps(rect))
+            .flat_map(move |block| block.rect.cells().filter(move |at| rect.contains(*at)))
+            .filter_map(move |at| match self.at(sheet, at) {
+                Some(CellValue::Number(n)) if n.is_finite() => Some(n),
+                _ => None,
+            })
+    }
+
     /// Put `block` as the one of `id`, and answer the one it replaces.
     fn put(&mut self, id: &Id<Pivot>, block: Option<Block>) -> Option<Block> {
         match block {
@@ -121,6 +151,35 @@ impl FormulaEngine {
         }
     }
 
+    /// Whether nothing changed since the last call.
+    pub(in crate::logic) fn is_quiet(&self) -> bool {
+        self.touched.is_empty()
+    }
+
+    /// Whether the engine notes no change, since no call asked for one.
+    pub(in crate::logic) fn is_unwatched(&self) -> bool {
+        self.touched == Touched::Unwatched
+    }
+
+    /// Whether the engine started again since the last call.
+    pub(in crate::logic) fn restarted(&self) -> bool {
+        !matches!(self.touched, Touched::Cells(_))
+    }
+
+    /// The value of `at`: the stored one, or the one a table works out there.
+    /// Every reader of a cell comes here (`PIVOT-012`).
+    pub(in crate::logic) fn value_at(
+        &self,
+        sheet: Pos<EngineSheet>,
+        index: &SheetIndex,
+        at: CellPos,
+    ) -> Option<CellValue> {
+        index
+            .resolve(at)
+            .and_then(|(row, col)| self.evaluated_value(CellId::bound(sheet, row, col)))
+            .or_else(|| self.placed.at(sheet, at))
+    }
+
     /// Stop noting the cells that change: no table is left.
     pub(in crate::logic) fn stop_watching(&mut self) {
         self.touched = Touched::Unwatched;
@@ -162,14 +221,18 @@ impl FormulaEngine {
     }
 
     /// Give the table `id` its block, or take it away, and compute again each
-    /// formula that reads a cell it covers or covered (`PIVOT-012`). It
-    /// answers the rectangles that changed.
+    /// formula that reads a cell it covers or covered (`PIVOT-012`). `left`
+    /// holds the cells whose lines stood under it.
     pub(in crate::logic) fn place(
         &mut self,
         id: &Id<Pivot>,
         block: Option<Block>,
+        left: &[CellRect],
         indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
     ) {
+        let sheet = block.as_ref().map(|block| block.sheet);
+        let sheet = sheet.or_else(|| Some(self.placed.blocks.get(id)?.sheet));
+        let left = left.iter().filter_map(|rect| Some((sheet?, *rect)));
         let regions: Vec<(Pos<EngineSheet>, CellRect)> = block
             .iter()
             .map(|block| (block.sheet, block.rect))
@@ -178,6 +241,7 @@ impl FormulaEngine {
                     .put(id, block.clone())
                     .map(|old| (old.sheet, old.rect)),
             )
+            .chain(left)
             .collect();
         if regions.is_empty() {
             return;

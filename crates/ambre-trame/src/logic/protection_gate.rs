@@ -98,6 +98,10 @@ impl TrameState {
             // every reader.
             | C::ScrollViewport { .. }
             | C::Floating { .. }
+            // It writes settings, and no cell.
+            | C::Pivot { .. }
+            | C::RequestPivotSource
+            | C::RequestPivotLabels { .. }
             | C::SetActiveCell { .. }
             | C::Shows { .. }
             | C::BeginCellEdit { .. }
@@ -125,6 +129,7 @@ impl TrameState {
             | C::SetSheetVisibility { .. }
             | C::SetDocumentLocale { .. }
             | C::SetReaderLocale { .. }
+            | C::SetLanguage { .. }
             | C::SetPageSetup { .. }
             | C::Freeze(_)
             | C::DefineName { .. }

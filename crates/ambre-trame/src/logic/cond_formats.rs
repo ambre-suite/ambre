@@ -565,7 +565,7 @@ impl CondTests<'_> {
     /// The finite number the cell `at` holds.
     fn number_at(&self, at: CellPos) -> Option<f64> {
         let state = self.state;
-        match state.engine.evaluated_value(state.active_cell_id(at)) {
+        match state.value_at(at) {
             Some(CellValue::Number(n)) if n.is_finite() => Some(n),
             _ => None,
         }
@@ -576,10 +576,7 @@ impl CondTests<'_> {
     /// does an empty cell, but for the emptiness tests.
     fn matches(&self, test: &Test, anchor: CellPos, at: CellPos, shown: &str) -> bool {
         let state = self.state;
-        let value = state
-            .engine
-            .evaluated_value(state.active_cell_id(at))
-            .unwrap_or(CellValue::Empty);
+        let value = state.value_at(at).unwrap_or(CellValue::Empty);
         let operand = |held: &Operand| self.operand(held, anchor, at);
         let order = |held: &Operand| compare(&value, &operand(held)?);
         match test {

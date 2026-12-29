@@ -9,9 +9,9 @@ use std::borrow::Cow;
 
 use ambre_core::index::{Axis, IdxVec, Len, Pos, Span};
 
-use super::label::{Label, LabelKey, Rank, filter_key};
+use super::label::{Label, Rank, filter_key};
 use super::settings::{
-    Field, FieldArea, Figure, Measure, Measured, Settings, SourceCol, SourceRow,
+    Field, FieldArea, Figure, LabelKey, Measure, Measured, Settings, SourceCol, SourceRow,
 };
 use super::table::{LeftOut, PivotTable};
 use super::total::{Total, is_empty};

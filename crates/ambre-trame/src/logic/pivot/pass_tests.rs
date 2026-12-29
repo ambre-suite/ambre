@@ -144,7 +144,7 @@ fn rows_group_and_sum() {
     let look = |row| table.look(Pos::new(row), Pos::new(2));
     assert_eq!(
         [look(0), look(1), look(2), look(9)],
-        [Look::Header, Look::Group, Look::Body, Look::Total]
+        [Look::Header, Look::Strong, Look::Body, Look::Total]
     );
 }
 
@@ -170,7 +170,7 @@ fn columns_group_and_a_missing_pair_is_blank() {
             "Total|630|1|2520|2|2280|2|5430|5",
         ]
     );
-    assert_eq!(table.look(Pos::new(3), Pos::new(7)), Look::Total);
+    assert_eq!(table.look(Pos::new(3), Pos::new(7)), Look::Strong);
 }
 
 /// `PIVOT-009`, `PIVOT-010`: with no totals a share still reads the whole.

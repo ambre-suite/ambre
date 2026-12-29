@@ -9,6 +9,7 @@ use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::engine::Writes;
 use crate::logic::formula::text::CellText;
 use crate::logic::locale::TypedKind;
+use crate::logic::unwritten::{ids_exhausted, unwritten};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Len;
 use std::cell::OnceCell;
@@ -45,7 +46,27 @@ impl TrameState {
                 None => crate::message::literal_of(&s).to_owned(),
             };
         }
-        String::new()
+        // A cell with nothing stored may hold a figure of a pivot table.
+        self.figure_at(at)
+            .map_or_else(String::new, |value| value.to_display())
+    }
+
+    /// The value of the cell `at`: the stored one, or the one a pivot table
+    /// works out there (`PIVOT-012`).
+    pub(super) fn value_at(&self, at: CellPos) -> Option<CellValue> {
+        self.engine.value_at(ACTIVE_SHEET, &self.index, at)
+    }
+
+    /// The value a pivot table works out at `at`.
+    pub(super) fn figure_at(&self, at: CellPos) -> Option<CellValue> {
+        self.engine.placed.at(ACTIVE_SHEET, at)
+    }
+
+    /// The cells in use, those of the pivot tables among them.
+    pub(super) fn used_range(&self) -> Option<CellRect> {
+        self.engine
+            .placed
+            .around(ACTIVE_SHEET, self.index.used_range())
     }
 
     /// Raw cell text as stored in the CRDT (the formula source for a formula
@@ -638,58 +659,6 @@ impl TrameState {
         events.extend(invalid);
         events.extend(denied);
         events
-    }
-}
-
-/// Why [`TrameState::materialize`] gave a cell no lines. Each refusal names
-/// its own cause, so a batch that hits the cap and then spends the counter
-/// reports both.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Unmaterialized {
-    /// The cell lies past the materialization cap ([`MATERIALIZE_ROWS`]).
-    BeyondCap,
-    /// The cell needs a new line, and the session cannot mint its uid.
-    IdsExhausted,
-    /// The document refused a new line, so the cell still has none.
-    Unwritten,
-}
-
-impl From<Unmaterialized> for WriteRefusal {
-    /// The refusal a batch reports for a cell given no lines.
-    fn from(refused: Unmaterialized) -> Self {
-        match refused {
-            Unmaterialized::BeyondCap => Self::BeyondCap,
-            Unmaterialized::IdsExhausted => Self::IdsExhausted,
-            Unmaterialized::Unwritten => Self::Unwritten,
-        }
-    }
-}
-
-impl Unmaterialized {
-    /// The notice for one write refused for this cause (`TRAME-UI-164`).
-    pub(super) fn notice(self) -> TrameEvent {
-        match self {
-            Self::BeyondCap => TrameEvent::Error {
-                refusal: crate::message::TrameRefusal::BeyondCap(ambre_core::Count::new(1)),
-            },
-            Self::IdsExhausted => ids_exhausted(),
-            Self::Unwritten => unwritten(),
-        }
-    }
-}
-
-/// The notice for a write whose new row or column the document refused.
-fn unwritten() -> TrameEvent {
-    TrameEvent::Error {
-        refusal: crate::message::TrameRefusal::LineRefused,
-    }
-}
-
-/// The notice for a write that needs a new row or column after the session
-/// minted its last uid. A reopened sheet mints under a new PeerID.
-pub(super) fn ids_exhausted() -> TrameEvent {
-    TrameEvent::Error {
-        refusal: crate::message::TrameRefusal::LineIdsExhausted,
     }
 }
 

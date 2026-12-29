@@ -88,14 +88,9 @@ impl TrameState {
             // Skip rows already hidden by an active filter (distinct *visible*
             // values, matching Google Sheets).
             .filter(|pos| !self.hidden_rows.contains(pos))
-            .filter_map(|pos| {
-                match self
-                    .engine
-                    .evaluated_value(self.active_cell_id(CellPos::new(pos, col_pos)))
-                {
-                    None | Some(CellValue::Empty) => None,
-                    Some(value) => Some(value),
-                }
+            .filter_map(|pos| match self.value_at(CellPos::new(pos, col_pos)) {
+                None | Some(CellValue::Empty) => None,
+                Some(value) => Some(value),
             })
             .collect();
         // Ordered as the column reads, numbers numerically, by the comparator
@@ -140,10 +135,7 @@ impl TrameState {
         let mut numbers: Vec<Bounded<CellFloat>> = Vec::new();
         // The whole selection, deduplicated across every rectangle (`TRAME-UI-104`).
         for at in self.selected_cells() {
-            let v = self
-                .engine
-                .evaluated_value(self.active_cell_id(at))
-                .unwrap_or(CellValue::Empty);
+            let v = self.value_at(at).unwrap_or(CellValue::Empty);
             match v {
                 CellValue::Empty => {}
                 CellValue::Number(n) => {
@@ -243,8 +235,7 @@ impl TrameState {
             .into_iter()
             .filter(|&pos| {
                 let value = self
-                    .engine
-                    .evaluated_value(self.active_cell_id(CellPos::new(pos, col_pos)))
+                    .value_at(CellPos::new(pos, col_pos))
                     .unwrap_or(CellValue::Empty);
                 !filter_pass(kind, &value)
             })

@@ -240,6 +240,15 @@ pub struct Borders {
     pub left: Option<BorderPen>,
 }
 
+/// What a cell with no fill of its own stands on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CellGround {
+    #[default]
+    Sheet,
+    /// The titles of a pivot table, on the ground of the headers.
+    Header,
+}
+
 /// The resolved manual formatting of a single cell, the value the toolbar
 /// reflects (`trame-cell-styles`). Bold/italic are tracked by their dedicated
 /// toggle commands and reported separately

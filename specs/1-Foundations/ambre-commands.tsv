@@ -67,6 +67,9 @@ trame ChartSetting::Order	story	Charts in a sheet
 trame FileAcross::Numbers	story	Charts in a sheet
 trame LineNames::*	engine	the Logic thread reads them off the range, and a swap of rows and columns trades them
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
+trame PivotLabel::*	engine	the Logic thread names each label of a filter, and the list sends back the one the user ticks
+trame PivotPart::Whole	engine	a column that holds no date is grouped whole, and only a date offers its parts
+trame SourceGrows::Under	engine	the Logic thread proposes it for the filled cells, and a range the user types never grows
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
 MurmureEvent::SnapshotDropped	story	The page says what the engine refused or hid

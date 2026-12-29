@@ -5,12 +5,26 @@
 //! on the source and the settings alone. The language of the reader, the clock
 //! and the order of the edits change nothing.
 
+/// The corner and the source across an edit of the lines and a move.
+mod carry;
+/// What a user does to a table.
+mod commands;
+/// The tables of two peers under any program of edits.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod convergence_tests;
+/// What a cell of a table refuses.
+mod gate;
 /// Which cells of a source make one group, and the order of the groups.
 mod label;
+/// The tables of the workbook, kept true between two commands.
+mod live;
 /// The walk over the source, a few rows at a time.
 mod pass;
 /// Which tables read which, and the order to work them out.
 mod reach;
+/// The table as the document holds it, and its read.
+mod record;
 /// What a pivot table is asked for.
 mod settings;
 /// The tables of a workbook, each kept true to its source.
@@ -23,3 +37,14 @@ mod spoken;
 mod table;
 /// The figures of one cell of the table.
 mod total;
+/// What the panel shows of the tables.
+mod views;
+/// What a person reads in a cell of a table.
+mod words;
+/// The writes of a table, uncommitted.
+mod write;
+
+pub(in crate::logic) use live::{After, LivePivots};
+#[cfg(test)]
+pub(in crate::logic) use record::{Corner, FieldRecord, ValueRecord};
+pub(in crate::logic) use words::Face;

@@ -35,6 +35,7 @@ use ambre_core::schema::verdict;
 use loro::{ExportMode, LoroValue};
 
 use super::schema_reading_floating::floating_reading;
+use super::schema_reading_pivot::pivot_reading;
 use super::schema_shape::{
     ANY, canonical_root, declared_keys, declared_sheet_prefixes, key_segment,
     keys_are_schema_words, section_of, workbook_of_every_key,
@@ -115,7 +116,7 @@ fn frozen_path(stored: &Stored) -> String {
     let mut schema_words = keys_are_schema_words(&root);
     for key in &stored.keys {
         let segment = if schema_words {
-            key_segment(key)
+            key_segment(&path, key)
         } else {
             ANY.to_owned()
         };
@@ -507,6 +508,7 @@ fn sheet_reading(
             ))
         }
         SheetRoot::Floating => floating_reading(reader, stored, sheet),
+        SheetRoot::Pivots => pivot_reading(reader, stored, sheet),
         SheetRoot::Protections => {
             let held = reader
                 .protections_of(sheet, index)

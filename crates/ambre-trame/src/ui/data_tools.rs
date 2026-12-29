@@ -61,6 +61,8 @@ pub struct SelectionRules {
 /// The sections the panel shows, in the order of [`panel::SECTIONS`]
 /// (`CHROME-436`, `TRAME-UI-233`).
 ///
+/// The pivot table is first, over one or while the user makes one.
+///
 /// `opened` holds the sections the "+" row or the cell menu opened empty
 /// since the selection last changed. The validation section shows over a
 /// rule or when opened. The conditional section shows over a format or
@@ -95,6 +97,7 @@ pub fn sections(
                         .as_ref()
                         .zip(rules.selection)
                         .is_some_and(|(sheet, selection)| names.meets(sheet, selection)),
+                    panel::PIVOT => false,
                     panel::COMMENTS => thread == ThreadHere::Present,
                     _ => true,
                 }

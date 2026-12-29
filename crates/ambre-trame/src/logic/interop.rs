@@ -123,6 +123,7 @@ impl TrameState {
         // A running Excel import lands whole first, so an export holds it.
         self.engine.changed.clear();
         let settled = self.settle_xlsx();
+        self.settle_whole_pivots();
         self.seal_history();
         let outcome = match cmd {
             // A workbook past the bound of a file is refused before its
@@ -231,14 +232,16 @@ impl TrameState {
                 let settled = self.settle_xlsx();
                 self.seal_history();
                 let outcome = self.import_csv(answer, target, start);
-                self.carry_settled(settled, outcome)
+                let outcome = self.carry_settled(settled, outcome);
+                self.follow_import(outcome)
             }
             FileJob::ReadWorkbook(file) => {
                 self.engine.changed.clear();
                 let settled = self.settle_xlsx();
                 self.seal_history();
                 let outcome = self.import_xlsx(answer, file, super::xlsx::ImportPace::Slice);
-                self.carry_settled(settled, outcome)
+                let outcome = self.carry_settled(settled, outcome);
+                self.follow_import(outcome)
             }
             FileJob::WriteCsv { filename } => csv_written(answer, filename),
             FileJob::WriteWorkbook {
@@ -248,6 +251,18 @@ impl TrameState {
             } => super::xlsx::workbook_written(answer, file, filename, *report),
             FileJob::WritePdf { filename } => super::print::pdf_written(answer, filename),
         })
+    }
+
+    /// Work the pivot tables out over the sheet an import opened. The undo
+    /// state stays the last event of an answer.
+    fn follow_import(&mut self, mut outcome: TrameOutcome) -> TrameOutcome {
+        let undo = outcome
+            .display
+            .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
+        self.follow_pivots(&mut outcome.display, super::pivot::After::Other);
+        self.tell_floating(&mut outcome.display);
+        outcome.display.extend(undo);
+        outcome
     }
 
     /// Owe the converter thread the read of a workbook in `file`.
@@ -549,7 +564,7 @@ impl TrameState {
         ))
     }
 
-    /// The bottom-right corner of the content on
+    /// The bottom-right corner of the content, the pivot tables included, on
     /// `sheet_id`, or `None` when the sheet is empty. Scans the `cells_{sheet}` map
     /// (the source of truth) rather than the row/column lists. Those lists stay
     /// materialized at their high-water mark after a scroll or a since-cleared
@@ -571,7 +586,12 @@ impl TrameState {
             max_row = Some(max_row.map_or(at.row, |m: Pos<Row>| m.max(at.row)));
             max_col = Some(max_col.map_or(at.col, |m: Pos<Col>| m.max(at.col)));
         }
-        Some(CellPos::new(max_row?, max_col?))
+        let stored = max_row
+            .zip(max_col)
+            .map(|(row, col)| CellRect::spanning(CellPos::ORIGIN, CellPos::new(row, col)));
+        let sheet = *self.engine_sheet_by_id.get(sheet_id)?;
+        let used = self.engine.placed.around(sheet, stored)?;
+        Some(used.bottom_right)
     }
 
     /// Displayed value of a cell on an arbitrary sheet, for CSV export. That is
@@ -584,20 +604,27 @@ impl TrameState {
         index: &SheetIndex,
         at: CellPos,
     ) -> String {
-        let Some((rl, cl)) = index.resolve(at) else {
-            return String::new();
-        };
-        let cell = CellId::bound(idx, rl, cl);
-        let text = match self.engine.evaluated_text(cell) {
-            Some(text) if self.engine.is_formula_cell(cell) => text,
-            _ => match super::cells::cell_value(
+        let cell = index
+            .resolve(at)
+            .map(|(row, col)| CellId::bound(idx, row, col));
+        let formula = cell
+            .filter(|cell| self.engine.is_formula_cell(*cell))
+            .and_then(|cell| self.engine.evaluated_text(cell));
+        let text = match formula {
+            Some(text) => text,
+            None => match super::cells::cell_value(
                 &self.sheet_map(SheetRoot::Cells, sheet_id),
                 index,
                 at,
             ) {
                 // A plain text leaves past its quote prefix (`TRAME-IO-110`).
                 Some(LoroValue::String(s)) => crate::message::literal_of(&s).to_owned(),
-                _ => String::new(),
+                // The figures of a pivot table leave as they show.
+                _ => self
+                    .engine
+                    .placed
+                    .at(idx, at)
+                    .map_or_else(String::new, |value| value.to_display()),
             },
         };
         // An export writes the workbook's forms, whoever runs it

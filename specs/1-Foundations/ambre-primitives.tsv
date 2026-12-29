@@ -3543,7 +3543,6 @@ ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldM
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | FieldMark::value() | ret | &'static str	newtype-inner	the mark value LoroText::mark stores for FieldMark's field; field_of is the one reader
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark.0 | field | String	newtype-inner	CrossRefMark's own hex text
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::as_str() | ret | &str	newtype-inner	CrossRefMark's own hex text, as the carrier mark stores it
-ambre-trame | src/ui/commands.rs | crate::ui::commands | SheetFilter::is_filtered() | ret | bool	generic	predicate or did-it-change return
 ambre-primitives | src/main.rs | crate | USAGE | const | &str	free-text	the usage line printed to the terminal
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | raster_of_layout(scale) | param | f64	math	a scalar multiplier: the scale of the drawing transform, the factor a layout size is multiplied by
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | texel_scale() | ret | f32	math	a scalar multiplier: the device pixels one atlas texel covers, the ratio of the size asked to the raster cap
@@ -3841,7 +3840,6 @@ ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | 
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.key | field | &'a str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
-ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::edit_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
@@ -7709,10 +7707,6 @@ ambre-trame | src/logic/formula/functions/exact_sum.rs | crate::logic::formula::
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Boolean.0 | field | bool	generic	the truth value a cell holds
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Number.0 | field | f64	math	a term inside a formula: a number of a cell, of no unit
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Text.0 | field | String	free-text	the text of a cell, and its letters
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Boolean.0 | field | bool	generic	the truth value a cell holds
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Error.0 | field | String	free-text	the text of a cell, and its letters
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Number.0 | field | u64	generic	the bits of a number, as a hash key
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | LabelKey::Text.0 | field | String	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.accents | field | String	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.letters | field | String	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | base_letters() | ret | impl Iterator<Item=char>	free-text	the text of a cell, and its letters
@@ -7754,3 +7748,81 @@ ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown.ti
 ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::figure() | ret | String	free-text	the title of a column of the source, or the words a formula reads for a figure
 ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::same_cells() | ret | bool	generic	predicate
 ambre-trame | src/logic/pivot/spoken.rs | crate::logic::pivot::spoken | Shown::title() | ret | &str	free-text	the title of a column of the source, or the words a formula reads for a figure
+ambre-core | src/id.rs | crate::id | <PivotColumn as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-core | src/id.rs | crate::id | <PivotValue as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | literal_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/commands.rs | crate::logic::commands | takes_figures() | ret | bool	generic	predicate
+ambre-trame | src/logic/document/pivot_keys.rs | crate::logic::document::pivot_keys | <PartWord as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/pivot_keys.rs | crate::logic::document::pivot_keys | <PivotKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | pivots_v21() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::is_quiet() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::restarted() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | Placed::numbers_in() | ret | impl Iterator<Item=f64>	math	figures a function adds up
+ambre-trame | src/logic/pivot/commands.rs | crate::logic::pivot::commands | rank_at() | ret | Option<f64>	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/commands.rs | crate::logic::pivot::commands | rank_at(at) | param | usize	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/commands.rs | crate::logic::pivot::commands | rank_at(ranks) | param | &[f64]	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/live.rs | crate::logic::pivot::live | TrameState::hold_grown() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/live.rs | crate::logic::pivot::live | TrameState::pivots_pending() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FIELDS_MAX | const | usize	generic	the most entries one document may hold
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FieldName::key() | ret | String	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FieldName::parse(key) | param | &str	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | FieldRecord.rank | field | f64	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | PIVOTS_MAX | const | usize	generic	the most entries one document may hold
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | ValueRecord.rank | field | f64	math	a fractional rank between two neighbours of a list
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | entries() | ret | impl Iterator<Item=(&str,&LoroValue)>	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | label_key() | ret | String	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/record.rs | crate::logic::pivot::record | label_of(text) | param | &str	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/pivot/settle.rs | crate::logic::pivot::settle | PivotTables::is_empty() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/views.rs | crate::logic::pivot::views | TrameState::pivot_title() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/pivot/write.rs | crate::logic::pivot::write | put_key(key) | param | &str	foreign-api	a key of a Loro map, as the document holds it
+ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::edit_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/event/refusal.rs | crate::message::event::refusal | a1() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotColumnView.title | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Boolean.0 | field | bool	generic	a truth value of a cell
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Error.0 | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Number.0 | field | u64	math	the bits of the number a label holds, so two labels compare
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabel::Text.0 | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/message/pivot.rs | crate::message::pivot | PivotLabelView.text | field | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | add_list(area) | param | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | entry_head(name) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | field_view(title) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | fields_area(title) | param | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | refocus(pressed) | param | StoredValue<Option<String>>	free-text	the name of the control that had the focus
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | setting(choices) | param | Vec<(T,&'static str)>	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | setting(name) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | text_button(class) | param | &'static str	generic	the class of the control
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | text_button(name) | param | impl Into<String>	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | title_of() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/chrome/pivot_panel.rs | crate::chrome::pivot_panel | value_view(title) | param | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/formula/placed.rs | crate::logic::formula::placed | FormulaEngine::is_unwatched() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/live.rs | crate::logic::pivot::live | TrameState::shows_pivots() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Face.word | field | Option<String>	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::heading() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::named_figure() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::word() | ret | Option<String>	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | TrameState::pivot_waits() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | month_name() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | month_name(month) | param | f64	math	the month as a formula reads it
+ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::face_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::face_text(text) | param | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::bar_text() | ret | String	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::bar_text(shown) | param | &str	free-text	a text of the sheet, as the reader sees it
+ambre-trame | src/ui/menu_layout.rs | crate::ui::menu_layout | SheetFilter::is_filtered() | ret | bool	generic	predicate
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Draft.cell | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Draft.source | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Msg::CellTyped.0 | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | Msg::SourceTyped.0 | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | named() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | read_cells(text) | param | &str	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | read_source(text) | param | &str	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | reference() | ret | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | State::shows() | ret | bool	generic	predicate
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | State::unread() | ret | Option<(String,Count<Cells>)>	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_form_state.rs | crate::ui::pivot_form_state | TypedSource.text | field | String	free-text	a cell or a range, as the user types it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | <PivotFigure as Named>::name() | ret | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | <PivotPart as Named>::name() | ret | &'static str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | is_bare() | ret | bool	generic	predicate
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | left_out() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | left_out(cell) | param | &str	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | orders() | ret | [(SortOrder,&'static str);2]	free-text	a text of the panel or of the table, as the reader sees it
+ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | stopped() | ret | Option<String>	free-text	a text of the panel or of the table, as the reader sees it

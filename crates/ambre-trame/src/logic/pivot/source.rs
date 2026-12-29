@@ -14,14 +14,7 @@ use crate::logic::document::{SheetIndex, Uid};
 use crate::logic::formula::engine::FormulaEngine;
 use crate::logic::formula::types::{CellBytecode, CellId, CellValue, EngineSheet};
 use crate::logic::hash::HashMap;
-
-/// Whether the rows filled just under a range count too.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(in crate::logic) enum Grows {
-    #[default]
-    No,
-    Under,
-}
+pub(in crate::logic) use crate::message::SourceGrows as Grows;
 
 /// The range a pivot table reads, its titles in the first row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +66,12 @@ impl Range {
         })
     }
 
-    fn is_blank(self, engine: &FormulaEngine, index: &SheetIndex, row: Pos<Row>) -> bool {
+    pub(super) fn is_blank(
+        self,
+        engine: &FormulaEngine,
+        index: &SheetIndex,
+        row: Pos<Row>,
+    ) -> bool {
         !self.cells_of(index, row).any(|cell| engine.is_filled(cell))
     }
 
@@ -157,6 +155,37 @@ impl Lines {
                 .map(|col| index.col_id(col))
                 .collect(),
         }
+    }
+}
+
+impl Lines {
+    /// The row `down` rows under the first one.
+    pub(super) fn row(&self, down: Len<Row>) -> Option<Uid> {
+        *self.rows.get(down.to_usize())?
+    }
+
+    /// Where the lines of `rect` stand in `index`, one block for each row,
+    /// when they left it.
+    pub(super) fn moved_to(&self, index: &SheetIndex, rect: Option<CellRect>) -> Vec<CellRect> {
+        let Some(rect) = rect.filter(|rect| *self != Self::of(*rect, index)) else {
+            return Vec::new();
+        };
+        let columns = self
+            .cols
+            .iter()
+            .flatten()
+            .filter_map(|uid| index.col_pos(uid));
+        let columns: Vec<Pos<Col>> = columns.collect();
+        let Some((first, last)) = columns.iter().min().zip(columns.iter().max()) else {
+            return Vec::new();
+        };
+        self.rows
+            .iter()
+            .take(rect.row_count().to_usize())
+            .flatten()
+            .filter_map(|uid| index.row_pos(uid))
+            .map(|row| CellRect::spanning(CellPos::new(row, *first), CellPos::new(row, *last)))
+            .collect()
     }
 }
 

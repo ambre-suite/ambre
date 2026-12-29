@@ -108,21 +108,28 @@ impl TrameState {
         let mut cells = Vec::new();
         for pos in self.selected_cells() {
             let raw = self.cell_source(pos);
+            // A figure of a pivot table leaves as its value, a title as its
+            // words.
+            let face = self.face_at(pos);
+            let raw = if raw.is_empty() {
+                let figure = match face.word {
+                    Some(word) => Some(CellValue::Text(word)),
+                    None => self.figure_at(pos),
+                };
+                figure.map_or_else(String::new, literal_text)
+            } else {
+                raw.into_string()
+            };
             if raw.is_empty() {
                 continue;
             }
-            let raw = raw.into_string();
             cells.push(ClipboardCell {
                 dr: pos.row.len_from(first.row),
                 dc: pos.col.len_from(first.col),
                 raw,
-                bold: Weight::from_bool(self.bold.contains(&pos)),
+                bold: Weight::from_bool(face.weight == Weight::Bold || self.bold.contains(&pos)),
                 italic: Slant::from_bool(self.italic.contains(&pos)),
-                style: self
-                    .styles
-                    .get(&pos)
-                    .cloned()
-                    .unwrap_or_else(|| self.style_base.clone()),
+                style: face.style,
             });
         }
         let payload = ClipboardPayload {
@@ -166,5 +173,19 @@ impl TrameState {
             self.styles.insert(pos, cell.style.clone());
         }
         let _ = self.write_cell_style(pos);
+    }
+}
+
+/// The text a cell stores to read as `value` again. A text that would read as
+/// a number or a formula stands behind the quote prefix.
+fn literal_text(value: CellValue) -> String {
+    match value {
+        CellValue::Text(text)
+            if text.starts_with(['=', ambre_xlsx::book::QUOTE_PREFIX])
+                || crate::logic::formula::types::finite_number(&text).is_some() =>
+        {
+            format!("{}{text}", ambre_xlsx::book::QUOTE_PREFIX)
+        }
+        value => value.to_display(),
     }
 }

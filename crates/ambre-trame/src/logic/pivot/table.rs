@@ -55,13 +55,14 @@ pub(in crate::logic) enum PivotCell {
     Figure(Measure),
     Label {
         label: Label,
+        column: Pos<SourceCol>,
         part: Part,
     },
     /// The word over or beside a total.
     Total,
     Value {
         value: CellShown,
-        share: Share,
+        measure: Measure,
     },
 }
 
@@ -81,13 +82,14 @@ impl PartialEq for CellShown {
     }
 }
 
-/// How a row or a column of the table looks under the styles of the user.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// How a cell of the table looks under the styles of the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::logic) enum Look {
     Body,
-    /// A group with others inside it.
-    Group,
+    /// The line of a group with others inside it, or the column of a total.
+    Strong,
     Header,
+    /// The line of the total.
     Total,
 }
 
@@ -209,19 +211,16 @@ impl PivotTable {
         let Some(line) = self.line(row) else {
             return Look::Header;
         };
-        let inner = self.settings.rows.len().last();
-        let of_row = match line.depth {
+        let over_others = line.depth != self.settings.rows.len().last();
+        let in_total_column = !self.settings.columns.is_empty()
+            && self
+                .figure_at(column)
+                .is_some_and(|(of, _)| of.labels.is_empty());
+        match line.depth {
             None => Look::Total,
-            Some(depth) if Some(depth) != inner => Look::Group,
+            Some(_) if over_others || in_total_column => Look::Strong,
             Some(_) => Look::Body,
-        };
-        let of_column = match self.figure_at(column) {
-            Some((of, _)) if of.labels.is_empty() && !self.settings.columns.is_empty() => {
-                Look::Total
-            }
-            _ => Look::Body,
-        };
-        of_row.max(of_column)
+        }
     }
 
     /// What the cell at `row`, `column` holds. Outside the table, nothing.
@@ -262,6 +261,7 @@ impl PivotTable {
             (Some(field), Some((of, Pos::ZERO))) => match of.labels.get(row.over_field()) {
                 Some(label) => PivotCell::Label {
                     label: label.clone(),
+                    column: field.column,
                     part: field.part,
                 },
                 None if row == Pos::ZERO => PivotCell::Total,
@@ -293,10 +293,11 @@ impl PivotTable {
         if column.over_field() != depth {
             return PivotCell::Blank;
         }
-        label_of(&self.rows, line.group, depth).map_or(PivotCell::Blank, |(label, part)| {
+        label_of(&self.rows, line.group, depth).map_or(PivotCell::Blank, |(label, field)| {
             PivotCell::Label {
                 label: label.clone(),
-                part,
+                column: field.column,
+                part: field.part,
             }
         })
     }
@@ -317,7 +318,7 @@ impl PivotTable {
                 };
                 Some(PivotCell::Value {
                     value: CellShown(value),
-                    share: measure.share,
+                    measure: *measure,
                 })
             })
             .unwrap_or(PivotCell::Blank)
@@ -352,10 +353,10 @@ impl OverField for Pos<TableCol> {
 
 /// The label of `group`, whose field stands at `depth`, and what it reads of
 /// its column.
-fn label_of(area: &Area, group: Pos<Group>, depth: Pos<FieldArea>) -> Option<(&Label, Part)> {
+fn label_of(area: &Area, group: Pos<Group>, depth: Pos<FieldArea>) -> Option<(&Label, Field)> {
     let field = area.fields.get(depth)?;
     let label = field.labels.get(area.nodes.get(group)?.label?)?;
-    Some((label, field.field.part))
+    Some((label, field.field))
 }
 
 /// Walk the groups of `area` from the outer to the inner, each before the

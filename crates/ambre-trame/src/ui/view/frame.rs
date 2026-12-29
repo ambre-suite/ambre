@@ -134,9 +134,21 @@ impl TrameView {
             {
                 tracing::error!("Trame: the outbox is full, the shown lines were not reported");
             }
+            self.told_language = ambre_commands::Locale::En;
             self.needs_full = true;
             self.pending_viewport
                 .coalesce(self.state.scroll_viewport_cmd());
+        }
+
+        // The words of a pivot table are written on the Logic thread, in the
+        // language the page shows now.
+        let language = ambre_commands::shown_locale();
+        if self.told_language != language
+            && self
+                .send_command_lossless(TrameCommand::SetLanguage { language })
+                .is_ok()
+        {
+            self.told_language = language;
         }
 
         // Flush the coalesced viewport request: at most one ScrollViewport per

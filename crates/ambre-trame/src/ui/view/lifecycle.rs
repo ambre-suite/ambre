@@ -147,6 +147,7 @@ impl TrameView {
             text_pass: TextPass::WithText,
             draw_stats: DrawStats::default(),
             initial_viewport_sent: false,
+            told_language: ambre_commands::Locale::En,
             window: WindowRead::Stale,
             stats_owed: false,
             pending_viewport: ViewportQueue::default(),

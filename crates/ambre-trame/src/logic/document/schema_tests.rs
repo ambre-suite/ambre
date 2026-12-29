@@ -1504,3 +1504,42 @@ fn a_version_19_build_refuses_a_version_20_workbook() {
         }
     );
 }
+
+/// `TRAME-438`: no build of version 20 stores a pivot table, so its workbook
+/// reads as it was, with none.
+#[test]
+fn a_version_20_workbook_reads_with_no_pivot_table() {
+    let mut old = TrameState::new();
+    old.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "4".to_owned());
+    let doc = LoroDoc::new();
+    doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 20_i64)
+        .expect("version 20");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 21 migrates it");
+    let cell = crate::CellPos::new(Pos::new(0), Pos::new(0));
+    assert_eq!(reader.cell_text(cell), "4");
+    assert!(reader.pivot_records(&reader.active_sheet).is_empty());
+}
+
+/// `TRAME-439`: a build of version 20 would show a blank where a pivot table
+/// stands, and a formula over it would read zero. It refuses the workbook
+/// whole.
+#[test]
+fn a_version_20_build_refuses_a_version_21_workbook() {
+    let bytes = TrameState::new().export_snapshot();
+    let version_20 = Version::<Schema>::new(20);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..19], version_20, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_20,
+        }
+    );
+}

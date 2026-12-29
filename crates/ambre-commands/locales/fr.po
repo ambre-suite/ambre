@@ -74,6 +74,10 @@ msgstr "Une page accepte des images PNG ou JPEG, et un document à la fois : Wor
 msgid "A decision of a flow chart"
 msgstr "Une décision d'un organigramme"
 
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "a pivot table needs a row of titles and rows under it"
+msgstr "un tableau croisé dynamique demande une ligne de titres et des lignes dessous"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "A preparation of a flow chart"
 msgstr "Une préparation d'un organigramme"
@@ -391,6 +395,18 @@ msgstr "Les formes du dessus couvrent celle du dessous : il ne resterait rien"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "there is nothing to sort: select two rows or more that hold data"
 msgstr "il n'y a rien à trier : sélectionnez au moins deux lignes qui contiennent des données"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "this cell belongs to a pivot table"
+msgstr "cette cellule appartient à un tableau croisé dynamique"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "this figure comes from {sheet}!{range}: change it there"
+msgstr "ce chiffre vient de {sheet}!{range} : modifiez-le là-bas"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "this sheet holds no more pivot tables: delete one first"
+msgstr "cette feuille ne tient plus de tableau croisé dynamique : supprimez-en un d’abord"
 
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Unite"
@@ -3312,6 +3328,10 @@ msgstr "Chaque membre du canal est notifié de ce message."
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Edit"
 msgstr "Modifier"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "{cell} holds no title: a pivot table names each column by its first row"
+msgstr "{cell} ne porte pas de titre : un tableau croisé dynamique nomme chaque colonne par sa première ligne"
 
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{range} is protected."
@@ -12911,3 +12931,213 @@ msgstr "L'année d'une date."
 
 msgid "Functions"
 msgstr "Fonctions"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "(empty)"
+msgstr "(vide)"
+
+msgid "Q{quarter}"
+msgstr "T{quarter}"
+
+msgid "{title} by year"
+msgstr "{title} par année"
+
+msgid "{title} by quarter"
+msgstr "{title} par trimestre"
+
+msgid "{title} by month"
+msgstr "{title} par mois"
+
+msgid "{title} by day"
+msgstr "{title} par jour"
+
+msgid "Sum of {title}"
+msgstr "Somme de {title}"
+
+msgid "Count of {title}"
+msgstr "Nombre de {title}"
+
+msgid "Average of {title}"
+msgstr "Moyenne de {title}"
+
+msgid "Smallest of {title}"
+msgstr "Minimum de {title}"
+
+msgid "Largest of {title}"
+msgstr "Maximum de {title}"
+
+msgid "Sum of {title}, share"
+msgstr "Somme de {title}, part"
+
+msgid "Count of {title}, share"
+msgstr "Nombre de {title}, part"
+
+msgid "Average of {title}, share"
+msgstr "Moyenne de {title}, part"
+
+msgid "Smallest of {title}, share"
+msgstr "Minimum de {title}, part"
+
+msgid "Largest of {title}, share"
+msgstr "Maximum de {title}, part"
+
+msgid "Pivot table"
+msgstr "Tableau croisé"
+
+msgctxt "pivot"
+msgid "Sum"
+msgstr "Somme"
+
+msgctxt "pivot"
+msgid "Count"
+msgstr "Nombre"
+
+msgctxt "pivot"
+msgid "Average"
+msgstr "Moyenne"
+
+msgctxt "pivot"
+msgid "Smallest"
+msgstr "Plus petit"
+
+msgctxt "pivot"
+msgid "Largest"
+msgstr "Plus grand"
+
+msgctxt "pivot"
+msgid "Month"
+msgstr "Mois"
+
+msgctxt "pivot"
+msgid "Quarter"
+msgstr "Trimestre"
+
+msgctxt "pivot"
+msgid "Year"
+msgstr "Année"
+
+msgctxt "pivot"
+msgid "Each date"
+msgstr "Chaque date"
+
+msgctxt "pivot"
+msgid "Rows"
+msgstr "Lignes"
+
+msgctxt "pivot"
+msgid "Columns"
+msgstr "Colonnes"
+
+msgctxt "pivot"
+msgid "Values"
+msgstr "Valeurs"
+
+msgctxt "pivot"
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Insert a pivot table"
+msgstr "Insérer un tableau croisé dynamique"
+
+msgid "Totals"
+msgstr "Totaux"
+
+msgid "A to Z"
+msgstr "De A à Z"
+
+msgid "Z to A"
+msgstr "De Z à A"
+
+msgid "Smallest first"
+msgstr "Du plus petit au plus grand"
+
+msgid "Largest first"
+msgstr "Du plus grand au plus petit"
+
+msgid "Oldest first"
+msgstr "Du plus ancien au plus récent"
+
+msgid "Newest first"
+msgstr "Du plus récent au plus ancien"
+
+msgid "{cell} is in the way. The table needs {needs}. Move that cell, or empty it, and the table comes back."
+msgstr "{cell} gêne. Le tableau a besoin de {needs}. Déplacez cette cellule, ou videz-la, et le tableau revient."
+
+msgid "The merged cells at {cell} are in the way. The table needs {needs}. Unmerge them, and the table comes back."
+msgstr "Les cellules fusionnées en {cell} gênent. Le tableau a besoin de {needs}. Défusionnez-les, et le tableau revient."
+
+msgid "Another pivot table is in the way at {cell}. This one needs {needs}. Delete one of them, and the other comes back."
+msgstr "Un autre tableau croisé dynamique gêne en {cell}. Celui-ci a besoin de {needs}. Supprimez l'un des deux, et l'autre revient."
+
+msgid "The table asks for more cells than it may have. Take a column out of it, or filter one."
+msgstr "Le tableau demande plus de cellules qu'il ne peut en avoir. Retirez-lui une colonne, ou filtrez-en une."
+
+msgid "The table would read its own cells. Give it another source."
+msgstr "Le tableau lirait ses propres cellules. Donnez-lui une autre source."
+
+msgid "The cells it reads are gone. Give it another source."
+msgstr "Les cellules qu'il lit n'existent plus. Donnez-lui une autre source."
+
+msgid "{cell} is a text. It is left out of the figures."
+msgstr "{cell} est un texte. Il ne compte pas dans les chiffres."
+
+msgid "These cells do not exist. Write them as Orders!A1:F13."
+msgstr "Ces cellules n'existent pas. Écrivez-les comme Commandes!A1:F13."
+
+msgid "This cell does not exist. Write it as H1."
+msgstr "Cette cellule n'existe pas. Écrivez-la comme H1."
+
+msgid "Taken from the filled cells around yours. Its first row names the columns. A row typed just under it counts too."
+msgstr "Prise dans les cellules remplies autour de la vôtre. Sa première ligne nomme les colonnes. Une ligne saisie juste en dessous compte aussi."
+
+msgid "Its first row names the columns. The table reads these cells alone."
+msgstr "Sa première ligne nomme les colonnes. Le tableau ne lit que ces cellules."
+
+msgid "On a new sheet"
+msgstr "Sur une nouvelle feuille"
+
+msgid "At a cell"
+msgstr "À partir d'une cellule"
+
+msgid "Empty {cell}"
+msgstr "Vider {cell}"
+
+msgid "Start with a column under Rows, then one under Values."
+msgstr "Commencez par une colonne sous Lignes, puis une sous Valeurs."
+
+msgid "Delete the pivot table"
+msgstr "Supprimer le tableau croisé dynamique"
+
+msgid "Add a column to {area}"
+msgstr "Ajouter une colonne à {area}"
+
+msgid "Add a column of the source"
+msgstr "Ajouter une colonne de la source"
+
+msgid "Move {name} down"
+msgstr "Descendre {name}"
+
+msgid "Remove {name}"
+msgstr "Retirer {name}"
+
+msgid "Group {name} by"
+msgstr "Grouper {name} par"
+
+msgid "Order of {name}"
+msgstr "Ordre de {name}"
+
+msgid "Figure of {name}"
+msgstr "Chiffre de {name}"
+
+msgid "As a share of the total"
+msgstr "En part du total"
+
+msgid "Remove the filter on {name}"
+msgstr "Retirer le filtre sur {name}"
+
+msgid "{cell} is a text. It is left out of the figures, with {count} more."
+msgid_plural "{cell} is a text. It is left out of the figures, with {count} more."
+msgstr[0] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autre."
+msgstr[1] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autres."

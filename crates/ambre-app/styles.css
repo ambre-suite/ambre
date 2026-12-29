@@ -5493,6 +5493,56 @@ button.ambre-code-name:focus-visible {
 }
 
 
+/* The pivot table section: each area under its title, each entry in its own
+   frame, and the texts of what stops the table (`PIVOT-022`). */
+.ambre-trame-pivot {
+    gap: var(--space-3);
+}
+
+.ambre-trame-pivot-area {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-trame-pivot-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.ambre-trame-pivot-warn {
+    margin: 0;
+    padding: 0 0 0 var(--space-4);
+    border-left: 3px solid var(--accent);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    white-space: normal;
+}
+
+/* A column of many labels scrolls in its own frame. */
+.ambre-trame-pivot-labels {
+    display: grid;
+    gap: var(--space-2);
+    max-height: 14rem;
+    overflow-y: auto;
+}
+
+.ambre-trame-pivot-ends {
+    display: flex;
+    gap: var(--space-3);
+}
+
+.ambre-trame-pivot button.ambre-btn-primary,
+.ambre-trame-pivot button.ambre-btn-secondary {
+    padding: var(--space-2) var(--space-5);
+    font-family: inherit;
+    font-size: var(--font-small);
+}
+
 /* The eight kinds of a chart, in two rows of four over both columns
    (`TRAME-UI-332`). */
 .ambre-trame-kinds {

@@ -5,16 +5,14 @@
 // Submodule of `logic`, so it reaches the private fields/helpers of the parent
 // module through the `use super::*` glob.
 
-use super::cells::SheetLines;
 use super::find::Replacement;
+use super::pivot::After;
 use super::structural::InsertSide;
 use super::*;
 use crate::logic::formula::rename::Renaming;
-use crate::message::{FrozenView, TrameExport, TrameImport};
+use crate::message::{TrameExport, TrameImport};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
-use ambre_core::Flag as _;
 use ambre_core::HistoryStep;
-use ambre_core::index::Pos;
 
 impl TrameState {
     /// Handle a UI command and return a typed outcome.
@@ -33,12 +31,31 @@ impl TrameState {
         if let Some(refusal) = self.shut_out(&cmd) {
             return refusal;
         }
+        if let Some(refusal) = self.shut_by_pivot(&cmd) {
+            return refusal;
+        }
+        if takes_figures(&cmd) {
+            self.settle_whole_pivots();
+        }
+        let steps_back = matches!(cmd, TrameCommand::Undo | TrameCommand::Redo);
         let before = self.before_own_edit();
+        let sent = self.last_exported_vv.clone();
         let mut outcome = self.run_command(cmd);
         // The undo state stays the last event of an answer.
         let undo = outcome
             .display
             .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
+        let after = if outcome.update.is_some() && !steps_back {
+            After::OwnEdit
+        } else {
+            After::Other
+        };
+        self.follow_pivots(&mut outcome.display, after);
+        // What the tables wrote after the command leaves with it.
+        if after == After::OwnEdit && self.doc.oplog_vv() != self.last_exported_vv {
+            self.last_exported_vv = sent;
+            outcome.update = self.flush_delta();
+        }
         self.tell_floating(&mut outcome.display);
         outcome.display.extend(undo);
         self.after_own_edit(before, &mut outcome.display);
@@ -351,6 +368,7 @@ impl TrameState {
             }
             TrameCommand::DeleteComment { thread } => self.delete_comment(&thread),
             TrameCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
+            TrameCommand::SetLanguage { language } => self.set_language(language),
             TrameCommand::MoveSheet { sheet_id, to_index } => self.move_sheet(&sheet_id, to_index),
             TrameCommand::DeleteSheet { sheet_id } => self.delete_sheet(&sheet_id),
             TrameCommand::SetSheetVisibility {
@@ -361,6 +379,9 @@ impl TrameState {
             // cell / active sheet (`trame-shared-filter`), like the sorts above.
             TrameCommand::RequestActiveColumnValues => self.active_column_values(),
             TrameCommand::RequestSortRange => self.sort_range_query(),
+            TrameCommand::Pivot { write } => self.write_pivot(write),
+            TrameCommand::RequestPivotSource => self.propose_pivot_source(),
+            TrameCommand::RequestPivotLabels { id, column } => self.pivot_labels(&id, &column),
             TrameCommand::RequestUsedRange => self.used_range_query(),
             TrameCommand::RequestColumnContent { col } => self.column_content(col),
             TrameCommand::RequestSelectionStats => self.selection_stats(),
@@ -622,162 +643,17 @@ impl TrameState {
     }
 }
 
-impl TrameState {
-    /// The display cells of `window`, as the viewport serves them: computed
-    /// text through its number format, the raw text, and the resolved style.
-    /// The formula cache must be current.
-    /// The frozen pane of the active sheet for an answer over `window`. The
-    /// cells of each frozen band outside the window join `cells`, so a band
-    /// stays on screen however far the window scrolls (`TRAME-UI-192`). The
-    /// sizes of the frozen lines before the window ride with the pane.
-    fn frozen_view(&self, window: CellRect, cells: &mut Vec<DisplayCell>) -> FrozenView {
-        let pane = self.frozen_pane(&self.active_sheet);
-        let (first, last) = (window.top_left, window.bottom_right);
-        // The frozen lines the window does not already hold.
-        let rows_before = pane.rows.min(first.row.len_from(Pos::<Row>::ZERO));
-        let cols_before = pane.cols.min(first.col.len_from(Pos::<Col>::ZERO));
-        let band = |top: CellPos, rows: Option<Pos<Row>>, cols: Option<Pos<Col>>| {
-            Some(CellRect::spanning(top, CellPos::new(rows?, cols?)))
-        };
-        let origin = CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::ZERO);
-        let bands = [
-            band(
-                CellPos::new(Pos::<Row>::ZERO, first.col),
-                rows_before.last(),
-                Some(last.col),
-            ),
-            band(
-                CellPos::new(first.row, Pos::<Col>::ZERO),
-                Some(last.row),
-                cols_before.last(),
-            ),
-            band(origin, rows_before.last(), cols_before.last()),
-        ];
-        for rect in bands.into_iter().flatten() {
-            cells.extend(self.pack_cells(rect));
-        }
-        FrozenView {
-            pane,
-            row_heights: rows_before
-                .span()
-                .into_iter()
-                .map(|r| self.row_height(r))
-                .collect(),
-            col_widths: cols_before
-                .span()
-                .into_iter()
-                .map(|c| self.col_width(c))
-                .collect(),
-        }
-    }
-
-    pub(super) fn pack_cells(&self, window: CellRect) -> Vec<DisplayCell> {
-        let mut cells = Vec::with_capacity(
-            window.row_count().get() as usize * window.col_count().get() as usize,
-        );
-        // One set of sheet layouts for the whole window: a cross-sheet formula
-        // builds its sheet's index once, not once per cell.
-        let lines = self.sheet_lines();
-        // The forms this reader sees, read once for the window.
-        let forms = self.shown_forms();
-        // The link map, reached once for the window (`trame-cell-links`).
-        let links = self.links_map(&self.active_sheet);
-        // The conditional formats that meet the window, each parsed once.
-        let conditions = self.cond_tests(window);
-
-        for at in window.cells() {
-            let CellPos { row, col } = at;
-            // A merge master carries its span; a covered cell renders
-            // blank (swallowed by the master). Both flag `is_merged`.
-            let merge_span = self
-                .merges
-                .get(&at)
-                .map(|&end| CellRect::spanning(at, end).extent());
-            let is_covered = self.covered.contains(&at);
-            let style = self
-                .styles
-                .get(&at)
-                .cloned()
-                .unwrap_or_else(|| self.style_base.clone());
-            let text = if is_covered {
-                String::new()
-            } else {
-                // Apply the cell's number format to its computed value
-                // (`trame-number-formats`): a `General` cell is verbatim.
-                self.format_display(at, self.cell_text(at), &style, &forms)
-            };
-            // A matching rule overrides the stored style at display time
-            // alone (`TRAME-FEAT-018`, `TRAME-FEAT-028`).
-            let condition = (!is_covered)
-                .then(|| conditions.style_at(at, &text))
-                .flatten();
-            let bar = condition.and_then(|painted| painted.bar);
-            let condition = condition.map(|painted| painted.style);
-            let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
-            let kind = CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at));
-            cells.push(DisplayCell {
-                row,
-                col,
-                text,
-                raw: self.edit_text(at, &lines),
-                bold: Weight::from_bool(bold),
-                italic: Slant::from_bool(self.italic.contains(&at)),
-                underline: style.underline,
-                strikethrough: style.strikethrough,
-                h_align: style.h_align,
-                numeric: kind,
-                overwide: style.format.overwide(kind),
-                v_align: style.v_align,
-                wrap: style.wrap,
-                fg: condition.and_then(|c| c.fg).or(style.fg),
-                bg: condition.and_then(|c| c.bg).or(style.bg),
-                bar,
-                font: style.font.clone(),
-                size: style.size,
-                borders: style.borders,
-                is_merged: Merge::from_bool(merge_span.is_some() || is_covered),
-                merge_span,
-                is_filtered: RowFilter::from_bool(self.hidden_rows.contains(&row)),
-                link: if is_covered {
-                    None
-                } else {
-                    Self::link_in(&links, &self.index, at)
-                },
-            });
-        }
-        cells
-    }
-
-    /// The text an editor opens on at `at`. A cell a merge covers holds none.
-    ///
-    /// It takes the positions back from the stored lines, and the cross-sheet
-    /// qualifiers from the stable id to the display name (`TRAME-228`,
-    /// `trame-sheets`).
-    pub(super) fn edit_text(&self, at: CellPos, lines: &SheetLines<'_>) -> String {
-        if self.covered.contains(&at) {
-            return String::new();
-        }
-        self.edit_bar_text(self.formula_display(&self.cell_raw(at), &self.active_sheet, lines))
-            .into_string()
-    }
-
-    /// Every non-empty cell of grid column `col`, all rows, for an auto-fit
-    /// (`TRAME-UI-128`). The viewport cache holds only the loaded window, so the
-    /// canvas cannot measure a column whose content lies outside it.
-    pub(super) fn column_content(&mut self, col: Pos<Col>) -> TrameOutcome {
-        let indices = self.engine_indices();
-        self.engine.compute_all_dirty(&indices);
-        let cells = match Row::len(&self.index).last() {
-            None => Vec::new(),
-            Some(last) => self
-                .pack_cells(CellRect::spanning(
-                    CellPos::new(Pos::<Row>::ZERO, col),
-                    CellPos::new(last, col),
-                ))
-                .into_iter()
-                .filter(|cell| !cell.text.is_empty())
-                .collect(),
-        };
-        TrameOutcome::display_only(vec![TrameEvent::ColumnContent { col, cells }])
-    }
+/// Whether `cmd` takes the figures of a pivot table away, or acts on them, so
+/// each one is worked out before it runs (`PIVOT-018`).
+const fn takes_figures(cmd: &TrameCommand) -> bool {
+    matches!(
+        cmd,
+        TrameCommand::CopyRange(_)
+            | TrameCommand::CutRange(_)
+            | TrameCommand::FindNext { .. }
+            | TrameCommand::ReplaceAll { .. }
+            | TrameCommand::ReplaceOne { .. }
+            | TrameCommand::ApplyFilterToActiveColumn { .. }
+            | TrameCommand::Interop(_)
+    )
 }

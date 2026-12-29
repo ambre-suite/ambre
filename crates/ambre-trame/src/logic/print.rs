@@ -408,6 +408,7 @@ impl TrameState {
     /// (`TRAME-IO-075`), and [`StopCause::PastBound`] when it would cut into
     /// more than the page bound (`TRAME-IO-108`).
     pub fn print_start(&mut self, options: PdfExport) -> Result<(), StopCause> {
+        self.settle_whole_pivots();
         let Some(used) = self.print_extent() else {
             return Err(StopCause::NothingToConvert);
         };

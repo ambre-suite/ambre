@@ -203,13 +203,14 @@ fn note_purged(root: SheetRoot, sheet: Id<Sheet>, keys: &[KeyChange<'_>], import
 /// Place one container change in the note.
 fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
     let ContainerID::Root { name, .. } = change.target else {
-        // The threads of a sheet and the objects that float over it are the
-        // only nested containers of the workbook. Any other a peer wrote.
+        // The threads of a sheet, the objects that float over it and its
+        // pivot tables are the only nested containers of the workbook. Any
+        // other a peer wrote.
         match nested_root(change) {
             Some((SheetRoot::Comments, sheet)) => {
                 imported.comments.insert(sheet);
             }
-            Some((SheetRoot::Floating, _)) => {}
+            Some((SheetRoot::Floating | SheetRoot::Pivots, _)) => {}
             _ => imported.reach = Reach::Whole,
         }
         return;
@@ -273,9 +274,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         SheetRoot::Validations | SheetRoot::Protections => {
             imported.rules.insert(sheet);
         }
-        // The tail reads the objects of the sheet again when the workbook
-        // moved.
-        SheetRoot::Floating => {}
+        // The tail reads the objects of the sheet and the pivot tables again
+        // when the workbook moved.
+        SheetRoot::Floating | SheetRoot::Pivots => {}
         // No cache holds a saved view: the tail lists them again.
         SheetRoot::FilterViews => {
             imported.views.insert(sheet);

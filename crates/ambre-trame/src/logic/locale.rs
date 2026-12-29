@@ -92,6 +92,17 @@ impl TrameState {
         self.reader = reader;
     }
 
+    /// Hold the language of the interface, and repaint the words of the pivot
+    /// tables.
+    pub(super) fn set_language(&mut self, language: ambre_commands::Locale) -> TrameOutcome {
+        let moved = std::mem::replace(&mut self.language, language) != language;
+        TrameOutcome::display_only(if moved && self.shows_pivots() {
+            vec![TrameEvent::DataReset]
+        } else {
+            Vec::new()
+        })
+    }
+
     /// Hold the reader's half and repaint: nothing is written
     /// (`LOCALE-017`).
     pub(super) fn set_reader_locale(&mut self, reader: ReaderLocale) -> TrameOutcome {

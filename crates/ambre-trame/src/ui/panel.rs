@@ -100,6 +100,10 @@ pub const VALIDATION_ON_INVALID: StaticKey<Properties> =
 pub const COND_FORMAT_RULES: StaticKey<Properties> = StaticKey::new("trame.data.cond_formats");
 /// A new conditional format: its condition, its values and its style.
 pub const COND_FORMAT_NEW: StaticKey<Properties> = StaticKey::new("trame.data.cond_format_new");
+/// What the pivot table under the active cell groups and works out.
+pub const PIVOT_SETTINGS: StaticKey<Properties> = StaticKey::new("trame.pivot.settings");
+/// Whether a pivot table shows its subtotals and its totals.
+pub const PIVOT_TOTALS: StaticKey<Properties> = StaticKey::new("trame.pivot.totals");
 /// The protections of the sheet, one line each (`TRAME-UI-308`).
 pub const PROTECTIONS_LISTED: StaticKey<Properties> = StaticKey::new("trame.data.protections");
 /// The names of the workbook, one line each (`TRAME-UI-313`).
@@ -162,10 +166,15 @@ properties! {
     VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
     COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
     COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");
+    PIVOT_SETTINGS: PIVOT_SETTINGS, words!("Pivot table");
+    PIVOT_TOTALS: PIVOT_TOTALS, words!("Totals");
     PROTECTIONS_LISTED: PROTECTIONS_LISTED, words!("Protected cells");
     NAMES_LISTED: NAMES_LISTED, words!("Names");
     FILTER_VIEWS: FILTER_VIEWS, words!("Filter views");
 }
+
+/// The pivot table under the active cell, or the one being made.
+pub const PIVOT: StaticKey<PanelSections> = StaticKey::new("trame.pivot");
 
 /// The validation of the selection: its range, its kind and its behaviour.
 pub const VALIDATION: StaticKey<PanelSections> = StaticKey::new("trame.validation");
@@ -189,7 +198,8 @@ pub const ADD_ROW: StaticKey<PanelSections> = StaticKey::new("trame.add");
 /// conditional formats, the protections, the names and the comments show only over what
 /// they edit, or once opened (`crate::ui::data_tools::sections`). The "+" row that opens
 /// them sits before the sheet.
-pub const SECTIONS: [StaticKey<PanelSections>; 11] = [
+pub const SECTIONS: [StaticKey<PanelSections>; 12] = [
+    PIVOT,
     NUMBER,
     CELL,
     ROWS_COLS,

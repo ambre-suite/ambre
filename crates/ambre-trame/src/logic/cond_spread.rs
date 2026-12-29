@@ -10,6 +10,7 @@
 
 use super::hash::HashMap;
 use super::*;
+use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::engine::EngineRevision;
 use crate::message::{CellBar, CondFormatKind, CondStyle, Percent, Ranks, Weight};
 use ambre_core::id::CondFormat;
@@ -266,7 +267,7 @@ impl TrameState {
     /// sheet. Never inlined: the budget of the pass counts in it by name.
     #[inline(never)]
     fn pass_over(&self, rule: &super::cond_formats::Conditional) -> Option<Spread> {
-        let used = self.index.used_range()?;
+        let used = self.used_range()?;
         if !rule.rect.overlaps(used) {
             return None;
         }
@@ -275,9 +276,10 @@ impl TrameState {
             rule.rect.bottom_right.col.min(used.bottom_right.col),
         );
         let read = CellRect::spanning(rule.rect.top_left, last);
-        let numbers = self
+        let mut numbers = self
             .engine
             .numbers(read.cells().map(|at| self.active_cell_id(at)));
+        numbers.extend(self.engine.placed.numbers_in(ACTIVE_SHEET, read));
         Spread::of(&rule.rule, numbers)
     }
 }

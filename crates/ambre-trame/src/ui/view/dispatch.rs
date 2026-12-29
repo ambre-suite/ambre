@@ -320,6 +320,9 @@ impl TrameView {
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
             | TrameEvent::CellList { .. }
+            | TrameEvent::Pivots(_)
+            | TrameEvent::PivotLabels(_)
+            | TrameEvent::PivotProposed(_)
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
             | TrameEvent::ProtectionDenied { .. }

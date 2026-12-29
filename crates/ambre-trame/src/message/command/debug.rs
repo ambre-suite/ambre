@@ -177,6 +177,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::SetPageSetup { sheet_id, patch } => fields!("SetPageSetup", sheet_id, patch),
             Self::Freeze(intent) => f.debug_tuple("Freeze").field(intent).finish(),
             Self::SetReaderLocale { reader } => fields!("SetReaderLocale", reader),
+            Self::SetLanguage { language } => fields!("SetLanguage", language),
             Self::MoveSheet { sheet_id, to_index } => fields!("MoveSheet", sheet_id, to_index),
             Self::DeleteSheet { sheet_id } => fields!("DeleteSheet", sheet_id),
             Self::SetSheetVisibility {
@@ -238,6 +239,9 @@ impl std::fmt::Debug for TrameCommand {
                 .field("sheet_id", sheet_id)
                 .field("write", write)
                 .finish(),
+            Self::Pivot { write } => fields!("Pivot", write),
+            Self::RequestPivotSource => f.write_str("RequestPivotSource"),
+            Self::RequestPivotLabels { id, column } => fields!("RequestPivotLabels", id, column),
             Self::Protection(write) => f.debug_tuple("Protection").field(write).finish(),
             Self::AddComment { text, now } => f
                 .debug_struct("AddComment")

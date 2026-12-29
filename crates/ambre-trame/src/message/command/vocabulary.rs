@@ -506,6 +506,10 @@ pub enum TrameCommand {
         reader: ambre_client_core::ReaderLocale,
     },
 
+    /// The language of the interface, which the words of a pivot table show
+    /// in. Local view state: nothing is written.
+    SetLanguage { language: ambre_commands::Locale },
+
     /// Move `sheet_id` to position `to_index` in the tab strip (one
     /// `LoroMovableList` move op). Pure presentation: never touches a reference
     /// (`trame-sheets`). A no-op if the id is unknown or already at that position.
@@ -662,6 +666,20 @@ pub enum TrameCommand {
         /// The sheet the user sees.
         sheet_id: Id<Sheet>,
         write: crate::message::FloatingWrite,
+    },
+
+    /// Make, set or delete a pivot table (`trame-pivot-tables`). Undoable.
+    Pivot { write: crate::message::PivotWrite },
+
+    /// The source the form of a new pivot table starts from, replied as a
+    /// [`TrameEvent::PivotProposed`](super::super::TrameEvent::PivotProposed). Read-only.
+    RequestPivotSource,
+
+    /// The labels of one column of a pivot table, replied as a
+    /// [`TrameEvent::PivotLabels`](super::super::TrameEvent::PivotLabels). Read-only.
+    RequestPivotLabels {
+        id: Id<ambre_core::id::Pivot>,
+        column: Id<ambre_core::id::PivotColumn>,
     },
 
     /// Open a thread on the active cell, seeded with a first reply holding

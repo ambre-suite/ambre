@@ -174,6 +174,11 @@ impl std::fmt::Debug for TrameEvent {
                 .field("changed", &sheet.changed.len())
                 .field("made", &sheet.made)
                 .finish(),
+            // The titles and the labels are document content, and their types
+            // print none.
+            Self::Pivots(sheet) => f.debug_tuple("Pivots").field(sheet).finish(),
+            Self::PivotLabels(labels) => f.debug_tuple("PivotLabels").field(labels).finish(),
+            Self::PivotProposed(source) => f.debug_tuple("PivotProposed").field(source).finish(),
             Self::FilterViews {
                 sheet_id,
                 views,

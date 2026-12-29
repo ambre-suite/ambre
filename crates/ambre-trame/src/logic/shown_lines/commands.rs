@@ -6,7 +6,8 @@ use super::layouts::{Held, Named};
 use super::order::OrderNow;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{
-    Filled, FloatingWrite, ProtectionWrite, TrameCommand, TrameEvent, ViewCriterion,
+    Filled, FloatingWrite, PivotPlace, PivotWrite, ProtectionWrite, TrameCommand, TrameEvent,
+    ViewCriterion,
 };
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::id::{Id, Sheet};
@@ -156,6 +157,22 @@ impl Then<'_> {
                 // The rest names the object and its series by their ids.
                 _ => Some(()),
             },
+            C::Pivot { write } => {
+                if let PivotWrite::Make { source, .. } | PivotWrite::Source { source, .. } = write
+                    && self.here(&source.sheet)
+                {
+                    self.rect(&mut source.range)?;
+                }
+                if let PivotWrite::Make {
+                    place: PivotPlace::At(sheet, at),
+                    ..
+                } = write
+                    && self.here(sheet)
+                {
+                    self.cell(at)?;
+                }
+                Some(())
+            }
             C::SaveFilterView {
                 sheet_id,
                 criterion: Some(criterion),
@@ -224,6 +241,8 @@ impl Then<'_> {
             | C::RequestActiveColumnValues
             | C::RequestSelectionStats
             | C::RequestSortRange
+            | C::RequestPivotSource
+            | C::RequestPivotLabels { .. }
             | C::RequestUsedRange
             | C::RequestDataRules { .. }
             | C::RequestCellList
@@ -245,6 +264,7 @@ impl Then<'_> {
             | C::SetSheetVisibility { .. }
             | C::SetDocumentLocale { .. }
             | C::SetReaderLocale { .. }
+            | C::SetLanguage { .. }
             | C::SetPageSetup { .. }
             | C::Interop(_)
             | C::ReplyComment { .. }
