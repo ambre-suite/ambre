@@ -2051,7 +2051,7 @@ button.ambre-code-name:focus-visible {
 /* The name of a section stands in the gutter over its first page. */
 .ambre-prose-section-name {
     position: absolute;
-    color: var(--text-muted);
+    color: var(--text-dim);
     font-size: var(--font-xs);
     white-space: nowrap;
 }
@@ -4042,7 +4042,7 @@ button.ambre-code-name:focus-visible {
 /* The `+` lies over the right end of the head, past the count of the hidden
    entries. */
 .murmure-section-head:has(> .murmure-section-add) > .murmure-section-title {
-    padding-right: calc(20px + 2 * var(--space-3));
+    padding-right: calc(var(--space-10) + 2 * var(--space-3));
 }
 
 .murmure-section-title:hover {
