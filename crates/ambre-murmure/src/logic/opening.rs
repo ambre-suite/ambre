@@ -272,6 +272,10 @@ impl OpeningChannel {
         if !self.awaiting.is_empty() {
             return Ok(Opening::Waiting);
         }
+        let named = self.named_since()?;
+        if !named.is_empty() {
+            return Ok(Opening::OpenSegments(named));
+        }
         let meta = self
             .meta
             .take()
@@ -284,6 +288,35 @@ impl OpeningChannel {
             self.blank,
         )?;
         Ok(Opening::Open(Box::new(state)))
+    }
+
+    /// Expect the live segments `meta` names now and did not name at first.
+    /// A member closes the active segment while this client opens it: the
+    /// channel waits for the successor (`MURMURE-1022`). A closing segment
+    /// given up is not asked for again.
+    fn named_since(&mut self) -> Result<Vec<Id<Segment>>, MurmureError> {
+        let meta = self
+            .meta
+            .as_ref()
+            .ok_or(MurmureError::NotHeld(self.meta_id))?;
+        let live = live_segments(meta, self.channel_id)?;
+        let given_up = std::mem::replace(
+            &mut self.closing,
+            live.closing.map(|segment| segment.document_id()),
+        );
+        let named: Vec<Id<Segment>> = [Some(live.active), live.closing]
+            .into_iter()
+            .flatten()
+            .filter(|segment| {
+                let id = segment.document_id();
+                !self.payloads.contains_key(&id) && given_up != Some(id)
+            })
+            .collect();
+        for segment in &named {
+            self.payloads.insert(segment.document_id(), Vec::new());
+            self.awaiting.insert(segment.document_id());
+        }
+        Ok(named)
     }
 
     /// Note that the relay holds nothing of the segment `document_id`. This

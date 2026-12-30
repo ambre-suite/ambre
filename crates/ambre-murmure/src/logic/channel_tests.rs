@@ -1266,6 +1266,65 @@ fn a_meta_delta_during_the_opening_reaches_the_open_channel() {
     );
 }
 
+/// Holds `MURMURE-1022`: a member closes the active segment while a client
+/// opens the channel. The opening asks for the successor, then opens on it.
+#[test]
+fn a_segment_opened_during_the_opening_is_asked_for() {
+    let stored = stored_channel();
+    let mut opening = OpeningChannel::new(stored.channel, stored.meta_id);
+    let meta_id = stored.meta_id.document_id();
+    assert_eq!(
+        opening.receive(meta_id, (&stored.meta).into()),
+        Receipt::Kept
+    );
+    let _ = opening.ready(meta_id).expect("meta");
+
+    let editor = LoroDoc::new();
+    editor.import(stored.meta.as_bytes()).expect("import");
+    let before = editor.oplog_vv();
+    let next = Id::<Segment>::mint();
+    crate::logic::document::schema::root_list(&editor, Root::Segments)
+        .delete(1, 2)
+        .expect("delete");
+    for (id, state) in [
+        (stored.closing_id, SegmentState::Final),
+        (stored.active_id, SegmentState::Closing),
+        (next, SegmentState::Active),
+    ] {
+        push_segment_entry(&editor, id, NOW, state).expect("entry");
+    }
+    editor.commit();
+    let delta =
+        Payload::<DeltaBytes>::new(editor.export(ExportMode::updates(&before)).expect("delta"));
+    assert_eq!(opening.receive(meta_id, (&delta).into()), Receipt::Kept);
+
+    for id in [stored.closing_id, stored.active_id] {
+        assert_eq!(
+            opening.receive(id.document_id(), (&stored.segments[&id]).into()),
+            Receipt::Kept
+        );
+    }
+    assert!(matches!(
+        opening.ready(stored.closing_id.document_id()),
+        Ok(Opening::Waiting)
+    ));
+    let Ok(Opening::OpenSegments(asked)) = opening.ready(stored.active_id.document_id()) else {
+        panic!("the opening asks for the successor");
+    };
+    assert_eq!(asked, [next]);
+    let bytes = snapshot(&segment_doc(stored.channel));
+    assert_eq!(
+        opening.receive(next.document_id(), (&bytes).into()),
+        Receipt::Kept
+    );
+    let Ok(Opening::Open(state)) = opening.ready(next.document_id()) else {
+        panic!("the successor opens the channel");
+    };
+    assert_eq!(state.active_id(), next);
+    assert_eq!(state.closing_id(), Some(stored.active_id));
+    assert!(!state.holds(stored.closing_id.document_id()));
+}
+
 #[test]
 fn a_meta_of_another_channel_ends_the_opening() {
     let stored = stored_channel();
