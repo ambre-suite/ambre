@@ -12,7 +12,7 @@ use ambre_client_core::number_pattern::DateParts;
 use ambre_commands::trf;
 use ambre_core::hash::HashMap;
 use ambre_core::id::{ChartLine, Element, Id};
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Bounded, Flag as _, Validated};
 
 use super::chart_panel::ShownChart;
@@ -234,7 +234,12 @@ impl State {
         let (Some(row), Some(column)) = spot else {
             return Vec::new();
         };
-        let cell = read_cell(&draft.text, chart, row, column);
+        let cell = read_cell(
+            &draft.text,
+            chart,
+            Pos::from_usize(row),
+            Pos::from_usize(column),
+        );
         let held = chart.cells.get(row).and_then(|row| row.get(column));
         // `1.0` typed over 1 says nothing new, and nor does a text left as it
         // was: a figure shows fewer digits than it holds.
@@ -293,7 +298,10 @@ impl State {
             .map(|(down, line)| {
                 let cells = line.split('\t').enumerate();
                 cells
-                    .map(|(across, text)| read_cell(text, chart, top + down, left + across))
+                    .map(|(across, text)| {
+                        let row = Pos::from_usize(top + down);
+                        read_cell(text, chart, row, Pos::from_usize(left + across))
+                    })
                     .collect()
             })
             .collect();
@@ -326,7 +334,8 @@ impl State {
         let days = chart.choices.formats.across.as_ref();
         let days = days.filter(|_| chart.days == LabelDays::Days);
         let text = |cell: Option<&FileCell>, row, column| {
-            let code = days.filter(|_| is_label(&chart, row, column));
+            let code =
+                days.filter(|_| is_label(&chart, Pos::from_usize(row), Pos::from_usize(column)));
             cell.and_then(|cell| chart_cell_text(cell, code, &chart.forms))
                 .map_or_else(String::new, Validated::into_string)
         };
@@ -364,17 +373,23 @@ impl State {
 }
 
 /// Whether the cell in these places names a place of the chart.
-fn is_label(chart: &BoardChart, row: usize, column: usize) -> bool {
+fn is_label(chart: &BoardChart, row: Pos<TableLine>, column: Pos<TableLine>) -> bool {
+    let first = Pos::default();
     match chart.series_in {
-        SeriesIn::Columns => column == 0 && row > 0,
-        SeriesIn::Rows => row == 0 && column > 0,
+        SeriesIn::Columns => column == first && row > first,
+        SeriesIn::Rows => row == first && column > first,
     }
 }
 
 /// The cell a text typed or pasted in these places makes. A number may stand
 /// beside a percent sign or the symbol of a currency, as a sheet shows it. A
 /// date is a day among labels that are days.
-fn read_cell(text: &str, chart: &BoardChart, row: usize, column: usize) -> FileCell {
+fn read_cell(
+    text: &str,
+    chart: &BoardChart,
+    row: Pos<TableLine>,
+    column: Pos<TableLine>,
+) -> FileCell {
     let (text, forms) = (text.trim(), &chart.forms);
     if text.is_empty() {
         return FileCell::Empty;

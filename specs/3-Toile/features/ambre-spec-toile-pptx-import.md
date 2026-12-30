@@ -40,8 +40,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-156` | `POST` | A PNG or a JPEG picture MUST land as a picture, and a video as its poster frame. | this spec section 3 | `ambre_pptx::fixtures::png_and_jpeg_pictures_land_and_a_video_lands_as_its_poster` | none | verified |
 | `TOILE-IO-157` | `POST` | A picture that several slides show MUST land as one blob. | this spec section 3; `features/ambre-spec-toile-media.md section 1` | `ambre_toile::logic::interop::deck_import::tests::a_picture_on_every_slide_is_one_blob` | none | verified |
 | `TOILE-IO-158` | `POST` | A SmartArt diagram, a chart, a table, an animation or a video MUST land as a picture or be named in the report. | this spec section 3; `INTEROP-003` | `ambre_pptx::fixtures::what_the_deck_cannot_hold_is_named_in_the_report`; `ambre_toile::logic::state::import::pptx_tests::the_report_names_what_the_board_could_not_hold` | none | verified |
-| `TOILE-IO-174` | `POST` | A table MUST land as one shape per cell, at its place in the grid, with its text a user edits. | this spec section 3; `TOILE-IO-154` | `ambre_pptx::fixtures::a_table_lands_as_its_cells_and_a_chart_as_its_values`; `ambre_pptx::read::tests::a_table_lands_as_one_shape_per_cell_in_its_grid`; `ambre_toile::logic::state::import::pptx_tests::each_frame_holds_what_its_slide_shows` | none | verified |
-| `TOILE-IO-175` | `POST` | A chart MUST land as a text a user edits of its title and the values its file caches, named as approximated. | this spec section 3; `INTEROP-003` | `ambre_pptx::fixtures::a_table_lands_as_its_cells_and_a_chart_as_its_values`; `ambre_pptx::read::tests::a_chart_lands_as_the_text_of_its_cached_values`; `::a_chart_without_its_part_is_named_as_dropped` | none | verified |
+| `TOILE-IO-174` | `POST` | A table MUST land as one shape per cell, at its place in the grid, with its text a user edits. | this spec section 3; `TOILE-IO-154` | `ambre_pptx::fixtures::a_table_lands_as_its_cells_and_a_chart_as_a_chart`; `ambre_pptx::read::tests::a_table_lands_as_one_shape_per_cell_in_its_grid`; `ambre_toile::logic::state::import::pptx_tests::each_frame_holds_what_its_slide_shows` | none | verified |
+| `TOILE-IO-175` | `POST` | A chart of a kind the board does not draw MUST land as a text a user edits of its title and the values its file caches, and be named in the report. | this spec section 3; `INTEROP-003`; `CHART-034` | `ambre_pptx::read::tests::a_chart_of_a_foreign_kind_lands_as_the_text_of_its_cached_values`; `::a_chart_without_its_part_is_named_as_dropped` | none | verified |
+| `TOILE-IO-230` | `POST` | A chart of a kind the board draws MUST land as a chart, its values in the table the user edits. A line past the bound of that table MUST be named as dropped. | this spec section 3; `CHART-030`; `INTEROP-003` | `ambre_toile::logic::interop::chart_file::tests::the_series_of_a_file_share_the_labels_of_the_first_one`; `::the_series_of_a_scatter_keep_their_own_x`; `::a_table_stops_at_its_bound`; `ambre_toile::logic::state::import::pptx_tests::a_chart_of_each_kind_comes_back_from_a_deck`; `::a_chart_of_another_program_lands_with_its_values` | none | verified |
 | `TOILE-IO-159` | `POST` | A slide transition MUST fall back to the transition of the deck, and the report MUST name it as approximated. | this spec section 3; `features/ambre-spec-toile-presentation.md section 3` (`TOILE-FEAT-028`) | `ambre_pptx::fixtures::what_the_deck_cannot_hold_is_named_in_the_report`; structural -- the deck model holds no transition per slide and the frame plays the one the deck configures | none | verified |
 | `TOILE-IO-160` | `POST` | Each construct the reader names MUST reach the report the user reads. | this spec section 3; `TOILE-IO-022` | `ambre_toile::logic::interop::deck_import::tests::the_report_of_the_reader_joins_the_report_of_the_map` | none | verified |
 | `TOILE-IO-168` | `FAIL` | Given a picture the board cannot decode, the import MUST land nothing in its place and name it in the report. | this spec section 3; `INTEROP-003` | `ambre_pptx::read::tests::a_picture_of_another_encoding_is_named_as_dropped`; `ambre_toile::logic::interop::deck_import::tests::a_jpeg_without_its_thumbnail_is_named_as_dropped` | none | verified |
@@ -71,7 +72,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   joins the Office module, held to its row of `ambre-spec-budgets.md section 5`.
 * **Boundary.** none of its own. The reader runs in the Office module, which imports no
   capability (`ARCH-079`), and each picture leaves as ciphertext (`TOILE-IO-068`).
-* **Verification.** 42 `verified`. Two real writers hold the PowerPoint reader, and the board holds
+* **Verification.** 43 `verified`. Two real writers hold the PowerPoint reader, and the board holds
   the deck through the Office engine the host links in place. The OpenDocument reader is held to its
   PowerPoint twin by packages a test writes in the markup of LibreOffice Impress. No file Impress
   saved holds it yet.
@@ -136,7 +137,9 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | a transition | the transition of the deck | approximated |
 | a connector with a free end | a line | approximated |
 | a table | a rectangle per cell, its text above it, a thin grid where the cell names no border | approximated |
-| a chart | a box of its title and the values its file caches, one line per series | approximated |
+| a chart of a kind the board draws | a chart with its values and its settings, over the background of the slide (`TOILE-IO-230`) | carried; a 3D one draws flat, approximated |
+| a chart of another kind | a box of its title and the values its file caches, one line per series (`TOILE-IO-175`) | approximated; dropped when the file caches none |
+| a series past the lines a chart holds | its first lines | dropped, and named |
 | SmartArt | the picture of its fallback, or nothing | approximated or dropped |
 | an animation, an audio clip, an ink drawing | nothing | dropped |
 | a picture of another encoding | nothing | dropped |
@@ -163,7 +166,8 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 **Code:**
 
 * `crates/ambre-pptx/src/read/mod.rs` -- the reader and its flattening;
-* `crates/ambre-pptx/src/read/graphic.rs` -- a table as its cells, a chart as the text of its values;
+* `crates/ambre-pptx/src/read/graphic.rs` -- a table as its cells;
+* `crates/ambre-pptx/src/read/chart.rs` -- a chart as a chart, or as the text of its values;
 * `crates/ambre-pptx/src/read/style.rs` -- the theme, the colour map and the text style chain;
 * `crates/ambre-opc/src/dom.rs` -- the XML tree of one part;
 * `crates/ambre-pptx/src/read/odp/` -- the OpenDocument reader, its style chains and its paths;
@@ -210,9 +214,8 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 * **A text carries one style.** A body of several runs takes the first run's style, and the
   alignment of a text is lost, as the board's text has none.
 * **A SmartArt diagram lands as nothing** unless the file carries a fallback picture. It is named.
-* **A table loses its style and a chart its drawing.** A cell keeps its own fill and border, but the
-  reader resolves no table style. A chart lands as text, since its part caches values and no
-  picture.
+* **A table loses its style.** A cell keeps its own fill and border, but the reader resolves no table
+  style.
 * **A picture crop is not read.** The whole picture fills the box of the cropped one.
 * **The deck import has no budget row.** No bench reads it.
 * **The reader owns a third XML tree.** The Word and OpenDocument codecs each own one.

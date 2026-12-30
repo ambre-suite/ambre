@@ -1,6 +1,7 @@
 //! The bounds of a read: the items, the picture bytes and the text bytes a
 //! deck may hold. Each item charges its weight against them.
 
+use ambre_chart::FileCell;
 use ambre_core::{Count, NarrowCount, Octets};
 
 use super::state::SlideOut;
@@ -40,6 +41,7 @@ pub(super) fn weight(item: &Item) -> Count<Octets> {
         }
         Item::Picture(picture) => picture.name.len(),
         Item::Connector(connector) => connector.name.len(),
+        Item::Chart(held) => held.name.len() + values(&held.chart),
     };
     Count::of(bytes)
 }
@@ -70,4 +72,18 @@ pub enum DeckItems {}
 impl NarrowCount for DeckItems {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("DeckItemCount");
+}
+
+/// The bytes of the values `chart` keeps.
+fn values(chart: &ambre_chart::FileChart) -> usize {
+    chart
+        .series
+        .iter()
+        .flat_map(|series| [&series.name, &series.across, &series.values])
+        .flat_map(|part| &part.cells)
+        .map(|cell| match cell {
+            FileCell::Text(text) => text.as_str().len(),
+            FileCell::Empty | FileCell::Number(_) => std::mem::size_of::<FileCell>(),
+        })
+        .sum()
 }

@@ -207,12 +207,16 @@ impl Palette<'_> {
     /// placeholder colour and for an element no reader knows.
     pub fn colour(&self, element: &Element) -> Option<Rgba> {
         let base = if element.is(Ns::A, "schemeClr") {
-            let role = Role::of(element.attr("val")?)?;
-            self.theme.slot(self.map.slot(role)?)
+            self.named(element.attr("val")?)?
         } else {
             plain_colour(element)?
         };
         Some(modified(base, element))
+    }
+
+    /// The colour of the role or the slot `name`, as a scheme colour cites it.
+    pub(super) fn named(self, name: &str) -> Option<Rgba> {
+        Some(self.theme.slot(self.map.slot(Role::of(name)?)?))
     }
 
     /// The colour of the first colour element under `parent`: the content

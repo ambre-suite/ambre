@@ -1,7 +1,8 @@
 //! The attribute values of a shape: its site, its look, its paragraphs, its
 //! picture format, its name, its id and its line.
 
-use ambre_core::{Payload, PrintLength, Pt};
+use ambre_chart::ChartText;
+use ambre_core::{Payload, PrintLength, Pt, Validated};
 
 use super::package::length;
 use super::style::Palette;
@@ -71,6 +72,13 @@ pub(super) fn name_of(item: &Element, properties: &str) -> String {
         .and_then(|c| c.attr("name"))
         .unwrap_or_default()
         .to_owned()
+}
+
+/// The text a screen reader hears for an item.
+pub(super) fn description_of(item: &Element, properties: &str) -> Validated<ChartText> {
+    let properties = item.path(Ns::P, &[properties, "cNvPr"]);
+    let words = properties.and_then(|c| c.attr("descr"));
+    Validated::new(words.unwrap_or_default().to_owned())
 }
 
 /// The id a connector of the slide names an item by.

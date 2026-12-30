@@ -17,6 +17,8 @@
 //! | the text of a painted rectangle, ellipse or triangle | the label of the shape | carried |
 //! | the text of any other shape | a text element over the shape, left editable | carried |
 //! | a picture, PNG or JPEG | a picture and its blob | carried |
+//! | a chart | a chart of the same values and settings | carried |
+//! | the values of a chart past the bound of its table | nothing | dropped |
 //! | a connector bound to two shapes | a connector between them | carried |
 //! | a connector with a free end | a line between its two ends | approximated |
 //! | the runs of a text, its alignment, its place in height, its lists | the same | carried |
@@ -27,16 +29,18 @@
 //! the user reads one list.
 
 use ambre_bus::interop::{FileFormat, Outcome};
+use ambre_chart::ChartLoss;
 use ambre_core::hash::HashMap;
 use ambre_core::index::Pos;
 use ambre_core::{Body, Count, Elements, FontSize, PrintLength, Pt, Px, Rgba, StoredBoard};
 use ambre_pptx::model::{
-    Cap, Connector, Geometry, ImportedDeck, Item, Line, PathSegment, Picture, Placement, Route,
-    Shape, Site, SlidePoint, TextBody,
+    Cap, Connector, DeckChart, Geometry, ImportedDeck, Item, Line, PathSegment, Picture, Placement,
+    Route, Shape, Site, SlidePoint, TextBody,
 };
-use ambre_pptx::report::DeckOutcome;
+use ambre_pptx::report::{DeckConstruct, DeckOutcome};
 use kurbo::{BezPath, Point, Rect, Shape as _, Size};
 
+use super::chart_file::{TableRoom, chart_of_file};
 use super::raster::picture_blob;
 use super::{
     ImportBatch, ImportConnector, ImportElement, ImportError, ImportFrame, ImportRef, Limits,
@@ -110,6 +114,11 @@ pub fn import_deck(
                     let landed = map.picture(picture, origin)?;
                     members.extend(landed);
                     landed
+                }
+                Item::Chart(chart) => {
+                    let landed = map.chart(chart, slide.background, origin)?;
+                    members.push(landed);
+                    Some(landed)
                 }
                 Item::Connector(connector) => {
                     map.connector(connector, origin, &slots)?;
@@ -239,7 +248,7 @@ impl<'a> DeckMap<'a> {
             };
             if set.is_some_and(|(file, ours)| (f64::from(file.get()) - ours.get()).abs() > 0.5) {
                 self.batch.report.record(
-                    ToileConstruct::Deck(ambre_pptx::report::DeckConstruct::PresetShape),
+                    ToileConstruct::Deck(DeckConstruct::PresetShape),
                     Outcome::Approximated,
                 );
             }
@@ -355,10 +364,41 @@ impl<'a> DeckMap<'a> {
         Ok(Some(slot))
     }
 
+    /// A chart, on the ground of its slide: a file draws it with no ground of
+    /// its own.
+    fn chart(
+        &mut self,
+        chart: &DeckChart,
+        ground: Option<Rgba>,
+        origin: Point,
+    ) -> Result<Pos<ImportElement>, ImportError> {
+        let (content, room) = chart_of_file(&chart.chart, &chart.description);
+        if room == TableRoom::Cut {
+            self.batch.report.record(
+                ToileConstruct::Deck(DeckConstruct::ChartPart(ChartLoss::LongSeries)),
+                Outcome::Dropped,
+            );
+        }
+        let style = ElementStyle {
+            fill: ground,
+            stroke: None,
+            stroke_w: Px::<StoredBoard>::ZERO,
+            ..ElementStyle::default()
+        };
+        let slot = self.push(
+            ElementKind::Chart,
+            self.rect(&chart.at, origin),
+            InitContent::Chart(Box::new(content)),
+            Some(style),
+        )?;
+        self.turn(slot, &chart.at);
+        Ok(slot)
+    }
+
     /// Record a picture the board could not decode, and land nothing.
     fn unread(&mut self) -> Option<Pos<ImportElement>> {
         self.batch.report.record(
-            ToileConstruct::Deck(ambre_pptx::report::DeckConstruct::UnreadPicture),
+            ToileConstruct::Deck(DeckConstruct::UnreadPicture),
             Outcome::Dropped,
         );
         None

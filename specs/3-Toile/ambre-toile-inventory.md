@@ -24,8 +24,8 @@
 | `toile-frames` | A frame is a titled region of the board. | implemented | 45 |  |
 | `toile-media` | A picture on the board is stored once, wherever it appears, and the server that keeps it never sees it. | implemented | 44 |  |
 | `toile-pdf-export` | Toile's half of the shared PDF export (`ambre-spec-pdf-export.md`): one page per slide, and the clip that keeps a page to its own frame. | implemented | 21 |  |
-| `toile-pptx-export` | A user hands the deck to someone who presents with PowerPoint, Keynote or Google Slides. | implemented | 29 |  |
-| `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 42 |  |
+| `toile-pptx-export` | A user hands the deck to someone who presents with PowerPoint, Keynote or Google Slides. | implemented | 32 |  |
+| `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 43 |  |
 | `toile-presence` | A user sees where the others are: a pointer in their colour, and the elements they hold. | implemented | 31 |  |
 | `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 15 |  |
 | `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 47 |  |
@@ -38,7 +38,7 @@
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | partial | 16 |  |
 | `toile-freehand` | A user drags with the pen and a line follows the pointer. | partial | 15 |  |
 | `toile-groups` | A user selects several elements and binds them: from then on one click takes the set, and one drag moves it. | partial | 33 |  |
-| `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 92 |  |
+| `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 93 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 22 |  |
 | `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 73 |  |
 | `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 104 |  |
@@ -48,4 +48,4 @@
 | `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 71 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**32 features: 17 implemented, 15 partial, 0 design-only. 1327 contract rows, 0 loose.**
+**32 features: 17 implemented, 15 partial, 0 design-only. 1332 contract rows, 0 loose.**

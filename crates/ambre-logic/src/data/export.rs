@@ -35,6 +35,30 @@ impl LogicState {
         }
     }
 
+    /// Write the board as an SVG document or as a showcase page. The charts
+    /// of both take the base faces, which live here.
+    pub(crate) fn export_toile_drawing(
+        &mut self,
+        document_id: Id<Document>,
+        export: &ambre_toile::message::ToileExport,
+    ) {
+        self.settle_import(document_id);
+        let Self {
+            docs, export_cx, ..
+        } = self;
+        let Some(DocState::Toile(state)) = docs.get(&document_id).map(|d| &d.state) else {
+            tracing::warn!("Logic: drawing asked of a document that is not a board");
+            return;
+        };
+        let fonts = export_cx.as_mut();
+        let outcome = match export {
+            ambre_toile::message::ToileExport::Showcase => state.export_showcase_document(fonts),
+            _ => state.export_svg_document(fonts),
+        };
+        let answer = outcome.display.into_iter().map(AppEvent::Toile).collect();
+        self.dispatch_outcome(document_id, answer, None, None, Vec::new());
+    }
+
     /// Start the PNG export of a Toile board or frame (`toile-import-export`).
     /// The page is recorded now, in one step, and the converter thread
     /// rasterizes it: this thread never waits for the image (`ARCH-098`).

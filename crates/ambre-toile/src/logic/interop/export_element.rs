@@ -1,5 +1,6 @@
 //! The view model of one element on the SVG export path.
 
+use super::{ChartDrawing, ChartOnFile};
 use crate::logic::document::values::{ElementKind, ElementStyle};
 use kurbo::{BezPath, Rect};
 
@@ -28,6 +29,11 @@ pub struct ExportElement {
     /// board holds in plaintext; the full blob is ciphertext on the relay and
     /// no path here fetches it (`TOILE-IO-100`).
     pub image_png: Option<ambre_core::Payload<ambre_core::ThumbnailPng>>,
+    /// For `Chart`: its values and its settings, as an office file takes them.
+    pub chart: Option<Box<ChartOnFile>>,
+    /// For `Chart`: what the painter draws, for the export that holds shapes
+    /// alone. `None` on every other path.
+    pub drawing: Option<ChartDrawing>,
 }
 
 /// The body and the outline print as their sizes alone (`ZK-006`); the
@@ -44,6 +50,8 @@ impl std::fmt::Debug for ExportElement {
             .field("text", &self.text)
             .field("media_hash", &self.media_hash)
             .field("image_png", &self.image_png)
+            .field("is_chart", &self.chart.is_some())
+            .field("drawing", &self.drawing)
             .finish()
     }
 }
@@ -60,6 +68,8 @@ impl ExportElement {
             text: None,
             media_hash: None,
             image_png: None,
+            chart: None,
+            drawing: None,
         }
     }
 }

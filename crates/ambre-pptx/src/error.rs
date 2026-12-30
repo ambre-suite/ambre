@@ -26,6 +26,9 @@ pub enum PptxError {
     /// the reader.
     #[error("the deck is larger than the reader accepts")]
     TooLarge,
+    /// The values of a chart make no workbook a deck can embed.
+    #[error("the values of a chart could not be written")]
+    ChartValues,
     /// An XML part could not be written, in the writer's words.
     #[error("a part could not be written: {0}")]
     Xml(String),

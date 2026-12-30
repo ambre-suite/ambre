@@ -133,3 +133,4 @@ ambre-trame | src/logic/formula/turn.rs | crate::logic::formula::turn::across | 
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard::turned_extent | Len::get -> Len::new	1	A crossing of two axes: rows become columns, one count on both sides.
 ambre-xlsx | src/picture.rs | crate::picture::parts::CitedMedia::read | Payload::as_bytes -> PictureFormat::of	1	A signature is read on the raw bytes of the file, which name its format.
 ambre-xlsx | src/picture.rs | crate::picture::parts::WrittenMedia::of | Payload::as_bytes -> PictureFormat::of	1	A signature is read on the raw bytes of the file, which name its format.
+ambre-pptx | src/pml/chart.rs | crate::pml::chart::Columns::place | Bounded::get -> Value::Number	1	A crossing into a cell: a value of a chart is a number of the workbook the file embeds.
