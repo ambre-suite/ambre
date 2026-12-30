@@ -9742,6 +9742,10 @@ msgid "the name could not be changed"
 msgstr "le nom n'a pas pu être modifié"
 
 #: crates/ambre-app/src/switchboard.rs
+msgid "The server did not take the new notification level. With every page closed, this channel may still notify you as before."
+msgstr "Le serveur n'a pas pris en compte le nouveau niveau de notification. Toutes les pages fermées, ce canal peut encore vous notifier comme avant."
+
+#: crates/ambre-app/src/switchboard.rs
 msgid "The new document could not be saved on this device, so it did not open."
 msgstr "Le nouveau document n'a pas pu être enregistré sur cet appareil, il ne s'est donc pas ouvert."
 

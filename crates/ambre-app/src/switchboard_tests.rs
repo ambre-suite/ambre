@@ -2164,6 +2164,28 @@ fn the_page_subscribes_under_a_key_and_not_without_one() {
     );
 }
 
+/// `PUSH-031`: a level the relay did not store raises an error, and a stored one
+/// raises none.
+#[test]
+fn a_level_the_relay_did_not_store_is_told_to_the_user() {
+    let mut switchboard = Switchboard::new(Page::Murmure);
+    let answer = |outcome| {
+        let channel_id = Id::mint();
+        rest(RestEvent::PushLevelSet {
+            channel_id,
+            outcome,
+        })
+    };
+    let stored = answer(ambre_bus::PushOutcome::Stored);
+    assert!(switchboard.service(&stored, on(None), &nobody()).is_empty());
+    let refused = answer(ambre_bus::PushOutcome::Refused);
+    let refused = switchboard.service(&refused, on(None), &nobody());
+    assert!(
+        matches!(refused.as_slice(), [Effect::Notice(notice)] if notice.kind == ToastKind::Error),
+        "the user was not told"
+    );
+}
+
 /// `CHROME-662`: the page of a document in the trash says so and waits for a
 /// restore, which loads it again. An erasure ends it, by the word of the relay
 /// or by the removal that comes with it, and raises no notice of a removal.
