@@ -110,7 +110,7 @@ async fn the_controls_of_a_series_stay_when_its_name_changes() {
     page.press_labelled(".ambre-chart-bar button", "Combined")
         .await;
     page.settle().await;
-    let held = page.all(".ambre-trame-rule button");
+    let held = page.all(".ambre-chart-line button");
     let names = |held: &[web_sys::HtmlElement], of: &str| {
         let names = held.iter().filter_map(|el| el.get_attribute("aria-label"));
         names.filter(|name| name.contains(of)).count()

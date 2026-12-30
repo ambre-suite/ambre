@@ -8178,3 +8178,9 @@ ambre-xlsx | src/ods/turn.rs | crate::ods::turn | by_quarters(angle) | param | &
 ambre-xlsx | src/ods/turn.rs | crate::ods::turn | by_quarters::SLACK | const | f64	math	how far from a quarter, in quarters, an angle still reads as one
 ambre-xlsx | src/ods/turn.rs | crate::ods::turn | placed() | ret | (String,Outcome)	foreign-api	the XML attributes that place a frame, and whether they say the turn whole
 ambre-xlsx | src/ods/turn.rs | crate::ods::turn | sides() | ret | String	foreign-api	the XML attributes of the two sides of a frame
+ambre-chart | src/paint/picture.rs | crate::paint::picture | PICTURE_ZOOM | const | f64	math	the scale of a picture of a chart, a factor with no unit
+ambre-chart-panel | src/view/series.rs | crate::view::series | series_choice(name) | param | Signal<String>	free-text	a label or a text of the panel
+ambre-chrome | src/color.rs | crate::color | ColorPopover(title) | param | Signal<String>	free-text	text, label or user content
+ambre-chrome | src/color.rs | crate::color | color_popover(title) | param | Signal<String>	free-text	text, label or user content
+ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SegmentBar(labels) | param | Option<Signal<Vec<String>>>	free-text	the visible label of each segment, display text
+ambre-chrome | src/controls/select.rs | crate::controls::select | Select(label) | param | Signal<String>	free-text	the accessible name of a list, display text
