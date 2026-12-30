@@ -1,8 +1,9 @@
 # Reads the look of every screen, on demand.
 #
 # Started by hand, from the Actions tab. Each run walks the four applications whole, and
-# reads each screen against `ambre-look.tsv` (`CHROME-735`). The ten runs of a start
-# must all pass before the nightly walks of `ci.yml` read the look too.
+# reads each screen against `ambre-look.tsv` (`CHROME-735`). The nightly walks
+# of `ci.yml` read the look once. The ten runs of a start tell whether a new reading
+# gives the same answer each time.
 name: Look
 
 on:
