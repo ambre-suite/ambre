@@ -154,7 +154,7 @@ pub(super) fn open(call: Id<Call>, channel: Id<Channel>, opening: Opening, camer
             Err(refusal) => {
                 tracing::warn!("[Call] no microphone ({refusal:?}): no call opens");
                 PHASE.with(|phase| phase.set(CallPhase::Refused(refusal)));
-                // No call rang the other member, so none waits for an answer (`MURMURE-602`).
+                // No call rang the other member, so none waits for an answer.
                 crate::call_ring::hung_up();
             }
         }
