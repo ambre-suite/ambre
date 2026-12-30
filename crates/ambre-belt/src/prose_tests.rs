@@ -948,8 +948,15 @@ async fn an_invitee_reopens_from_the_list_on_the_pin_its_link_proved() {
         .goto(&format!("{}{path}", elsewhere.origin))
         .await;
     // The settings of the account carry the pin to every browser of its user (`SYNC-433`).
-    elsewhere.wait_canvas().await;
-    wait_counted(&elsewhere, "5 characters").await;
+    elsewhere
+        .browser
+        .wait_for(
+            "the document in the second browser",
+            "return [...document.querySelectorAll('.ambre-statusbar .stat')] \
+               .some(s => s.textContent === '5 characters');",
+            crate::page::BOOT,
+        )
+        .await;
 }
 
 /// `PROSE-132`: two users type at once, each in a paragraph of their own.
