@@ -274,7 +274,7 @@ def main(argv: list[str] | None = None, root: Path = contracts.ROOT, now: float 
     found = at_refs(root, prefix, [MAIN, *branches])
     main_ids = found.pop(MAIN)
     others = {WORK_TREE: work_tree(root, prefix), **found}
-    retired = [rid for rid in contracts.RETIRED if split(rid)[0] == prefix]
+    retired = [rid for rid in (*contracts.RETIRED, *contracts.UNUSED) if split(rid)[0] == prefix]
     if not main_ids and not retired and not any(others.values()):
         close = difflib.get_close_matches(prefix, sorted(known_prefixes(root)), n=3, cutoff=0.5)
         hint = f"; closest: {', '.join(close)}" if close else ""

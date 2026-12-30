@@ -298,7 +298,20 @@ RETIRED = {
     "MURMURE-893": "MURMURE-965",
     # No page says that a saved copy was dropped, so there is no line to open.
     "MURMURE-1003": "MURMURE-239",
+    # Withdrawn when two builds of one story met, or when a branch numbered its
+    # rules anew: the named row states the same rule.
+    "CHROME-731": "CHROME-729",
+    "CHROME-732": "TOILE-UI-588",
+    "PROSE-197": "PROSE-199",
+    "PROSE-UI-596": "CHROME-756",
+    "TRAME-UI-349": "TRAME-UI-347",
+    "TRAME-UI-368": "TRAME-UI-376",
+    "TRAME-UI-369": "TRAME-UI-377",
 }
+
+# An id a branch reserved and gave to no rule. Like a withdrawn id it is never
+# minted later, so the gap check reads it as declared.
+UNUSED = frozenset({"CHROME-761", "CHROME-762", "TRAME-UI-370"})
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to
 # the audit: the coverage check below reads it, so a finding lands here by
@@ -2019,10 +2032,10 @@ def main() -> int:
         prefix, num = rid.rsplit("-", 1)
         by_prefix[prefix].append(int(num))
     retired: dict[str, set[int]] = defaultdict(set)
-    for rid in RETIRED:
+    for rid in (*RETIRED, *UNUSED):
         if rid in seen:
             errors.append(
-                f"{rid}: retired in `contracts.py` and still declared by a spec"
+                f"{rid}: retired or unused in `contracts.py` and still declared by a spec"
                 " -- a withdrawn id is never re-minted"
             )
         prefix, num = rid.rsplit("-", 1)
