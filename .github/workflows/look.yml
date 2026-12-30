@@ -1,0 +1,62 @@
+# Reads the look of every screen, on demand.
+#
+# Started by hand, from the Actions tab. Each run walks the four applications whole, and
+# reads each screen against `ambre-look.tsv` (`CHROME-735`). The ten runs of a start
+# must all pass before the nightly walks of `ci.yml` read the look too.
+name: Look
+
+on:
+  workflow_dispatch:
+
+# The token of every job reads the repository and writes nothing.
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # As `ci.yml`: no build writes debug info (`ARCH-144`).
+  CARGO_PROFILE_DEV_DEBUG: '0'
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [prose, trame, toile, murmure]
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: wasm
+          prefix-key: v1-rust
+          workspaces: '. -> .rust-cache-cleans-nothing'
+          cache-targets: false
+          cache-directories: target
+          save-if: false
+      - name: Date the std sources
+        run: just ci-cache pin-std
+      # The test runner must be the `wasm-bindgen` version Cargo.lock pins: it
+      # refuses a module another version wrote. The runner image ships Chrome
+      # and a matching `chromedriver` on PATH, which the recipe falls back to.
+      - name: wasm-bindgen version from Cargo.lock
+        id: wasm_bindgen
+        run: |
+          version=$(awk '$0 == "name = \"wasm-bindgen\"" { getline; gsub(/"/, "", $3); print $3 }' Cargo.lock)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install wasm-bindgen-test-runner
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: wasm-bindgen@${{ steps.wasm_bindgen.outputs.version }}
+      - run: just walk ${{ matrix.app }}

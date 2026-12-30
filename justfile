@@ -569,9 +569,10 @@ test-wasm:
 # Walk over every control of the pages of `app` (`murmure`, `prose`, `toile` or
 # `trame`), for each state of the user and each kind of selection (`CHROME-726`).
 # It reads the look of each screen too, against `ambre-look.tsv` (`CHROME-735`),
-# and each control must keep its element (`CHROME-753`). An hour or more.
-walk app:
-    {{wasm_test_env}} python3 scripts/walk.py ::{{app}}_walk::
+# and each control must keep its element (`CHROME-753`). An hour or more. The
+# night adds `--press-only`, which reads no look.
+walk app *args:
+    {{wasm_test_env}} python3 scripts/walk.py {{args}} ::{{app}}_walk::
 
 # Read the look of the screens this branch changed, and press each control of
 # them (`CHROME-735`). A filter names some (`just screens trame/chart`), and
