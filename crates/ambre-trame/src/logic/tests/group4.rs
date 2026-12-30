@@ -864,7 +864,8 @@ fn shared_filter_condition_greater_than() {
 }
 
 /// A selection stays on the peer that made it (`TRAME-UI-130`). Moving it,
-/// widening it and adding a rectangle write no delta and send no presence sample.
+/// widening it and adding a rectangle write no delta. A peer learns the active
+/// cell alone, so a selection that keeps it sends nothing.
 #[test]
 fn a_selection_reaches_no_peer() {
     let mut state = TrameState::new();
@@ -884,6 +885,7 @@ fn a_selection_reaches_no_peer() {
             )],
         ),
     ];
+    let mut active = None;
     for (row, col, corner_row, corner_col, extra) in selections {
         let out = state.handle_command(TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(row),
@@ -894,7 +896,8 @@ fn a_selection_reaches_no_peer() {
             kind: crate::SelectionKind::Cells,
         });
         assert!(out.update.is_none(), "a selection writes no delta");
-        assert!(out.ephemeral.is_none(), "a selection sends no presence");
+        let moved = std::mem::replace(&mut active, Some((row, col))) != Some((row, col));
+        assert_eq!(out.ephemeral.is_some(), moved, "the active cell alone");
     }
     let stats = state.handle_command(TrameCommand::RequestSelectionStats);
     assert!(stats.update.is_none() && stats.ephemeral.is_none());

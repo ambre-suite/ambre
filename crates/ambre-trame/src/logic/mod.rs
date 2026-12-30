@@ -127,6 +127,8 @@ pub(crate) mod packing;
 mod page_setup;
 /// The pivot tables of a sheet: a source summed by category.
 mod pivot;
+/// The presence sample of the active cell, outbound and inbound.
+mod presence;
 /// The PDF export of a sheet.
 mod print;
 /// The charts of a printed sheet.

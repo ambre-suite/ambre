@@ -57,6 +57,12 @@ impl TrameState {
             outcome.update = self.flush_delta();
         }
         self.tell_floating(&mut outcome.display);
+        // An own edit, or another sheet, puts other lines under the cell of a
+        // peer and under the active one.
+        outcome.display.extend(self.cursors_moved());
+        if outcome.ephemeral.is_none() {
+            outcome.ephemeral = self.follow_active();
+        }
         outcome.display.extend(undo);
         self.after_own_edit(before, &mut outcome.display);
         outcome
@@ -177,7 +183,10 @@ impl TrameState {
                 // The resolved style drives the buttons of the toolbar.
                 let mut told = vec![self.style_state_event()];
                 told.extend(rules);
-                TrameOutcome::display_only(told)
+                TrameOutcome {
+                    ephemeral: self.sample_active(),
+                    ..TrameOutcome::display_only(told)
+                }
             }
             TrameCommand::Shows { layout } => self.take_shown(layout),
             TrameCommand::CommitEdit => {

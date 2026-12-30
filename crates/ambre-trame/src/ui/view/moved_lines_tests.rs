@@ -1004,3 +1004,42 @@ proptest! {
         prop_assert_eq!(table.state.selection_corners(), (live.anchor, live.corner));
     }
 }
+
+/// `TRAME-UI-019`, `TRAME-UI-414`: the cell of a collaborator asks the Logic
+/// thread nothing and leaves the cells as they are drawn. The frame that takes
+/// the name down draws the overlay alone.
+#[test]
+fn a_remote_cursor_draws_the_overlay_alone() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.sent();
+    let user_id = Id::<ambre_core::id::User>::from_bytes([7; 16]);
+    let cursors = vec![crate::message::RemoteCursor {
+        user_id,
+        label: ambre_core::attributed_label(&user_id, None),
+        at: at(4, 2),
+        step: ambre_core::Seq::ZERO,
+    }];
+    let sent = rig.from_logic.try_send(UiEvent::Presence {
+        document_id: Id::<Document>::mint(),
+        event: TrameEvent::RemoteCursors { cursors },
+    });
+    assert!(sent.is_ok());
+    let plan = |rig: &mut Rig| {
+        rig.view.update();
+        rig.view
+            .plan_repaint(rig.clock.now(), ambre_canvas::HudTick::Idle)
+    };
+    for (ms, overlay) in [
+        (0.0, ambre_canvas::LayerRepaint::Redraw),
+        (2_999.0, ambre_canvas::LayerRepaint::Reuse),
+        (3_000.0, ambre_canvas::LayerRepaint::Redraw),
+        (3_100.0, ambre_canvas::LayerRepaint::Reuse),
+    ] {
+        rig.clock.set(ms);
+        let plan = plan(&mut rig);
+        assert_eq!(plan.overlay, overlay, "at {ms} ms");
+        assert!(matches!(plan.content, ambre_canvas::ContentRepaint::Reuse));
+    }
+    assert!(rig.sent().is_empty(), "no window is read again");
+}

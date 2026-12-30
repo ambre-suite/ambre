@@ -24,13 +24,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-129` | `INV` | A range operation MUST act on every rectangle the user selected, not on the live one alone. | this spec section 4 | `ambre_trame::logic::tests::group4::disjoint_selection_styles_every_rectangle` -- a `SetActiveCell` reporting A1 and C3, then a `SetCellStyle`, bolds both blocks | none | verified |
 | `TRAME-UI-336` | `INV` | A whole column, row or sheet that is selected MUST be read as every line it takes, and never as its first cell or its first line. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_header_names_its_whole_line`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_header_asks_for_the_totals_of_its_line`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_cell_joins_a_column_and_stays_a_cell`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_merged_head_leaves_the_column_selected`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_name_of_a_column_holds_the_column`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_chart_and_an_insert_read_the_columns` -- each from a real press on a header | none | verified |
 | `TRAME-UI-035` | `INV` | A selection MUST NOT be written to the document. | `ambre-spec-ui.md section 2` | structural -- `Selection` lives in `ui/grid/`, which `TRAME-UI-001` forbids any document access. The Logic thread keeps its own copy, and there the argument is an enumeration: the field is private and its ten readers each resolve a geometry | none | verified |
-| `TRAME-UI-130` | `INV` | A selection MUST NOT reach a peer. | `ambre-spec-ui.md section 2` | `ambre_trame::logic::tests::group4::a_selection_reaches_no_peer` | none | verified |
+| `TRAME-UI-130` | `INV` | A peer MUST learn of a selection its active cell alone, as a presence sample. | `ambre-spec-ui.md section 2`; `PRESENCE-001` | `ambre_trame::logic::tests::group4::a_selection_reaches_no_peer` -- no delta, and no sample while the active cell stays; `ambre_trame::logic::presence::tests::a_move_sends_the_active_cell_and_the_peer_places_it` | none | verified |
 | `TRAME-UI-034` | `OBS` | A lone selected cell MUST show the active border. | this spec section 4 | `ambre_trame::ui::renderer::tests::draw_overlay_draws_headers_and_active_border` -- one 2px stroke in the selection colour; `::multi_cell_selection_fills_and_outlines_each_range` -- the other side, that a multi-cell selection draws no border beyond the outline of each rectangle | none | verified |
 | `TRAME-UI-212` | `OBS` | A multi-cell selection MUST outline each of its rectangles in a 2 px stroke of the selection colour. | this spec section 4, the marks of the selection; `TRAME-UI-034` | `ambre_trame::ui::renderer::tests::multi_cell_selection_fills_and_outlines_each_range` -- two rectangles, two strokes of 2 px | none | verified |
 | `TRAME-UI-213` | `OBS` | The head of the column of the active cell MUST read in the selection colour, and every other head in the colour of the headers. | this spec section 4, the marks of the selection; `TRAME-UI-045` | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- one run of glyphs in the selection colour | none | verified |
 | `TRAME-UI-131` | `OBS` | A lone selected cell MUST show no range fill behind it. | this spec section 4 | `ambre_trame::ui::renderer::tests::a_lone_selected_cell_shows_no_range_fill` | none | verified |
 | `TRAME-UI-340` | `OBS` | Whole lines MUST show no fill handle. | this spec section 3, what a rectangle takes | `ambre_trame::ui::grid::tests::group1::whole_lines_show_no_fill_handle` | none | verified |
-| `TRAME-UI-019` | `INV` | A remote cursor MUST NOT force a viewport re-derive. | this spec section 3; `PRESENCE-018` | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6). The half about leaving no trace in the document is `PRESENCE-001` | unimplemented |
+| `TRAME-UI-019` | `INV` | A remote cursor MUST NOT force a viewport re-derive. | this spec section 3; `PRESENCE-018` | `ambre_trame::ui::view::view_tests::moved_lines::a_remote_cursor_draws_the_overlay_alone` -- no command leaves, and the cells are drawn from the frame before | none | verified |
+| `TRAME-UI-414` | `OBS` | The name of a collaborator MUST stand over their cell for three seconds after they move, then the frame of the cell alone. | this spec section 4, ruled by the owner on 2026-12-28; `PRESENCE-016` | `ambre_trame::ui::colleagues::tests::a_name_stands_three_seconds_after_a_move` -- an inserted line brings no name back; `ambre_trame::ui::view::view_tests::moved_lines::a_remote_cursor_draws_the_overlay_alone` -- the frame that takes the name down | none | verified |
 
 ### 1.2 Move or extend the selection
 
@@ -83,15 +84,14 @@ status values are normative in `ambre-spec-template.md`.
 * **Budget.** none: the selection is view state, and `ambre-spec-budgets.md` budgets
   no selection operation. Painting it sits in the frame phases of
   `ambre-spec-budgets.md section 2`.
-* **Boundary.** `TRAME-UI-019` is the one exception. Another user's selection travels as an
-  ephemeral, which `ZK-005` seals with the `DocumentKey`. The relay is left `document_id`,
-  `pub_key` and `counter` alone. The local selection stops at the Logic thread, which holds it in
-  memory to resolve the parameterless intents (`TRAME-UI-032`).
-* **Verification.** 34 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
+* **Boundary.** the active cell travels as a presence sample, which `ZK-005` seals with the
+  `DocumentKey`. The relay is left `document_id`, `pub_key` and `counter` alone. The local selection
+  stops at the Logic thread, which holds it in memory to resolve the parameterless intents
+  (`TRAME-UI-032`).
+* **Verification.** 36 `verified`. What holds is the intent path, plus three
   rules declared elsewhere and cited here. A merged block selects whole, a hidden row is stepped
   over, and hit-testing inverts the drawn geometry. A disjoint selection and a whole-axis band both
-  reach the Logic thread whole, and no selection leaves the peer. What is loose is the `CellAnchor`
-  of section 3 and the re-derive half of `TRAME-UI-019`.
+  reach the Logic thread whole, and a peer learns the active cell alone.
 
 ---
 
@@ -150,7 +150,7 @@ rectangle is a *cell rect* (`CellRect`): a block of cells, both corners included
 |---|---|---|
 | `TrameCommand::SetActiveCell { row, col, corner_row, corner_col, extra, kind }` | UI to Logic | the whole selection, on every move: the active cell and the far corner of the live rectangle, the committed disjoint rectangles and the band kind, so a range intent has a target (`TRAME-UI-032`, `TRAME-UI-129`, `TRAME-UI-033`) |
 | `TrameEvent::SelectRange { r1, c1, r2, c2 }` | Logic to UI | a selection the canvas cannot derive: the cells an unmerge just freed |
-| `TrameCommand::UpdateCursor`, `TrameEvent::RemoteCursors { cursors }` | both ways | the presence pair, still absent from Trame's message vocabulary. The event carries the whole live set, rebuilt on every change, so the UI replaces its own and a departed peer needs no removal path |
+| `TrameEvent::RemoteCursors { cursors }` | Logic to UI | the whole live set of the active sheet, sent when it changed, so the UI replaces its own and a departed peer needs no removal path |
 
 **Steps, on every move of the selection:**
 
@@ -190,56 +190,50 @@ a fill, a move or a resize being dragged, and one whose lines are gone ends.
   merge snap, the content scans;
 * `ui/view/input.rs` -- the key map, the pointer paths, the axis drag;
 * `ui/view/link.rs` -- the link under the pointer, and its hand-over to the shell;
-* `ui/renderer/overlay.rs` -- the range fill, the active border, the band tint.
+* `ui/renderer/overlay.rs` -- the range fill, the active border, the band tint;
+* `logic/presence.rs` -- the sample this session sends, and the cells of the others;
+* `ui/colleagues.rs`, `ui/renderer/colleagues.rs` -- the frames, and how long a name stands.
 
-**The other users' selections**, not built. The behaviour is one the three applications share and
-is `1-Foundations/ambre-spec-presence.md`, `PRESENCE-001` to `PRESENCE-010`. That covers the
-ephemeral transport, the identity resolution, the keying by `Id<User>` and the shared colour. It
-covers the whole-set event and the drop of an anchor that resolves to nothing. What is Trame's own
-is the anchor, and the two shapes it sits in.
+**The cells of the other users.** The behaviour is one the three applications share, and
+`1-Foundations/ambre-spec-presence.md` rules it. What is Trame's own is the anchor, and the two
+shapes it sits in.
 
 ```rust
 /// The wire payload, postcard-encoded into the `Ephemeral` bytes. It carries no
-/// `Id<User>` (`PRESENCE-002`): identity is the `from_user_id` the Sync thread
-/// resolves out of band, so a peer cannot assert another user's.
-pub struct PresencePayload {
-    pub anchor:       CellAnchor,
-    pub selection:    Option<(CellAnchor, CellAnchor)>,  // top-left, bottom-right
-    pub display_name: Option<Validated<DisplayName>>,               // cosmetic (`PRESENCE-004`)
+/// `Id<User>` (`PRESENCE-002`).
+struct PresencePayload {
+    cell:         Option<CellAnchor>,   // none before the view names a cell
+    display_name: Option<Validated<DisplayName>>,  // a label only (`PRESENCE-004`)
 }
 
-/// A cell anchor that survives a structural change: the row and column **uids**
-/// of `ambre-spec-trame-schema.md section 2`, never grid positions.
-pub struct CellAnchor {
-    pub sheet_id: Id<Sheet>,
-    pub row_uid:  Uid,
-    pub col_uid:  Uid,
+/// A cell that survives a structural change.
+struct CellAnchor {
+    sheet: Id<Sheet>,
+    row:   LineAnchor<Row>,
+    col:   LineAnchor<Col>,
 }
 
-/// Logic to UI, one per live peer. `user_id` is the resolved author and is never
-/// read from the payload (`PRESENCE-003`); `color` is `ambre_draw::peer::peer_color`
-/// (`PRESENCE-006`); the positions are the anchors resolved against the `SheetIndex`.
-pub struct RemoteCursorPayload {
-    pub user_id:      Id<User>,
-    pub display_name: Option<Validated<DisplayName>>,
-    pub color:        Color,
-    pub sheet_id:     Id<Sheet>,
-    pub at:           CellPos,
-    pub selection:    Option<CellRect>,
+/// One line: its uid, or its position when it is past the used range.
+enum LineAnchor<L> {
+    At(Uid),
+    Past(Pos<L>),
+}
+
+/// Logic to UI, one per live peer on the active sheet.
+pub struct RemoteCursor {
+    pub user_id: Id<User>,                 // resolved by Sync (`PRESENCE-003`)
+    pub label:   Validated<DisplayName>,   // the name and the handle (`PRESENCE-017`)
+    pub at:      CellPos,
+    pub step:    Seq<PeerStep>,            // grows when the peer moves
 }
 ```
 
-An anchor holds uids because a remote cursor must follow its cell through the inserts, deletes and
-sorts a collaborator makes. A position would make it jump while the frame is in flight
-(`PRESENCE-007`). An anchor that resolves to no live sheet, row or column is dropped in silence
-(`PRESENCE-008`). The cursor reappears on its own once the delta arrives. The four steps an
-inbound sample takes are `1-Foundations/ambre-spec-presence.md section 3` and are not restated. The
-fourth is this application's, and paints each peer's cell border and name badge in the peer
-colour.
+A line past the used range has no uid, so its position stands in. No sample carries a range: a peer
+learns the active cell alone (`TRAME-UI-130`). `SetActiveCell` feeds the sample, and a command that
+puts another line under the active cell sends one too.
 
-Nothing of this exists in Trame today: `TrameState::apply_ephemeral` takes the payload and returns
-an empty list, and it does not even receive the resolved author. Toile ships the receiving half
-(`features/ambre-spec-toile-presence.md`, `TOILE-016`).
+`step` tells a move of the peer from a move of the lines. An inserted row shifts the frame and does
+not bring the name back (`TRAME-UI-414`).
 
 ---
 
@@ -307,6 +301,11 @@ the active border of a lone cell (`TRAME-UI-212`, `TRAME-UI-034`). The head of t
 reads in the selection colour on the header tint, as the head of the active row does. The two
 heads then read as one state (`TRAME-UI-213`). The owner ruled both on 2026-12-10.
 
+**The cell of a colleague.** A 2 px frame in their colour, with their name on a badge above the cell,
+or under it when no room is left. The name goes three seconds after their last move, so ten
+colleagues hide no cell (`TRAME-UI-414`). On one cell the frames sit inside each other and the names
+side by side. The local border stays the outer one.
+
 **What reads the selection.** Merge, unmerge, sort, filter, structural insert and delete, cell
 style, and the status bar aggregates send an intent with no geometry. The Logic thread reads the
 tracked pair for them (`TRAME-UI-032`). The fill handle and the paste are the exception. They carry
@@ -347,11 +346,5 @@ enumeration is read (`TRAME-UI-031`).
   sends the parameterless `SortSelectionMulti`, which the Logic thread resolves against the pair it
   tracks. Nothing pins the two together, and no rule says what a selection change between the two
   means. The keys land on whichever columns the current rectangle happens to start at.
-* **A collaborator's cursor is invisible** (`TRAME-UI-019`, `PRESENCE-001`). Everything under the
-  feature ships and nothing above it does. The ephemeral transport, the author resolution and the
-  shared colour function are built and tested. Trame's own slice is a stub that drops the payload.
-  It is not even shaped to receive one: `apply_ephemeral` takes the bytes without the resolved
-  author. The identity rule the design rests on cannot be applied at that signature.
-* **A peer's selection rectangle is carried and never drawn.** `PresencePayload` holds the two
-  corners and `RemoteCursorPayload` resolves them. No rule says what the renderer does with them,
-  whether a collaborator's range is tinted like the local one, outlined, or left invisible.
+* **A peer's range is not shown.** A sample names the active cell alone. No rule says whether a
+  collaborator's range should be tinted, outlined or left invisible.

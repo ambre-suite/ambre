@@ -248,28 +248,13 @@ impl TrameState {
         self.live.iter().copied().collect()
     }
 
-    /// Forget `user`, on the relay's word that its last session left
-    /// (`PRESENCE-014`). A sweep may then remove what its sessions hid.
-    pub fn drop_live(&mut self, user: Id<User>) {
-        self.live.remove(&user);
-    }
-
-    /// The sample that tells the other sessions this one is open. It goes
-    /// once the workbook is ready, so a session that never moves still counts
-    /// as running (`TRAME-305`). Trame draws no collaborator yet, so the
-    /// sample carries nothing.
-    #[must_use]
-    pub fn announce(&self) -> ambre_core::Payload<ambre_core::EphemeralBytes> {
-        ambre_core::Payload::new(Vec::new())
-    }
-
     /// The answer owed to a session that joined since this one last spoke.
     /// Taken once per newcomer.
     pub fn take_greeting(&mut self) -> Option<ambre_core::Payload<ambre_core::EphemeralBytes>> {
         if std::mem::replace(&mut self.owe_greeting, Greeting::Given) == Greeting::Given {
             return None;
         }
-        Some(self.announce())
+        self.announce()
     }
 }
 

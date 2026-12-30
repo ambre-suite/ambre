@@ -24,6 +24,8 @@ pub mod chart_panel;
 pub mod chart_range_form_state;
 /// The sections of the panel over a selected chart, and their controls.
 pub mod chart_sections;
+/// The cells of the collaborators, and the name that stands over each for a moment.
+pub(crate) mod colleagues;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
 /// The form state of the correction of a reply.

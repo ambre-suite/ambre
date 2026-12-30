@@ -34,6 +34,8 @@ use crate::render::{self, BODY_SIZE, CELL_PAD_X, GridLayout, TextPen};
 // helpers reach the submodules through the glob mesh of this file.
 /// The cells layer: full, scroll and reuse repaint of the persistent grid.
 mod cells;
+/// The frames and the names of the collaborators.
+mod colleagues;
 /// What the objects over the cells hide of the marks of the cells.
 mod covered;
 /// The inline cell editor, on the shared text editor core.

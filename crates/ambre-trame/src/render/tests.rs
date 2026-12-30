@@ -312,8 +312,10 @@ fn col_headers_draw_bg_separator_and_active_tint() {
         &l,
         palette,
         HeaderGround::Plain,
-        Some(Pos::<Col>::new(0)),
-        None,
+        StripMarks {
+            active: Some(Pos::<Col>::new(0)),
+            ..StripMarks::default()
+        },
         TextPen {
             font_cx: &mut fc,
             cache: &mut tc,
@@ -377,8 +379,11 @@ fn col_headers_draw_hover_tint() {
         &l,
         palette,
         HeaderGround::Plain,
-        Some(Pos::<Col>::new(0)),
-        Some(Pos::<Col>::new(1)),
+        StripMarks {
+            active: Some(Pos::<Col>::new(0)),
+            hover: Some(Pos::<Col>::new(1)),
+            ..StripMarks::default()
+        },
         TextPen {
             font_cx: &mut fc,
             cache: &mut tc,
@@ -407,8 +412,11 @@ fn col_headers_skip_hover_tint_on_active_column() {
         &l,
         palette,
         HeaderGround::Plain,
-        Some(Pos::<Col>::new(0)),
-        Some(Pos::<Col>::new(0)),
+        StripMarks {
+            active: Some(Pos::<Col>::new(0)),
+            hover: Some(Pos::<Col>::new(0)),
+            ..StripMarks::default()
+        },
         TextPen {
             font_cx: &mut fc,
             cache: &mut tc,
@@ -437,8 +445,10 @@ fn row_headers_draw_hover_tint() {
         &l,
         palette,
         HeaderGround::Plain,
-        None,
-        Some(Pos::<Row>::new(1)),
+        StripMarks {
+            hover: Some(Pos::<Row>::new(1)),
+            ..StripMarks::default()
+        },
         CornerHover::Plain,
         TextPen {
             font_cx: &mut fc,
@@ -468,8 +478,7 @@ fn row_headers_draw_corner_hover_tint() {
         &l,
         palette,
         HeaderGround::Plain,
-        None,
-        None,
+        StripMarks::default(),
         CornerHover::Hovered,
         TextPen {
             font_cx: &mut fc,
@@ -498,8 +507,7 @@ fn row_headers_draw_per_row_separators() {
         &l,
         palette,
         HeaderGround::Plain,
-        None,
-        None,
+        StripMarks::default(),
         CornerHover::Plain,
         TextPen {
             font_cx: &mut fc,
@@ -532,8 +540,7 @@ fn row_headers_skip_tint_when_inactive() {
         &l,
         palette,
         HeaderGround::Plain,
-        None,
-        None,
+        StripMarks::default(),
         CornerHover::Plain,
         TextPen {
             font_cx: &mut fc,
@@ -570,8 +577,10 @@ fn row_headers_draw_active_tint() {
         &l,
         palette,
         HeaderGround::Plain,
-        Some(Pos::<Row>::new(2)),
-        None,
+        StripMarks {
+            active: Some(Pos::<Row>::new(2)),
+            ..StripMarks::default()
+        },
         CornerHover::Plain,
         TextPen {
             font_cx: &mut fc,
@@ -631,8 +640,7 @@ fn header_labels_sit_centred_in_their_headers() {
         &l,
         palette,
         HeaderGround::Plain,
-        None,
-        None,
+        StripMarks::default(),
         CornerHover::Plain,
         TextPen {
             font_cx: &mut fc,
@@ -661,8 +669,7 @@ fn header_labels_sit_centred_in_their_headers() {
         &l,
         palette,
         HeaderGround::Plain,
-        None,
-        None,
+        StripMarks::default(),
         TextPen {
             font_cx: &mut fc,
             cache: &mut tc,

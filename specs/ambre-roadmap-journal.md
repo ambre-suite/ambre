@@ -1165,6 +1165,8 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Ctrl with an arrow goes to the edge of a block | MVP | an arrow moves one cell, so a long table is crossed row by row. The owner asked for it on 2026-12-29. As in Excel, Ctrl with an arrow goes to the edge of the filled cells, then to the next filled cell, then to the end of the sheet, and Shift extends the selection. Done when a row binding each reads `verified` |
 | `[x]` Media in a sheet | MVP | a picture floats over the cells and follows them, as a chart does. As the owner ruled on 2026-12-28 on the mockup of the daily gestures: it comes from the creation bar, a paste or a drop, loses its metadata, keeps its shape in a resize and takes a description a screen reader reads. A picture inside a cell waits for V1. Then the exports to Excel, OpenDocument and PDF carry it, and an Excel import keeps it. Done when a row binding each reads `verified` |
 | `[x]` Special paste | MVP | a paste brings the values, the formulas and the formats together. A user pastes the values alone, the formulas alone or the formats alone, or turns the rows into columns. Done when a row binding each reads `verified` |
+| `[x]` Grid surface | MVP | function autocompletion, live peer cursors, and a mark on every row and column header the selection spans. Done when `TRAME-UI-019`, `TRAME-UI-057`, `TRAME-UI-170`, `TRAME-UI-187` and `PRESENCE-016` read `verified` |
+| `[x]` The name of a colleague stands over their cell for a moment | MVP | a sheet of ten colleagues would hide its cells under names. As the owner ruled on 2026-12-28, the name stands over the cell for three seconds after a move, then the frame alone. Done when a row binding it reads `verified` |
 
 ### Toile
 

@@ -193,22 +193,13 @@ impl TrameState {
         events.push(self.sheet_list_event());
         events.push(self.style_state_event());
         events.push(self.sheet_comments());
+        events.push(self.cursors_event());
         events.push(self.locale_state_event());
         events.extend(self.told_floating());
         events.extend(self.told_pivots());
         self.report_selection(&mut events);
         events.push(self.undo_state_event());
         events
-    }
-
-    /// Apply a remote ephemeral (presence) payload and return presence events.
-    ///
-    /// Stubbed until collaborator presence is wired.
-    pub fn apply_ephemeral(
-        &mut self,
-        _payload: &ambre_core::Payload<ambre_core::EphemeralBytes>,
-    ) -> Vec<TrameEvent> {
-        vec![]
     }
 
     /// Export the full CRDT state for snapshot compaction. A failed export is
@@ -311,6 +302,7 @@ impl TrameState {
         self.follow_pivots(&mut events, super::pivot::After::Other);
         self.tell_floating(&mut events);
         self.tell_names(&mut events);
+        events.extend(self.cursors_moved());
         self.tell_lines_moved(&mut events);
         events
     }
@@ -414,6 +406,7 @@ impl TrameState {
         self.follow_pivots(&mut events, super::pivot::After::Other);
         self.tell_floating(&mut events);
         self.tell_names(&mut events);
+        events.extend(self.cursors_moved());
         self.tell_lines_moved(&mut events);
         events
     }

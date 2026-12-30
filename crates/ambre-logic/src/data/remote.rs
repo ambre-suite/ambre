@@ -365,16 +365,11 @@ impl LogicState {
                 Vec::new()
             }
             DocState::Toile(_) if own => Vec::new(),
-            // Trame draws no collaborator yet, and keeps who has a session
-            // open for its sweep.
-            DocState::Trame(state) => {
-                state.note_live(from_user_id);
-                state
-                    .apply_ephemeral(payload)
-                    .into_iter()
-                    .map(AppEvent::Trame)
-                    .collect()
-            }
+            DocState::Trame(state) => state
+                .apply_ephemeral(from_user_id, payload)
+                .into_iter()
+                .map(AppEvent::Trame)
+                .collect(),
             DocState::Toile(state) => state
                 .apply_ephemeral(from_user_id, payload)
                 .into_iter()
@@ -425,7 +420,7 @@ impl LogicState {
     pub(crate) fn announce(&mut self, document_id: Id<Document>) {
         let frame = match self.docs.get_mut(&document_id).map(|d| &mut d.state) {
             Some(DocState::Prose(state)) => state.announce(),
-            Some(DocState::Trame(state)) => Some(state.announce()),
+            Some(DocState::Trame(state)) => state.announce(),
             _ => None,
         };
         if let Some(payload) = frame {
@@ -444,11 +439,11 @@ impl LogicState {
             return;
         };
         let events: Vec<AppEvent> = match doc {
-            // Trame draws no peer yet, and forgets the user for its sweep.
-            DocState::Trame(state) => {
-                state.drop_live(user_id);
-                Vec::new()
-            }
+            DocState::Trame(state) => state
+                .drop_live(user_id)
+                .into_iter()
+                .map(AppEvent::Trame)
+                .collect(),
             DocState::Toile(state) => state
                 .peer_left(user_id)
                 .into_iter()

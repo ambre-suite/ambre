@@ -81,7 +81,9 @@ impl TrameView {
                 // dispatcher (`dispatch_trame`) decides the canvas-side reaction.
                 // The chrome side (toasts / toolbar / command store) consumes the
                 // same event in the switchboard; the two never overlap.
-                Ok(UiEvent::Viewport { event, .. }) => self.dispatch_trame(event),
+                Ok(UiEvent::Viewport { event, .. } | UiEvent::Presence { event, .. }) => {
+                    self.dispatch_trame(event);
+                }
                 Ok(UiEvent::FatalError { cause }) => {
                     self.signal_fatal(ambre_commands::failure::fatal(cause))
                 }
@@ -217,9 +219,12 @@ impl TrameView {
             }
         }
 
+        // A name that stood its time leaves the frame alone (`TRAME-UI-414`).
         // While a clipboard marquee is active, dirty the overlay each frame so
         // the dashes crawl (`trame-clipboard`). Cleared on Escape / next copy.
-        if self.state.clipboard_anchor.is_some() {
+        if self.state.colleagues.names_ended(self.clock.now())
+            || self.state.clipboard_anchor.is_some()
+        {
             self.edit_dirty = true;
         }
 

@@ -37,6 +37,8 @@ mod number_pattern;
 mod floating;
 /// The pivot tables: what a user asks of one, and what the panel shows.
 mod pivot;
+/// The cell of a collaborator, as the view reads it.
+mod presence;
 /// The cell styles, the filters and the number formats.
 mod style;
 /// The source, stored and display forms of a cell text.
@@ -83,6 +85,7 @@ pub use pivot::{
     PivotShare, PivotSheet, PivotSource, PivotStanding, PivotTotals, PivotUnread, PivotValueView,
     PivotView, PivotWrite, SourceGrows,
 };
+pub use presence::{PeerStep, RemoteCursor};
 pub use style::{
     BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
     CELL_FONT_SIZE_MIN, CellFormat, CellGround, CellHAlign, CellStyle, CellVAlign, Decimals,

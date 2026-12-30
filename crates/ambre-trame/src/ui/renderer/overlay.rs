@@ -3,7 +3,7 @@
 
 use super::covered::Covers;
 use super::*;
-use crate::CellPos;
+use crate::{CellPos, CellRect};
 use ambre_core::Flag as _;
 
 /// Marching-ants dash geometry (logical px): 6px dash + 4px gap. The animation
@@ -334,14 +334,22 @@ pub fn draw_overlay<S: DrawSurface>(
         render::CornerHover::from_bool(matches!(state.hover_header, Some(grid::HeaderHit::Corner)));
     // A user who hid the strips sees none of them (`CHROME-276`).
     let ground = header_ground(state.view_open);
+    // A selected chart takes the selection: the cells keep theirs for when the
+    // user comes back, and show none (`TRAME-UI-335`).
+    let of_cells = state.floating.selected().is_none();
+    let sel = &state.selection;
+    let selected: Vec<CellRect> = sel.rects().filter(|_| of_cells).collect();
     if state.headers == grid::HeaderStrips::Shown {
         render::draw_col_headers_on(
             surface,
             &layout,
             palette,
             ground,
-            Some(state.active_col()),
-            hover_col,
+            render::StripMarks {
+                active: Some(state.active_col()),
+                hover: hover_col,
+                selected: &selected.iter().map(|rect| rect.cols()).collect::<Vec<_>>(),
+            },
             TextPen {
                 font_cx,
                 cache: text_cache,
@@ -353,8 +361,11 @@ pub fn draw_overlay<S: DrawSurface>(
             &layout,
             palette,
             ground,
-            Some(state.active_row()),
-            hover_row,
+            render::StripMarks {
+                active: Some(state.active_row()),
+                hover: hover_row,
+                selected: &selected.iter().map(|rect| rect.rows()).collect::<Vec<_>>(),
+            },
             hover_corner,
             TextPen {
                 font_cx,
@@ -446,15 +457,23 @@ pub fn draw_overlay<S: DrawSurface>(
         }
     }
 
-    // -- 1d. Whole-axis selection band (`trame-selection`). A virtual column/row
+    // -- 1d. The cells of the collaborators, under the user's own marks.
+    super::colleagues::draw_colleagues(
+        surface,
+        state,
+        &covers,
+        TextPen {
+            font_cx,
+            cache: text_cache,
+            pass: text_pass,
+        },
+    );
+
+    // -- 1e. Whole-axis selection band (`trame-selection`). A virtual column/row
     //        selection has no on-screen rectangle bounding it, so fill the whole
-    //        band over the grid area and tint its headers opaquely.
-    // A selected chart takes the selection: the cells keep theirs for when the
-    // user comes back, and show none (`TRAME-UI-335`).
-    let of_cells = state.floating.selected().is_none();
-    let sel = &state.selection;
+    //        band over the grid area. The strips marked its headers.
     if of_cells && sel.kind != grid::SelKind::Cells {
-        let (band_x0, band_x1, band_y0, band_y1, hx0, hx1, hy0, hy1) = match sel.kind {
+        let (band_x0, band_x1, band_y0, band_y1) = match sel.kind {
             grid::SelKind::Cols => {
                 let (c1, c2) = (
                     sel.anchor.col.min(sel.corner.col),
@@ -462,16 +481,11 @@ pub fn draw_overlay<S: DrawSurface>(
                 );
                 let x0 = state.col_x(c1).max(state.header_w());
                 let x1 = (state.col_x(c2) + state.col_width_of(c2)).min(state.canvas_width);
-                // Band over the grid body, and the header tint over the strip.
                 (
                     x0.get(),
                     x1.get(),
                     state.header_h().get(),
                     state.grid_bottom().get(),
-                    x0.get(),
-                    x1.get(),
-                    0.0,
-                    state.header_h().get(),
                 )
             }
             _ => {
@@ -486,10 +500,6 @@ pub fn draw_overlay<S: DrawSurface>(
                     state.canvas_width.get(),
                     y0.get(),
                     y1.get(),
-                    0.0,
-                    state.header_w().get(),
-                    y0.get(),
-                    y1.get(),
                 )
             }
         };
@@ -498,9 +508,6 @@ pub fn draw_overlay<S: DrawSurface>(
             covers.show(surface, band, |surface| {
                 surface.fill_rect(band, palette.selection.with_alpha(0.16));
             });
-        }
-        if hx1 > hx0 && hy1 > hy0 {
-            surface.fill_rect(Rect::new(hx0, hy0, hx1, hy1), palette.header_active);
         }
     }
 

@@ -159,6 +159,13 @@ pub enum TrameEvent {
     /// (`TRAME-UI-223`).
     SheetComments(Vec<CellThread>),
 
+    /// The active cell of every live collaborator on the sheet the view shows.
+    /// It replaces whatever the view held, so a peer who left is an absent
+    /// entry (`PRESENCE-009`).
+    RemoteCursors {
+        cursors: Vec<super::super::RemoteCursor>,
+    },
+
     /// A merge ended up covering a non-empty cell after a concurrent edit
     /// converged (`trame-cell-merges`). The covered value is masked (not
     /// destroyed) while the merge is active; it reappears on unmerge. Purely

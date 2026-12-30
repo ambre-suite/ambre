@@ -1071,6 +1071,129 @@ fn a_whole_axis_selection_tints_its_strip() {
     }
 }
 
+/// The overlay of `state`, drawn on the light page.
+fn overlay_of(state: &TrameUiState) -> RecordingSurface {
+    let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+    draw_overlay(
+        &mut surface,
+        state,
+        Theme::Light.palette(),
+        TextPen {
+            font_cx: &mut font_cx,
+            cache: &mut cache,
+            pass: TextPass::WithText,
+        },
+        &clock,
+        &mut stats,
+    );
+    assert!(surface.clips_balanced());
+    surface
+}
+
+/// `TRAME-UI-187`: each rectangle of the selection marks the heads of its rows
+/// and of its columns, and no other head. Neighbours share one tint.
+#[test]
+fn a_selection_marks_the_heads_of_its_rows_and_columns() {
+    use super::super::grid::Selection;
+    let cell = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    let mut state = fixture(&[]);
+    let mut selection = Selection::single(cell(1, 1));
+    selection.extend_to(cell(3, 2));
+    selection.add_disjoint(cell(6, 4));
+    state.selection = selection;
+    let surface = overlay_of(&state);
+    let tinted = |rect: Rect| {
+        let accent = Theme::Light.palette().header_active;
+        surface
+            .count(|op| {
+                matches!(op, DrawOp::FillRect { color, rect: at }
+                    if *color == accent && *at == rect)
+            })
+            .get()
+    };
+    let (w, h) = (state.header_w().get(), state.header_h().get());
+    let col = |c: u32| state.col_x(Pos::<Col>::new(c)).get();
+    let row = |r: u32| state.row_y(Pos::<Row>::new(r)).get();
+    for head in [
+        Rect::new(col(1), 0.0, col(3), h),
+        Rect::new(col(4), 0.0, col(5), h),
+        Rect::new(0.0, row(1), w, row(4)),
+        Rect::new(0.0, row(6), w, row(7)),
+    ] {
+        assert_eq!(tinted(head), 1, "{head:?}");
+    }
+    let accent = Theme::Light.palette().header_active;
+    let all = surface
+        .count(|op| matches!(op, DrawOp::FillRect { color, .. } if *color == accent))
+        .get();
+    assert_eq!(all, 4, "no other head is marked");
+}
+
+/// `PRESENCE-016`: the cell of each collaborator is framed in their colour,
+/// with their name on it. Two of them on one cell read as two frames and two
+/// names side by side.
+#[test]
+fn each_colleague_frames_their_cell_under_their_name() {
+    use crate::message::RemoteCursor;
+    use ambre_core::id::{Id, User};
+    let at = CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(2));
+    let users = [
+        Id::<User>::from_bytes([1; 16]),
+        Id::<User>::from_bytes([2; 16]),
+    ];
+    let mut state = fixture(&[]);
+    let cursors = users.map(|user_id| RemoteCursor {
+        user_id,
+        label: ambre_core::attributed_label(&user_id, None),
+        at,
+        step: ambre_core::Seq::ZERO,
+    });
+    let start = ambre_core::Instant::<ambre_core::PageLoad>::new(0.0);
+    state.colleagues.adopt(cursors.to_vec(), start);
+    let cell = state.cell_pixel_rect(at).expect("on screen");
+    let badges = |surface: &RecordingSurface| -> Vec<Rect> {
+        users
+            .iter()
+            .flat_map(|user| {
+                let color = ambre_draw::peer_color(user);
+                surface
+                    .ops()
+                    .iter()
+                    .filter_map(move |op| match op {
+                        DrawOp::FillRect { color: c, rect } if *c == color => Some(*rect),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    let surface = overlay_of(&state);
+    for (user, frame) in users.iter().zip([cell, cell.inset(-2.0)]) {
+        let color = ambre_draw::peer_color(user);
+        assert_eq!(
+            surface
+                .count(|op| matches!(op, DrawOp::StrokeRect { rect, color: c, .. }
+                    if *rect == frame && *c == color))
+                .get(),
+            1
+        );
+    }
+    let names = badges(&surface);
+    assert_eq!(names.len(), 2);
+    assert!(
+        names[0].y1 <= cell.y0,
+        "over the cell, which stays readable"
+    );
+    assert!(names[0].x1 <= names[1].x0, "side by side");
+    // Three seconds later the frames stand alone.
+    assert!(
+        state
+            .colleagues
+            .names_ended(ambre_core::Instant::<ambre_core::PageLoad>::new(3_000.0))
+    );
+    assert!(badges(&overlay_of(&state)).is_empty());
+}
+
 #[test]
 fn dirty_cell_gets_a_translucent_veil() {
     // An optimistic edit marks (0,0) dirty -> a content_bg veil at reduced

@@ -272,7 +272,7 @@ fn a_block_hidden_by_a_running_session_stays() {
     assert_eq!(registers(&alice), 0);
 }
 
-/// `TRAME-305`: a newcomer is answered once, and the sample says nothing.
+/// `TRAME-305`: a newcomer is answered once.
 #[test]
 fn a_newcomer_is_answered_once() {
     let mut alice = sheet(1);

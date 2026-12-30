@@ -222,6 +222,8 @@ pub struct TrameState {
     /// knows: each announces itself, and leaves on the relay's word
     /// (`PRESENCE-014`). A sweep keeps what their sessions hid (`TRAME-305`).
     pub(super) live: HashSet<ambre_core::id::Id<ambre_core::id::User>>,
+    /// The cells of the other sessions, and the one they know of this one.
+    pub(super) presence: presence::Presence,
     /// Whether a session joined that has not heard from this one yet.
     pub(super) owe_greeting: sweep::Greeting,
     /// What the view last heard of the objects of the active sheet.
@@ -493,6 +495,7 @@ impl TrameState {
             sweep: sweep::Sweeping::Idle,
             sweep_record: HashMap::default(),
             live: HashSet::default(),
+            presence: presence::Presence::default(),
             owe_greeting: sweep::Greeting::Given,
             floating: floating::ToldFloating::default(),
             pivots: pivot::LivePivots::default(),

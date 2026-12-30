@@ -177,6 +177,10 @@ pub struct TrameUiState {
     /// the last `TrameEvent::SheetComments` (`TRAME-UI-221`). The overlay
     /// marks each one; the view keeps nothing else of the threads.
     pub comment_marks: Vec<CellPos>,
+
+    /// The cells of the collaborators on the active sheet, from the last
+    /// `TrameEvent::RemoteCursors`.
+    pub colleagues: crate::ui::colleagues::Colleagues,
 }
 
 impl TrameUiState {
@@ -225,6 +229,7 @@ impl TrameUiState {
             fill_preview: None,
             find_matches: Vec::new(),
             comment_marks: Vec::new(),
+            colleagues: crate::ui::colleagues::Colleagues::default(),
         };
         s.recompute_viewport_dims();
         s

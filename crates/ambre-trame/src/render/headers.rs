@@ -5,7 +5,7 @@
 // the `use super::*` glob (the parent re-exports every renderer item).
 
 use super::*;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{Axis, Len, Pos, Span};
 
 // -----------------------------------------------------------------------------
 // draw_col_headers_on / draw_row_headers_on -- fixed header strips
@@ -33,20 +33,65 @@ impl HeaderGround {
     }
 }
 
-/// Draw the top column-header strip. The order is the opaque background, then
-/// the hover tint (when `hover_col` is visible and not the active column). Then
-/// the active-column tint (when `active_col` is visible), the bottom separator,
+/// What a header strip marks of one axis. The PDF export marks nothing.
+#[derive(Debug, Clone, Copy)]
+pub struct StripMarks<'a, L: Axis> {
+    /// The line of the active cell, whose label reads in the selection colour.
+    pub active: Option<Pos<L>>,
+    /// The line under the pointer.
+    pub hover: Option<Pos<L>>,
+    /// The lines each rectangle of the selection covers (`TRAME-UI-187`).
+    pub selected: &'a [Span<L>],
+}
+
+impl<L: Axis> Default for StripMarks<'_, L> {
+    fn default() -> Self {
+        Self {
+            active: None,
+            hover: None,
+            selected: &[],
+        }
+    }
+}
+
+impl<L: Axis> StripMarks<'_, L> {
+    /// Whether the selection or the active cell marks `line`.
+    fn marks(&self, line: Pos<L>) -> bool {
+        self.active == Some(line) || self.selected.iter().any(|lines| lines.contains(line))
+    }
+
+    /// The hovered line, unless it carries the stronger mark already.
+    fn hovered(&self) -> Option<Pos<L>> {
+        self.hover.filter(|line| !self.marks(*line))
+    }
+}
+
+/// The stretches of a strip its marked lines take. `lines` gives each line on
+/// screen with its two edges, in order. Neighbours join, so a tint shows no
+/// seam between them.
+fn marked_stretches<L: Axis>(
+    marks: &StripMarks<'_, L>,
+    lines: impl Iterator<Item = (Pos<L>, f64, f64)>,
+) -> Vec<(f64, f64)> {
+    let mut stretches: Vec<(f64, f64)> = Vec::new();
+    for (_, start, end) in lines.filter(|(line, ..)| marks.marks(*line)) {
+        match stretches.last_mut() {
+            Some(last) if last.1 == start => last.1 = end,
+            _ => stretches.push((start, end)),
+        }
+    }
+    stretches
+}
+
+/// Draw the top column-header strip. First the opaque background, the hover tint
+/// and the tint of the lines the selection covers. Then the bottom separator,
 /// and the A/B/C labels.
-///
-/// `active_col == None` (PDF) skips the highlight; `hover_col == None` skips the
-/// hover tint.
 pub fn draw_col_headers_on<S: DrawSurface>(
     surface: &mut S,
     layout: &GridLayout<'_>,
     palette: &Palette,
     ground: HeaderGround,
-    active_col: Option<Pos<Col>>,
-    hover_col: Option<Pos<Col>>,
+    marks: StripMarks<'_, Col>,
     pen: TextPen<'_>,
 ) {
     let TextPen {
@@ -62,10 +107,8 @@ pub fn draw_col_headers_on<S: DrawSurface>(
     // Opaque background over the full top strip (corner included).
     surface.fill_rect(Rect::new(0.0, top, w, top + hh), ground.color(palette));
 
-    // Hover tint, under the active tint so the active column always wins when a
-    // hover lands on it. Skipped when the hovered column is the active one.
-    if let Some(col) = hover_col
-        && Some(col) != active_col
+    // Hover tint, on a column that carries no stronger mark.
+    if let Some(col) = marks.hovered()
         && layout.shows_col(col)
     {
         let x = layout.col_left(col).get();
@@ -77,17 +120,15 @@ pub fn draw_col_headers_on<S: DrawSurface>(
         }
     }
 
-    // Active-column tint, over the bg and under the labels.
-    if let Some(col) = active_col
-        && layout.shows_col(col)
-    {
-        let x = layout.col_left(col).get();
-        if x < w {
-            surface.fill_rect(
-                Rect::new(x, top, x + layout.col_w(col).get(), top + hh),
-                palette.header_active,
-            );
-        }
+    // The columns of the selection, over the ground and under the labels.
+    let mut edge = layout.header_width.get();
+    let shown = layout.shown_cols().map_while(|col| {
+        let start = edge;
+        edge += layout.col_w(col).get();
+        (start < w).then_some((col, start, edge))
+    });
+    for (x0, x1) in marked_stretches(&marks, shown) {
+        surface.fill_rect(Rect::new(x0, top, x1, top + hh), palette.header_active);
     }
 
     // Bottom separator.
@@ -147,7 +188,7 @@ pub fn draw_col_headers_on<S: DrawSurface>(
         if needs_clip {
             surface.push_clip(Rect::new(col_x, top, col_x + cw, top + hh));
         }
-        let pen = if Some(col) == active_col {
+        let pen = if Some(col) == marks.active {
             &active
         } else {
             &brush
@@ -170,24 +211,15 @@ ambre_core::define_flag! {
     }
 }
 
-/// Draw the left row-header strip. The order is the opaque background, then the
-/// hover tint (when `hover_row` is visible and not the active row). Then the
-/// active-row tint (when `active_row` is visible), the right separator, and the
-/// 1/2/3 numbers.
-///
-/// `active_row == None` (PDF) skips the highlight; `hover_row == None` skips the
-/// row hover tint; `hover_corner` tints the top-left select-all corner.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the surface, the layout, the two inks and the three marks of one strip"
-)]
+/// Draw the left row-header strip. First the opaque background, the hover tint
+/// and the tint of the lines the selection covers. Then the right separator, and
+/// the 1/2/3 numbers. `hover_corner` tints the top-left select-all corner.
 pub fn draw_row_headers_on<S: DrawSurface>(
     surface: &mut S,
     layout: &GridLayout<'_>,
     palette: &Palette,
     ground: HeaderGround,
-    active_row: Option<Pos<Row>>,
-    hover_row: Option<Pos<Row>>,
+    marks: StripMarks<'_, Row>,
     hover_corner: CornerHover,
     pen: TextPen<'_>,
 ) {
@@ -211,10 +243,8 @@ pub fn draw_row_headers_on<S: DrawSurface>(
         surface.fill_rect(Rect::new(0.0, top, hw, cells_top), palette.header_hover);
     }
 
-    // Hover tint, under the active tint so the active row always wins when a
-    // hover lands on it. Skipped when the hovered row is the active one or hidden.
-    if let Some(row) = hover_row
-        && Some(row) != active_row
+    // Hover tint, on a shown row that carries no stronger mark.
+    if let Some(row) = marks.hovered()
         && layout.shows_row(row)
         && !layout.is_hidden(row)
     {
@@ -227,19 +257,18 @@ pub fn draw_row_headers_on<S: DrawSurface>(
         }
     }
 
-    // Active-row tint, over the bg and under the numbers. Positioned in collapsed
-    // (filtered) row space; skipped when the active row is itself hidden.
-    if let Some(row) = active_row
-        && layout.shows_row(row)
-        && !layout.is_hidden(row)
-    {
-        let y = layout.row_top(row).get();
-        if y < h {
-            surface.fill_rect(
-                Rect::new(0.0, y, hw, y + layout.row_h(row).get()),
-                palette.header_active,
-            );
-        }
+    // The rows of the selection, in collapsed (filtered) row space: a hidden
+    // row takes no slot, so it is never met.
+    let (mut slot, mut edge) = (Len::<Row>::ZERO, cells_top);
+    let shown = std::iter::from_fn(|| {
+        let row = layout.row_at_slot(slot).filter(|_| edge < h)?;
+        let start = edge;
+        edge += layout.row_h(row).get();
+        slot += Len::<Row>::ONE;
+        Some((row, start, edge))
+    });
+    for (y0, y1) in marked_stretches(&marks, shown) {
+        surface.fill_rect(Rect::new(0.0, y0, hw, y1), palette.header_active);
     }
 
     // Right separator.
@@ -309,7 +338,7 @@ pub fn draw_row_headers_on<S: DrawSurface>(
         if needs_clip {
             surface.push_clip(Rect::new(0.0, row_y, hw, row_y + rh));
         }
-        let pen = if Some(row) == active_row {
+        let pen = if Some(row) == marks.active {
             &active
         } else {
             &brush

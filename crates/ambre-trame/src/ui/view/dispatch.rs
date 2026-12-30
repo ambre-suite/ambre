@@ -294,6 +294,12 @@ impl TrameView {
                 self.state.on_sheet_comments(&threads);
                 self.needs_full = true;
             }
+            // The cells of the collaborators lie in the overlay, so the cells
+            // are neither read nor drawn again (`TRAME-UI-019`).
+            TrameEvent::RemoteCursors { cursors } => {
+                self.state.colleagues.adopt(cursors, self.clock.now());
+                self.edit_dirty = true;
+            }
             // Chrome-only variants: surfaced as toasts / toolbar state / undo-redo
             // enablement by the switchboard (`ambre-app`). No canvas state
             // changes -- the cache is refreshed by the DataReset that accompanies

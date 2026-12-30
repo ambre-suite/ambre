@@ -76,6 +76,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::PatternTried(answer) => f.debug_tuple("PatternTried").field(answer).finish(),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
             Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
+            Self::RemoteCursors { cursors } => fields!("RemoteCursors", cursors),
             Self::MergeConflictDetected {
                 master_row,
                 master_col,
