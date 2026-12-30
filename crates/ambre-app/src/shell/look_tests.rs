@@ -291,6 +291,10 @@ const fields = [];
 // ground.
 const canvases = [...document.querySelectorAll('canvas')]
   .filter((el) => shown(el) && !silent(el)).map((el) => el.getBoundingClientRect());
+const overlays = (el, on) => {
+  const box = el.getBoundingClientRect();
+  return ['left', 'right', 'top', 'bottom'].every((side) => Math.abs(box[side] - on[side]) < 2);
+};
 const drawn = (el) => {
   for (let at = el; at && at !== document.body; at = at.parentElement) {
     if (colour(style(at).backgroundColor)[3] > 0.99) {
@@ -298,6 +302,10 @@ const drawn = (el) => {
       if (!at.querySelector('canvas')) return false;
       break;
     }
+    // A layer that clips to a canvas scrolls with it, so a part of the document
+    // may stand past its edge.
+    const clips = style(at).overflow !== 'visible' && !at.querySelector('canvas');
+    if (clips && canvases.some((on) => overlays(at, on))) return true;
   }
   const box = el.getBoundingClientRect();
   const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
@@ -583,8 +591,14 @@ async fn a_text_over_a_canvas_is_no_text_of_the_chrome() {
              <p class=\"a\" style=\"position: absolute; margin: 0; color: #f3efe8; {more}\">Add</p>"
         )
     };
+    // The layer over the canvas clips the parts that scroll out of view.
+    let past = page("font-size: 14.66px; left: -90px").replace(
+        "<p ",
+        "<div style=\"position: absolute; inset: 0; overflow: hidden\"><p ",
+    );
     hold(&[
         (&page("font-size: 14.66px"), None),
+        (&(past + "</div>"), None),
         (
             &page("background: var(--surface)"),
             Some(("pale", "a", "light rgb(243, 239, 232)")),
