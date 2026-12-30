@@ -1073,7 +1073,6 @@ ambre-chrome | src/avatar.rs | crate::avatar | avatar_initials() | ret | String	
 ambre-chrome | src/avatar.rs | crate::avatar | avatar_initials(name) | param | &str	free-text	text, label or user content
 ambre-chrome | src/color.rs | crate::color | ColorPopover(reset_label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/color.rs | crate::color | color_popover(reset_label) | param | &'static str	free-text	text, label or user content
-ambre-chrome | src/color.rs | crate::color | color_popover(title) | param | String	free-text	text, label or user content
 ambre-chrome | src/color.rs | crate::color | parse_hex_color(s) | param | &str	foreign-api	the value an `<input type="color">` reports
 ambre-chrome | src/composed.rs | crate::composed | BRAND | const | &str	free-text	UI text/label const
 ambre-chrome | src/composed.rs | crate::composed | ComposedName.0 | field | String	newtype-inner	newtype inner
@@ -5692,7 +5691,6 @@ ambre-app | src/home/menu.rs | crate::home::menu | Entry.words | field | &'stati
 ambre-app | src/home/menu.rs | crate::home::menu | LOSES | const | &str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
 ambre-app | src/home/menu.rs | crate::home::menu | menu_frame(notes) | param | Vec<&'static str>	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/home/menu.rs | crate::home::menu | more_button(tabindex) | param | Option<&'static str>	foreign-api	the tabindex attribute the DOM takes, a literal at each call
-ambre-chrome | src/color.rs | crate::color | ColorPopover(title) | param | String	free-text	text, label or user content
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(title) | param | Signal<String>	free-text	the header a person reads, naming the selection
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-side and in the store, which the stylesheet and from_stored read back
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::from_stored(word) | param | Option<&str>	newtype-inner	the enum's own word read back from the local store
@@ -5719,7 +5717,6 @@ ambre-chrome | src/controls/icon_button.rs | crate::controls::icon_button | Icon
 ambre-chrome | src/controls/icon_button.rs | crate::controls::icon_button | IconButton(class) | param | Option<&'static str>	free-text	the class an application gives the button for its own stylesheet and its tests
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SLIDER_STEPS | const | f32	foreign-api	the max of the range input, which the one foreign call that renders the input reads
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SegmentBar(label) | param | String	free-text	the accessible name of a radio group, display text
-ambre-chrome | src/controls/select.rs | crate::controls::select | Select(label) | param | String	free-text	the accessible name of a list, display text
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(placeholder) | param | Signal<String>	free-text	the words a list shows for a mixed selection, or for a value no choice names
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(shown_as) | param | Option<Signal<Option<String>>>	free-text	the words a closed trigger shows in place of the current choice, display text
 ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
@@ -8059,7 +8056,6 @@ ambre-chart-panel | src/spoken.rs | crate::spoken | built() | ret | String	free-
 ambre-chart-panel | src/names.rs | crate::names | kind_name() | ret | &'static str	free-text	the name of a kind of chart in the locale of the user
 ambre-chart-panel | src/view/axes.rs | crate::view::axes | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
 ambre-chart-panel | src/view/axes.rs | crate::view::axes | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
-ambre-chart-panel | src/view/series.rs | crate::view::series | series_choice(name) | param | String	free-text	a label or a text of the panel
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | text_field(name) | param | &'static str	free-text	a label or a text of the panel
