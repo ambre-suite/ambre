@@ -1225,7 +1225,10 @@ async fn seed_toile(page: &Page) {
     drag_tool(page, "n", a, b).await;
     let words = "Customers find the offer mostly by word of mouth.";
     type_text(page, words).await;
-    press(page, &[ESCAPE, ESCAPE]).await;
+    // The first Escape leaves the text. The click waits for the empty
+    // selection, which would otherwise land after it and undo it.
+    press(page, &[ESCAPE]).await;
+    clear(page).await;
     click_canvas(page, on_screen(page, NOTE.centre()).await).await;
     selected_with(page, "Sticky note", words).await;
     set_field(page, "Width", &nw.to_string()).await;

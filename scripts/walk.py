@@ -194,7 +194,9 @@ def main(argv: list[str]) -> int:
             print("no file changed on this branch draws a screen of Murmure, Prose, Toile or Trame")
             return 0
         print(f"the changed files reach {', '.join(sorted(apps))}")
-    listing = subprocess.run([*CARGO, "--list", "_walk::"], env=env, stdout=subprocess.PIPE, text=True, check=True)
+    # A walk is an ignored test. The others of its module read no look, and run
+    # with `just test-wasm`.
+    listing = subprocess.run([*CARGO, "--ignored", "--list", "_walk::"], env=env, stdout=subprocess.PIPE, text=True, check=True)
     every = names(listing.stdout)
     part = asked.filter or ""
     walks = [name for name in every if screen(name).split("/")[0] in apps and holds(name, part)]

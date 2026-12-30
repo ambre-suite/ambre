@@ -40,7 +40,14 @@ pub(crate) struct AccountPins {
 
 impl SyncState {
     /// The open of `document_id` found no pin to check its log against.
+    /// A pin that came while the open ran is one the open never saw, so the
+    /// open goes again under it. An open with a pin is never refused so.
     pub(crate) fn open_unpinned(&mut self, document_id: Id<Document>, doc_type: DocType) {
+        if self.pinned_inviters.contains_key(&document_id) {
+            self.opening.remove(&document_id);
+            self.open_session(document_id, doc_type);
+            return;
+        }
         let heard = match self.account_pins.pins {
             Pins::Awaited if doc_type != DocType::Settings => Heard::No,
             Pins::Awaited | Pins::Settled => Heard::Yes,

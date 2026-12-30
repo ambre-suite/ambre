@@ -62,6 +62,21 @@ fn an_open_with_no_pin_waits_for_the_pins_of_the_account() {
     assert!(state.documents.contains_key(&closed));
 }
 
+/// Holds `SYNC-428`: the pin arrives while the open that lacks it still runs.
+/// The refusal that follows opens the document again, and fails nothing.
+#[test]
+fn a_pin_that_overtakes_the_refusal_opens_the_document_again() {
+    let (mut state, rx) = setup();
+    let doc = Id::<Document>::mint();
+    state.handle_command(SyncCommand::AccountInviters {
+        pins: vec![(doc, pin(7))],
+    });
+    assert!(!state.documents.contains_key(&doc));
+    unpinned(&mut state, doc, DocType::Murmure);
+    assert!(state.documents.contains_key(&doc), "it opened again");
+    assert!(failed(&rx).is_empty());
+}
+
 /// Holds `SYNC-427`: a session whose settings document never answers, or
 /// does not open, holds no open back.
 #[test]
