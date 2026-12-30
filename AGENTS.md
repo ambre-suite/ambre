@@ -18,7 +18,7 @@ Run `just map <crate>` before you open code, and `just find <term>` before you g
 
 | File | When to read it |
 | :--- | :--- |
-| [`README.md`](README.md) | Core at session start. The rest when the task needs a performance target, a technology choice, the spec map or the build commands. Normative. |
+| [`README.md`](README.md) | Core at session start. The rest when the task needs a performance target, a technology choice or the spec map. Normative. |
 | [`ai/ambre-engagement.md`](ai/ambre-engagement.md) | Core at session start: it governs the answer you are about to write. The rest when a Core line is unclear. Surgical focus, verbosity budgets, reading discipline. |
 | [`ai/ambre-git-strategy.md`](ai/ambre-git-strategy.md) | Core at session start, not when a commit comes up: a session that opens with a question ends with a push. The rest before a commit, a merge or a landing. |
 | [`ai/ambre-story-workflow.md`](ai/ambre-story-workflow.md) | Core at session start. The rest before the first line of a roadmap story, never after: the closure, the spike, and what to regenerate at the end. |
