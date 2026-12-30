@@ -312,3 +312,99 @@ async fn write_the_story_shots() {
     link_card(&dir).await;
     println!("MURMURE-STORY-SHOTS {}", dir.display());
 }
+
+/// Writes the alert of a call over a Prose document, under a short name and under a long one.
+/// Then it writes the line of the call nobody answered.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "writes the pictures of a ring for a person; run just murmure-story-shots"]
+async fn write_the_ring_shots() {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/murmure-story-shots");
+    std::fs::create_dir_all(&dir).expect("a directory for the pictures");
+    let tag = uuid::Uuid::new_v4().simple().to_string();
+    let sfu = crate::call::Sfu::start(None).await;
+    for (name, caller) in [
+        ("ring", "L\u{e9}a Martin"),
+        (
+            "ring-long",
+            "Maximilien-Alexandre de la Rochefoucauld-Montbel",
+        ),
+    ] {
+        let relay = Arc::new(Relay::start_with(&sfu.relay_env()).await);
+        let ada = format!("{caller} {}", &tag[..4]);
+        let (ada_page, bob_page) = ring::the_document_of(relay, &ada, &user()).await;
+        ring::ring(&ada_page, &bob_page, &ada).await;
+        shoot_all(&bob_page, &dir, name).await;
+        private_channel::tap(&ada_page, ".murmure-channel-header .murmure-call-hang-up").await;
+        bob_page.wait_toast("called you at").await;
+        shoot_all(&bob_page, &dir, &format!("{name}-missed")).await;
+    }
+}
+
+/// Writes the choice of what a channel notifies of. The pictures show its row in the menu, then
+/// the dialog on a channel and on a direct message. The sidebar comes last, once the channel
+/// notifies of nothing: a member wrote to everyone there, which the badge still counts.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "writes the pictures of the levels of a channel for a person; run just murmure-story-shots"]
+async fn write_the_level_shots() {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/murmure-story-shots");
+    std::fs::create_dir_all(&dir).expect("a directory for the pictures");
+    let tag = uuid::Uuid::new_v4().simple().to_string();
+    let named = |name: &str| format!("{name} {}", &tag[..4]);
+    let (lea, karim) = (named("L\u{e9}a Martin"), named("Karim Bensa\u{ef}d"));
+    let relay = Arc::new(Relay::start().await);
+    let page = murmure(Arc::clone(&relay), &lea).await;
+    let other = murmure(relay, &karim).await;
+    space_with_channel(&page, "North Studio", "design", &karim, &other).await;
+    click_shown(&page, ".murmure-invite-link-close").await;
+    prompt(&page, ".murmure-space", "murmure-new-channel", LONG_NAME).await;
+    open(&other, "design").await;
+    message_member(&other, &lea).await;
+    assert_eq!(wait_direct(&page).await, karim);
+    for theme in THEMES {
+        emulate(&page.browser, &DEVICES[0], theme).await;
+        app_theme(&page, theme).await;
+        for device in &DEVICES {
+            emulate(&page.browser, device, theme).await;
+            open(&page, "design").await;
+            click_shown(&page, ".murmure-channel-menu-toggle").await;
+            shoot(&page, &dir, "level-menu", device, theme).await;
+            press(&page, &["\u{E00C}"]).await;
+            for (screen, channel) in [
+                ("level-channel", "design"),
+                ("level-long", LONG_NAME),
+                ("level-direct", karim.as_str()),
+            ] {
+                act(&page, channel, "notify").await;
+                shoot(&page, &dir, screen, device, theme).await;
+                private_channel::tap(&page, ".murmure-levels-close").await;
+            }
+        }
+    }
+    emulate(&page.browser, &DEVICES[0], "light").await;
+    app_theme(&page, "light").await;
+    act(&page, "design", "notify").await;
+    private_channel::tap(&page, "dialog[open] .murmure-level[data-level=none]").await;
+    shoot(&page, &dir, "level-chosen", &DEVICES[0], "light").await;
+    private_channel::tap(&page, ".murmure-levels-close").await;
+    open(&page, LONG_NAME).await;
+    leave_pane(&other).await;
+    open(&other, "design").await;
+    super::opposites::mention_everyone(&other, "the review starts").await;
+    page.browser
+        .wait_for(
+            "the mention counted at Nothing",
+            "return document.querySelector('.murmure-mention-badge')?.textContent;",
+            STEP,
+        )
+        .await;
+    for theme in THEMES {
+        for device in &DEVICES {
+            emulate(&page.browser, device, theme).await;
+            app_theme(&page, theme).await;
+            to_list(&page).await;
+            shoot(&page, &dir, "level-sidebar", device, theme).await;
+        }
+    }
+}

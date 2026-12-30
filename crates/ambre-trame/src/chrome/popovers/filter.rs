@@ -102,6 +102,7 @@ pub fn FilterPopover(
                 </div>
                 <div class="ambre-filter-modes">
                     <button
+                        r#type="button"
                         class="mode"
                         aria-pressed=move || ambre_chrome::Pressed::from_bool(mode_is(FilterMode::Values)).aria()
                         on:click=move |_| send(Msg::ModePicked(FilterMode::Values))
@@ -109,6 +110,7 @@ pub fn FilterPopover(
                         {ambre_commands::tr!("By values")}
                     </button>
                     <button
+                        r#type="button"
                         class="mode"
                         aria-pressed=move || ambre_chrome::Pressed::from_bool(mode_is(FilterMode::Condition)).aria()
                         on:click=move |_| send(Msg::ModePicked(FilterMode::Condition))
@@ -166,22 +168,23 @@ pub fn FilterPopover(
 
                 <div class="ambre-filter-actions">
                     {move || writes().then(|| view! {
-                        <button class="primary" on:click=move |_| send(Msg::ApplyPressed(Audience::Everyone))>
+                        <button r#type="button" class="primary" on:click=move |_| send(Msg::ApplyPressed(Audience::Everyone))>
                             {ambre_commands::tr!("For everyone")}
                         </button>
                     })}
                     <button
+                        r#type="button"
                         class:primary=move || !writes()
                         on:click=move |_| send(Msg::ApplyPressed(Audience::Me))
                     >
                         {ambre_commands::tr!("Only for me")}
                     </button>
                     {move || writes().then(|| view! {
-                        <button on:click=move |_| send(Msg::ClearPressed)>
+                        <button r#type="button" on:click=move |_| send(Msg::ClearPressed)>
                             {ambre_commands::tr!("Clear filter")}
                         </button>
                     })}
-                    <button on:click=move |_| send(Msg::CancelPressed)>
+                    <button r#type="button" on:click=move |_| send(Msg::CancelPressed)>
                         {ambre_commands::tr!("Cancel")}
                     </button>
                 </div>

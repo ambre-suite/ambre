@@ -87,6 +87,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
             let label = format!("{r} x {c}");
             view! {
                 <button
+                    r#type="button"
                     class="ambre-prose-picker-cell"
                     role="gridcell"
                     aria-label=label
@@ -145,6 +146,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
                 {stepper(ambre_commands::tr!("Rows"), rows)}
                 {stepper(ambre_commands::tr!("Columns"), cols)}
                 <button
+                    r#type="button"
                     class="ambre-action ambre-action-text ambre-prose-picker-insert"
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=move |_| insert()

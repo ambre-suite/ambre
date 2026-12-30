@@ -393,6 +393,8 @@ pub(crate) enum JobOwner {
     /// The read of an import or the write of an export of a Prose document,
     /// by the ticket Prose minted (`ARCH-122`).
     ProseFile(Id<Document>),
+    /// A picture over the cells of a workbook, by the ticket Trame minted.
+    Trame(Id<Document>),
     /// The read of an import or the write of an export of a Trame workbook,
     /// by the ticket Trame minted (`ARCH-123`).
     TrameFile(Id<Document>),

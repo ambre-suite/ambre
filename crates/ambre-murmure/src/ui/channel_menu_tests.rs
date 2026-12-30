@@ -30,7 +30,7 @@ fn a_direct_message_offers_a_name_and_a_leave() {
         [
             ChannelAct::Members,
             ChannelAct::Name,
-            ChannelAct::Mute,
+            ChannelAct::Notify,
             ChannelAct::Hide,
             ChannelAct::Leave,
         ]

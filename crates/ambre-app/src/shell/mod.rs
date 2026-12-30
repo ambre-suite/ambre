@@ -233,6 +233,8 @@ mod toile_walk;
 #[cfg(test)]
 #[path = "trame_entries_tests.rs"]
 mod trame_entries;
+/// The pictures dropped on a sheet.
+mod trame_file_drop;
 /// The controls of a sheet that keep their element.
 #[cfg(test)]
 #[path = "trame_kept_tests.rs"]

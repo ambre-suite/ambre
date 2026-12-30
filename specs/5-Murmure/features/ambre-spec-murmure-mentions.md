@@ -56,6 +56,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-554` | `POST` | While the list shows, Up and Down MUST move its choice, Enter and Tab MUST pick it, and Escape MUST close it until its query ends. | this spec section 4 | `ambre_murmure::ui::view::state::tests::the_list_takes_its_keys_and_escape_closes_it_until_the_query_ends` -- the choice wraps round, Escape keeps the draft, and a new `@` opens it again | none | verified |
 | `MURMURE-555` | `POST` | A press on an entry MUST pick it in the region whose list shows it, and leave the focus in the composer. | this spec section 4 | `ambre_murmure::ui::view::state::tests::a_click_on_an_entry_picks_it_in_its_region` -- a pick for the thread leaves the channel's draft; `ambre_murmure::tests::chrome_relay::the_mention_list_shows_its_entries_and_a_press_picks_one` -- the options show the choice, and a press is taken once by its region | none | verified |
 | `MURMURE-556` | `FRAME` | Moving through the `@` list or closing it MUST NOT change the draft, and MUST NOT send it. | this spec section 4 | `ambre_murmure::ui::view::state::tests::the_list_takes_its_keys_and_escape_closes_it_until_the_query_ends` -- the draft reads `@` after Down, Up and Escape, and nothing left | none | verified |
+| `MURMURE-1020` | `POST` | What the member types after a pick MUST follow the name, even before the page paints the pick. | this spec section 3; `MURMURE-552` | `ambre_murmure::ui::view::state::tests::letters_typed_before_the_pick_paints_follow_the_name` -- letters, a Backspace and an Enter before the paint send the name, its mark and the words | none | verified |
 | `MURMURE-947` | `POST` | A press on a mention MUST open a card with the picture and the name of the member named, and a way to write to them. | this spec section 4 | not built | unbuilt -- lands with the `A press on a mention shows who it names` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.6 Answer the `@channel` question
@@ -70,7 +71,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: a mention is a mark inside a message.
 * **Boundary.** the mentioned users ride in the sealed summary (`SYNC-113`), never in a field the
   relay reads. Push notifications, later, put that list in front of the relay, which they rule.
-* **Verification.** 24 `verified`, 1 `unimplemented`: the card of a mention. The mention tests of
+* **Verification.** 25 `verified`, 1 `unimplemented`: the card of a mention. The mention tests of
   `crates/ambre-murmure` hold the mark, the count, the summary and the screen. The Logic tests hold
   the members that feed it. The view tests hold the `@` list and the draft given back, and browser
   tests hold the panel and the question.

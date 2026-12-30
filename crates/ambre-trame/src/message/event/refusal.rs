@@ -62,6 +62,14 @@ pub enum TrameRefusal {
     TooManyFilterViews,
     /// The sheet holds as many charts and pictures as a sheet reads.
     TooManyFloating,
+    /// A file that is not a picture this build reads, or one past its bounds.
+    PictureUnreadable,
+    /// A picture the media flow did not store.
+    PictureNotStored,
+    /// A pasted picture past what a paste carries.
+    PictureTooLarge,
+    /// A pasted page that holds no picture.
+    NoPictureCopied,
     /// The sheet holds as many pivot tables as a sheet reads.
     TooManyPivots,
     /// A column of the source of a pivot table has no title (`PIVOT-020`).
@@ -192,7 +200,19 @@ impl std::fmt::Display for TrameRefusal {
                 "a field of the rule cannot be read: check its values"
             )),
             Self::TooManyFloating => f.write_str(ambre_commands::tr!(
-                "this sheet holds no more charts: delete one first"
+                "this sheet holds no more charts and pictures: delete one first"
+            )),
+            Self::PictureUnreadable => f.write_str(ambre_commands::tr!(
+                "the file is not a picture this application reads, or it is too large"
+            )),
+            Self::PictureNotStored => {
+                f.write_str(ambre_commands::tr!("the picture could not be stored"))
+            }
+            Self::PictureTooLarge => f.write_str(ambre_commands::tr!(
+                "the copied picture is too large to paste here: insert it from its file"
+            )),
+            Self::NoPictureCopied => f.write_str(ambre_commands::tr!(
+                "the clipboard holds no picture to paste"
             )),
             Self::TooManyPivots => f.write_str(ambre_commands::tr!(
                 "this sheet holds no more pivot tables: delete one first"

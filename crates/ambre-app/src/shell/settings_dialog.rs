@@ -301,7 +301,7 @@ pub(crate) fn SettingsDialog(
                 <super::devices_section::DevicesSection open=open to_logic=to_logic />
                 <super::deletion_dialog::AccountSection open=open to_logic=to_logic />
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
+                    <button r#type="button" on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>

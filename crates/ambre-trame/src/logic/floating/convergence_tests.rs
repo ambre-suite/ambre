@@ -9,12 +9,14 @@ use loro::LoroValue;
 use proptest::prelude::*;
 
 use super::ToldFloating;
+use super::media::tests::{png, store};
 use crate::logic::gestures;
 use crate::logic::test_support::{at, move_commands, rect};
 use crate::logic::{Doc, Px, SheetRoot, TrameState};
 use crate::message::{
     CellPos, CellRect, ChartHeads, ChartSource, FilterKind, FilterOp, FloatingPlace, FloatingSheet,
-    FloatingWrite, LineNames, SeriesChange, SeriesIn, SeriesShown, SortOrder, StackEnd,
+    FloatingWrite, LineNames, PictureSpot, SeriesChange, SeriesIn, SeriesShown, SortOrder,
+    StackEnd,
 };
 use crate::{Col, Row, TrameCommand, TrameEvent};
 
@@ -61,6 +63,9 @@ enum Op {
         chart: usize,
     },
     PasteChart {
+        at: CellPos,
+    },
+    AddPicture {
         at: CellPos,
     },
     Text {
@@ -128,6 +133,7 @@ fn op() -> impl Strategy<Value = Op> {
         1 => chart.clone().prop_map(|chart| Op::Remove { chart }),
         1 => chart.prop_map(|chart| Op::CutChart { chart }),
         2 => cell().prop_map(|at| Op::PasteChart { at }),
+        2 => cell().prop_map(|at| Op::AddPicture { at }),
         3 => (cell(), prop_oneof![Just("7"), Just("x"), Just("=A2*2"), Just("")])
             .prop_map(|(at, text)| Op::Text { at, text }),
         1 => (0..8u32).prop_map(Op::InsertRow),
@@ -252,6 +258,14 @@ fn commands(state: &mut TrameState, op: Op) -> gestures::Gesture {
             at,
         })
         .into(),
+        Op::AddPicture { at } => write(FloatingWrite::AddPictures {
+            at: PictureSpot {
+                cell: at,
+                inset: Point::default(),
+            },
+            files: vec![png(40, 30).into_role()],
+        })
+        .into(),
         Op::Text { at, text } => gestures::enter(at.row, at.col, text),
         Op::InsertRow(row) => gestures::insert(Pos::<Row>::new(row)),
         Op::DeleteRow(row) => gestures::delete(Pos::<Row>::new(row)),
@@ -370,6 +384,7 @@ proptest! {
             for command in commands(target, op) {
                 target.handle_command(command);
             }
+            store(target, 'a');
             prop_assert_eq!(held(target), fresh(target), "the view missed {}", shown);
         }
         let news = |of: &TrameState, to: &TrameState| {
@@ -408,6 +423,7 @@ proptest! {
             }
             for command in commands(&mut state, op) {
                 state.handle_command(command);
+                store(&mut state, 'a');
                 let now = state.undo_depth();
                 prop_assert!(now >= depth, "the edit ended the history");
                 if now > depth {

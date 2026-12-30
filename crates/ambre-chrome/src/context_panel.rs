@@ -686,6 +686,7 @@ pub fn ContextPanel(
                                     data-folded=move || if is_folded() { "true" } else { "false" }
                                 >
                                     <button
+                                        r#type="button"
                                         class="ambre-ctx-section-head"
                                         aria-expanded=move || crate::Openness::from_bool(!is_folded()).aria()
                                         on:mousedown=move |ev| ev.prevent_default()

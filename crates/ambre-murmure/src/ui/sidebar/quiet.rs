@@ -22,9 +22,50 @@ impl Sidebar {
     }
 
     /// The activity `channel` shows: a muted one counts its mentions alone.
+    /// Every message of a direct message is written to the user, so a quiet
+    /// one still counts them all (`MURMURE-1016`).
     pub(super) fn activity_of(&self, channel: Id<Channel>) -> Activity {
         let activity = self.activity.get(&channel).copied().unwrap_or_default();
-        quieted(activity, self.prefs.muting(channel))
+        if self.is_direct(channel) {
+            return activity;
+        }
+        quieted(activity, self.muting(channel))
+    }
+
+    /// Whether the user quieted `channel`, which then shows dimmed. A direct
+    /// message reads the mentions level as every message.
+    #[must_use]
+    pub fn muting(&self, channel: Id<Channel>) -> Muting {
+        if self.is_direct(channel) && self.prefs.level(channel) == Some(NotifyLevel::Mentions) {
+            return Muting::Heard;
+        }
+        self.prefs.muting(channel)
+    }
+
+    /// The level the user reads for `channel`: the one in force, and every
+    /// message for a direct message that is not quiet.
+    #[must_use]
+    pub fn level_read(&self, channel: Id<Channel>) -> Option<NotifyLevel> {
+        let level = self.level_in_force(channel);
+        if self.is_direct(channel) && level != Some(NotifyLevel::Nothing) {
+            return Some(NotifyLevel::All);
+        }
+        level
+    }
+
+    /// The levels the user picks from for `channel` (`MURMURE-1015`). A
+    /// direct message has no mentions apart from its messages.
+    #[must_use]
+    pub fn levels_offered(&self, channel: Id<Channel>) -> &'static [NotifyLevel] {
+        if self.is_direct(channel) {
+            &[NotifyLevel::All, NotifyLevel::Nothing]
+        } else {
+            &[
+                NotifyLevel::All,
+                NotifyLevel::Mentions,
+                NotifyLevel::Nothing,
+            ]
+        }
     }
 
     /// Whether `channel` lights the dot of its space: a hidden channel
@@ -74,7 +115,8 @@ impl Sidebar {
     }
 
     /// Why a message of another member in `channel` raises a notification,
-    /// or `None` when it raises none. A direct message and a mention notify
+    /// or `None` when it raises none. A channel at the level Nothing raises
+    /// none, whoever the message names (`MURMURE-1014`). A direct message and a mention notify
     /// (`MURMURE-143`). A channel the user set to the all level notifies any
     /// other message (`MURMURE-493`). So does a channel with no level whose
     /// members default it to all (`MURMURE-925`).
@@ -84,7 +126,9 @@ impl Sidebar {
         channel: Id<Channel>,
         mention: MentionState,
     ) -> Option<NoticeReason> {
-        if self.is_direct(channel) {
+        if self.level_in_force(channel) == Some(NotifyLevel::Nothing) {
+            None
+        } else if self.is_direct(channel) {
             Some(NoticeReason::Direct)
         } else if mention == MentionState::Mentioned {
             Some(NoticeReason::Mention)

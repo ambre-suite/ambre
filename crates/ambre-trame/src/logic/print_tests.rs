@@ -317,7 +317,7 @@ fn the_last_page_owes_its_write_to_the_converter_thread() {
         panic!("one write is owed");
     };
     let failed = state
-        .handle_file_converted(lost, Err(ConvertError::Absent))
+        .handle_file_converted(lost, Err(ambre_convert::ConvertError::Absent))
         .expect("the ticket is the sheet's own");
     assert!(matches!(
         failed.display.as_slice(),
@@ -1226,7 +1226,10 @@ fn a_printed_chart_covers_the_text_under_it() {
 #[test]
 fn a_printed_chart_takes_the_light_colours() {
     let state = charted(ambre_chart::ChartKind::Columns, CellPos::ORIGIN);
-    let mut objects = super::super::print_objects::PrintedObjects::new(state.floating_views());
+    let mut objects = super::super::print_objects::PrintedObjects::new(
+        state.floating_views(),
+        PrintedFiles::default(),
+    );
     let (widths, heights) = (HashMap::default(), HashMap::default());
     let cut = PageCut {
         cols: Span::new(col(0), col(9)),
@@ -1238,7 +1241,7 @@ fn a_printed_chart_takes_the_light_colours() {
         axes: axes(&widths, &heights, &[]),
         zoom: Scale::<Doc, View>::positive(1.0),
         setup: PageSetup::default(),
-        border: Theme::Light.palette().sheet_border,
+        inks: crate::render::PictureInks::of(Theme::Light.palette()),
     };
     let mut surface = RecordingSurface::default();
     objects.paint(&mut surface, &page, &mut shipped_font_context());

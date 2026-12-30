@@ -778,6 +778,7 @@ dependencies = [
  "ambre-crdt",
  "ambre-draw",
  "ambre-xlsx",
+ "base64 0.22.1",
  "blake2",
  "icondata",
  "icondata_core",

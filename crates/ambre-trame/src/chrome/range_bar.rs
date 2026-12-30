@@ -141,7 +141,7 @@ pub fn selection_held(
     cells: RwSignal<crate::ui::panel::PanelSelection>,
     data: super::DataSignals,
 ) -> ambre_chrome::Selection {
-    if cells.with(|cells| cells.cells.get() > 1) || data.chart.with(Option::is_some) {
+    if cells.with(|cells| cells.cells.get() > 1) || data.object.with(Option::is_some) {
         ambre_chrome::Selection::Held
     } else {
         ambre_chrome::Selection::Empty
@@ -156,13 +156,18 @@ pub fn quick_entries(
     data: super::DataSignals,
 ) -> Signal<Vec<ambre_chrome::QuickEntry>> {
     let cells = range_entries(style);
-    let chart = Memo::new(move |_| data.chart.with(Option::is_some));
+    let chart = Memo::new(move |_| data.object.with(Option::is_some));
+    let picture = super::picture_panel::picture_selected(data);
     Signal::derive(move || {
         if !chart.get() {
             return cells.get();
         }
-        crate::ui::chart_commands::CHART_BAR
-            .iter()
+        let bar: &[Reach] = if picture.get() {
+            &crate::ui::picture_panel::PICTURE_BAR
+        } else {
+            &crate::ui::chart_commands::CHART_BAR
+        };
+        bar.iter()
             .filter_map(|&reach| match reach {
                 Reach::Command(id) => quick_command(id),
                 Reach::Property(_) => Some(ambre_chrome::QuickEntry {

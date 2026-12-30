@@ -1073,7 +1073,6 @@ ambre-chrome | src/avatar.rs | crate::avatar | avatar_initials() | ret | String	
 ambre-chrome | src/avatar.rs | crate::avatar | avatar_initials(name) | param | &str	free-text	text, label or user content
 ambre-chrome | src/color.rs | crate::color | ColorPopover(reset_label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/color.rs | crate::color | color_popover(reset_label) | param | &'static str	free-text	text, label or user content
-ambre-chrome | src/color.rs | crate::color | color_popover(title) | param | String	free-text	text, label or user content
 ambre-chrome | src/color.rs | crate::color | parse_hex_color(s) | param | &str	foreign-api	the value an `<input type="color">` reports
 ambre-chrome | src/composed.rs | crate::composed | BRAND | const | &str	free-text	UI text/label const
 ambre-chrome | src/composed.rs | crate::composed | ComposedName.0 | field | String	newtype-inner	newtype inner
@@ -4461,7 +4460,6 @@ ambre-murmure | src/ui/call_controls.rs | crate::ui::call_controls | ShareRefusa
 ambre-murmure | src/ui/call_controls.rs | crate::ui::call_controls | ShareRefusal::notice() | ret | &'static str	free-text	the words the header shows the user when the capture of the screen is refused or cancelled
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Ring::rings_here() | ret | bool	generic	predicate result: whether a call rings on this page, which the tone and the alert read
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Unanswered::notice() | ret | &'static str	free-text	the words the header shows the caller when a ring ended with no answer
-ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | ring_title() | ret | String	free-text	the title of the ring alert, which a person reads and a screen reader announces
 ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region the video band takes at most
 ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | TILE_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a video tile over its height, the aspect of a camera
 ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | PHONE_STRIP_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a tile of the strip of a phone over its height
@@ -4747,8 +4745,6 @@ ambre-xlsx | src/drawing/write.rs | crate::drawing::write | R_NS | const | &str	
 ambre-xlsx | src/drawing/write.rs | crate::drawing::write | XDR_NS | const | &str	foreign-api	the address of a namespace of the drawing part
 ambre-xlsx | src/drawing/write.rs | crate::drawing::write | corner(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
 ambre-xlsx | src/drawing/write.rs | crate::drawing::write | extent(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
-ambre-xlsx | src/drawing/write.rs | crate::drawing::write | frame(description) | param | &str	free-text	the words of the user that describe an object, escaped as they are written
-ambre-xlsx | src/drawing/write.rs | crate::drawing::write | frame(number) | param | &str	foreign-api	the number of a frame in the part, which names nothing outside it
 ambre-xlsx | src/drawing/write.rs | crate::drawing::write | open_anchor() | ret | &'static str	foreign-api	a name of the DrawingML vocabulary
 ambre-xlsx | src/drawing/write.rs | crate::drawing::write | place(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
 ambre-xlsx | src/floating.rs | crate::floating | Floating.description | field | String	free-text	the words of the user that describe an object
@@ -4824,10 +4820,7 @@ ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Frames::of_sheet() | ret |
 ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Place.end | field | Option<(String,Point<Px<Doc>>)>	foreign-api	the address of the cell a frame ends in, in the spelling of OpenDocument
 ambre-xlsx | src/ods/frames.rs | crate::ods::frames | STYLES | const | &str	foreign-api	the styles part of a chart, written as it stands
 ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame() | ret | String	foreign-api	the frame elements of the content part, written as they stand
-ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(folder) | param | &str	foreign-api	the folder of a chart document inside the package
 ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(order) | param | usize	foreign-api	the z-index of a frame, its place in the list of the sheet
-ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | NamedChart.description | field | String	free-text	the words of the user that describe an object
-ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | NamedChart.stacked | field | i64	foreign-api	the z-index of a frame, sorted on and dropped by the reader
 ambre-xlsx | src/read/package.rs | crate::read::package | COMPOUND_FILE | const | [u8;8]	generic	the magic bytes of an OLE compound file, which the format fixes
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | CellKind::of(t) | param | Option<&str>	generic	the t attribute of a cell, as the file spells it
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | Deferred.cell | field | usize	local	the index of a cell in the sheet list, read once the sheet ends
@@ -5415,9 +5408,9 @@ ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | CHUNKS
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | EXIF | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in() | ret | Option<Vec<u8>>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
-ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
-ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height
+ambre-core | src/orientation.rs | crate::orientation | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
+ambre-core | src/orientation.rs | crate::orientation | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
+ambre-core | src/orientation.rs | crate::orientation | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height
 ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | as_index() | ret | usize	local	a side as an index into the private sample buffers of the module's decode
 ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(out) | param | &mut[u8]	local	the C bytes of one output pixel the private scale writes
 ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(pixel) | param | impl Fn(usize)->Option<&'a[u8]>	local	the source pixel at a tap of the private scale, by its rank among the taps
@@ -5697,7 +5690,6 @@ ambre-app | src/home/menu.rs | crate::home::menu | Entry.words | field | &'stati
 ambre-app | src/home/menu.rs | crate::home::menu | LOSES | const | &str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
 ambre-app | src/home/menu.rs | crate::home::menu | menu_frame(notes) | param | Vec<&'static str>	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/home/menu.rs | crate::home::menu | more_button(tabindex) | param | Option<&'static str>	foreign-api	the tabindex attribute the DOM takes, a literal at each call
-ambre-chrome | src/color.rs | crate::color | ColorPopover(title) | param | String	free-text	text, label or user content
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(title) | param | Signal<String>	free-text	the header a person reads, naming the selection
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-side and in the store, which the stylesheet and from_stored read back
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::from_stored(word) | param | Option<&str>	newtype-inner	the enum's own word read back from the local store
@@ -5724,7 +5716,6 @@ ambre-chrome | src/controls/icon_button.rs | crate::controls::icon_button | Icon
 ambre-chrome | src/controls/icon_button.rs | crate::controls::icon_button | IconButton(class) | param | Option<&'static str>	free-text	the class an application gives the button for its own stylesheet and its tests
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SLIDER_STEPS | const | f32	foreign-api	the max of the range input, which the one foreign call that renders the input reads
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SegmentBar(label) | param | String	free-text	the accessible name of a radio group, display text
-ambre-chrome | src/controls/select.rs | crate::controls::select | Select(label) | param | String	free-text	the accessible name of a list, display text
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(placeholder) | param | Signal<String>	free-text	the words a list shows for a mixed selection, or for a value no choice names
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(shown_as) | param | Option<Signal<Option<String>>>	free-text	the words a closed trigger shows in place of the current choice, display text
 ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
@@ -7710,7 +7701,6 @@ ambre-xlsx | src/book/block.rs | crate::book::block | Strip.line | field | u32	l
 ambre-xlsx | src/book/block.rs | crate::book::block | cited() | ret | Option<(String,CellRange)>	local	the name of a sheet as a file cites it, in lower case, compared with the sheets of the file and kept nowhere
 ambre-xlsx | src/book/block.rs | crate::book::block | labels(on_sheet) | param | &impl Fn(&FileCells)->Option<(String,CellRange)>	local	the answer of `cited`, on the sheet of the block
 ambre-xlsx | src/book/block.rs | crate::book::block | labels_are_days() | ret | bool	generic	predicate result
-ambre-xlsx | src/book/chart.rs | crate::book::chart | BookChart.description | field | String	free-text	the text a person wrote for a chart, as the file holds it
 ambre-xlsx | src/book/chart.rs | crate::book::chart | ChartBlock.sheet | field | String	free-text	the name of a sheet, as the book holds each of them
 ambre-xlsx | src/floating.rs | crate::floating | last_before(holds) | param | impl Fn(Pos<A>)->bool	local	the predicate of a binary search
 ambre-trame | src/logic/floating/files.rs | crate::logic::floating::files | TrameState::imported(stack) | param | f64	local	the place of an object in the stacking order, a fraction between two others as the record stores it
@@ -8065,7 +8055,6 @@ ambre-chart-panel | src/spoken.rs | crate::spoken | built() | ret | String	free-
 ambre-chart-panel | src/names.rs | crate::names | kind_name() | ret | &'static str	free-text	the name of a kind of chart in the locale of the user
 ambre-chart-panel | src/view/axes.rs | crate::view::axes | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
 ambre-chart-panel | src/view/axes.rs | crate::view::axes | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
-ambre-chart-panel | src/view/series.rs | crate::view::series | series_choice(name) | param | String	free-text	a label or a text of the panel
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | text_field(name) | param | &'static str	free-text	a label or a text of the panel
@@ -8146,3 +8135,47 @@ ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardCe
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::covers_none() | ret | bool	generic	predicate result: whether the payload covers no cell
 ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::grid_paste_part(text) | param | &str	free-text	the plain text of the clipboard, which a paste reads when no copy of a sheet made it
 ambre-trame | src/logic/content_end.rs | crate::logic::content_end | TrameState::holds_something() | ret | bool	generic	predicate result: whether a cell, or the merged block over it, holds something
+ambre-app | src/shell/trame_file_drop.rs | crate::shell::trame_file_drop | is_picture() | ret | bool	generic	predicate result
+ambre-trame | src/chrome/picture_panel.rs | crate::chrome::picture_panel | picture_selected() | ret | Memo<bool>	generic	predicate result: whether the selected object is a picture
+ambre-trame | src/chrome/picture_panel.rs | crate::chrome::picture_panel | side(name) | param | &'static str	free-text	the label of a field, which a person reads and no code matches back
+ambre-trame | src/logic/floating/commands.rs | crate::logic::floating::commands | TrameState::stack_end_of() | ret | f64	foreign-api	a rank between two objects, as the double Loro stores
+ambre-trame | src/logic/floating/files.rs | crate::logic::floating::files | ImportedObject.description | field | String	free-text	the words of the user that describe an object, as the file holds them
+ambre-trame | src/logic/floating/media.rs | crate::logic::floating::media | TrameState::ask_pasted_picture(html) | param | String	foreign-api	the page the browser hands a paste, which the converter thread reads
+ambre-trame | src/logic/floating/transfer.rs | crate::logic::floating::transfer | TrameState::media_lands() | ret | bool	generic	predicate result: whether the answer of a request writes the workbook
+ambre-trame | src/message/floating.rs | crate::message::floating | FloatingWrite::PastePicture.html | field | String	foreign-api	the page the browser hands a paste, which the converter thread reads
+ambre-trame | src/ui/chart_commands.rs | crate::ui::chart_commands | runs_on_objects() | ret | bool	generic	predicate result
+ambre-trame | src/ui/floating/views.rs | crate::ui::floating::views | FloatingViews::standing(is) | param | impl Fn(&FloatingBody)->bool	generic	a predicate over the body of an object; the only closure in the call
+ambre-trame | src/ui/picture_panel.rs | crate::ui::picture_panel | PicturePanel.description | field | String	free-text	the words a screen reader says
+ambre-trame | src/ui/picture_panel.rs | crate::ui::picture_panel | PicturePanel::describe(text) | param | &str	free-text	the words a user writes for a screen reader
+ambre-trame | src/ui/view/pictures.rs | crate::ui::view::pictures | TrameView::paste_picture(html) | param | String	foreign-api	the page the browser hands a paste, which the converter thread reads
+ambre-xlsx | src/book/chart.rs | crate::book::chart | BookObject.description | field | String	free-text	the text a person wrote for an object, as the file holds it
+ambre-xlsx | src/drawing/read.rs | crate::drawing::read | description_of() | ret | String	free-text	the words of the user that describe an object
+ambre-xlsx | src/drawing/read.rs | crate::drawing::read | description_of(under) | param | &str	foreign-api	the local name of the element of the drawing part that holds the properties
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | Described.description | field | &'a str	free-text	the words of the user that describe an object, escaped as they are written
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | Described.number | field | &'a str	foreign-api	the number of a frame in the part, which names nothing outside it
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | properties(kind) | param | &str	foreign-api	the word the format sets before the number of an object to name it
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | add_chart(folder) | param | &str	foreign-api	the folder of a chart document inside the package
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(inner) | param | &str	foreign-api	the XML inside a frame, already escaped
+ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | NamedObject.description | field | String	free-text	the words of the user that describe an object
+ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | NamedObject.stacked | field | i64	foreign-api	the z-index of a frame, sorted on and dropped by the reader
+ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::extension() | ret | &'static str	foreign-api	the extension of a part, which the package format writes in its name
+ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::media_type() | ret | &'static str	foreign-api	the media type the package lists a part under
+ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::of(bytes) | param | &[u8]	foreign-api	the first bytes of a file, whose signature names its format
+ambre-xlsx | src/picture.rs | crate::picture::parts | WrittenMedia::of(folder) | param | &str	foreign-api	the folder of the picture parts inside the package
+ambre-trame | src/logic/floating/media.rs | crate::logic::floating::media | Storing::awaits() | ret | bool	generic	predicate result
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | QUARTER | const | i64	math	a quarter turn in the sixty thousandths of a degree DrawingML counts in
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | HALF | const | i64	math	half a turn in the unit of DrawingML, a pattern of the match
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | THREE | const | i64	math	three quarters of a turn in the unit of DrawingML, a pattern of the match
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | attributes() | ret | &'static[(&'static str,&'static str)]	foreign-api	the XML attributes the writer takes, spelled as DrawingML does
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(stands) | param | &str	foreign-api	the XML attributes that place a frame, already spelled
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | Transform::of(text) | param | &str	foreign-api	the draw:transform attribute as the file spells it
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | by_quarters(angle) | param | &str	foreign-api	the angle of a rotate step as the file spells it
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | by_quarters::SLACK | const | f64	math	how far from a quarter, in quarters, an angle still reads as one
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | placed() | ret | (String,Outcome)	foreign-api	the XML attributes that place a frame, and whether they say the turn whole
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | sides() | ret | String	foreign-api	the XML attributes of the two sides of a frame
+ambre-chart | src/paint/picture.rs | crate::paint::picture | PICTURE_ZOOM | const | f64	math	the scale of a picture of a chart, a factor with no unit
+ambre-chart-panel | src/view/series.rs | crate::view::series | series_choice(name) | param | Signal<String>	free-text	a label or a text of the panel
+ambre-chrome | src/color.rs | crate::color | ColorPopover(title) | param | Signal<String>	free-text	text, label or user content
+ambre-chrome | src/color.rs | crate::color | color_popover(title) | param | Signal<String>	free-text	text, label or user content
+ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | SegmentBar(labels) | param | Option<Signal<Vec<String>>>	free-text	the visible label of each segment, display text
+ambre-chrome | src/controls/select.rs | crate::controls::select | Select(label) | param | Signal<String>	free-text	the accessible name of a list, display text

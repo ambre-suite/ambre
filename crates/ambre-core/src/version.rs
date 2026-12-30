@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V13;
+    const CURRENT: Version<Self> = Version::V14;
 }
 
 impl Version<Protocol> {
@@ -278,6 +278,10 @@ impl Version<Protocol> {
     /// Version 13 - a removal names the snapshots of its member that stand
     /// (`SYNC-401`).
     pub const V13: Self = Self::at(13);
+
+    /// Version 14 - the relay tells the other devices of a user which call
+    /// one of them answered (`SRV-510`).
+    pub const V14: Self = Self::at(14);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

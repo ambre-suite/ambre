@@ -39,6 +39,7 @@ fn a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout() {
             call,
             channel,
             caller: None,
+            since: START,
             until: START.plus(RING_TIMEOUT),
         })
     );
@@ -66,7 +67,7 @@ fn a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout() {
         "a replayed cue rings nothing"
     );
     assert_eq!(ring.tick(at(RING_TIMEOUT.get() - 1)), (ring.clone(), None));
-    assert_eq!(ring.tick(at(RING_TIMEOUT.get())), (Ring::Quiet, None));
+    assert_eq!(ring.tick(at(RING_TIMEOUT.get())).0, Ring::Quiet);
 }
 
 /// `MURMURE-912`: the author dates a ring cue, so the clock of the reader bounds it (audit
@@ -99,11 +100,12 @@ fn a_ring_cue_dated_ahead_rings_one_timeout_at_most() {
             call,
             channel,
             caller: None,
+            since: now,
             until: now.plus(RING_TIMEOUT),
         }),
         "a cue a little ahead rings one timeout from now"
     );
-    assert_eq!(ring.tick(now.plus(RING_TIMEOUT)), (Ring::Quiet, None));
+    assert_eq!(ring.tick(now.plus(RING_TIMEOUT)).0, Ring::Quiet);
     assert_eq!(
         ahead(RING_TIMEOUT.get() + 1, now),
         Ring::Quiet,
@@ -147,7 +149,7 @@ fn a_decline_or_an_end_of_the_call_stops_its_ring() {
             None,
             at(20),
         );
-        assert_eq!(step, (Ring::Quiet, None));
+        assert_eq!(step.0, Ring::Quiet);
     }
     let other = ring.heard(
         channel,
@@ -210,6 +212,98 @@ fn the_header_says_why_a_ring_ended_with_no_answer() {
 #[test]
 fn the_alert_names_the_caller() {
     let name = Validated::<Name>::parse("Ada").expect("a name");
-    assert_eq!(ring_title(Some(&name)), "Ada is calling");
-    assert_eq!(ring_title(None), "Incoming call");
+    assert_eq!(
+        ring_words(Some(&name)),
+        ("Ada".to_owned(), Some("is calling you"))
+    );
+    assert_eq!(ring_words(None), ("Incoming call".to_owned(), None));
+}
+
+/// `MURMURE-1010`: another page of the user answered or declined, so the ring goes with no word.
+/// The answer to another call leaves it.
+#[test]
+fn an_answer_on_another_page_ends_the_ring_with_no_word() {
+    let (call, channel) = (Id::<Call>::mint(), Id::<Channel>::mint());
+    let ring = incoming(call, channel);
+    assert_eq!(ring.answered_elsewhere(call), Ring::Quiet);
+    assert_eq!(ring.answered_elsewhere(Id::<Call>::mint()), ring);
+    let waiting = Ring::Quiet.started(call, channel, Conversation::Direct, START);
+    assert_eq!(waiting.answered_elsewhere(call), waiting, "its own call");
+}
+
+/// `MURMURE-1012`: a ring that ends with no answer is told, at its timeout or when the caller
+/// gives up. So is a call that came while the page was in another one. A decline, the call of
+/// a channel and an old cue tell nothing.
+#[test]
+fn a_call_nobody_answered_is_told() {
+    let (call, channel) = (Id::<Call>::mint(), Id::<Channel>::mint());
+    let missed = |why| {
+        Some(RingAct::Tell(Missed {
+            call,
+            channel,
+            caller: None,
+            at: START,
+            why,
+        }))
+    };
+    let ring = incoming(call, channel);
+    assert_eq!(
+        ring.tick(at(RING_TIMEOUT.get())),
+        (Ring::Quiet, missed(MissedWhile::Ringing))
+    );
+    let heard = |ring: &Ring, kind, conversation, line, now| {
+        ring.heard(channel, cue(call, kind), conversation, line, None, now)
+    };
+    let (direct, free) = (Conversation::Direct, Line::Free);
+    assert_eq!(
+        heard(&ring, CueKind::End, direct, free, at(20)),
+        (Ring::Quiet, missed(MissedWhile::Ringing))
+    );
+    assert_eq!(
+        heard(&ring, CueKind::Decline, direct, free, at(20)),
+        (Ring::Quiet, None)
+    );
+    let busy =
+        |conversation, now| heard(&Ring::Quiet, CueKind::Ring, conversation, Line::Busy, now);
+    assert_eq!(
+        busy(direct, at(20)),
+        (Ring::Quiet, missed(MissedWhile::InCall))
+    );
+    assert_eq!(busy(Conversation::Channel, at(20)), (Ring::Quiet, None));
+    assert_eq!(
+        busy(direct, at(RING_TIMEOUT.get())),
+        (Ring::Quiet, None),
+        "a replayed cue tells nothing"
+    );
+}
+
+/// `MURMURE-1012`: the line names who called and when, and says when another call took the page.
+#[test]
+fn the_line_of_a_missed_call_names_who_called() {
+    let words = |caller: Option<&str>, why| {
+        Missed {
+            call: Id::<Call>::mint(),
+            channel: Id::<Channel>::mint(),
+            caller: caller.map(|name| Validated::<Name>::parse(name).expect("a name")),
+            at: START,
+            why,
+        }
+        .words("11:32")
+    };
+    assert_eq!(
+        words(Some("Ada"), MissedWhile::Ringing),
+        "Ada called you at 11:32."
+    );
+    assert_eq!(
+        words(Some("Ada"), MissedWhile::InCall),
+        "Ada called you during this call."
+    );
+    assert_eq!(
+        words(None, MissedWhile::Ringing),
+        "You missed a call at 11:32."
+    );
+    assert_eq!(
+        words(None, MissedWhile::InCall),
+        "You missed a call during this one."
+    );
 }

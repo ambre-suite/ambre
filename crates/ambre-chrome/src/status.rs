@@ -147,6 +147,7 @@ fn zoom_chip(
     view! {
         <div class="statusbar-zoom">
             <button
+                r#type="button"
                 class="statusbar-zoom-btn"
                 title=title
                 aria-haspopup="menu"
@@ -177,6 +178,7 @@ fn zoom_chip(
                             view! {
                                 <li role="none">
                                     <button
+                                        r#type="button"
                                         role="menuitemradio"
                                         class="statusbar-zoom-item"
                                         class:selected=selected
@@ -351,6 +353,7 @@ pub fn PerfChip(
     view! {
         <div class="statusbar-perf">
             <button
+                r#type="button"
                 class="statusbar-fps"
                 title=ambre_commands::tr!("Toggle render diagnostics")
                 on:click=move |_| {

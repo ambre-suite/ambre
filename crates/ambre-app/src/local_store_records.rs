@@ -6,7 +6,8 @@ use super::*;
 impl LocalStore {
     /// Seal the session `peer` opened on `id` with `nonce`, and write it under
     /// the tag of the document and of the session (`RESID-044`). At the boot
-    /// document, the copy comes back once the row is written.
+    /// document, the copy comes back once the row is written. The queue holds
+    /// every later write until then (`RESID-055`).
     pub(super) fn keep_session(
         &self,
         id: Id<Document>,
@@ -23,25 +24,37 @@ impl LocalStore {
                 .tagged(vec![RowLabel::Session(id, peer)])
                 .await
                 .and_then(|tags| tags.first().copied());
-            let then = this.clone();
-            let written = move |sealed: Option<ambre_core::Payload<ambre_core::SealedRowBytes>>| {
-                match (session, sealed) {
-                    (Some(session), Some(sealed)) => {
-                        then.inner.store.save_session(&tag, &session, &sealed);
-                    }
-                    _ => tracing::warn!("Persistence: no session seals a session row"),
-                }
-                if boot {
-                    then.inner.boot_identity.set(Identity::Adopted);
-                    then.restore_boot();
-                }
+            let place = RowPlace::Record(RecordRow::Session, tag);
+            let sealed = this
+                .inner
+                .vault
+                .sealed(place, store_rows::session_row(peer, &nonce))
+                .await;
+            let kept = match (session, sealed) {
+                (Some(session), Some(sealed)) => this
+                    .inner
+                    .store
+                    .save_session(&tag, &session, &sealed)
+                    .await
+                    .unwrap_or(Commit::Lost),
+                _ => Commit::Lost,
             };
-            this.inner.vault.seal(
-                RowPlace::Record(RecordRow::Session, tag),
-                store_rows::session_row(peer, &nonce),
-                written,
-            );
+            this.session_settled(id, kept);
+            if boot {
+                this.inner.boot_identity.set(Identity::Adopted);
+                this.restore_boot();
+            }
         });
+    }
+
+    /// The session row of `id` is durable or lost: the writes behind it go.
+    pub(super) fn session_settled(&self, id: Id<Document>, kept: Commit) {
+        if kept == Commit::Lost {
+            tracing::warn!("Persistence: a session row did not land");
+            self.inner.lost.borrow_mut().insert(id);
+        }
+        self.inner.queue.borrow_mut().session_kept();
+        self.flush();
     }
 
     /// Drop the session row of `peer` on `id`: the relay holds the session

@@ -306,6 +306,7 @@ pub fn InviteControl(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl 
         <Show when=move || target.get().is_some()>
             <div class="murmure-invite">
                 <button
+                    r#type="button"
                     class="murmure-invite-toggle"
                     aria-expanded=move || open.get().aria()
                     on:click=move |_| open.update(|o| *o = o.toggled())

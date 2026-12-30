@@ -4,8 +4,8 @@
 
 use super::*;
 
-/// The alert of a call that rings on this page (the Murmure calls spec, section 3, the ring).
-/// Its title names the caller as an alert, so a screen reader reads it when it shows. Accept
+/// The alert of a call that rings on this page, whatever the page shows (the Murmure calls spec,
+/// section 3, the ring). Its title names the caller as an alert, so a screen reader reads it when it shows. Accept
 /// and decline are buttons with an accessible name, each in the order of the keyboard. The
 /// alert takes no focus: a member who types keeps the key in the field.
 #[component]
@@ -17,10 +17,14 @@ pub(in crate::shell) fn RingAlert(
     view! {
         {move || match ring.get() {
             Ring::Incoming(incoming) => {
-                let title = ring_title(incoming.caller.as_ref());
+                let (who, does) = ring_words(incoming.caller.as_ref());
                 view! {
                     <div class="murmure-ring" role="group" aria-label=ambre_chrome::commands::tr!("Incoming call")>
-                        <p class="murmure-ring-title" role="alert">{title}</p>
+                        {incoming.caller.map(|caller| ambre_murmure::chrome::caller_face(relay, &caller))}
+                        <p class="murmure-ring-title" role="alert">
+                            <b>{who}</b>
+                            {does.map(|does| view! { " "<small>{does}</small> })}
+                        </p>
                         <CallIcon
                             verb=Signal::stored(CallVerb::Accept)
                             icon=icondata::MdiPhone

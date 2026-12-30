@@ -50,6 +50,7 @@ impl LogicState {
             self.answer_deck_fetch(document_id, id, data);
             return;
         }
+        self.settle_before_media(document_id, id);
         let Some(doc) = self.docs.get_mut(&document_id) else {
             tracing::warn!("Logic: routed RestEvent for closed doc {document_id}, dropping");
             return;
@@ -59,6 +60,12 @@ impl LogicState {
         if let DocState::Prose(state) = &mut doc.state {
             if let Some(outcome) = state.handle_media_event(id, evt) {
                 self.dispatch_prose_media(document_id, outcome);
+            }
+            return;
+        }
+        if let DocState::Trame(state) = &mut doc.state {
+            if let Some(outcome) = state.handle_media_answer(id, Some(evt)) {
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             return;
         }
@@ -92,6 +99,7 @@ impl LogicState {
             self.answer_deck_fetch(document_id, id, None);
             return;
         }
+        self.settle_before_media(document_id, id);
         let Some(doc) = self.docs.get_mut(&document_id) else {
             tracing::warn!("Logic: routed ApiError for closed doc {document_id}, dropping");
             return;
@@ -102,6 +110,12 @@ impl LogicState {
             tracing::debug!("Logic: a Prose picture request failed: {failure:?}");
             if let Some(outcome) = state.handle_media_error(id) {
                 self.dispatch_prose_media(document_id, outcome);
+            }
+            return;
+        }
+        if let DocState::Trame(state) = &mut doc.state {
+            if let Some(outcome) = state.handle_media_answer(id, None) {
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             return;
         }

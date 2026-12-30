@@ -498,6 +498,8 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     ));
     // A chart that sets every key of an object (`TRAME-417`).
     crate::logic::floating::tests::chart_of_every_key(&mut state);
+    // A picture, which holds the address of its file.
+    crate::logic::floating::media::tests::add_picture(&mut state, 'a');
     // A pivot table that sets every key of one (`PIVOT-001`).
     crate::logic::document::schema_reading_pivot::pivot_of_every_key(&mut state);
     state

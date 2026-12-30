@@ -5,14 +5,14 @@ expression: "lines.join(\"\\n\")"
 == theme light
 icon-button ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22)
 icon-button svg#1 rest | w 16px | h 16px | fg rgb(31, 27, 22)
-icon-button.pressed ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11)
-icon-button.pressed svg#1 rest | w 16px | h 16px | fg rgb(180, 83, 11)
+icon-button.pressed ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9)
+icon-button.pressed svg#1 rest | w 16px | h 16px | fg rgb(156, 71, 9)
 icon-button.disabled ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(89, 82, 72) | opacity 0.45
 icon-button.disabled svg#1 rest | w 16px | h 16px | fg rgb(89, 82, 72)
 icon-button.ghost ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72)
 icon-button.ghost svg#1 rest | w 16px | h 16px | fg rgb(89, 82, 72)
-icon-button.ghost-pressed ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11)
-icon-button.ghost-pressed svg#1 rest | w 16px | h 16px | fg rgb(180, 83, 11)
+icon-button.ghost-pressed ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9)
+icon-button.ghost-pressed svg#1 rest | w 16px | h 16px | fg rgb(156, 71, 9)
 icon-button.small ambre-icon-button#0 rest | w 24px | h 24px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22)
 icon-button.small svg#1 rest | w 16px | h 16px | fg rgb(31, 27, 22)
 icon-button.large ambre-icon-button#0 rest | w 32px | h 32px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22)
@@ -36,8 +36,8 @@ slider input#0 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0
 slider ambre-slider-readout#1 rest | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/400 | fg rgb(89, 82, 72)
 action ambre-kit-command#0 rest | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 12px/400 | fg rgb(31, 27, 22)
 action svg#1 rest | w 16px | h 16px | fg rgb(89, 82, 72)
-action.pressed ambre-kit-command#0 rest | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(180, 83, 11)
-action.pressed svg#1 rest | w 16px | h 16px | fg rgb(180, 83, 11)
+action.pressed ambre-kit-command#0 rest | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(156, 71, 9)
+action.pressed svg#1 rest | w 16px | h 16px | fg rgb(156, 71, 9)
 frame ambre-icon-button#0 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72)
 frame svg#1 rest | w 16px | h 16px | fg rgb(89, 82, 72)
 frame ambre-icon-button#2 rest | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72)
@@ -61,18 +61,18 @@ frame svg#19 rest | w 14px | h 14px | fg rgb(89, 82, 72)
 icon-button ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(231, 227, 220) | font 13px/400 | fg rgb(31, 27, 22)
 icon-button ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22) | outline 2px solid rgb(180, 83, 11) +2px
 icon-button ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22)
-icon-button.pressed ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11)
-icon-button.pressed ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11) | outline 2px solid rgb(180, 83, 11) +2px
-icon-button.pressed ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11)
+icon-button.pressed ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9)
+icon-button.pressed ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9) | outline 2px solid rgb(180, 83, 11) +2px
+icon-button.pressed ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9)
 icon-button.disabled ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(89, 82, 72) | opacity 0.45
 icon-button.disabled ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(89, 82, 72) | opacity 0.45 | outline 2px solid rgb(180, 83, 11) +2px
 icon-button.disabled ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(89, 82, 72) | opacity 0.45
 icon-button.ghost ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(231, 227, 220) | font 13px/400 | fg rgb(31, 27, 22)
 icon-button.ghost ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72) | outline 2px solid rgb(180, 83, 11) +2px
 icon-button.ghost ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72)
-icon-button.ghost-pressed ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11)
-icon-button.ghost-pressed ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11) | outline 2px solid rgb(180, 83, 11) +2px
-icon-button.ghost-pressed ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(180, 83, 11)
+icon-button.ghost-pressed ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9)
+icon-button.ghost-pressed ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9) | outline 2px solid rgb(180, 83, 11) +2px
+icon-button.ghost-pressed ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(246, 227, 209) | font 13px/400 | fg rgb(156, 71, 9)
 icon-button.small ambre-icon-button#0 hover | w 24px | h 24px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(231, 227, 220) | font 13px/400 | fg rgb(31, 27, 22)
 icon-button.small ambre-icon-button#0 focus-visible | w 24px | h 24px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22) | outline 2px solid rgb(180, 83, 11) +2px
 icon-button.small ambre-icon-button#0 active | w 24px | h 24px | pad 0px 0px 0px 0px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 13px/400 | fg rgb(31, 27, 22)
@@ -112,9 +112,9 @@ slider input#0 active | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba
 action ambre-kit-command#0 hover | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(231, 227, 220) | font 12px/400 | fg rgb(31, 27, 22)
 action ambre-kit-command#0 focus-visible | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 12px/400 | fg rgb(31, 27, 22) | outline 2px solid rgb(180, 83, 11) +2px
 action ambre-kit-command#0 active | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(227, 221, 211) | radius 8px | bg rgb(239, 236, 230) | font 12px/400 | fg rgb(31, 27, 22)
-action.pressed ambre-kit-command#0 hover | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(180, 83, 11)
-action.pressed ambre-kit-command#0 focus-visible | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(180, 83, 11) | outline 2px solid rgb(180, 83, 11) +2px
-action.pressed ambre-kit-command#0 active | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(180, 83, 11)
+action.pressed ambre-kit-command#0 hover | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(156, 71, 9)
+action.pressed ambre-kit-command#0 focus-visible | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(156, 71, 9) | outline 2px solid rgb(180, 83, 11) +2px
+action.pressed ambre-kit-command#0 active | min-h 28px | pad 0px 8px 0px 8px | border 1px solid rgb(180, 83, 11) | radius 8px | bg rgb(246, 227, 209) | font 12px/400 | fg rgb(156, 71, 9)
 frame ambre-icon-button#0 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgb(231, 227, 220) | font 13px/400 | fg rgb(31, 27, 22)
 frame ambre-icon-button#0 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72) | outline 2px solid rgb(180, 83, 11) +2px
 frame ambre-icon-button#0 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(89, 82, 72)

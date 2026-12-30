@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::page::{BOOT, Page, STEP, drag};
+use crate::page::{Page, STEP, drag};
 use crate::relay::Relay;
 
 #[cfg(test)]
@@ -910,8 +910,8 @@ async fn a_paragraph_one_peer_types_reaches_the_other() {
 /// `SYNC-238`: an invitee opens the document from its link, then reloads
 /// the page. The invitee opens it again from the document list, with no
 /// link, and the open passes on the pin the first open kept (`SYNC-092`).
-/// The same user in a second browser kept no pin, and is refused
-/// (`SYNC-210`).
+/// So does the same user in a second browser, which reads the pin with the
+/// settings of the account (`SYNC-433`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -947,12 +947,14 @@ async fn an_invitee_reopens_from_the_list_on_the_pin_its_link_proved() {
         .browser
         .goto(&format!("{}{path}", elsewhere.origin))
         .await;
+    // The settings of the account carry the pin to every browser of its user (`SYNC-433`).
     elsewhere
         .browser
         .wait_for(
-            "the refused open",
-            "return [...document.querySelectorAll('[role=status]')]                    .some(e => e.textContent.includes('The document could not open.'));",
-            BOOT,
+            "the document in the second browser",
+            "return [...document.querySelectorAll('.ambre-statusbar .stat')] \
+               .some(s => s.textContent === '5 characters');",
+            crate::page::BOOT,
         )
         .await;
 }

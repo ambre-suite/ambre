@@ -57,6 +57,7 @@ fn field_name(field: HeaderField) -> &'static str {
 fn pick_button(signals: ProseSignals, label: &'static str, pick: BandPick) -> AnyView {
     view! {
         <button
+            r#type="button"
             class="ambre-icon-button ambre-action ambre-action-text ambre-action-bare"
             data-reach=Reach::Property(panel::BAND_FIELD).marker()
             on:mousedown=move |ev| ev.prevent_default()
@@ -216,6 +217,7 @@ pub(super) fn phone_controls(signals: ProseSignals) -> AnyView {
     view! {
         {fields}
         <button
+            r#type="button"
             class="ambre-icon-button ambre-action ambre-action-text ambre-action-bare"
             data-reach=Reach::Property(panel::ALIGN).marker()
             on:mousedown=move |ev| ev.prevent_default()

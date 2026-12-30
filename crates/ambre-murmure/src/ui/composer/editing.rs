@@ -181,7 +181,7 @@ impl Composer {
         if !text.is_empty() {
             self.typed = Typing::Typed;
         }
-        if self.send.is_some() {
+        if self.holds_back() {
             self.focus = Focus::Composer;
             self.after.push((of, After::Text(text.to_owned())));
             return;
@@ -214,7 +214,7 @@ impl Composer {
         if !text.is_empty() {
             self.typed = Typing::Typed;
         }
-        if self.send.is_some() {
+        if self.holds_back() {
             self.focus = Focus::Composer;
             self.after
                 .push((of, After::Compose(text.to_owned(), stage)));
@@ -231,8 +231,9 @@ impl Composer {
 
     /// Cut the selection of the draft `of`, and answer its text.
     pub fn cut(&mut self, of: DraftOf) -> Option<String> {
-        // The draft that leaves is sent whole (`MURMURE-960`).
-        if self.send == Some(of) {
+        // The draft that leaves is sent whole (`MURMURE-960`), and a pick
+        // lands on the text it was made over (`MURMURE-1020`).
+        if self.send == Some(of) || self.picked.is_some_and(|(picked, _)| picked == of) {
             return None;
         }
         let editor = self.drafts.get_mut(&of)?;

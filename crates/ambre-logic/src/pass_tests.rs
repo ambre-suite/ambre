@@ -449,6 +449,7 @@ fn workbook(rows: u32) -> ambre_core::Payload<ambre_client_core::FileBytes> {
     let workbook = Workbook {
         sheets: vec![sheet],
         styles: vec![Default::default()],
+        media: Default::default(),
     };
     ambre_xlsx::write(&workbook).unwrap().bytes
 }

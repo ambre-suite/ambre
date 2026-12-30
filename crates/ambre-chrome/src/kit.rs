@@ -169,6 +169,7 @@ pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
     let aria = label.clone();
     view! {
         <button
+            r#type="button"
             class=class
             role=role
             data-reach=reach
@@ -311,6 +312,7 @@ fn swatch_row(
             let picked = rgb.map(|c| c.to_rgba(ambre_core::Alpha::OPAQUE));
             view! {
                 <button
+                    r#type="button"
                     class="ambre-swatch"
                     data-empty=if css.is_none() { "true" } else { "false" }
                     aria-label=name

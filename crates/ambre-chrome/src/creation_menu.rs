@@ -42,6 +42,7 @@ pub fn CreationMenu(
         let id = command.id;
         view! {
             <button
+                r#type="button"
                 role="menuitem"
                 class="ambre-menu-item"
                 data-reach=Reach::Command(id).marker()

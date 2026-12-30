@@ -150,6 +150,7 @@ pub fn PhoneInsert(
                 let id = command.id;
                 view! {
                     <button
+                        r#type="button"
                         class="ambre-insert-tile"
                         data-reach=Reach::Command(id).marker()
                         on:click=move |_| {
@@ -267,7 +268,7 @@ pub fn QuickSheet(
                             Reach::Property(_) => show_all.run(()),
                         };
                         view! {
-                            <button class="ambre-quick-entry" data-reach=entry.reach.marker() on:click=press>
+                            <button r#type="button" class="ambre-quick-entry" data-reach=entry.reach.marker() on:click=press>
                                 {entry.icon.map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
                                 <span>{entry.title.pick(&crate::language()).into_string()}</span>
                             </button>

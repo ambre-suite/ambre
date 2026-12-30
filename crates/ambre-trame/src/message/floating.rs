@@ -1,14 +1,14 @@
 //! The objects that float over the cells of a sheet (`trame-schema`): what the
 //! user does to one, and what the view draws.
 //!
-//! A chart is the one kind this build makes. A picture takes the same place,
-//! the same order and the same commands.
+//! A chart and a picture take the same place, the same order and the same
+//! commands.
 
 use ambre_chart::{ChartChoices, ChartSetting, Drawing, SeriesSetting};
 pub use ambre_chart::{SeriesChange, SeriesIn, SeriesShown, SeriesView};
-use ambre_client_core::NumberForms;
+use ambre_client_core::{FileBytes, NumberForms};
 use ambre_core::id::{ChartLine, Floating, Id, Sheet};
-use ambre_core::{Doc, Point, Px, Size};
+use ambre_core::{ContentHash, Doc, Payload, Point, Px, Size, Validated};
 
 use super::{CellPos, CellRect, CellStyle};
 
@@ -24,6 +24,14 @@ pub struct FloatingPlace {
     /// How far the corner stands from the corner of that cell.
     pub inset: Point<Px<Doc>>,
     pub size: Size<Px<Doc>>,
+}
+
+/// Where the corner of a new picture stands. Its file gives the size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PictureSpot {
+    pub cell: CellPos,
+    /// How far the corner stands from the corner of that cell.
+    pub inset: Point<Px<Doc>>,
 }
 
 ambre_core::define_flag! {
@@ -77,6 +85,17 @@ pub enum FloatingWrite {
     AddChart {
         range: CellRect,
         place: FloatingPlace,
+    },
+    /// Store each file and stand its picture at `at`, all in one step of the
+    /// history once every one is stored.
+    AddPictures {
+        at: PictureSpot,
+        files: Vec<Payload<FileBytes>>,
+    },
+    /// Store the picture a pasted page holds, and stand it at `at`.
+    PastePicture {
+        at: PictureSpot,
+        html: String,
     },
     /// A move, a resize, or both.
     Place {
@@ -146,6 +165,16 @@ impl std::fmt::Debug for FloatingWrite {
             Self::AddChart { range, .. } => {
                 return f.debug_tuple("AddChart").field(range).finish();
             }
+            Self::AddPictures { at, files } => {
+                return f
+                    .debug_tuple("AddPictures")
+                    .field(at)
+                    .field(&files.len())
+                    .finish();
+            }
+            Self::PastePicture { at, .. } => {
+                return f.debug_tuple("PastePicture").field(at).finish();
+            }
             Self::Paste { ticket, at, .. } => {
                 return f.debug_tuple("Paste").field(ticket).field(at).finish();
             }
@@ -203,6 +232,8 @@ pub struct ChartView {
 #[derive(Clone, Debug, PartialEq)]
 pub enum FloatingBody {
     Chart(Box<ChartView>),
+    /// The address of the file of a picture, `None` for one no build wrote.
+    Picture(Option<Validated<ContentHash>>),
     /// A kind a later build writes. Its frame stands, and nothing is lost.
     Later,
 }

@@ -93,6 +93,7 @@ pub fn comments_section(
                     }
                 />
                 <button
+                    r#type="button"
                     class="ambre-kit-button ambre-trame-comment-post"
                     disabled=move || draft.with(|text| text.trim().is_empty())
                     on:click=move |_| post()
@@ -181,20 +182,21 @@ fn thread_card(
                 />
                 <div class="ambre-trame-comment-actions">
                     <button
+                        r#type="button"
                         class="ambre-kit-button ambre-trame-comment-send"
                         disabled=move || reply.with(|text| text.trim().is_empty())
                         on:click=move |_| answer.run(())
                     >
                         {ambre_commands::tr!("Send")}
                     </button>
-                    <button class="ambre-kit-button ambre-trame-comment-state" on:click=move |_| set_state.run(())>
+                    <button r#type="button" class="ambre-kit-button ambre-trame-comment-state" on:click=move |_| set_state.run(())>
                         {move || if resolved.get() {
                             ambre_commands::tr!("Reopen")
                         } else {
                             ambre_commands::tr!("Resolve")
                         }}
                     </button>
-                    <button class="ambre-kit-button ambre-trame-comment-delete" on:click=move |_| delete.run(())>
+                    <button r#type="button" class="ambre-kit-button ambre-trame-comment-delete" on:click=move |_| delete.run(())>
                         {ambre_commands::tr!("Delete")}
                     </button>
                 </div>
@@ -262,6 +264,7 @@ fn reply_row(
                 {mine.then(|| view! {
                     <ambre_chrome::WriterOnly>
                         <button
+                            r#type="button"
                             class="ambre-kit-button ambre-trame-comment-edit"
                             title=ambre_commands::tr!("Edit your comment")
                             node_ref=button
@@ -325,6 +328,7 @@ fn edit_field(
         ></textarea>
         <div class="ambre-trame-comment-actions">
             <button
+                r#type="button"
                 class="ambre-kit-button ambre-trame-comment-save"
                 disabled=move || blank.get()
                 on:click=move |_| end.run(edit_form::Msg::SavePressed)
@@ -332,6 +336,7 @@ fn edit_field(
                 {ambre_commands::tr!("Save")}
             </button>
             <button
+                r#type="button"
                 class="ambre-kit-button"
                 on:click=move |_| end.run(edit_form::Msg::Dismissed)
             >

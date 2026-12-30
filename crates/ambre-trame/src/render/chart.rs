@@ -78,6 +78,8 @@ pub fn lay_object(
                 Laid::of(&chart.drawing, size, &words, shaper)
             }
         },
+        // Its samples are drawn apart. These words stand where it has none.
+        FloatingBody::Picture(_) => notice(ambre_commands::tr!("Picture")),
         FloatingBody::Later => notice(ambre_commands::tr!(
             "A newer version of Ambre draws this object"
         )),

@@ -337,11 +337,11 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
             {shown}
             {own_field}
             <div class="ambre-confirm-actions">
-                <button class="ambre-btn-secondary"
+                <button r#type="button" class="ambre-btn-secondary"
                     on:click=move |_| answer(signals, RefPick::Close)>
                     {ambre_commands::tr!("Cancel")}
                 </button>
-                <button class="ambre-btn-primary"
+                <button r#type="button" class="ambre-btn-primary"
                     disabled=move || pick.with(Option::is_none)
                     on:click=move |_| insert()>
                     {ambre_commands::tr!("Insert")}

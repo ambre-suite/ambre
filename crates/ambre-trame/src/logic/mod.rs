@@ -81,7 +81,7 @@ mod find;
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
 /// The charts and the pictures that float over the cells.
-mod floating;
+pub(crate) mod floating;
 /// The range that follows its cells.
 mod following;
 /// The walk that carries the rules of the sheets across an edit of the lines.

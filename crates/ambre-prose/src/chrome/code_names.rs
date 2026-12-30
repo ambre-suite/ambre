@@ -50,6 +50,7 @@ pub(super) fn code_section(signals: ProseSignals) -> AnyView {
     view! {
         <span class="ambre-kit-label" aria-hidden="true">{label}</span>
         <button
+            r#type="button"
             class="ambre-select-trigger ambre-code-list-trigger"
             data-reach=Reach::Property(CODE_LANGUAGE).marker()
             aria-haspopup="listbox"
@@ -99,6 +100,7 @@ pub fn ProseCodeNames(signals: ProseSignals) -> impl IntoView {
                     let label = ambre_commands::trf!("Language of the code: {text}", text = &text);
                     view! {
                         <button
+                            r#type="button"
                             class="ambre-code-name"
                             style:left=left style:top=top style:height=tall style:font-size=font
                             aria-haspopup="listbox"

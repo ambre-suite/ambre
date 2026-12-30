@@ -466,26 +466,7 @@ pub(super) fn entry_at(
     draft: Draft,
     author: &Author,
 ) -> Result<Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>, SyncError> {
-    entry_at_capped(next, draft, None, author)
-}
-
-/// [`entry_at`], with the cap a revoke names (`SYNC-300`).
-fn entry_at_capped(
-    next: LogHead,
-    draft: Draft,
-    cap: Option<Seq<DeltaAuthor>>,
-    author: &Author,
-) -> Result<Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>, SyncError> {
-    Ok(entry_at_channel_capped(
-        next,
-        draft,
-        Marks {
-            cap,
-            ..Marks::default()
-        },
-        author,
-    )?
-    .entry)
+    Ok(entry_at_channel_capped(next, draft, Marks::default(), author)?.entry)
 }
 
 /// The entries a removal posts, in request form: the removal itself, then
@@ -496,7 +477,7 @@ pub(crate) struct RemovalEntries {
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
 }
 
-/// [`entry_at_capped`], with the cap of the member in each other document of
+/// [`entry_at`], with the cap a revoke names (`SYNC-300`), and the cap of the member in each other document of
 /// the channel (`SYNC-311`). It names the snapshots of the member that stand
 /// (`SYNC-401`). What one entry cannot hold takes
 /// continuations after it (`SYNC-319`).

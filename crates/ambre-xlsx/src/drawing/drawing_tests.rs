@@ -59,6 +59,7 @@ fn workbook(sheets: Vec<Vec<Floating>>) -> Workbook {
     Workbook {
         sheets: sheets.collect(),
         styles: Vec::new(),
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 
@@ -177,7 +178,9 @@ fn the_charts_of_two_writers_read_alike() {
     let ranges = |book: &Imported| -> Vec<(ChartKind, Vec<Option<String>>)> {
         let sheet = book.workbook.sheets.first().expect("a sheet");
         let charts = sheet.floating.iter().map(|one| {
-            let FloatingKind::Chart(chart) = &one.kind;
+            let FloatingKind::Chart(chart) = &one.kind else {
+                panic!("a chart");
+            };
             let of = |series: &FileSeries| {
                 let range = series.values.range.as_ref();
                 range.map(|range| range.as_str().replace('$', ""))

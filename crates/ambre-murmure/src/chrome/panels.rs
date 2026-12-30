@@ -296,7 +296,7 @@ pub fn EmojiPicker(
                 }}
             </div>
             <div class="ambre-dialog-actions">
-                <button class="murmure-emoji-cancel" on:click=move |_| tell(Msg::Dismissed)>
+                <button r#type="button" class="murmure-emoji-cancel" on:click=move |_| tell(Msg::Dismissed)>
                     {ambre_commands::tr!("Cancel")}
                 </button>
             </div>
@@ -348,7 +348,7 @@ pub fn KeyList(relay: MurmureRelay) -> impl IntoView {
                 </tbody>
             </table>
             <div class="ambre-dialog-actions">
-                <button class="murmure-keys-close" on:click=move |_| relay.keys.set(ambre_chrome::Openness::Closed)>
+                <button r#type="button" class="murmure-keys-close" on:click=move |_| relay.keys.set(ambre_chrome::Openness::Closed)>
                     {ambre_commands::tr!("Close")}
                 </button>
             </div>

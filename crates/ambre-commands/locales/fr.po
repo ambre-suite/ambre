@@ -587,8 +587,8 @@ msgid "The sheet holds no chart"
 msgstr "La feuille ne contient aucun graphique"
 
 #: crates/ambre-trame/src/ui/why_off.rs
-msgid "The sheet holds no other chart"
-msgstr "La feuille ne contient aucun autre graphique"
+msgid "Nothing else floats over the sheet"
+msgstr "Rien d’autre ne flotte sur la feuille"
 
 #: crates/ambre-toile/src/ui/view/driver.rs
 msgid "The top shapes cover the bottom one, so nothing would be left"
@@ -5959,10 +5959,6 @@ msgstr "Vues de Murmure"
 msgid "Mute"
 msgstr "Couper le micro"
 
-#: crates/ambre-murmure/src/chrome/quiet.rs
-msgid "Mute the channel"
-msgstr "Rendre le canal muet"
-
 #: crates/ambre-prose/src/ui/signs/maths.rs
 msgctxt "sign"
 msgid "Nabla"
@@ -10134,8 +10130,8 @@ msgid "this session has no fresh sheet id; reopen the document to add a sheet"
 msgstr "cette session n'a plus d'identifiant de feuille libre ; rouvrez le document pour ajouter une feuille"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
-msgid "this sheet holds no more charts: delete one first"
-msgstr "cette feuille ne tient plus de graphique : supprimez-en un d’abord"
+msgid "this sheet holds no more charts and pictures: delete one first"
+msgstr "cette feuille ne tient plus de graphique ni d’image : supprimez-en d’abord"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this sheet keeps no more filter views: delete one first"
@@ -10498,10 +10494,6 @@ msgstr "Défusionner"
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Unmute"
 msgstr "Réactiver le micro"
-
-#: crates/ambre-murmure/src/chrome/quiet.rs
-msgid "Unmute the channel"
-msgstr "Réactiver le canal"
 
 #: crates/ambre-murmure/src/chrome/search.rs
 msgid "Unnamed channel"
@@ -11296,10 +11288,6 @@ msgstr "{} éléments sélectionnés"
 msgid "{} h ago"
 msgstr "il y a {} h"
 
-#: crates/ambre-murmure/src/ui/call_ring.rs
-msgid "{} is calling"
-msgstr "{} appelle"
-
 #: crates/ambre-murmure/src/ui/list/row.rs
 msgid "{} joined the conversation"
 msgstr "{} a rejoint la conversation"
@@ -11982,8 +11970,8 @@ msgid "Insert a chart"
 msgstr "Insérer un graphique"
 
 #: crates/ambre-trame/src/ui/commands.rs
-msgid "Select the next chart"
-msgstr "Sélectionner le graphique suivant"
+msgid "Select the next chart or picture"
+msgstr "Sélectionner le graphique ou l’image qui suit"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Bring the chart to front"
@@ -14039,5 +14027,102 @@ msgstr "Valeurs du graphique"
 msgid "“{text}” is no number, so its point is missing."
 msgstr "« {text} » n’est pas un nombre, son point est donc absent."
 
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the file is not a picture this application reads, or it is too large"
+msgstr "le fichier n’est pas une image que cette application lit, ou il est trop grand"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the picture could not be stored"
+msgstr "l’image n’a pas pu être enregistrée"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the copied picture is too large to paste here: insert it from its file"
+msgstr "l’image copiée est trop grande pour être collée ici : insérez-la depuis son fichier"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the clipboard holds no picture to paste"
+msgstr "le presse-papiers ne contient aucune image à coller"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Bring the picture to front"
+msgstr "Mettre l’image au premier plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Send the picture to back"
+msgstr "Mettre l’image à l’arrière-plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Duplicate the picture"
+msgstr "Dupliquer l’image"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Delete the picture"
+msgstr "Supprimer l’image"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Picture without a description"
+msgstr "Image sans description"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no chart and no picture"
+msgstr "La feuille ne contient ni graphique ni image"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no picture"
+msgstr "La feuille ne contient aucune image"
+
+#: crates/ambre-trame/src/chrome/picture_panel.rs
+msgid "Drag it, or drag its corner: it keeps its shape. It follows the rows and columns under it. A screen reader reads the description."
+msgstr "Déplacez-la, ou tirez un de ses coins : elle garde ses proportions. Elle suit les lignes et les colonnes sous elle. Un lecteur d’écran lit la description."
+
+#: crates/ambre-app/src/shell/trame_file_drop.rs
+msgid "A sheet takes PNG or JPEG pictures. Use Import for a workbook."
+msgstr "Une feuille accepte les images PNG ou JPEG. Utilisez Importer pour un classeur."
+
 msgid "You have a new invitation in Murmure"
 msgstr "Vous avez une nouvelle invitation dans Murmure"
+
+msgid "is calling you"
+msgstr "vous appelle"
+
+msgid "{} called you at {}."
+msgstr "{} vous a appelé à {}."
+
+msgid "{} called you during this call."
+msgstr "{} vous a appelé pendant cet appel."
+
+msgid "You missed a call at {}."
+msgstr "Vous avez manqué un appel à {}."
+
+msgid "You missed a call during this one."
+msgstr "Vous avez manqué un appel pendant celui-ci."
+
+msgid "Write back"
+msgstr "Lui écrire"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Notifications: {level}"
+msgstr "Notifications : {level}"
+
+msgid "Notifications of {channel}"
+msgstr "Notifications de {channel}"
+
+msgid "Notifications..."
+msgstr "Notifications..."
+
+msgid "Every message"
+msgstr "Tous les messages"
+
+msgid "Nothing"
+msgstr "Rien"
+
+msgid "Each new message notifies."
+msgstr "Chaque nouveau message vous prévient."
+
+msgid "When someone writes your name, or to everyone."
+msgstr "Quand quelqu'un écrit votre nom, ou à tout le monde."
+
+msgid "Never, even for your name. The sidebar still counts."
+msgstr "Jamais, même pour votre nom. La barre latérale compte toujours."

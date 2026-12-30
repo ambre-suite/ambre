@@ -31,7 +31,11 @@ Rust line outside that file spells it above its tests.
 **A form decides on the host** (`CHROME-693`). A `*_form_state.rs` holds the
 `State`, the `Msg` and the `update` of one form. It names no toolkit and no
 browser type, and no declaration above it asks for the browser, so its tests
-run on the host. An `enum Msg` sits in such a file alone."""
+run on the host. An `enum Msg` sits in such a file alone.
+
+**A button names its type** (`CHROME-745`). The browser takes a `<button>` with
+no `type` for the submit button of the form around it, and an Enter in a
+field presses the first one."""
 
 from __future__ import annotations
 
@@ -469,6 +473,55 @@ def check_forms(errors: list[str]) -> int:
     return held
 
 
+# A button of a view, and the attribute that says what its press does.
+STRING = re.compile(r'"(?:\\.|[^"\\])*"', re.DOTALL)
+BUTTON = re.compile(r"<button(?=[\s>])")
+BUTTON_TYPE = re.compile(r"(?<![\w:-])(?:r#)?type\s*=")
+
+
+def tag_end(text: str, start: int) -> int:
+    """Where the tag opened at `start` ends: the first `>` outside a string, a
+    block and an arrow."""
+    depth, quoted = 0, False
+    for at in range(start, len(text)):
+        char = text[at]
+        if char == '"' and text[at - 1] != "\\":
+            quoted = not quoted
+        elif quoted:
+            continue
+        elif char in "{([":
+            depth += 1
+        elif char in "})]":
+            depth -= 1
+        elif char == ">" and depth == 0 and text[at - 1] not in "=-":
+            return at
+    return len(text)
+
+
+def untyped_buttons(text: str) -> list[int]:
+    """The offset of each `<button` of `text` whose tag gives no `type`."""
+    found = []
+    for tag in BUTTON.finditer(text):
+        body = STRING.sub('""', text[tag.end() : tag_end(text, tag.end())])
+        if not BUTTON_TYPE.search(body):
+            found.append(tag.start())
+    return found
+
+
+def check_buttons(errors: list[str]) -> int:
+    """`CHROME-745`: each button of a view gives its type."""
+    held = 0
+    for path in rust_files():
+        lines = above_tests(path)
+        text = "\n".join(code(line) for _, line in lines)
+        held += len(BUTTON.findall(text))
+        rel = path.relative_to(ROOT).as_posix()
+        for at in untyped_buttons(text):
+            number = lines[text.count("\n", 0, at)][0]
+            errors.append(f"{rel}:{number}: a `<button` with no `type`, which submits the form around it")
+    return held
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     args = parser.parse_args()
@@ -479,6 +532,7 @@ def main() -> int:
     access = check_accessibility(errors)
     composed = check_composed_names(errors)
     forms = check_forms(errors)
+    buttons = check_buttons(errors)
     instances = check_instances(errors)
     worker = check_service_worker(errors)
     print(
@@ -487,6 +541,7 @@ def main() -> int:
         f"{access} UI files read for a panel modal or a hidden pipe, "
         f"{composed} Rust files read for a name composed outside its type, "
         f"{forms} forms read for a toolkit type, "
+        f"{buttons} buttons read for their type, "
         f"{instances} page read for a fourth artefact or a shared worker, "
         f"{worker} service worker read for a fetch, a key or a wasm"
     )
@@ -498,7 +553,7 @@ def main() -> int:
             "\nERROR: a boundary was crossed. No shader leaves the shared "
             "subset, the chrome's widths live in one stylesheet, only the "
             "shared dialog is a modal, the pipe stays reachable, one file composes a document's name, a form "
-            "decides on the host, the page loads its "
+            "decides on the host, each button gives its type, the page loads its "
             "instances and shares no worker, and the service worker stays a shim. The crate boundaries and the code "
             "rules rustc and cargo read are `just primitives`.",
             file=sys.stderr,

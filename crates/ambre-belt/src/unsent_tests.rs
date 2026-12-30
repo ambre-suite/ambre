@@ -251,6 +251,7 @@ async fn the_edits_of_a_member_removed_while_offline_never_land() {
     wait_counted(&bob, "6 characters").await;
     click_shown(&ada, ".ambre-header-end .ambre-primary-button").await;
     click_shown(&ada, ".ambre-share-revoke").await;
+    click_shown(&ada, ".ambre-share-confirm").await;
     ada.browser
         .wait_for(
             "Bob gone from the members",
@@ -349,7 +350,7 @@ async fn draw_at(page: &Page, left: f64) {
     deselect(page).await;
 }
 
-/// `AUTHOR-057`: Ada creates a board from the home and draws on it
+/// `AUTHOR-057`, `RESID-055`: Ada creates a board from the home and draws on it
 /// before the relay answered for it. The launcher wrote the board in the page
 /// before, so two sessions wrote it. Bob opens it and sees the shape, and the
 /// one she draws after.

@@ -138,7 +138,8 @@ async fn wait_language(page: &Page, tag: &str) {
                  return h.split(';')[2] === {};",
                 Value::String(tag.to_owned())
             ),
-            STEP,
+            // A change of the language reloads the page.
+            crate::page::BOOT,
         )
         .await;
 }

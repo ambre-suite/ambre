@@ -155,7 +155,7 @@ pub(crate) fn mount_shell(
         formula_ref,
         selection_ref,
         range_bar,
-        chart: trame_chart,
+        object: trame_object,
         sheet_setup,
         formula_text,
         formula_action,
@@ -169,6 +169,7 @@ pub(crate) fn mount_shell(
         place: trame_place,
         find: find_trame,
         view_cmd: trame_view_cmd,
+        dropped: trame_dropped,
         cover: _,
         followed: trame_followed,
     } = trame;
@@ -254,7 +255,7 @@ pub(crate) fn mount_shell(
             data: trame_chrome::DataSignals {
                 sheets,
                 hidden_sheets,
-                chart: trame_chart,
+                object: trame_object,
                 ..trame_chrome::DataSignals::new()
             },
         };
@@ -413,6 +414,7 @@ pub(crate) fn mount_shell(
             account_settings,
             toile_toggles,
             trame_toggles,
+            trame_dropped,
             style_state,
             toasts,
             username,

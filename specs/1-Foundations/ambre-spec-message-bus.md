@@ -109,6 +109,7 @@ is what a full queue means.
 |---|---|---|---|---|---|---|
 | `BUS-038` | `POST` | An event for a view MUST reach that view in the order the Logic thread sent it, past a full queue. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::a_refused_main_view_event_waits_and_arrives_in_order` -- three events on a queue of one reach the main view in send order; `::the_main_view_backlog_drains_on_the_next_frame` -- the next frame's flush hands over what waited, ahead of that frame's fresh event; `::a_refused_event_waits_and_arrives_in_order` -- the same for an embedded view | none | verified |
 | `BUS-069` | `POST` | A document this build cannot read MUST be told to the page once, whatever its application, after the relay had its turn to serve one it reads. | this spec section 2; `ambre-spec-residency.md`, `RESID-053` | `ambre_logic::standing_tests::a_newer_document_the_relay_serves_is_refused_in_every_application` -- one event, then the role; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves` -- nothing told; `ambre_logic::waiting::tests::a_lost_delta_is_told_from_the_scaffold_of_a_newer_build` -- a newer build is told from a lost delta | none | verified |
+| `BUS-072` | `POST` | A document told as refused that opens again MUST be told to the page before the open. | this spec section 2; `BUS-069`; `ambre-spec-residency.md`, `RESID-054` | `ambre_logic::own_deltas_tests::a_copy_that_lands_after_the_refusal_opens_the_document` | none | verified |
 | `BUS-070` | `POST` | Whether the edits of a document leave for the relay MUST be told to the page each time it changes: they leave, the relay fails and they wait, or the relay refused one and they stopped. | this spec section 2; `ambre-spec-sync.md`, `SYNC-155`, `SYNC-159`; `AUTHOR-028` | `ambre_logic::authorship_tests::a_document_whose_edits_stopped_takes_no_more_and_a_reload_sends_them` -- the state with the role of the user, before the role that falls with it, and a page opened again sends what waited once, and sends nothing for a reader; `ambre_sync::updates::tests::a_delta_failing_past_the_budget_leaves_again_until_the_relay_takes_it` | none | verified |
 | `BUS-039` | `FAIL` | An event that a view's full queue refuses MUST NOT be dropped in silence. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::an_overflowing_main_view_backlog_says_what_it_dropped` -- past its bound the backlog drops its oldest event and logs one error per drop; `::an_overflowing_backlog_says_what_it_dropped` -- the same for an embedded view | none | verified |
 | `BUS-040` | `FRAME` | An event waiting for one view MUST NOT hold back the events of another view. | this spec section 2; `BUS-038` | `ambre_app::switchboard::tests::a_full_view_holds_back_no_other_view` -- a full main view leaves a child its events, and a full child leaves the main view its own | none | verified |
@@ -129,7 +130,7 @@ is what a full queue means.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: a byte
   leaves through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 55 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
+* **Verification.** 56 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
   role, a service round trip, the lossy gate, a full queue and a resend. Native views drive the
   input gate and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier
   reads the busy notice. The native tier drives the view fan-out past its bound, and the common
@@ -388,7 +389,7 @@ that landed takes the same path through `LogicCommand::LandFile` (`DOCFILE-024`)
 **A refused document is one event for the page.** `UiEvent::DocumentRefused` carries the document and
 why, for every application (`BUS-069`). It precedes the fall of the role, so the page shows its card
 and not a notice of the role. A refused copy of the device tells nothing by itself, since the relay
-may serve one this build reads.
+may serve one this build reads. `UiEvent::DocumentReopens` takes it back (`BUS-072`).
 
 `LogicCommand::Duplicate` answers `UiEvent::Duplicated` once (`ambre-spec-duplicate.md section 4`).
 

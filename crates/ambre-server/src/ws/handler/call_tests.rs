@@ -211,6 +211,62 @@ async fn a_member_joins_under_pseudonyms_the_relay_draws_per_join(pool: sqlx::Pg
     ));
 }
 
+/// A seat tells the other devices of its member that the call is answered, and tells no other
+/// member. The message names the call alone (the Murmure calls spec, the ring).
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_taken_seat_is_told_to_its_own_member_alone(pool: sqlx::PgPool) {
+    use rustis::commands::PubSubCommands as _;
+    let state = test_app_state(pool.clone()).await;
+    let alice = Member::new(&pool, "alice", 1).await;
+    let bob = Member::new(&pool, "bob", 2).await;
+    let channel = channel_of(&pool, &alice, &[&bob]).await;
+    let call = Id::<Call>::mint();
+    let topics = [alice.user, bob.user].map(|user| format!("user:{{{user}}}"));
+    let listener = crate::test_helpers::connect_test_redis()
+        .await
+        .expect("a redis");
+    let mut stream = listener.ssubscribe(&topics[0]).await.expect("a topic");
+    stream.ssubscribe(&topics[1]).await.expect("a topic");
+    admitted(
+        answer_join(&state, &call, bob.join(&state, channel))
+            .await
+            .expect("a join"),
+    );
+    // Alice hears her own marker first, so nothing of the join of Bob reached her.
+    for topic in &topics {
+        let _: usize = state
+            .redis
+            .spublish(topic, rustis::resp::RefBulkString::new(b"end"))
+            .await
+            .expect("a marker");
+    }
+    let mut heard = Vec::new();
+    let mut ended = 0;
+    while ended < topics.len() {
+        let message = tokio::time::timeout(Duration::from_secs(5), stream.next())
+            .await
+            .expect("the markers arrive")
+            .expect("an open stream")
+            .expect("a message");
+        if message.payload() == b"end" {
+            ended += 1;
+            continue;
+        }
+        let topic = message.channel_str().expect("a topic").to_owned();
+        let frame = ambre_core::Payload::new(message.payload().to_vec());
+        heard.push((
+            topic,
+            ambre_protocol::ws::decode_server_msg(&frame).expect("a frame"),
+        ));
+    }
+    let [(topic, ambre_protocol::ws::WsServerMsg::CallAnswered { call: told })] = heard.as_slice()
+    else {
+        panic!("expected one word to Bob, got {heard:?}");
+    };
+    assert_eq!((topic, *told), (&topics[1], call));
+}
+
 /// Serves the call socket and the socket of the document plane on a free port, and answers
 /// the root of the sockets.
 async fn served(state: Arc<AppState>) -> String {

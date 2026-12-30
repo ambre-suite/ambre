@@ -375,6 +375,13 @@ impl SyncState {
                     state: ambre_bus::TrashState::InTrash,
                 });
             }
+            // A device of this user answered: the page stops its ring.
+            WsServerMsg::CallAnswered { call } => {
+                self.send_to_logic(LogicEvent::Rest {
+                    id: None,
+                    evt: ambre_bus::RestEvent::CallAnswered { call },
+                });
+            }
             WsServerMsg::DocumentRestored { document_id } => {
                 self.send_to_logic(LogicEvent::DocumentTrash {
                     document_id,

@@ -37,6 +37,10 @@ mod pins;
 #[path = "murmure_private_channel_tests.rs"]
 mod private_channel;
 
+/// A call that rings on the pages that show no channel.
+#[path = "murmure_ring_tests.rs"]
+mod ring;
+
 /// The pictures of the channel screens, for a person.
 #[path = "murmure_story_shots_tests.rs"]
 mod story_shots;
@@ -2521,8 +2525,8 @@ async fn a_member_changes_its_microphone_during_a_call_with_no_gap() {
     join_from_message(&bob_page).await;
     decoded_past(&[&ada_page, &bob_page], &[0.0; 2], 48_000.0).await;
     assert!(tracks_taken(&ada_page, 1).await);
-    // Two fake microphones play the same tone, so the echo canceller of a microphone just
-    // opened takes the sound of its own user for the echo of the other. Bob stays muted.
+    // Bob stays muted: two fake microphones play the same tone. The echo canceller of a
+    // microphone just opened takes the one for the echo of the other.
     click_header(&bob_page, ".murmure-call-mute").await;
     mute_pressed(&bob_page, "true").await;
     let before = ada_page
@@ -3421,8 +3425,7 @@ async fn a_gain_set_by_hand_scales_the_sound_at_one_rate() {
     join_from_message(&bob_page).await;
     decoded_past(&[&ada_page, &bob_page], &[0.0; 2], 48_000.0).await;
     assert!(tracks_taken(&ada_page, 1).await);
-    // Bob stays muted: the echo canceller of a microphone opened again takes his tone, the
-    // same as Ada's, for the echo of hers.
+    // Bob stays muted, for the same reason as in the scene of the microphone.
     click_header(&bob_page, ".murmure-call-mute").await;
     mute_pressed(&bob_page, "true").await;
     let first = capture(&ada_page, 1).await;

@@ -40,6 +40,7 @@ prefix is `RESID`, and it belongs to this document alone.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `RESID-006` | `POST` | An evicted document MUST reach the local store before its memory is freed. | this spec section 3 | `ambre_logic::residency::tests::a_closed_document_reaches_the_store_then_leaves_memory` -- the snapshot write is queued before the release reaches Sync | none | verified |
+| `RESID-055` | `POST` | A session row MUST be durable in the local store, or lost, before any later write of the page lands. | this spec section 3; `RESID-044`; `AUTHOR-028`; `BUS-048` | `ambre_logic::seal_queue::tests::nothing_passes_a_session_row_on_its_way_to_the_store` -- the copy and the answer behind the row wait, sealed or not; `ambre_app::local_store::tests::a_created_document_is_answered_once_its_session_row_landed` -- wasm tier: no answer and no copy before the row; `ambre_belt::unsent::tests::a_board_drawn_on_as_it_was_made_opens_for_every_member` -- browser tier: what the launcher wrote reaches the other member | none | verified |
 | `RESID-007` | `POST` | Eviction MUST take a document its application marks immutable before any other. | this spec section 3 | `ambre_core::residency::tests::an_immutable_document_leaves_before_any_other` -- an immutable copy leaves before an older mutable one | none | verified |
 | `RESID-008` | `POST` | Among the documents of one rank, eviction MUST take the least recently viewed first. | this spec section 3 | `ambre_core::residency::tests::the_least_recently_viewed_leaves_first` -- the order survives a restore; `ambre_logic::store_ledger::tests::a_reload_keeps_the_order_of_the_views` -- the ledger row round-trips; `ambre_logic::persistence::store::wasm_tests::ledger_rows_come_back_until_the_copy_leaves` -- wasm tier, a real browser database | none | verified |
 | `RESID-009` | `FRAME` | Evicting a document MUST NOT drop a local change the relay has not acknowledged. | this spec section 3; `ambre-spec-sync.md` | `ambre_sync::light::tests::a_release_waits_for_the_echo_of_every_frame_sent` -- the full session stays while a sent frame waits on its echo, and leaves with it; `ambre_sync::light::tests::a_release_waits_on_every_frame_not_yet_sent` -- an update queued before the session, a creation in flight and a pending frame each hold the release, and another document's queue does not | none | verified |
@@ -52,6 +53,7 @@ prefix is `RESID`, and it belongs to this document alone.
 | `RESID-011` | `POST` | A reopened document MUST replace the counters its summaries produced with the counts it holds. | this spec section 3 | `ambre_logic::residency::tests::a_reopen_starts_from_the_local_copy` -- the reopen sends the badge back to empty counters | none | verified |
 | `RESID-012` | `FAIL` | Given a local snapshot that fails to open, the client MUST fetch the document from the relay. | this spec section 3; `SYNC-012` | `ambre_logic::residency::tests::a_reopen_with_no_usable_copy_fetches_from_the_relay` -- a missing copy and a refused one each drop the light subscription before the open; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves` -- a boot copy, and a relay that serves a snapshot or deltas alone | none | verified |
 | `RESID-053` | `FAIL` | Given a document this build cannot read, the client MUST take no edit of it, send nothing of it and leave the local copy as it was. | this spec section 3; `SCHEMA-008`; `SCHEMA-012`; `AUTHOR-025` | `ambre_logic::standing_tests::a_newer_document_the_relay_serves_is_refused_in_every_application` -- no edit, no snapshot, no verdict and no save leaves it, up to its close; `ambre_logic::standing_tests::bytes_no_engine_reads_from_the_relay_seal_the_document`; `ambre_logic::standing_tests::a_document_of_foreign_deltas_alone_is_sealed`; `ambre_logic::standing_tests::a_newer_copy_the_relay_knows_nothing_of_is_kept`; `ambre_logic::standing_tests::a_peer_that_moves_to_a_newer_version_seals_the_older_one` -- the edits made before stay on the device; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves`; `ambre_logic::standing_tests::a_sealed_document_reopens_once_it_can_be_read`; `ambre_logic::duplicate::tests::a_source_this_build_cannot_read_makes_no_copy` | none | verified |
+| `RESID-054` | `FAIL` | Given a document sealed because the deltas of the relay wait, a boot copy that holds all they lack MUST open it again from that copy. | this spec section 3; `RESID-053`; `AUTHOR-025` | `ambre_logic::own_deltas_tests::a_copy_that_lands_after_the_refusal_opens_the_document` -- Prose, Trame and Toile, nothing written over the copy, then every operation shown and an edit that leaves; `::a_late_copy_that_shows_nothing_more_leaves_the_card` -- a damaged copy, and one that holds nothing the deltas lack | none | verified |
 | `RESID-013` | `FRAME` | Reopening a document MUST NOT move its read cursor. | this spec section 3 | `ambre_logic::channels::tests::reopening_a_channel_leaves_its_read_cursor_where_it_was` -- a closed channel reopens with the cursors it had, and nothing marks it read | none | verified |
 
 ### 1.4 Count activity in the background
@@ -121,7 +123,7 @@ An owner may delete a document that this device shows, holds or edited while off
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 53 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 55 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -233,6 +235,8 @@ with it.
   show.
 * So does a replay whose every delta waits on another build (`AUTHOR-025`).
 * The page hears of a role that only reads. What the user wrote before stays on the device.
+* The copy of the device may land after such a replay. When it holds all the deltas lack, the document
+  opens again from it (`RESID-054`). It starts over, since a sealed document dropped what came since.
 * A close keeps no horizon. The reopen reads the local copy, then the relay from its first delta.
 
 **A boot copy that lands late** is older than the one the close wrote, so it never brings the
@@ -278,6 +282,9 @@ behind every write before it.
 
 A session row keeps a PeerID and a nonce. A PeerID is a lasting pseudonym, so the row is sealed
 under the tag of its document. Its key holds that tag and the tag of the session (`RESID-044`).
+
+The row lands first (`RESID-055`). A copy with no row for the session that wrote it can send
+nothing of that session, and every member then waits for it.
 
 **Pins.** The keys pinned for a contact sit under the tag of that contact, sealed (`RESID-038`).
 The seal binds the kind of the record and its tag. A pin served under another contact, or as an

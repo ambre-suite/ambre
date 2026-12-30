@@ -283,6 +283,12 @@ impl LogicState {
                 ) else {
                     return;
                 };
+                // The page says it cannot open the document (`RESID-054`).
+                let Some(HeldRestore { snapshot, deltas }) =
+                    self.reopen_closed(document_id, HeldRestore { snapshot, deltas })
+                else {
+                    return;
+                };
                 // The local copy a reopen asked for (`RESID-010`).
                 if let Some(horizon) = self
                     .docs
@@ -502,7 +508,15 @@ impl LogicState {
             } => self.route(|m| m.invite_to_channel(id, channel_id, invitee, now)),
             LogicCommand::FetchActivity => self.send_to_sync(SyncCommand::FetchActivity),
             LogicCommand::ListMemberChannels => {
+                self.route(|m| m.watch_every_channel());
                 self.send_to_sync(SyncCommand::ListMemberChannels);
+            }
+            // The listing names each direct message, and the activity answer
+            // the segments a call message can land in.
+            LogicCommand::WatchCalls => {
+                self.route(|m| m.watch_calls_alone());
+                self.send_to_sync(SyncCommand::ListMemberChannels);
+                self.send_to_sync(SyncCommand::FetchActivity);
             }
             LogicCommand::MarkAllRead => self.send_to_sync(SyncCommand::MarkAllRead),
             LogicCommand::SearchMessages { query } => self.route(|m| m.search_messages(query)),

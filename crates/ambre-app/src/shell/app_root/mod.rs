@@ -4,7 +4,7 @@
 // this tree by the per-frame route poll in `main`.
 
 use super::super::*;
-use super::call_bar::{CallBar, CallFloat, FollowBanner, RingAlert};
+use super::call_bar::{CallBar, CallFloat, FollowBanner};
 use super::header::HomedRows;
 use super::share::{InviteLink, MurmureInviteLink};
 use super::sync_badge::{SyncBadge, SyncShown};

@@ -15,7 +15,7 @@ use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::MurmureRelay;
 use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
 use ambre_murmure::ui::call_devices::{AudioOnly, DeviceKind, Entry, Panel};
-use ambre_murmure::ui::call_ring::{Ring, ring_title};
+use ambre_murmure::ui::call_ring::{Ring, ring_words};
 use ambre_murmure::ui::call_videos::{Voice, Width};
 use ambre_murmure::ui::call_volumes::{
     Gain, gain_from_slider, slider_of_gain, slider_of_volume, volume_from_slider,

@@ -394,6 +394,7 @@ fn swatch_grid(
             };
             view! {
                 <button
+                    r#type="button"
                     aria-label=name.clone()
                     title=name.clone()
                     aria-pressed=on
@@ -638,6 +639,7 @@ fn color_popover(
                 <div class="ambre-color-popover" node_ref=popover_ref>
                     // Reset entry: "Automatic" (text) / "No fill (transparent)" (fill).
                     <button
+                        r#type="button"
                         class="reset"
                         aria-pressed=move || if current.get().is_none() { "true" } else { "false" }
                         on:mousedown=move |ev| ev.prevent_default()

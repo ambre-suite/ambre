@@ -735,6 +735,7 @@ async fn each_icon_of_the_call_names_its_command_in_a_tooltip() {
         call: Id::<ambre_core::id::Call>::mint(),
         channel: away,
         caller: None,
+        since: Instant::<Authored>::new(0),
         until: Instant::<Authored>::new(u64::MAX),
     }));
     let float_phase = Signal::from(phase.clone());
@@ -758,6 +759,70 @@ async fn each_icon_of_the_call_names_its_command_in_a_tooltip() {
     phase.set(CallPhase::Idle);
 }
 
+/// A page of any kind that a call may ring: the alert and the toasts, beside what the page
+/// shows. The alert sends its commands through the second value.
+struct Rung {
+    root: web_sys::Element,
+    logic: ambre_bus::conduit::Receiver<ambre_logic::app::LogicCommand>,
+    _mounted: Box<dyn std::any::Any>,
+}
+
+impl Rung {
+    fn mount(frame: &Frame, answers: crate::call_ring::Answers) -> Self {
+        let (to_logic, logic) = ambre_bus::conduit::local(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<8>());
+        let toasts = ambre_chrome::Toasts::new();
+        let relay = frame.relay;
+        crate::call_ring::install(
+            crate::outbox::ShellOutbox::new(to_logic),
+            relay,
+            toasts,
+            answers,
+        );
+        // The page of the test makes the root, as Leptos makes every other element. An element of
+        // the frame's own realm is no `Element` to Leptos, which then swaps no view in it.
+        let root = document().create_element("div").unwrap();
+        frame.inner.body().unwrap().append_child(&root).unwrap();
+        let mounted = mount_to(root.clone().unchecked_into(), move || {
+            view! {
+                <super::call_bar::RingAlert relay=relay />
+                <ambre_chrome::ToastHost toasts=toasts />
+            }
+        });
+        Self {
+            root,
+            logic,
+            _mounted: Box::new(mounted),
+        }
+    }
+
+    /// The cue of a call that starts now.
+    fn cue(kind: ambre_bus::CueKind) -> ambre_bus::CallCue {
+        ambre_bus::CallCue {
+            call: Id::<ambre_core::id::Call>::mint(),
+            kind,
+            at: Instant::<Authored>::new(js_sys::Date::now() as u64),
+        }
+    }
+
+    /// The text of the toasts.
+    fn toasts(&self) -> String {
+        self.root
+            .query_selector(".ambre-toasts")
+            .unwrap()
+            .and_then(|host| host.text_content())
+            .unwrap_or_default()
+    }
+}
+
+impl Drop for Rung {
+    fn drop(&mut self) {
+        crate::call_ring::ring().set(ambre_murmure::ui::call_ring::Ring::Quiet);
+        self.root.remove();
+    }
+}
+
 /// The ring alert of a call (`MURMURE-641`, `MURMURE-646`). A ring cue of a public channel
 /// rings nothing. A ring cue of the direct message shows the alert. Its title reads as an
 /// alert. Accept and decline are buttons with an accessible name, and each takes the focus. A
@@ -767,16 +832,9 @@ async fn the_ring_alert_names_the_caller_and_offers_accept_and_decline() {
     use ambre_murmure::ui::call_ring::Ring;
     let acme = Acme::new();
     let frame = acme.frame().await;
-    let (to_logic, logic) = ambre_bus::conduit::local(ambre_core::Bounded::<
-        ambre_bus::conduit::ChannelSlots,
-    >::of::<4>());
-    crate::call_ring::install(crate::outbox::ShellOutbox::new(to_logic), frame.relay);
+    let page = Rung::mount(&frame, crate::call_ring::Answers::Here);
     let ring = crate::call_ring::ring();
-    let cue = ambre_bus::CallCue {
-        call: Id::<ambre_core::id::Call>::mint(),
-        kind: ambre_bus::CueKind::Ring,
-        at: Instant::<Authored>::new(js_sys::Date::now() as u64),
-    };
+    let cue = Rung::cue(ambre_bus::CueKind::Ring);
     crate::call_ring::heard(&frame.relay, acme.general, cue);
     leptos::task::tick().await;
     assert!(
@@ -811,7 +869,7 @@ async fn the_ring_alert_names_the_caller_and_offers_accept_and_decline() {
     frame.click(".murmure-ring-decline").await;
     assert_eq!(ring.get_untracked(), Ring::Quiet, "decline ends the ring");
     assert!(frame.query(".murmure-ring").is_none(), "the alert goes");
-    let declined = logic.try_iter().any(|command| {
+    let declined = page.logic.try_iter().any(|command| {
         matches!(
             command,
             ambre_bus::LogicCommand::Channel {
@@ -824,6 +882,140 @@ async fn the_ring_alert_names_the_caller_and_offers_accept_and_decline() {
         declined,
         "decline writes the decline of the call into its direct message"
     );
+}
+
+/// `MURMURE-1009`, `MURMURE-1011`: a page that shows a document answers in a new tab of Murmure,
+/// and joins nothing itself. The address of the tab names no call. The storage the browser copies
+/// into the tab names it, and this page keeps none of it. `MURMURE-1010`: the other tabs hear
+/// that the call was answered.
+#[wasm_bindgen_test]
+async fn a_document_page_answers_in_a_new_tab_of_murmure() {
+    use ambre_murmure::ui::call_controls::CallPhase;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let _page = Rung::mount(&frame, crate::call_ring::Answers::InNewTab);
+    let window = web_sys::window().expect("a window");
+    let key = wasm_bindgen::JsValue::from_str("open");
+    let original = js_sys::Reflect::get(&window, &key).expect("window.open");
+    let recorder = js_sys::Function::new_with_args(
+        "url, target",
+        "globalThis.__ringOpened = [url, target, sessionStorage.getItem('ambre.ring.channel'), \
+           sessionStorage.getItem('ambre.ring.call')]; return null;",
+    );
+    js_sys::Reflect::set(&window, &key, &recorder).expect("a writable open");
+    let heard = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let hears = std::rc::Rc::clone(&heard);
+    let other = web_sys::BroadcastChannel::new("ambre.ring").expect("a channel");
+    let listener =
+        wasm_bindgen::closure::Closure::<dyn FnMut(_)>::new(move |event: web_sys::MessageEvent| {
+            hears.borrow_mut().extend(event.data().as_string());
+        });
+    other.set_onmessage(Some(listener.as_ref().unchecked_ref()));
+
+    let cue = Rung::cue(ambre_bus::CueKind::Ring);
+    crate::call_ring::heard(&frame.relay, acme.direct, cue);
+    leptos::task::tick().await;
+    frame.click(".murmure-ring-accept").await;
+    js_sys::Reflect::set(&window, &key, &original).expect("open restored");
+
+    let opened = js_sys::Reflect::get(&window, &"__ringOpened".into()).expect("a record");
+    let opened: Vec<String> = js_sys::Array::from(&opened)
+        .iter()
+        .filter_map(|v| v.as_string())
+        .collect();
+    assert_eq!(
+        opened,
+        [
+            "/murmure".to_owned(),
+            "_blank".to_owned(),
+            acme.direct.to_string(),
+            cue.call.to_string()
+        ]
+    );
+    let kept = window.session_storage().unwrap().unwrap();
+    for key in ["ambre.ring.channel", "ambre.ring.call"] {
+        assert_eq!(kept.get_item(key).unwrap(), None, "{key} stays here");
+    }
+    assert_eq!(crate::call::phase().get_untracked(), CallPhase::Idle);
+    assert!(frame.query(".murmure-ring").is_none(), "the alert goes");
+    crate::call_ring::a_moment().await;
+    other.close();
+    assert_eq!(*heard.borrow(), [format!("answered {}", cue.call)]);
+}
+
+/// `MURMURE-1010`, `MURMURE-1012`: an answer on another page takes the alert away with no word.
+/// A call the caller gave up on leaves one line, with the way to write back. A line another page
+/// said already is not said again.
+#[wasm_bindgen_test]
+async fn a_missed_call_leaves_one_line_and_an_answered_one_none() {
+    use ambre_bus::CueKind;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let page = Rung::mount(&frame, crate::call_ring::Answers::Here);
+    let other = web_sys::BroadcastChannel::new("ambre.ring").expect("a channel");
+    let hear = |cue| crate::call_ring::heard(&frame.relay, acme.direct, cue);
+    let settle = || crate::call_ring::a_moment();
+
+    let answered = Rung::cue(CueKind::Ring);
+    hear(answered);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-ring").is_some());
+    other
+        .post_message(&format!("answered {}", answered.call).into())
+        .unwrap();
+    settle().await;
+    assert!(frame.query(".murmure-ring").is_none(), "answered elsewhere");
+    assert_eq!(page.toasts(), "");
+
+    // The relay names the call another device of the user took. The page was in a call of that
+    // conversation before, which ended: the next one still rings.
+    crate::call::where_from().set(Some((acme.direct, crate::host::now())));
+    let elsewhere = Rung::cue(CueKind::Ring);
+    hear(elsewhere);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-ring").is_some());
+    crate::call_ring::answered(elsewhere.call);
+    crate::call::where_from().set(None);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-ring").is_none(), "another device");
+    assert_eq!(page.toasts(), "");
+
+    let missed = Rung::cue(CueKind::Ring);
+    let gives_up = ambre_bus::CallCue {
+        kind: CueKind::End,
+        ..missed
+    };
+    hear(missed);
+    hear(gives_up);
+    leptos::task::tick().await;
+    let hour = ambre_chrome::moment_of(missed.at);
+    assert!(
+        page.toasts()
+            .contains(&format!("You missed a call at {hour}.")),
+        "{}",
+        page.toasts()
+    );
+    frame.click(".ambre-toast-action").await;
+    assert_eq!(
+        frame.relay.pane.get_untracked().shown_channel(),
+        Some(acme.direct),
+        "the press writes back"
+    );
+
+    frame.select("general").await;
+    let told = Rung::cue(CueKind::Ring);
+    hear(told);
+    other
+        .post_message(&format!("told {}", told.call).into())
+        .unwrap();
+    settle().await;
+    hear(ambre_bus::CallCue {
+        kind: CueKind::End,
+        ..told
+    });
+    leptos::task::tick().await;
+    other.close();
+    assert_eq!(page.toasts(), "", "another page said it");
 }
 
 /// The notice of a ring that ended with no answer (`MURMURE-645`). It is a status beside the
@@ -4536,7 +4728,7 @@ async fn a_live_call_offers_a_join_that_counts_its_members() {
             for gone in [
                 ".murmure-channel-topic",
                 ".murmure-search-toggle",
-                ".murmure-mute-toggle",
+                ".murmure-notify-toggle",
                 ".murmure-hide-toggle",
                 ".murmure-pins-control",
             ] {
@@ -5618,12 +5810,12 @@ async fn answer_settings(frame: &Frame) {
     leptos::task::tick().await;
 }
 
-/// A press of the mute sends the level mentions of the channel shown
-/// (`MURMURE-278`). The answer of the account dims its entry and drops its
-/// count (`MURMURE-917`). A second press sends the level all (`MURMURE-918`).
-/// Neither sends a command to the channel or the space (`MURMURE-279`).
+/// The bell names the level in force, and opens the three levels (`MURMURE-1015`). Mentions sends
+/// that level at once, and the dialog stays (`MURMURE-278`). The answer of the account dims the
+/// entry and drops its count (`MURMURE-917`). Every message sends the level all (`MURMURE-918`).
+/// None sends a command to the channel or the space (`MURMURE-279`).
 #[wasm_bindgen_test]
-async fn the_mute_control_dims_the_channel_and_sends_its_level() {
+async fn the_bell_opens_the_levels_and_a_choice_applies_at_once() {
     use ambre_client_core::{NotifyLevel, SettingChange};
     let acme = Acme::new();
     let frame = acme.frame().await;
@@ -5635,45 +5827,144 @@ async fn the_mute_control_dims_the_channel_and_sends_its_level() {
             Some((4, 0)),
         ))
         .await;
-    assert_eq!(
-        frame.entry("sales").get_attribute("data-muted").as_deref(),
-        Some("false")
-    );
+    let bell = || attribute(&frame, ".murmure-notify-toggle", "aria-label");
+    let checked = || -> Vec<bool> {
+        let rows = frame
+            .inner
+            .query_selector_all(".murmure-level input")
+            .unwrap();
+        (0..rows.length())
+            .filter_map(|at| rows.item(at)?.dyn_into::<web_sys::HtmlInputElement>().ok())
+            .map(|input| input.checked())
+            .collect()
+    };
     let before = frame.sent.get_untracked().len();
-    frame.click(".murmure-mute-toggle").await;
-    assert_eq!(
-        frame.settings.get_untracked(),
-        [SettingChange::ChannelLevel(
-            acme.sales,
-            NotifyLevel::Mentions
-        )]
-    );
-    answer_settings(&frame).await;
-    frame.relay.pane.set(MurmurePane::channel(acme.general));
-    leptos::task::tick().await;
-    let sales = frame.entry("sales");
-    assert_eq!(sales.get_attribute("data-muted").as_deref(), Some("true"));
-    assert!(
-        sales.query_selector(".murmure-count").unwrap().is_none(),
-        "a muted channel counts nothing"
-    );
-    frame.relay.pane.set(MurmurePane::channel(acme.sales));
-    leptos::task::tick().await;
-    assert_eq!(
-        attribute(&frame, ".murmure-mute-toggle", "aria-pressed").as_deref(),
-        Some("true")
-    );
-    frame.settings.set(Vec::new());
-    frame.click(".murmure-mute-toggle").await;
-    assert_eq!(
-        frame.settings.get_untracked(),
-        [SettingChange::ChannelLevel(acme.sales, NotifyLevel::All)]
-    );
+    for (word, level, picked, muted, words) in [
+        (
+            "mentions",
+            NotifyLevel::Mentions,
+            [false, true, false],
+            "true",
+            "Notifications: Mentions",
+        ),
+        (
+            "none",
+            NotifyLevel::Nothing,
+            [false, false, true],
+            "true",
+            "Notifications: Nothing",
+        ),
+        (
+            "all",
+            NotifyLevel::All,
+            [true, false, false],
+            "false",
+            "Notifications: Every message",
+        ),
+    ] {
+        frame.settings.set(Vec::new());
+        if frame.query("dialog.murmure-levels[open]").is_none() {
+            frame.click(".murmure-notify-toggle").await;
+        }
+        let title = frame.query("dialog.murmure-levels h2").unwrap();
+        assert_eq!(
+            title.text_content().as_deref(),
+            Some("Notifications of #sales")
+        );
+        frame
+            .click(&format!(".murmure-level[data-level={word}] input"))
+            .await;
+        assert_eq!(
+            frame.settings.get_untracked(),
+            [SettingChange::ChannelLevel(acme.sales, level)]
+        );
+        answer_settings(&frame).await;
+        assert_eq!(checked(), picked, "{word}: the dialog stays and reads it");
+        assert_eq!(bell().as_deref(), Some(words));
+        frame.relay.pane.set(MurmurePane::channel(acme.general));
+        leptos::task::tick().await;
+        let sales = frame.entry("sales");
+        assert_eq!(sales.get_attribute("data-muted").as_deref(), Some(muted));
+        assert_eq!(
+            sales.query_selector(".murmure-count").unwrap().is_none(),
+            muted == "true",
+            "a muted channel counts nothing"
+        );
+        frame.relay.pane.set(MurmurePane::channel(acme.sales));
+        leptos::task::tick().await;
+    }
+    frame.click(".murmure-levels-close").await;
+    assert!(frame.query("dialog.murmure-levels[open]").is_none());
     assert_eq!(
         frame.sent.get_untracked().len(),
         before,
-        "a mute sends nothing to the channel or the space"
+        "a level sends nothing to the channel or the space"
     );
+}
+
+/// `MURMURE-1021`: a channel at Nothing counts a mention on a faint badge, and its name is not
+/// bold. At Mentions the badge keeps the colour of a mention.
+#[wasm_bindgen_test]
+async fn a_channel_at_nothing_counts_a_mention_on_a_faint_badge() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let counted = activity(acme.sales, ambre_bus::Activity::Active, Some((4, 1)));
+    frame.absorb(counted).await;
+    let rgb = |c: ambre_draw::Color| {
+        let [r, g, b, _] = c.to_rgba8().to_u8_array();
+        format!("rgb({r}, {g}, {b})")
+    };
+    let theme = &ambre_canvas::theme::CHROME_LIGHT;
+    for (word, ink, weight) in [
+        ("mentions", rgb(theme.mention), "650"),
+        ("none", rgb(theme.text_faint), "400"),
+    ] {
+        frame.relay.pane.set(MurmurePane::channel(acme.sales));
+        leptos::task::tick().await;
+        frame.click(".murmure-notify-toggle").await;
+        frame.settings.set(Vec::new());
+        frame
+            .click(&format!(".murmure-level[data-level={word}] input"))
+            .await;
+        answer_settings(&frame).await;
+        frame.click(".murmure-levels-close").await;
+        frame.relay.pane.set(MurmurePane::channel(acme.general));
+        leptos::task::tick().await;
+        let badge = ".murmure-mention-badge";
+        let shown = frame.query(badge).and_then(|el| el.text_content());
+        assert_eq!(shown.as_deref(), Some("1"), "{word}");
+        assert_eq!(frame.style_of(badge, "background-color"), ink, "{word}");
+        let entry = format!(".murmure-entry[data-level={word}]");
+        assert_eq!(frame.style_of(&entry, "font-weight"), weight, "{word}");
+    }
+}
+
+/// The menu of a direct message names the level in force, and its dialog offers two
+/// (`MURMURE-1016`). A direct message at Nothing rings nothing (`MURMURE-1017`).
+#[wasm_bindgen_test]
+async fn a_direct_message_offers_two_levels_and_rings_nothing_at_nothing() {
+    use ambre_murmure::ui::call_ring::Ring;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let _page = Rung::mount(&frame, crate::call_ring::Answers::Here);
+    frame.relay.pane.set(MurmurePane::channel(acme.direct));
+    leptos::task::tick().await;
+    frame.click(".murmure-channel-menu-toggle").await;
+    let row = ".murmure-channel-act[data-act=notify]";
+    assert_eq!(frame.texts(&format!("{row} small")), ["Every message"]);
+    frame.click(row).await;
+    assert_eq!(
+        frame.texts(".murmure-level b"),
+        ["Every message", "Nothing"]
+    );
+    frame.click(".murmure-level[data-level=none] input").await;
+    answer_settings(&frame).await;
+    crate::call_ring::heard(
+        &frame.relay,
+        acme.direct,
+        Rung::cue(ambre_bus::CueKind::Ring),
+    );
+    assert_eq!(crate::call_ring::ring().get_untracked(), Ring::Quiet);
 }
 
 /// A press of the hide opens a dialog that says the user stays a member,
@@ -5845,7 +6136,7 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
         [
             "Members",
             "Pinned messages",
-            "Mute",
+            "Notifications...",
             "Hide",
             "Leave channel"
         ],
@@ -5882,7 +6173,7 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
             "Members",
             "Pinned messages",
             "Topic and category...",
-            "Mute",
+            "Notifications...",
             "Hide",
             "Leave channel",
             "Delete channel"
@@ -5921,7 +6212,7 @@ async fn a_private_channel_opens_before_the_user_leaves_it() {
         [
             "Members",
             "Pinned messages",
-            "Mute",
+            "Notifications...",
             "Hide",
             "Leave channel..."
         ],
@@ -6590,7 +6881,7 @@ async fn a_direct_message_is_named_from_its_menu() {
         [
             "Members",
             "Name this conversation...",
-            "Mute",
+            "Notifications... Every message",
             "Hide",
             "Leave conversation..."
         ]

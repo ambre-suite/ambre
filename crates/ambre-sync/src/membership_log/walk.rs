@@ -251,14 +251,19 @@ impl Log {
     /// invites no one either.
     fn drop_strangers(&mut self, space: &SpaceWord) {
         let mut gone: HashSet<_> = space.removed.values().map(|keys| keys.key).collect();
-        while let Some((member, key)) = self.held.iter().find_map(|(member, held)| {
-            let known = space.present.contains_key(member) || space.removed.contains_key(member);
-            let binders = self.binders.get(&held.key);
-            let stranger = held.present
-                && !known
-                && binders.is_some_and(|binders| binders.iter().all(|by| gone.contains(by)));
-            stranger.then_some((*member, held.key))
-        }) {
+        // Each turn takes one member out, so the members held bound the turns.
+        for _ in 0..self.held.len() {
+            let Some((member, key)) = self.held.iter().find_map(|(member, held)| {
+                let known =
+                    space.present.contains_key(member) || space.removed.contains_key(member);
+                let binders = self.binders.get(&held.key);
+                let stranger = held.present
+                    && !known
+                    && binders.is_some_and(|binders| binders.iter().all(|by| gone.contains(by)));
+                stranger.then_some((*member, held.key))
+            }) else {
+                break;
+            };
             if let Some(held) = self.held.get_mut(&member) {
                 held.present = false;
             }

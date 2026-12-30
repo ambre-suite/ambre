@@ -71,6 +71,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         account_settings,
         toile_toggles,
         trame_toggles,
+        trame_dropped,
         style_state,
         toasts,
         username,
@@ -452,6 +453,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
     }
     if boot_is_prose {
         crate::shell::prose_file_drop::install_page_file_drop(commands.clone(), prose_signals);
+    }
+    if boot_is_trame {
+        crate::shell::trame_file_drop::install_sheet_file_drop(commands.clone(), trame_dropped);
     }
     crate::shell::file_drop::install_file_drop_guard();
 
@@ -1123,7 +1127,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <h2>"Ambre"</h2>
                 <p>{ambre_chrome::commands::tr!("Collaborative office suite, 100% Rust, E2EE encrypted.")}</p>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
+                    <button r#type="button" on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
@@ -1374,6 +1378,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
 
         // Multi-column sort dialog (`trame-sort`), from "Sort range...".
         <WriterOnly><trame_chrome::SortDialog state=sort_dialog on_apply=on_sort_apply /></WriterOnly>
+
+        // A call of a direct message rings every page.
+        <crate::shell::call_bar::RingAlert relay=murmure_relay />
 
         // Live-region toast host (announces transient messages politely).
         <ToastHost toasts=toasts />

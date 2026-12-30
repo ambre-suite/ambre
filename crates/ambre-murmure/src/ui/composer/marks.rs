@@ -121,15 +121,36 @@ impl Composer {
             .unwrap_or_default()
     }
 
+    /// Write the entry picked once the keys before it landed, then do what
+    /// the member did since: it follows the name (`MURMURE-1020`).
+    pub(super) fn land_pick(
+        &mut self,
+        font_cx: &mut FontContext,
+        wrap: Px<View>,
+        style: &ambre_canvas::TextEditorStyle,
+    ) {
+        let Some((of, _)) = self.picked else {
+            return;
+        };
+        if let Some(mut editor) = self.drafts.remove(&of) {
+            editor.set_style(style.clone());
+            editor.flush(
+                font_cx,
+                wrap,
+                ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE,
+            );
+            self.write_pick(&mut editor, font_cx, wrap);
+            self.history(of).record(&editor.text());
+            self.drafts.insert(of, editor);
+        }
+        self.picked = None;
+        self.do_held_back();
+    }
+
     /// Write the entry picked over its query, with a space after it, and
     /// mark the name (`MURMURE-552`). Runs once the edits before it landed,
     /// so the query is read where it now stands.
-    pub(super) fn write_pick(
-        &mut self,
-        editor: &mut TextEditor,
-        font_cx: &mut FontContext,
-        wrap: Px<View>,
-    ) {
+    fn write_pick(&mut self, editor: &mut TextEditor, font_cx: &mut FontContext, wrap: Px<View>) {
         let Some((of, index)) = self.picked.take() else {
             return;
         };

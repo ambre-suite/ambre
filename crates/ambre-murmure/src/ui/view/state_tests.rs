@@ -5840,6 +5840,33 @@ fn a_pick_writes_the_name_and_sends_its_mention() {
     assert_eq!(mentions, vec![(bob, 0..4), (carol, 9..15)]);
 }
 
+/// `MURMURE-1020`: a member types on before the page paints the pick, on a page that paints
+/// late. Every letter lands after the name, and the Enter that follows sends the message.
+#[test]
+fn letters_typed_before_the_pick_paints_follow_the_name() {
+    let channel = Id::<Channel>::mint();
+    let (mut page, bob, _) = mentioning(channel);
+    type_text(&mut page, "@b");
+    frame_with_fonts(&mut page.view);
+    assert!(plain_key(&mut page, Key::Enter), "the pick");
+    assert!(type_text(&mut page, "comr"));
+    assert!(plain_key(&mut page, Key::Backspace));
+    assert!(type_text(&mut page, "e"));
+    assert!(plain_key(&mut page, Key::Enter), "the send");
+    assert!(type_text(&mut page, "next"));
+    frame_with_fonts(&mut page.view);
+    let sent = drafts_sent(&page);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].text, "@Bob come");
+    let mentions: Vec<_> = sent[0]
+        .mentions
+        .iter()
+        .map(|m| (m.target, m.range.to_usize_range()))
+        .collect();
+    assert_eq!(mentions, vec![(MentionTarget::User(bob), 0..4)]);
+    assert_eq!(page.view.composer().draft(channel).as_deref(), Some("next"));
+}
+
 /// Text typed before a mention moves it, and a key that cuts into the
 /// name drops it. The message never names a member over other text
 /// (`MURMURE-553`).

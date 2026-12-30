@@ -74,7 +74,7 @@ fn card_view(head: &'static str, body: AnyView, way: Way) -> AnyView {
         Way::Home => None,
         Way::Restore(restore) => Some(
             view! {
-                <button class="ambre-btn-primary" on:click=move |_| restore.run(())>
+                <button r#type="button" class="ambre-btn-primary" on:click=move |_| restore.run(())>
                     {crate::home::restore_words()}
                 </button>
             }
@@ -82,7 +82,7 @@ fn card_view(head: &'static str, body: AnyView, way: Way) -> AnyView {
         ),
         Way::Reload => Some(
             view! {
-                <button class="ambre-btn-primary" on:click=move |_| crate::platform::reload()>
+                <button r#type="button" class="ambre-btn-primary" on:click=move |_| crate::platform::reload()>
                     <Icon icon=icondata::LuRotateCw />
                     {ambre_chrome::commands::tr!("Reload")}
                 </button>
