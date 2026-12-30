@@ -878,7 +878,7 @@ sync, under its own key (`MURMURE-709`).
 | `crates/ambre-murmure/src/ui/call_volumes.rs` | the volume of each slot, the stored volumes, the gain and the level of the meter |
 | `crates/ambre-app/src/call_volumes.rs` | the volume of each element, the graph of the gain and the meter of the page |
 | `crates/ambre-murmure/src/ui/call_ring.rs` | the steps of a ring, on the page of the member and on the page of the caller |
-| `crates/ambre-app/src/call_ring.rs` | the ring of the page: its timer, and the join, the decline or the hang-up a step asks for |
+| `crates/ambre-app/src/call_ring/mod.rs` | the ring of the page: its timer, and the join, the decline or the hang-up a step asks for |
 | `crates/ambre-app/src/call_ring/` | the words between the pages of a browser, the tone and its lock, the call a new tab joins, and the line of a missed call |
 | `crates/ambre-murmure/src/ui/call_videos/layout.rs`, `crates/ambre-murmure/src/ui/call_videos/placing.rs` | the band, the grid and the tiles of the video region, the screen included, and who speaks |
 | `crates/ambre-murmure/src/ui/call_float.rs` | when the bubble and the pill show, the corner of the bubble, its clock, its cover and the choice of its mini video |

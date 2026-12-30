@@ -1379,7 +1379,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // Multi-column sort dialog (`trame-sort`), from "Sort range...".
         <WriterOnly><trame_chrome::SortDialog state=sort_dialog on_apply=on_sort_apply /></WriterOnly>
 
-        // A call of a direct message rings every page (`MURMURE-641`).
+        // A call of a direct message rings every page.
         <crate::shell::call_bar::RingAlert relay=murmure_relay />
 
         // Live-region toast host (announces transient messages politely).
