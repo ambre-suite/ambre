@@ -355,6 +355,8 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
             C(COND_FORMAT),
             C(PROTECT),
             C(NAME_CELLS),
+            C(REMOVE_DUPLICATES),
+            C(SPLIT_TEXT),
             S,
             C(COMMENT),
         ]

@@ -558,3 +558,42 @@ fn the_panel_lists_what_each_protection_allows() {
     let promoted = bob.set_own_role(Role::Owner);
     assert_eq!(hold(&promoted), Some(vec![ProtectionHold::Edits]));
 }
+
+/// `TRAME-471`: a press of the duplicate rows, or of a split, that would write
+/// a closed cell writes nothing, and names the range.
+#[test]
+fn a_tidy_press_over_a_closed_range_writes_nothing() {
+    use crate::message::{Separator, TidyAsk};
+    let (mut ana, mut bob) = closed_to_bob();
+    for (row, col, text) in [(4, 0, "same"), (5, 0, "same"), (1, 0, "a,b")] {
+        ana.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
+    }
+    join(&mut ana, &mut bob);
+    let rows = |range| TidyAsk::Duplicates {
+        range: Some(range),
+        header: HeaderRow::Absent,
+        left_out: vec![],
+    };
+    let split = TidyAsk::Split {
+        range: Some(rect(1, 0, 1, 0)),
+        separator: Some(Separator::Comma),
+    };
+    // Closed cells above the first row that goes stay where they are.
+    let cases = [
+        (split, vec![rect(1, 1, 3, 1)]),
+        (rows(rect(1, 0, 5, 0)), vec![]),
+    ];
+    for (ask, refused) in cases {
+        let answer = bob.handle_command(TrameCommand::TryTidy(ask));
+        let seen = answer.display.into_iter().find_map(|event| match event {
+            TrameEvent::Tidy(view) => view,
+            _ => None,
+        });
+        let seen = seen.expect("the tool answers");
+        let outcome = bob.handle_command(TrameCommand::Tidy { seen });
+        let ranges: Vec<_> = refusals(&outcome).into_iter().map(|(r, _)| r).collect();
+        assert_eq!(ranges, refused);
+        assert_eq!(outcome.update.is_none(), !refused.is_empty());
+    }
+    assert_eq!(text(&bob, 1, 0), "a,b");
+}

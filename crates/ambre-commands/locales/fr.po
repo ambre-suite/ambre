@@ -14134,3 +14134,105 @@ msgstr "Quand quelqu'un écrit votre nom, ou à tout le monde."
 
 msgid "Never, even for your name. The sidebar still counts."
 msgstr "Jamais, même pour votre nom. La barre latérale compte toujours."
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "these cells hold a merged block: unmerge it first"
+msgstr "ces cellules contiennent un bloc fusionné : défusionnez-le d'abord"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the cells changed meanwhile: look at the new result, then press again"
+msgstr "les cellules ont changé entre-temps : regardez le nouveau résultat, puis appuyez à nouveau"
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "No row repeats."
+msgstr "Aucune ligne ne se répète."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "Pick one column at least."
+msgstr "Choisissez au moins une colonne."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "The sheet shows the result. Nothing is written yet."
+msgstr "La feuille montre le résultat. Rien n'est encore écrit."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "No text holds this separator."
+msgstr "Aucun texte ne contient ce séparateur."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "The texts stand in their columns."
+msgstr "Les textes sont dans leurs colonnes."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "Remove the rows"
+msgstr "Supprimer les lignes"
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "Split"
+msgstr "Découper"
+
+#: crates/ambre-trame/src/chrome/tidy_panel.rs
+msgid "The first row is a title"
+msgstr "La première ligne est un titre"
+
+#: crates/ambre-trame/src/chrome/tidy_panel.rs
+msgid "Columns to compare"
+msgstr "Colonnes à comparer"
+
+#: crates/ambre-trame/src/chrome/tidy_panel.rs
+msgid "Comma"
+msgstr "Virgule"
+
+#: crates/ambre-trame/src/chrome/tidy_panel.rs
+msgid "Semicolon"
+msgstr "Point-virgule"
+
+#: crates/ambre-trame/src/chrome/tidy_panel.rs
+msgid "Tab"
+msgstr "Tabulation"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Remove duplicate rows..."
+msgstr "Supprimer les lignes en double..."
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Split the text into columns..."
+msgstr "Découper le texte en colonnes..."
+
+#: crates/ambre-trame/src/chrome/data_panel.rs
+msgid "Duplicate rows"
+msgstr "Lignes en double"
+
+#: crates/ambre-trame/src/chrome/data_panel.rs
+msgid "Split into columns"
+msgstr "Découper en colonnes"
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "{count} row will go. The first of each group stays."
+msgid_plural "{count} rows will go. The first of each group stays."
+msgstr[0] "{count} ligne va partir. La première de chaque groupe reste."
+msgstr[1] "{count} lignes vont partir. La première de chaque groupe reste."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "The sheet shows the result. {count} filled cell stands in the way, in orange."
+msgid_plural "The sheet shows the result. {count} filled cells stand in the way, in orange."
+msgstr[0] "La feuille montre le résultat. {count} cellule remplie gêne, en orange."
+msgstr[1] "La feuille montre le résultat. {count} cellules remplies gênent, en orange."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "{count} row removed, {left} left."
+msgid_plural "{count} rows removed, {left} left."
+msgstr[0] "{count} ligne supprimée, {left} restante(s)."
+msgstr[1] "{count} lignes supprimées, {left} restante(s)."
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "Remove {count} row"
+msgid_plural "Remove {count} rows"
+msgstr[0] "Supprimer {count} ligne"
+msgstr[1] "Supprimer {count} lignes"
+
+#: crates/ambre-trame/src/ui/tidy_form_state.rs
+msgid "Replace {count} cell"
+msgid_plural "Replace {count} cells"
+msgstr[0] "Remplacer {count} cellule"
+msgstr[1] "Remplacer {count} cellules"

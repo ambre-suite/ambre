@@ -896,7 +896,7 @@ fn a_selection_reaches_no_peer() {
             kind: crate::SelectionKind::Cells,
         });
         assert!(out.update.is_none(), "a selection writes no delta");
-        let moved = std::mem::replace(&mut active, Some((row, col))) != Some((row, col));
+        let moved = active.replace((row, col)) != Some((row, col));
         assert_eq!(out.ephemeral.is_some(), moved, "the active cell alone");
     }
     let stats = state.handle_command(TrameCommand::RequestSelectionStats);

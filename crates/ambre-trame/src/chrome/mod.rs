@@ -92,6 +92,8 @@ mod sort_dialog;
 mod status;
 /// The reactive style state the toolbars read.
 mod style;
+/// The sections of the duplicate rows and of the split of a text.
+mod tidy_panel;
 /// The bar of an open filter view, above the grid.
 mod view_bar;
 /// The filter views section of the panel.

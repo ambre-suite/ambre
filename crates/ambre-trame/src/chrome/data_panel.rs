@@ -18,7 +18,7 @@ use leptos::prelude::*;
 use super::panel::{label, reach};
 use crate::message::{RuleKind, SheetTab, TrameCommand, ValidationForm};
 use crate::ui::data_forms::{ViewList, a1};
-use crate::ui::data_tools::{RULE_KINDS, SelectionRules, add_offers, section_of};
+use crate::ui::data_tools::{RULE_KINDS, SelectionRules, add_offers, section_of, tool_of};
 use crate::ui::panel;
 use crate::ui::validation_form_state::{Ask, Msg, ON_INVALID, State};
 
@@ -41,6 +41,8 @@ pub struct DataSignals {
     pub list: RwSignal<crate::ui::cell_list::CellList>,
     /// The pivot table section, which the relay feeds.
     pub pivot: RwSignal<crate::ui::pivot_form_state::State>,
+    /// The duplicate rows and the split, which the relay feeds.
+    pub tidy: RwSignal<crate::ui::tidy_form_state::State>,
     /// What the section asks of the sheet, until the panel sends it.
     pub pivot_asks: RwSignal<Vec<TrameCommand>>,
     /// The shown sheets and the hidden ones, the signals of the relay
@@ -63,6 +65,7 @@ impl DataSignals {
             opened: RwSignal::new(Vec::new()),
             list: RwSignal::new(crate::ui::cell_list::CellList::Closed),
             pivot: RwSignal::new(crate::ui::pivot_form_state::State::default()),
+            tidy: RwSignal::new(crate::ui::tidy_form_state::State::default()),
             pivot_asks: RwSignal::new(Vec::new()),
             sheets: RwSignal::new(Vec::new()),
             hidden_sheets: RwSignal::new(Vec::new()),
@@ -77,6 +80,10 @@ impl DataSignals {
             return false;
         };
         self.opened.update(|o| {
+            // The sheet shows the result of one tool at a time.
+            if tool_of(command).is_some() {
+                o.retain(|&held| held != panel::DUPLICATES && held != panel::SPLIT);
+            }
             if !o.contains(&section) {
                 o.push(section);
             }
@@ -293,6 +300,18 @@ pub fn data_section(
             icondata::LuTag,
             move || super::names_panel::names_section(data, on_data),
         ),
+        k if k == panel::DUPLICATES => PanelSection::new(
+            k,
+            ambre_commands::tr!("Duplicate rows"),
+            icondata::LuListX,
+            move || super::tidy_panel::duplicates_section(data, on_data),
+        ),
+        k if k == panel::SPLIT => PanelSection::new(
+            k,
+            ambre_commands::tr!("Split into columns"),
+            icondata::LuColumns3,
+            move || super::tidy_panel::split_section(data, on_data),
+        ),
         _ => return None,
     })
 }
@@ -318,7 +337,8 @@ pub fn add_row(
                         type="button"
                         data-reach=Reach::Command(id).marker()
                         on:click=move |_| {
-                            if !data.open(id) {
+                            // A tool asks the sheet for its answer.
+                            if tool_of(id).is_some() || !data.open(id) {
                                 on_command.run(id);
                             }
                         }

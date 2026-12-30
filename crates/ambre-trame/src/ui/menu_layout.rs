@@ -66,7 +66,14 @@ pub(crate) const PASTE_PARTS: &[StaticKey<Commands>] =
     &[PASTE_VALUES, PASTE_FORMULAS, PASTE_FORMATS, PASTE_TURNED];
 
 /// The data tools of the cell menu (`TRAME-UI-234`).
-const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
+const DATA_GROUP: &[StaticKey<Commands>] = &[
+    DATA_VALIDATION,
+    COND_FORMAT,
+    PROTECT,
+    NAME_CELLS,
+    REMOVE_DUPLICATES,
+    SPLIT_TEXT,
+];
 
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];

@@ -23,10 +23,10 @@ use crate::logic::test_support::name;
 use crate::message::{
     BorderEdit, CellThread, CondFormatKind, CondStyle, CsvImport, FillMode, FilterKind, FilterOp,
     FindOptions, FloatingPlace, FloatingWrite, FreezeIntent, HeaderRow, LineSize, MergeLines,
-    PageOrientation, PageSetupPatch, PivotArea, PivotPlace, PivotSource, PivotTotals, PivotWrite,
-    RuleSide, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder, SourceGrows, StylePatch,
-    TabStrip, TrameImport, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
-    WorkbookImport,
+    PageOrientation, PageSetupPatch, PartOver, PivotArea, PivotPlace, PivotSource, PivotTotals,
+    PivotWrite, RuleSide, Separator, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder,
+    SourceGrows, SplitPart, SplitView, StylePatch, TabStrip, TidyAsk, TidyView, TrameImport,
+    ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion, WorkbookImport,
 };
 use crate::ui::data_forms::ViewList;
 use crate::ui::data_tools::SelectionRules;
@@ -898,6 +898,7 @@ writes! { ids;
             totals: PivotTotals::Hidden,
         },
     },
+    Tidy => TrameCommand::Tidy { seen: Box::new(TidyView::Split(split_of(&ids.data))) },
     CreateSheet => TrameCommand::CreateSheet {
         name: SheetName::new("New").expect("a sheet name"),
     },
@@ -1019,7 +1020,31 @@ fn ground(write: Case) -> Vec<TrameCommand> {
             name: name("Total"),
             reference: "Data!A1:A5".to_owned(),
         }],
+        Case::Tidy => vec![
+            TrameCommand::SetCellsBatch {
+                cells: vec![put(8, 0, "a,b")],
+            },
+            TrameCommand::TryTidy(TidyAsk::Split {
+                range: Some(rect(8, 0, 8, 0)),
+                separator: Some(Separator::Comma),
+            }),
+        ],
         _ => Vec::new(),
+    }
+}
+
+/// The split of `a,b`, which stands in A9 of `data`.
+fn split_of(data: &Id<Sheet>) -> SplitView {
+    let part = |col, text: &str| SplitPart {
+        at: at(8, col),
+        text: text.to_owned(),
+        over: PartOver::Free,
+    };
+    SplitView {
+        sheet: data.clone(),
+        range: rect(8, 0, 8, 0),
+        separator: Separator::Comma,
+        parts: vec![part(0, "a"), part(1, "b")],
     }
 }
 
@@ -1104,12 +1129,14 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::Protection(_) => return Kind::Idle,
         C::Floating { .. } | C::InsertPictures(_) => Case::AddChart,
         C::Pivot { .. } => Case::SetPivot,
+        C::Tidy { .. } => Case::Tidy,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
         | C::Shows { .. } | C::SetActiveCell { .. }
         | C::RequestActiveColumnValues
         | C::RequestSelectionStats
         | C::RequestSortRange
+        | C::TryTidy(_)
         | C::RequestPivotSource
         | C::RequestPivotLabels { .. }
         | C::RequestUsedRange

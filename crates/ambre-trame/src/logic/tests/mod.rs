@@ -61,6 +61,8 @@ mod group28;
 mod group29;
 /// The merges, and two peers through the Sync test double.
 mod group3;
+/// The duplicate rows, and the split of a text.
+mod group30;
 /// The sort of a range or a sheet, by one key or several.
 mod group4;
 /// The shared filter: apply, clear, recompute and converge.

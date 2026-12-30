@@ -5,6 +5,7 @@ use ambre_core::PeerId;
 use ambre_core::id::{Id, Pivot, PivotColumn, PivotValue};
 use ambre_core::index::Pos;
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::logic::floating::tests::{add as add_chart, chart_values};
 use crate::logic::gestures;
 use crate::logic::test_support::{at, move_commands, rect, sheet};
@@ -131,6 +132,7 @@ pub fn by_region(state: &mut TrameState, corner: CellPos) -> Id<Pivot> {
 
 /// The orders with a day each, in `A1:D5`, and at `F1` the sum of the amounts
 /// of each region for each month.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn by_month() -> TrameState {
     let mut state = orders(1);
     let days = [
@@ -427,6 +429,8 @@ fn a_column_of_dates_groups_by_month_and_a_column_of_texts_counts() {
 
 /// `PIVOT-036`: what points into a table of one figure reads the same figures
 /// once it had two and has one again. With two, no line of figures moves.
+// The chart reads through a converter, which the wasm test build links none of.
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn what_points_into_a_table_holds_from_one_figure_to_two_and_back() {
     let mut state = by_month();

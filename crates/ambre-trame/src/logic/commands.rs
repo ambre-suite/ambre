@@ -57,6 +57,7 @@ impl TrameState {
             outcome.update = self.flush_delta();
         }
         self.tell_floating(&mut outcome.display);
+        self.tell_tidy(&mut outcome.display);
         // An own edit, or another sheet, puts other lines under the cell of a
         // peer and under the active one.
         outcome.display.extend(self.cursors_moved());
@@ -391,6 +392,8 @@ impl TrameState {
             TrameCommand::RequestActiveColumnValues => self.active_column_values(),
             TrameCommand::RequestSortRange => self.sort_range_query(),
             TrameCommand::Pivot { write } => self.write_pivot(write),
+            TrameCommand::TryTidy(ask) => self.try_tidy(ask),
+            TrameCommand::Tidy { seen } => self.tidy(*seen),
             TrameCommand::RequestPivotSource => self.propose_pivot_source(),
             TrameCommand::RequestPivotLabels { id, column } => self.pivot_labels(&id, &column),
             TrameCommand::RequestUsedRange => self.used_range_query(),

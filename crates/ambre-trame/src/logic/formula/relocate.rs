@@ -16,6 +16,7 @@ use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Delta, Len, Pos};
 
+use super::closing::Closing;
 use super::identity::{
     CellAxis, NodeShape, bind_at, broken, corners, map_nodes, position, shape_of, stored_node,
 };
@@ -32,6 +33,8 @@ pub struct Relocation<'a> {
     pub to: CellRect,
     /// The layout of `to_sheet` once it holds the lines the block lands on.
     pub to_index: &'a SheetIndex,
+    /// The rows of `from` that close over those that go. `to` is then `from`.
+    pub closing: Option<&'a Closing>,
 }
 
 impl Relocation<'_> {
@@ -43,12 +46,38 @@ impl Relocation<'_> {
         self.to.top_left.col - self.from.top_left.col
     }
 
-    /// Where the cell at `at` of the block lands.
+    /// Where the cell at `at` of the block lands, `None` for one that goes.
     pub fn landing(&self, at: CellPos) -> Option<CellPos> {
+        if let Some(closing) = self.closing {
+            return Some(CellPos::new(closing.landing(at.row)?, at.col));
+        }
         Some(CellPos::new(
             at.row.checked_offset(self.by_rows())?,
             at.col.checked_offset(self.by_cols())?,
         ))
+    }
+}
+
+impl Relocation<'_> {
+    /// Where `rect`, wholly in the block, lands.
+    pub fn landing_block(&self, rect: CellRect) -> Option<CellRect> {
+        if let Some(closing) = self.closing {
+            let (first, last) = closing.run(rect.top_left.row, rect.bottom_right.row)?;
+            return Some(CellRect::spanning(
+                CellPos::new(first, rect.top_left.col),
+                CellPos::new(last, rect.bottom_right.col),
+            ));
+        }
+        let first = self.landing(rect.top_left)?;
+        Some(CellRect::spanning(first, self.landing(rect.bottom_right)?))
+    }
+
+    /// Where a note on the cell at `at` of the block goes.
+    pub fn note_landing(&self, at: CellPos) -> Option<CellPos> {
+        match self.closing {
+            Some(closing) => Some(CellPos::new(closing.joining(at.row)?, at.col)),
+            None => self.landing(at),
+        }
     }
 }
 
@@ -159,6 +188,9 @@ fn carried<L: Line>(run: Run<L>, taken: Run<L>, by: Delta<L>) -> Option<Run<L>> 
 /// What the move makes of the reference that reads `read`. The block wins
 /// over the paste: a cell that moved and is written over follows.
 fn fate(read: &Read<'_>, by: &Relocation<'_>) -> Fate {
+    if let Some(closing) = by.closing {
+        return closed(read, by, closing);
+    }
     let from_here = read.sheet == by.from_sheet;
     let to_here = read.sheet == by.to_sheet;
     if from_here && covers(by.from, read.served) {
@@ -203,6 +235,37 @@ fn fate(read: &Read<'_>, by: &Relocation<'_>) -> Fate {
     }
     let (rows, cols) = (new_rows.unwrap_or(rows), new_cols.unwrap_or(cols));
     let after = CellRect::spanning(CellPos::new(rows.0, cols.0), CellPos::new(rows.1, cols.1));
+    if after == read.named {
+        Fate::Stays
+    } else {
+        Fate::Reads(after)
+    }
+}
+
+/// What is left of the reference that reads `read` once the rows of the block
+/// close. One that reads past the columns of the block stays, as the cells
+/// beside it do.
+fn closed(read: &Read<'_>, by: &Relocation<'_>, closing: &Closing) -> Fate {
+    let serves_one = read.served == read.named;
+    if read.sheet != by.from_sheet
+        || read.rows == Extent::Whole
+        || !holds(cols_of(by.from), cols_of(read.served))
+        || !by.from.overlaps(read.served)
+        || !(serves_one || covers(by.from, read.served))
+    {
+        return Fate::Stays;
+    }
+    let served = rows_of(read.served);
+    let Some((first, last)) = closing.run(served.0, served.1) else {
+        return Fate::Breaks;
+    };
+    let last = if serves_one {
+        last
+    } else {
+        first + rows_of(read.named).1.len_from(rows_of(read.named).0)
+    };
+    let cols = cols_of(read.named);
+    let after = CellRect::spanning(CellPos::new(first, cols.0), CellPos::new(last, cols.1));
     if after == read.named {
         Fate::Stays
     } else {

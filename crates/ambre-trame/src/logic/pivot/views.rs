@@ -270,7 +270,7 @@ impl TrameState {
     }
 
     /// The block of filled cells around `at`, its titles in the first row.
-    fn filled_around(&self, at: CellPos) -> Option<CellRect> {
+    pub(in crate::logic) fn filled_around(&self, at: CellPos) -> Option<CellRect> {
         let used = self.index.used_range()?;
         let filled = |row: Pos<Row>, col: Pos<Col>| {
             let cell = self.active_cell_id(CellPos::new(row, col));

@@ -460,6 +460,8 @@ struct CanvasColors {
     header_text: OpaqueColour,
     caret: OpaqueColour,
     cell_error: OpaqueColour,
+    /// The cells a tool is about to fill.
+    cell_new: OpaqueColour,
     /// A cell border the user did not colour.
     cell_border: OpaqueColour,
     /// The ground around a page and under a board: the chrome's sunken
@@ -477,7 +479,7 @@ struct CanvasColors {
 
 impl CanvasColors {
     /// The `Palette` field name of each colour, in field order.
-    fn fields(&self) -> [(&'static str, OpaqueColour); 17] {
+    fn fields(&self) -> [(&'static str, OpaqueColour); 18] {
         [
             ("content_bg", self.content_bg),
             ("content_pending", self.content_pending),
@@ -491,6 +493,7 @@ impl CanvasColors {
             ("header_text", self.header_text),
             ("caret", self.caret),
             ("cell_error", self.cell_error),
+            ("cell_new", self.cell_new),
             ("cell_border", self.cell_border),
             ("ground", self.ground),
             ("grid_dot", self.grid_dot),

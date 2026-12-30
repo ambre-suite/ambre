@@ -6,33 +6,59 @@ use crate::logic::hash::HashMap;
 use ambre_draw::{Affine, DocumentWalk};
 
 use super::super::grid::CellData;
+use super::super::tidy_preview::Preview;
 use super::*;
 use crate::render::{CellContent, SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk};
 use crate::{CellPos, MergeSpan};
 use ambre_core::{FracMs, TimeSpan};
 
 /// The screen cache as the sheet walk reads it.
-pub(super) struct CacheCells<'a>(&'a HashMap<CellPos, CellData>);
+pub(super) struct CacheCells<'a> {
+    cache: &'a HashMap<CellPos, CellData>,
+    preview: &'a Preview,
+    palette: &'a Palette,
+}
 
 impl<'a> CacheCells<'a> {
-    /// The walk's view of the screen cache `cache`.
-    pub(super) fn new(cache: &'a HashMap<CellPos, CellData>) -> Self {
-        Self(cache)
+    /// The walk's view of the screen cache of `state`, under what an open
+    /// tool shows.
+    pub(super) fn new(state: &'a TrameUiState, palette: &'a Palette) -> Self {
+        Self {
+            cache: &state.cell_cache,
+            preview: &state.preview,
+            palette,
+        }
+    }
+
+    fn content(&self, at: CellPos, cell: &'a CellData) -> CellContent<'a> {
+        let content = cell.content(&cell.text);
+        match self.preview.look(at) {
+            Some(look) => crate::render::previewed(content, look, self.palette),
+            None => content,
+        }
     }
 }
 
 impl SheetCells for CacheCells<'_> {
     fn cell(&self, at: CellPos) -> Option<SheetCell<'_>> {
-        self.0.get(&at).map(|c| SheetCell {
-            content: c.content(&c.text),
-            merge_span: c.merge_span,
+        let Some(cell) = self.cache.get(&at) else {
+            // A part of a split shows past the cells the sheet holds.
+            let look = self.preview.look(at)?;
+            return Some(SheetCell {
+                content: crate::render::previewed(CellContent::plain(""), look, self.palette),
+                merge_span: None,
+            });
+        };
+        Some(SheetCell {
+            content: self.content(at, cell),
+            merge_span: cell.merge_span,
         })
     }
 
     fn for_each_merge(&self, f: &mut dyn FnMut(CellPos, MergeSpan, CellContent<'_>)) {
-        for (&at, c) in self.0 {
+        for (&at, c) in self.cache {
             if let Some(span) = c.merge_span {
-                f(at, span, c.content(&c.text));
+                f(at, span, self.content(at, c));
             }
         }
     }
@@ -251,7 +277,7 @@ pub fn draw_cells<S: DrawSurface>(
     //       strip the pane holds. With no frozen pane, the scrolled pane is
     //       the whole cell area (`TRAME-UI-192`). --------------------------------
     let view = SheetView {
-        cells: &CacheCells::new(&state.cell_cache),
+        cells: &CacheCells::new(state, palette),
         axes: sheet_axes(state),
         palette,
         text_pass,

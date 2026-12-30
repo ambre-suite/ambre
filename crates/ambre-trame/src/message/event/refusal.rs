@@ -100,6 +100,11 @@ pub enum TrameRefusal {
     /// A cut or its paste takes a part of a merged block, so the block did
     /// not move (`TRAME-387`).
     MoveSplitsMerge,
+    /// The cells of `trame-tidy` hold a merged block, so nothing was written.
+    TidyMeetsMerge,
+    /// The cells changed after the sheet showed what a tool of `trame-tidy`
+    /// would do. It shows the new answer, and nothing was written.
+    TidyChanged,
     /// The sheet of an edit was deleted before the edit reached it, so
     /// nothing was written (`AUTHOR-056`).
     SheetGone,
@@ -131,6 +136,12 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::MoveSplitsMerge => f.write_str(ambre_commands::tr!(
                 "the move would split a merged block: nothing was moved"
+            )),
+            Self::TidyMeetsMerge => f.write_str(ambre_commands::tr!(
+                "these cells hold a merged block: unmerge it first"
+            )),
+            Self::TidyChanged => f.write_str(ambre_commands::tr!(
+                "the cells changed meanwhile: look at the new result, then press again"
             )),
             Self::SheetGone => f.write_str(ambre_commands::tr!(
                 "the sheet was deleted first: nothing was written"

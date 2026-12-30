@@ -55,6 +55,9 @@ trame PivotLabel::*	engine	the Logic thread names each label of a filter, and th
 trame PivotPart::Whole	engine	a column that holds no date is grouped whole, and only a date offers its parts
 trame PayloadOrigin::Sheet	engine	the Logic thread writes the cells of a copy, and the paste hands them back as a sheet wrote them
 trame SourceGrows::Under	engine	the Logic thread proposes it for the filled cells, and a range the user types never grows
+trame Compared::*	engine	the Logic thread reads the columns off the range, and the press sends back the result it gave
+trame PartOver::*	engine	the Logic thread reads each cell a split would fill, and the press sends back the result it gave
+trame TidyView::*	engine	the Logic thread works the result out, and the press sends back the one the user saw
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list

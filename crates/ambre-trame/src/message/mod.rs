@@ -43,6 +43,8 @@ mod presence;
 mod style;
 /// The source, stored and display forms of a cell text.
 mod text;
+/// The duplicate rows and the split of a text.
+mod tidy;
 
 pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use ambre_client_core::number_pattern::{DateParts, DayOfMonth, PatternMarks};
@@ -93,3 +95,7 @@ pub use style::{
     Underline, Weight, Wrapping,
 };
 pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm, literal_of};
+pub use tidy::{
+    Compared, ComparedColumn, DuplicatesView, PartOver, Separator, SplitPart, SplitView, Tidied,
+    TidyAsk, TidyTool, TidyView,
+};

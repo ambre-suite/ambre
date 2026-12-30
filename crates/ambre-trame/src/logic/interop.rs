@@ -277,6 +277,7 @@ impl TrameState {
             .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
         self.follow_pivots(&mut outcome.display, super::pivot::After::Other);
         self.tell_floating(&mut outcome.display);
+        self.tell_tidy(&mut outcome.display);
         outcome.display.extend(undo);
         outcome
     }

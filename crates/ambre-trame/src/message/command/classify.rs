@@ -106,6 +106,8 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::Floating { .. }
             | Self::InsertPictures(_)
             | Self::Pivot { .. }
+            | Self::TryTidy(_)
+            | Self::Tidy { .. }
             | Self::RequestPivotSource
             | Self::RequestPivotLabels { .. }
             | Self::AddComment { .. }
@@ -192,6 +194,7 @@ impl TrameCommand {
                 | Self::RequestActiveColumnValues
                 | Self::RequestSelectionStats
                 | Self::RequestSortRange
+                | Self::TryTidy(_)
                 | Self::RequestPivotSource
                 | Self::RequestPivotLabels { .. }
                 | Self::RequestUsedRange

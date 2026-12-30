@@ -164,6 +164,8 @@ mod sync;
 /// The test double of the Sync thread, which relays CRDT deltas between peers.
 #[cfg(test)]
 pub mod test_support;
+/// The duplicate rows and the split of a text.
+mod tidy;
 /// A number pattern tried on the active cell.
 mod try_pattern;
 /// Why a write found no line to land on.

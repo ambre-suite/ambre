@@ -162,8 +162,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` Version history | MVP | named versions a user can return to, in place of an undo stack lost on close. The `A document keeps named versions` Story (`ambre-roadmap.md` MVP) builds the same for Prose. Done when `TRAME-123`, `TRAME-124`, `TRAME-153` and `TRAME-154` read `verified` |
-| `[ ]` Duplicate rows are removed | MVP | nothing finds two rows that hold the same values. A user picks the columns to compare, sees the rows and their count before the press, and the sheet keeps the first row of each group, in one undo. As the owner ruled on 2026-12-28, capitals make no difference, a space does, and the first row may be a title. A blank row is never compared. Proposed and not ruled: a row a filter hides is neither compared nor removed. Done when a row binding each reads `verified` |
-| `[ ]` A text splits into columns | MVP | a column of names or of pasted lines stays in one cell each. A user splits it on a separator, the most frequent one offered first, and sees the result on the sheet before the press. As the owner ruled on 2026-12-28, the button names the filled cells in the way, as `Replace 2 cells`, and nothing is written before it. Only a text splits. Done when a row binding each reads `verified` |
 
 ### Toile
 

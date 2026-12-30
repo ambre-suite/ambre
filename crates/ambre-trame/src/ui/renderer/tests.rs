@@ -274,7 +274,7 @@ proptest::proptest! {
         let region = cells::sheet_camera(&state)
             .inverse()
             .transform_rect_bbox(cell_area);
-        let cells = cells::CacheCells::new(&state.cell_cache);
+        let cells = cells::CacheCells::new(&state, palette);
         let view = SheetView {
             cells: &cells,
             axes: cells::sheet_axes(&state),
@@ -1350,4 +1350,56 @@ fn an_open_thread_marks_the_corner_of_its_cell() {
     };
     assert_eq!(marked(open_at), 6, "one span per pixel of the side");
     assert_eq!(marked(resolved_at), 0);
+}
+
+/// `TRAME-UI-416`, `TRAME-UI-417`: an open tool shows its result in the frame.
+/// A cell that goes is struck through on the ground of the headers. A part
+/// takes its own ground, over an empty cell too, and another one over a
+/// filled cell.
+#[test]
+fn an_open_tool_shows_its_result_over_the_cells() {
+    use crate::message::{DuplicatesView, HeaderRow, PartOver, Separator, SplitPart, SplitView};
+    use crate::ui::tidy_preview::Preview;
+    let sheet = || ambre_core::Id::from_text("s0".to_owned());
+    let goes = crate::message::TidyView::Duplicates(DuplicatesView {
+        sheet: sheet(),
+        range: crate::logic::test_support::rect(0, 0, 1, 1),
+        header: HeaderRow::Absent,
+        columns: Vec::new(),
+        gone: vec![Pos::new(1)],
+    });
+    let part = |col, over| SplitPart {
+        at: at(0, col),
+        text: "part".to_owned(),
+        over,
+    };
+    let parts = crate::message::TidyView::Split(SplitView {
+        sheet: sheet(),
+        range: crate::logic::test_support::rect(0, 0, 0, 0),
+        separator: Separator::Comma,
+        parts: vec![part(0, PartOver::Free), part(1, PartOver::Filled)],
+    });
+    for theme in [Theme::Light, Theme::Dark] {
+        let palette = theme.palette();
+        let looks = |view: &crate::message::TidyView| {
+            let mut state = fixture(&[(0, 0, "a"), (1, 0, "a"), (0, 1, "b")]);
+            state.preview = Preview::of(Some(view));
+            let cells = cells::CacheCells::new(&state, palette);
+            let look = |row, col| {
+                let cell = crate::render::SheetCells::cell(&cells, at(row, col))?;
+                let content = cell.content;
+                Some((content.text.to_owned(), content.strikethrough, content.bg))
+            };
+            [look(0, 0), look(1, 0), look(0, 1)]
+        };
+        let [stays, gone, _] = looks(&goes);
+        let struck =
+            |of: &Option<(String, crate::render::Strikethrough, _)>| of.as_ref().map(|cell| cell.1);
+        assert_eq!(struck(&stays), Some(crate::render::Strikethrough::Plain));
+        assert_eq!(struck(&gone), Some(crate::render::Strikethrough::Struck));
+        let [free, _, filled] = looks(&parts);
+        let (free, filled) = (free.expect("a cell"), filled.expect("a cell"));
+        assert_eq!((free.0.as_str(), filled.0.as_str()), ("part", "part"));
+        assert_ne!(free.2, filled.2, "the cell in the way stands out");
+    }
 }

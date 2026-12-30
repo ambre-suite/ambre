@@ -173,6 +173,10 @@ pub struct TrameUiState {
     /// match. UI-only view state, never synced.
     pub find_matches: Vec<CellPos>,
 
+    /// What the open tool of `trame-tidy` would do, from the last
+    /// `TrameEvent::Tidy`.
+    pub preview: crate::ui::tidy_preview::Preview,
+
     /// The cells of the active sheet that hold an open comment thread, from
     /// the last `TrameEvent::SheetComments` (`TRAME-UI-221`). The overlay
     /// marks each one; the view keeps nothing else of the threads.
@@ -228,6 +232,7 @@ impl TrameUiState {
             clipboard_anchor: None,
             fill_preview: None,
             find_matches: Vec::new(),
+            preview: crate::ui::tidy_preview::Preview::default(),
             comment_marks: Vec::new(),
             colleagues: crate::ui::colleagues::Colleagues::default(),
         };

@@ -183,6 +183,40 @@ fn mixed(over: Rgb, ground: Rgb, share: u16) -> Rgb {
     Rgb::from_channels(mix(r, gr), mix(g, gg), mix(b, gb))
 }
 
+/// `content` as an open tool shows it (`TRAME-UI-416`, `TRAME-UI-417`). A cell
+/// that goes is struck through on the ground of the headers. A part a split
+/// writes stands on a green ground, and on an orange one over a filled cell.
+pub fn previewed<'a>(
+    content: CellContent<'a>,
+    look: crate::ui::tidy_preview::Look<'a>,
+    palette: &Palette,
+) -> CellContent<'a> {
+    use crate::message::PartOver;
+    use crate::ui::tidy_preview::Look;
+    let sheet = packed(palette.content_bg);
+    match look {
+        Look::Gone => CellContent {
+            strikethrough: Strikethrough::Struck,
+            fg: Some(packed(palette.header_text)),
+            bg: Some(packed(palette.header_bg)),
+            bar: None,
+            ..content
+        },
+        Look::Part(text, over) => CellContent {
+            text,
+            numeric: CellValueKind::Text,
+            overwide: Overwide::Cut,
+            fg: Some(packed(palette.cell_text)),
+            bg: Some(match over {
+                PartOver::Free => mixed(packed(palette.cell_new), sheet, 18),
+                PartOver::Filled => mixed(packed(palette.selection), sheet, 24),
+            }),
+            bar: None,
+            ..content
+        },
+    }
+}
+
 /// The colour a bar is drawn in: its own, mixed into the fill of the cell. The
 /// share falls until the text reads over it (`TRAME-UI-350`).
 ///

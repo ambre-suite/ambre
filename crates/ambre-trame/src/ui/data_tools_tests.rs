@@ -123,6 +123,8 @@ fn the_plus_row_offers_the_hidden_data_sections() {
             cmd::COND_FORMAT,
             cmd::PROTECT,
             cmd::NAME_CELLS,
+            cmd::REMOVE_DUPLICATES,
+            cmd::SPLIT_TEXT,
             cmd::COMMENT
         ]
     );
@@ -140,6 +142,8 @@ fn the_plus_row_offers_the_hidden_data_sections() {
             cmd::COND_FORMAT,
             cmd::PROTECT,
             cmd::NAME_CELLS,
+            cmd::REMOVE_DUPLICATES,
+            cmd::SPLIT_TEXT,
             cmd::COMMENT
         ]
     );
@@ -148,6 +152,8 @@ fn the_plus_row_offers_the_hidden_data_sections() {
         cmd::COND_FORMAT,
         cmd::PROTECT,
         cmd::NAME_CELLS,
+        cmd::REMOVE_DUPLICATES,
+        cmd::SPLIT_TEXT,
     ] {
         let section = section_of(offer).expect("each offer opens a section");
         assert!(
@@ -171,6 +177,8 @@ fn the_plus_row_offers_the_hidden_data_sections() {
         cmd::COND_FORMAT,
         cmd::PROTECT,
         cmd::NAME_CELLS,
+        cmd::REMOVE_DUPLICATES,
+        cmd::SPLIT_TEXT,
         cmd::COMMENT,
     ] {
         assert!(menu.contains(&cmd::MenuRow::Command(id)));
@@ -229,7 +237,7 @@ fn the_comments_show_over_a_thread_or_once_opened() {
             &ruled,
             &crate::ui::names::tests::listed(),
             ThreadHere::Present,
-            &[panel::PIVOT]
+            &[panel::PIVOT, panel::DUPLICATES, panel::SPLIT]
         ),
         panel::SECTIONS,
         "every section, in the order of the panel"

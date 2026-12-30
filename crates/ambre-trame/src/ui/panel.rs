@@ -109,6 +109,10 @@ pub const PIVOT_TOTALS: StaticKey<Properties> = StaticKey::new("trame.pivot.tota
 pub const PROTECTIONS_LISTED: StaticKey<Properties> = StaticKey::new("trame.data.protections");
 /// The names of the workbook, one line each (`TRAME-UI-313`).
 pub const NAMES_LISTED: StaticKey<Properties> = StaticKey::new("trame.data.names");
+/// The title row and the columns the duplicate rows are compared in.
+pub const DUPLICATES_COMPARED: StaticKey<Properties> = StaticKey::new("trame.data.compared");
+/// What a text is split on.
+pub const SPLIT_SEPARATOR: StaticKey<Properties> = StaticKey::new("trame.data.separator");
 /// The filter views of the sheet, one line each (`TRAME-UI-241`).
 pub const FILTER_VIEWS: StaticKey<Properties> = StaticKey::new("trame.data.filter_views");
 
@@ -172,6 +176,8 @@ properties! {
     PIVOT_TOTALS: PIVOT_TOTALS, words!("Totals");
     PROTECTIONS_LISTED: PROTECTIONS_LISTED, words!("Protected cells");
     NAMES_LISTED: NAMES_LISTED, words!("Names");
+    DUPLICATES_COMPARED: DUPLICATES_COMPARED, words!("Columns to compare");
+    SPLIT_SEPARATOR: SPLIT_SEPARATOR, words!("Separator");
     FILTER_VIEWS: FILTER_VIEWS, words!("Filter views");
 }
 
@@ -189,6 +195,12 @@ pub const PROTECTIONS: StaticKey<PanelSections> = StaticKey::new("trame.protecti
 /// The defined names of the workbook (`TRAME-UI-313`).
 pub const NAMES: StaticKey<PanelSections> = StaticKey::new("trame.names");
 
+/// The rows of a range that repeat another one (`trame-tidy`).
+pub const DUPLICATES: StaticKey<PanelSections> = StaticKey::new("trame.duplicates");
+
+/// The split of the texts of a column (`trame-tidy`).
+pub const SPLIT: StaticKey<PanelSections> = StaticKey::new("trame.split");
+
 /// The row before the sheet that opens the data sections and the comments
 /// the selection does not show (`TRAME-UI-234`). It has no head
 /// (`CHROME-654`).
@@ -200,7 +212,7 @@ pub const ADD_ROW: StaticKey<PanelSections> = StaticKey::new("trame.add");
 /// conditional formats, the protections, the names and the comments show only over what
 /// they edit, or once opened (`crate::ui::data_tools::sections`). The "+" row that opens
 /// them sits before the sheet.
-pub const SECTIONS: [StaticKey<PanelSections>; 12] = [
+pub const SECTIONS: [StaticKey<PanelSections>; 14] = [
     PIVOT,
     NUMBER,
     CELL,
@@ -210,6 +222,8 @@ pub const SECTIONS: [StaticKey<PanelSections>; 12] = [
     COND_FORMATS,
     PROTECTIONS,
     NAMES,
+    DUPLICATES,
+    SPLIT,
     COMMENTS,
     SHEET,
     PRINT,

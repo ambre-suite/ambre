@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8432 rows: 8040 shipped, of which 19 loose. 392 unbuilt.**
+**8457 rows: 8065 shipped, of which 19 loose. 392 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2936 | 1084 | 1331 | 1793 | 877 | 8021 |
+| `verified` | 2936 | 1109 | 1331 | 1793 | 877 | 8046 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 183 | 37 | 25 | 15 | 132 | 392 |
@@ -119,6 +119,7 @@
 | `ambre-spec-trame-sheets.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-trame-sort.md` | 28 | 28 | 28 |  |  |
 | `ambre-spec-trame-status-bar.md` | 17 | 16 | 16 |  | 1 |
+| `ambre-spec-trame-tidy.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-trame-undo.md` | 16 | 12 | 12 |  | 4 |
 | `ambre-spec-toile-schema.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-toile-auto-layout.md` | 49 | 49 | 49 |  |  |
@@ -410,6 +411,7 @@
 | `ambre-spec-trame-sheets.md` | TRAME-022,070..079,159..165,232,234..236,241,344..350; TRAME-UI-207,215 |
 | `ambre-spec-trame-sort.md` | TRAME-004,111..115,178..185,255,435,441; TRAME-FEAT-010..013; TRAME-UI-101..102,150..153,352 |
 | `ambre-spec-trame-status-bar.md` | TRAME-UI-103..110,135..136,172,178..179,185,195,205..206 |
+| `ambre-spec-trame-tidy.md` | TRAME-456..475; TRAME-UI-415..419 |
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301,366 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..032 |

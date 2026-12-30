@@ -1,5 +1,7 @@
 /// The compiled bytecode of each formula cell, and the cells to recompile.
 pub mod cache;
+/// The rows of a block that close over those that go.
+pub mod closing;
 /// The order of two texts: their letters, then their accents.
 pub(crate) mod collation;
 /// The compiler from a resolved tree to postfix bytecode.

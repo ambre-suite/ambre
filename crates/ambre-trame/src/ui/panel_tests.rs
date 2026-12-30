@@ -70,6 +70,8 @@ fn a_lone_cell_and_a_range_show_one_order_of_sections() {
             COND_FORMATS,
             PROTECTIONS,
             NAMES,
+            DUPLICATES,
+            SPLIT,
             COMMENTS,
             SHEET,
             PRINT
@@ -320,6 +322,8 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
                 cmd::COND_FORMAT,
                 cmd::PROTECT,
                 cmd::NAME_CELLS,
+                cmd::REMOVE_DUPLICATES,
+                cmd::SPLIT_TEXT,
             ])
     };
     let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {

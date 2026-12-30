@@ -54,6 +54,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "lock" => icondata::LuLock,
         "tag" => icondata::LuTag,
         "paintbrush" => icondata::LuPaintbrush,
+        "rows-duplicate" => icondata::LuListX,
+        "text-split" => icondata::LuColumns3,
         "content-cut" => icondata::LuScissors,
         "content-copy" => icondata::LuCopy,
         "content-paste" => icondata::LuClipboard,

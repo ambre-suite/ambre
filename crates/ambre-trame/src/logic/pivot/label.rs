@@ -174,7 +174,7 @@ const fn kind(key: &LabelKey) -> Kind {
 }
 
 /// Whether a filter can leave `value` out of a pivot table by its key.
-pub(super) fn filter_key(value: Option<&CellValue>) -> LabelKey {
+pub(in crate::logic) fn filter_key(value: Option<&CellValue>) -> LabelKey {
     match value {
         Some(value) if !is_empty(value) => Label::of(Some(value), Part::Whole).key(),
         _ => LabelKey::Empty,

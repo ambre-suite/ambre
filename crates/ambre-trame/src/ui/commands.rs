@@ -184,6 +184,9 @@ commands! {
     COND_FORMAT = StaticKey::<Commands>::new("trame.data.cond_format"), words!("Conditional formatting..."), Some(StaticKey::<Icons>::new("paintbrush")), &[], DATA, ContextPanel;
     PROTECT = StaticKey::<Commands>::new("trame.data.protect"), words!("Protect cells..."), Some(StaticKey::<Icons>::new("lock")), &[], DATA, ContextPanel;
     NAME_CELLS = StaticKey::<Commands>::new("trame.data.name"), words!("Name the cells..."), Some(StaticKey::<Icons>::new("tag")), &[], DATA, ContextPanel;
+    // The two tools that show their result on the sheet before a press.
+    REMOVE_DUPLICATES = StaticKey::<Commands>::new("trame.data.duplicates"), words!("Remove duplicate rows..."), Some(StaticKey::<Icons>::new("rows-duplicate")), &[], DATA, ContextPanel;
+    SPLIT_TEXT = StaticKey::<Commands>::new("trame.data.split"), words!("Split the text into columns..."), Some(StaticKey::<Icons>::new("text-split")), &[], DATA, ContextPanel;
     FILTER_VIEW_SAVE = StaticKey::<Commands>::new("trame.filter_view.save"), words!("Save as a filter view"), Some(StaticKey::<Icons>::new("filter-plus")), &[], FILTER, ContextPanel;
     FILTER_VIEW_LEAVE = StaticKey::<Commands>::new("trame.filter_view.leave"), words!("Close the filter view"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     // The link of the active cell, from its context menu: a touch screen

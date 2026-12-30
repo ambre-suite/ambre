@@ -401,7 +401,7 @@ impl TrameState {
             let landed = thread
                 .at
                 .filter(|&at| by.from.contains(at))
-                .and_then(|at| by.to_index.key_at(by.landing(at)?));
+                .and_then(|at| by.to_index.key_at(by.note_landing(at)?));
             if let Some((entry, key)) = self.thread_entry(&thread.id).zip(landed) {
                 let _ = entry.insert(ThreadKey::Anchor, key.as_str());
             }

@@ -21,7 +21,7 @@ use super::names::NameList;
 use super::panel;
 use crate::message::{
     CondFormatEntry, CondFormatKind, CondStyle, ListArrow, Percent, Ranks, RuleScope,
-    SheetProtections, ValidationEntry, ValidationKind, Weight,
+    SheetProtections, TidyTool, ValidationEntry, ValidationKind, Weight,
 };
 
 pub use super::panel::{COND_FORMATS, NAMES, PROTECTIONS, VALIDATION};
@@ -97,7 +97,7 @@ pub fn sections(
                         .as_ref()
                         .zip(rules.selection)
                         .is_some_and(|(sheet, selection)| names.meets(sheet, selection)),
-                    panel::PIVOT => false,
+                    panel::PIVOT | panel::DUPLICATES | panel::SPLIT => false,
                     panel::COMMENTS => thread == ThreadHere::Present,
                     _ => true,
                 }
@@ -121,11 +121,13 @@ pub fn add_offers(shown: &[StaticKey<PanelSections>]) -> Vec<StaticKey<Commands>
 
 /// The sections the "+" row opens empty, each with its command, in the
 /// order the panel lays them.
-pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 5] = [
+pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 7] = [
     (VALIDATION, cmd::DATA_VALIDATION),
     (COND_FORMATS, cmd::COND_FORMAT),
     (PROTECTIONS, cmd::PROTECT),
     (NAMES, cmd::NAME_CELLS),
+    (panel::DUPLICATES, cmd::REMOVE_DUPLICATES),
+    (panel::SPLIT, cmd::SPLIT_TEXT),
     (panel::COMMENTS, cmd::COMMENT),
 ];
 
@@ -135,6 +137,15 @@ pub fn section_of(command: StaticKey<Commands>) -> Option<StaticKey<PanelSection
         .into_iter()
         .find(|&(_, c)| c == command)
         .map(|(section, _)| section)
+}
+
+/// The tool of `trame-tidy` whose section `command` opens.
+pub fn tool_of(command: StaticKey<Commands>) -> Option<TidyTool> {
+    match command {
+        cmd::REMOVE_DUPLICATES => Some(TidyTool::Duplicates),
+        cmd::SPLIT_TEXT => Some(TidyTool::Split),
+        _ => None,
+    }
 }
 
 pub use crate::message::RuleKind;

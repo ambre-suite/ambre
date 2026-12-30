@@ -207,6 +207,8 @@ Tokens(
             header_text:     "#6a6257",
             caret:           "#141414",
             cell_error:      "#cc4444",
+            // The cells a tool is about to fill, mixed into the sheet.
+            cell_new:        "#2f8f5b",
             cell_border:     "#606060",
             // The chrome's sunken surface, around a page and under a board.
             ground:          "#efece6",
@@ -230,6 +232,7 @@ Tokens(
             header_text:     "#a59a89",
             caret:           "#f0f0f0",
             cell_error:      "#e05a5a",
+            cell_new:        "#4fbf83",
             cell_border:     "#8c8c94",
             ground:          "#171511",
             grid_dot:        "#453e35",

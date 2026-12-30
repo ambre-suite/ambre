@@ -8,6 +8,7 @@
 use super::protections::Protected;
 use super::repaint::Repaint;
 use super::*;
+use crate::message::TidyView;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Cells, Count};
 
@@ -76,6 +77,13 @@ impl TrameState {
             C::SetCellLink { .. } => {
                 Together::Cells(CellRect::cell(self.merge_master(self.active)))
             }
+            C::Tidy { seen } => match &**seen {
+                TidyView::Duplicates(view) => {
+                    view.closing().map_or(Together::EachAlone, Together::Cells)
+                }
+                // The split judges each cell, and refuses them all for one.
+                TidyView::Split(_) => Together::EachAlone,
+            },
             C::DeleteSheet { sheet_id } => Together::Sheet(sheet_id.clone()),
             // Each path judges its own cells, a cut both of its blocks.
             C::CommitCellEdit { .. }
@@ -103,6 +111,7 @@ impl TrameState {
             | C::InsertPictures(_)
             // It writes settings, and no cell.
             | C::Pivot { .. }
+            | C::TryTidy(_)
             | C::RequestPivotSource
             | C::RequestPivotLabels { .. }
             | C::SetActiveCell { .. }

@@ -6,8 +6,8 @@ use super::layouts::{Held, Named};
 use super::order::OrderNow;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{
-    Filled, FloatingWrite, PivotPlace, PivotWrite, ProtectionWrite, TrameCommand, TrameEvent,
-    ViewCriterion,
+    Filled, FloatingWrite, PivotPlace, PivotWrite, ProtectionWrite, TidyAsk, TrameCommand,
+    TrameEvent, ViewCriterion,
 };
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::id::{Id, Sheet};
@@ -190,6 +190,14 @@ impl Then<'_> {
                 }
                 Some(())
             }
+            C::TryTidy(
+                TidyAsk::Duplicates {
+                    range: Some(range), ..
+                }
+                | TidyAsk::Split {
+                    range: Some(range), ..
+                },
+            ) => self.rect(range),
             C::SaveFilterView {
                 sheet_id,
                 criterion: Some(criterion),
@@ -262,6 +270,9 @@ impl Then<'_> {
             | C::RequestActiveColumnValues
             | C::RequestSelectionStats
             | C::RequestSortRange
+            // The answer it names is compared with the one of now.
+            | C::Tidy { .. }
+            | C::TryTidy(_)
             | C::RequestPivotSource
             | C::RequestPivotLabels { .. }
             | C::WantPictures(_)

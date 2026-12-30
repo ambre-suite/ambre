@@ -197,6 +197,7 @@ impl TrameState {
         events.push(self.locale_state_event());
         events.extend(self.told_floating());
         events.extend(self.told_pivots());
+        events.push(self.told_tidy());
         self.report_selection(&mut events);
         events.push(self.undo_state_event());
         events
@@ -301,6 +302,7 @@ impl TrameState {
         self.report_selection(&mut events);
         self.follow_pivots(&mut events, super::pivot::After::Other);
         self.tell_floating(&mut events);
+        self.tell_tidy(&mut events);
         self.tell_names(&mut events);
         events.extend(self.cursors_moved());
         self.tell_lines_moved(&mut events);
@@ -405,6 +407,7 @@ impl TrameState {
         self.report_selection(&mut events);
         self.follow_pivots(&mut events, super::pivot::After::Other);
         self.tell_floating(&mut events);
+        self.tell_tidy(&mut events);
         self.tell_names(&mut events);
         events.extend(self.cursors_moved());
         self.tell_lines_moved(&mut events);

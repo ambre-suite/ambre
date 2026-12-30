@@ -108,6 +108,8 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::Pivots(_)
             | TrameEvent::PivotLabels(_)
             | TrameEvent::PivotProposed(_)
+            | TrameEvent::Tidy(_)
+            | TrameEvent::Tidied(_)
             | TrameEvent::ProtectionViolationWarning { .. } => {}
         }
     }
@@ -277,6 +279,8 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::Pivots(_)
         | TrameEvent::PivotLabels(_)
         | TrameEvent::PivotProposed(_)
+        | TrameEvent::Tidy(_)
+        | TrameEvent::Tidied(_)
         | TrameEvent::CondFormatsUpdated { .. } => {}
     }
 }

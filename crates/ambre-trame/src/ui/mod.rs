@@ -78,6 +78,10 @@ pub mod protections;
 pub mod renderer;
 /// The form state of the multi-column sort dialog.
 pub mod sort_form_state;
+/// The form of the duplicate rows and of the split of a text.
+pub mod tidy_form_state;
+/// What an open tool shows over the cells.
+pub mod tidy_preview;
 /// The range a person types in a field.
 pub mod typed_range;
 /// The form state of the validation section of the context panel.

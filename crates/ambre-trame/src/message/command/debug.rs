@@ -259,6 +259,8 @@ impl std::fmt::Debug for TrameCommand {
                 .field("write", write)
                 .finish(),
             Self::Pivot { write } => fields!("Pivot", write),
+            Self::TryTidy(ask) => f.debug_tuple("TryTidy").field(ask).finish(),
+            Self::Tidy { seen } => fields!("Tidy", seen),
             Self::RequestPivotSource => f.write_str("RequestPivotSource"),
             Self::RequestPivotLabels { id, column } => fields!("RequestPivotLabels", id, column),
             Self::Protection(write) => f.debug_tuple("Protection").field(write).finish(),

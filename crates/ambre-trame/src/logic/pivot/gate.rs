@@ -11,7 +11,9 @@ use crate::TrameEvent;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::types::EngineSheet;
 use crate::logic::{TrameOutcome, TrameState};
-use crate::message::{CellPos, CellRect, Filled, PivotOrigin, TrameCommand, TrameRefusal};
+use crate::message::{
+    CellPos, CellRect, Filled, PivotOrigin, TidyView, TrameCommand, TrameRefusal,
+};
 
 impl TrameState {
     /// The answer to `cmd` when it would write a cell of a table.
@@ -113,6 +115,10 @@ impl TrameState {
                 .filter(|at| !src.contains(*at))
                 .map(|at| cell(&at))
                 .collect(),
+            C::Tidy { seen } => match &**seen {
+                TidyView::Duplicates(view) => view.closing().map_or_else(Vec::new, here),
+                TidyView::Split(view) => view.parts.iter().map(|part| cell(&part.at)).collect(),
+            },
             _ => Vec::new(),
         }
     }

@@ -48,6 +48,7 @@ mod words;
 /// The writes of a table, uncommitted.
 mod write;
 
+pub(in crate::logic) use label::filter_key;
 pub(in crate::logic) use landing::ImportedPivot;
 /// The orders and the table the tests of the other modules read.
 #[cfg(test)]

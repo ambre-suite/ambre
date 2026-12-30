@@ -155,6 +155,12 @@ impl TrameView {
             TrameEvent::Floating(sheet) => {
                 self.take_floating(*sheet);
             }
+            // What a tool of `trame-tidy` would do, over the cells
+            // (`TRAME-UI-416`).
+            TrameEvent::Tidy(view) => {
+                self.state.preview = crate::ui::tidy_preview::Preview::of(view.as_deref());
+                self.needs_full = true;
+            }
             TrameEvent::MediaShown { address, shown } => self.take_media(address, shown),
             // The views of a sheet: the header strips of the active sheet
             // take the grey ground while this reader has a view open
@@ -330,6 +336,7 @@ impl TrameView {
             | TrameEvent::Pivots(_)
             | TrameEvent::PivotLabels(_)
             | TrameEvent::PivotProposed(_)
+            | TrameEvent::Tidied(_)
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
             | TrameEvent::ProtectionDenied { .. }

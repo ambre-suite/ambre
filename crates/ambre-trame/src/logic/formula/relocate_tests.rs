@@ -44,6 +44,7 @@ impl Book {
             to_sheet,
             to: from.extent().block_at(to),
             to_index: &self.index,
+            closing: None,
         };
         let expr = relocate(stored, &by, Reader::cell(before, after), &of)?;
         Some(render(&identity::unbind(expr, &layout)))
@@ -193,6 +194,7 @@ fn an_operand_follows_only_with_every_cell_it_serves() {
             to_sheet: &book.one,
             to: rect(0, 4, 2, 4),
             to_index: &book.index,
+            closing: None,
         };
         let reader = Reader {
             serves: MergeSpan::new(Len::new(rows), Len::ONE),

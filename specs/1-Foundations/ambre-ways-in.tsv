@@ -135,6 +135,7 @@ crates/ambre-trame/src/chrome/panel	button	Context panel
 crates/ambre-trame/src/chrome/names_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/number_pattern_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/protection_panel.rs	button	Context panel
+crates/ambre-trame/src/chrome/tidy_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/views_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/picture_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/pivot_panel.rs	button	Context panel

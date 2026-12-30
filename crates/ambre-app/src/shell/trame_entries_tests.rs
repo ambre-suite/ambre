@@ -49,6 +49,8 @@ async fn each_scope_opens_its_own_entries() {
             "Conditional formatting...",
             "Protect cells...",
             "Name the cells...",
+            "Remove duplicate rows...",
+            "Split the text into columns...",
             "Comment",
         ]
     );
@@ -1251,4 +1253,68 @@ async fn the_bar_of_a_view_fits_a_phone() {
     holds(&page, "a saved view");
     page.press_on(".ambre-trame-view-leave").await;
     assert!(page.all(".ambre-trame-view-bar").is_empty());
+}
+
+/// `TRAME-UI-419`, `TRAME-UI-415`: from the menu of a cell, the section shows
+/// the rows that go. Each box shows its result, and the button removes them.
+#[wasm_bindgen_test]
+async fn the_duplicate_rows_go_from_their_button() {
+    const SECTION: &str = "[data-section=\"trame.duplicates\"]";
+    let rows = [
+        (0, 0, "Name"),
+        (0, 1, "Mail"),
+        (1, 0, "Lea"),
+        (1, 1, "a"),
+        (2, 0, "LEA"),
+        (2, 1, "a"),
+        (3, 0, "Noe"),
+        (3, 1, "b"),
+        (4, 0, "noe"),
+        (4, 1, "c"),
+    ];
+    let mut page = Page::with(&rows).await;
+    page.choose_at(cell(1, 0), "Remove duplicate rows...").await;
+    page.settle_later().await;
+    let status = format!("{SECTION} [role=status]");
+    let button = format!("{SECTION} .ambre-btn-primary");
+    assert_eq!(page.texts(&button), ["Remove 1 row"]);
+    assert_eq!(
+        page.texts(&format!("{SECTION} .ambre-trame-columns span")),
+        ["Name", "Mail"]
+    );
+    page.all(&format!("{SECTION} .ambre-trame-columns input"))[1].click();
+    page.settle().await;
+    assert_eq!(page.texts(&button), ["Remove 2 rows"]);
+    assert_eq!(page.text(2, 0), "LEA", "nothing is written yet");
+    page.press_on(&button).await;
+    let names: Vec<String> = (0..4).map(|row| page.text(row, 0)).collect();
+    assert_eq!(names, ["Name", "Lea", "Noe", ""]);
+    assert_eq!(page.texts(&status), ["2 rows removed, 2 left."]);
+    assert!(page.el(&button).has_attribute("disabled"));
+}
+
+/// `TRAME-UI-419`, `TRAME-UI-418`: from the palette, the section splits the
+/// texts, and its button names the filled cell in the way.
+#[wasm_bindgen_test]
+async fn a_text_splits_from_its_button() {
+    const SECTION: &str = "[data-section=\"trame.split\"]";
+    let rows = [(0, 0, "Lea, Paris"), (1, 0, "Noe, Lyon"), (1, 1, "held")];
+    let mut page = Page::with(&rows).await;
+    page.select_range((0, 0), (1, 0)).await;
+    page.choose_in_palette("Split the text into columns...")
+        .await;
+    page.settle_later().await;
+    let button = format!("{SECTION} .ambre-btn-primary");
+    assert_eq!(page.texts(&button), ["Replace 1 cell"]);
+    assert_eq!(page.text(1, 1), "held", "nothing is written yet");
+    page.press_on(&button).await;
+    let first: Vec<String> = (0..2).map(|col| page.text(0, col)).collect();
+    let second: Vec<String> = (0..2).map(|col| page.text(1, col)).collect();
+    assert_eq!(
+        (first, second),
+        (
+            vec!["Lea".to_owned(), "Paris".to_owned()],
+            vec!["Noe".to_owned(), "Lyon".to_owned()],
+        )
+    );
 }

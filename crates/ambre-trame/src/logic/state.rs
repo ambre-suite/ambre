@@ -232,6 +232,8 @@ pub struct TrameState {
     pub(super) pictures: floating::PictureFlow,
     /// The pivot tables, worked out on the document of now.
     pub(super) pivots: pivot::LivePivots,
+    /// The tool of `trame-tidy` whose section shows.
+    pub(super) tool: Option<tidy::OpenTool>,
     /// The block of the last cut, until its paste moves it (`TRAME-391`).
     pub(super) cut: Option<cut::HeldCut>,
     /// The open edit session's cell, held by identity so a peer's structural
@@ -499,6 +501,7 @@ impl TrameState {
             owe_greeting: sweep::Greeting::Given,
             floating: floating::ToldFloating::default(),
             pivots: pivot::LivePivots::default(),
+            tool: None,
             cut: None,
             edit_anchor: None,
             shown_lines: None,

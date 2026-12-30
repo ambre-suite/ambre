@@ -425,6 +425,13 @@ pub enum TrameEvent {
     /// `None` when no cell around the user is filled.
     PivotProposed(Option<super::super::PivotSource>),
 
+    /// What a tool of `trame-tidy` would do to the sheet, sent again when a
+    /// cell it reads changed. `None` once the tool shows nothing.
+    Tidy(Option<Box<super::super::TidyView>>),
+
+    /// What a press on a tool of `trame-tidy` did.
+    Tidied(super::super::Tidied),
+
     /// The values the list rule over the active cell offers, in its order,
     /// replying to [`RequestCellList`](super::super::TrameCommand::RequestCellList).
     CellList {

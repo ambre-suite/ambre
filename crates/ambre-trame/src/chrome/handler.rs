@@ -117,6 +117,15 @@ impl CommandHandler for TrameHandler {
                 self.data.open(id);
                 return Vec::new();
             }
+            // The section opens, and the sheet shows what the tool would do
+            // (`TRAME-UI-419`).
+            crate::ui::commands::REMOVE_DUPLICATES | crate::ui::commands::SPLIT_TEXT => {
+                self.data.open(id);
+                match crate::ui::data_tools::tool_of(id) {
+                    Some(tool) => ShellAction::Send(crate::ui::tidy_form_state::first_ask(tool)),
+                    None => return Vec::new(),
+                }
+            }
             // The section asks for the source and the place, then makes it.
             crate::ui::commands::INSERT_PIVOT => {
                 self.data

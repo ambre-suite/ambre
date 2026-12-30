@@ -185,6 +185,8 @@ impl std::fmt::Debug for TrameEvent {
             // print none.
             Self::Pivots(sheet) => f.debug_tuple("Pivots").field(sheet).finish(),
             Self::PivotLabels(labels) => f.debug_tuple("PivotLabels").field(labels).finish(),
+            Self::Tidy(view) => f.debug_tuple("Tidy").field(view).finish(),
+            Self::Tidied(done) => f.debug_tuple("Tidied").field(done).finish(),
             Self::PivotProposed(source) => f.debug_tuple("PivotProposed").field(source).finish(),
             Self::FilterViews {
                 sheet_id,

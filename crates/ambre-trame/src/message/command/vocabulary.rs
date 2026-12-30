@@ -745,6 +745,15 @@ pub enum TrameCommand {
         column: Id<ambre_core::id::PivotColumn>,
     },
 
+    /// Show on the sheet what a tool would do to a range (`trame-tidy`),
+    /// replied as a [`TrameEvent::Tidy`](super::super::TrameEvent::Tidy).
+    /// Read-only.
+    TryTidy(crate::message::TidyAsk),
+
+    /// Write what the tool shows. `seen` is the answer the user looked at. A
+    /// sheet that changed since shows its new answer and writes nothing.
+    Tidy { seen: Box<crate::message::TidyView> },
+
     /// Open a thread on the active cell, seeded with a first reply holding
     /// `text` (`TRAME-FEAT-058`). The engine stamps the author from the
     /// session; `now` is the writer's clock, shown and never ordered by.

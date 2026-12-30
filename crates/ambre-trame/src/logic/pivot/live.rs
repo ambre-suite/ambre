@@ -152,6 +152,7 @@ impl TrameState {
         let mut display = Vec::new();
         self.follow_pivots(&mut display, After::Other);
         self.tell_floating(&mut display);
+        self.tell_tidy(&mut display);
         TrameOutcome::display_only(display)
     }
 

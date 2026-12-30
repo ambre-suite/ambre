@@ -5,6 +5,7 @@ use ambre_core::Count;
 use loro::LoroValue;
 
 use super::super::cells::SheetLines;
+use super::super::formula::closing::{Closing, Repeat};
 use super::super::formula::relocate::{Relocation, covers};
 use super::super::validations::{Verdict, hold_notice};
 use super::super::*;
@@ -55,8 +56,7 @@ impl TrameState {
             let cells = held.rows.to_usize() * held.cols.to_usize();
             return refused(TrameRefusal::BeyondCap(Count::of(cells)));
         }
-        let to_sheet = self.active_sheet.clone();
-        if placed.sheet == to_sheet && from == to {
+        if placed.sheet == self.active_sheet && from == to {
             return TrameOutcome::display_only(Vec::new());
         }
         if let Some(refusal) = self.refuse_move(placed, from, to) {
@@ -77,6 +77,35 @@ impl TrameState {
             self.write_warning = None;
             return TrameOutcome::display_only(vec![why.notice()]);
         }
+        self.write_landing(&placed.sheet, from, to, None)
+    }
+
+    /// Close the rows of `block`, on the active sheet, over the rows of
+    /// `gone`, in one commit (`TRAME-456`). The cells beside the block stay.
+    pub(in crate::logic) fn close_rows(
+        &mut self,
+        block: CellRect,
+        gone: &[Repeat],
+    ) -> TrameOutcome {
+        let merged = self
+            .resolved_merges(&self.active_sheet, &self.index)
+            .into_iter()
+            .any(|merge| merge.overlaps(block));
+        if merged {
+            return refused(TrameRefusal::TidyMeetsMerge);
+        }
+        let sheet = self.active_sheet.clone();
+        self.write_landing(&sheet, block, block, Some(&Closing::over(block, gone)))
+    }
+
+    /// Write the move of `from` to `to` on the active sheet, in one commit.
+    fn write_landing(
+        &mut self,
+        from_sheet: &Id<Sheet>,
+        from: CellRect,
+        to: CellRect,
+        closing: Option<&Closing>,
+    ) -> TrameOutcome {
         self.cut = None;
         drop(self.take_imported());
         self.engine.changed.clear();
@@ -84,11 +113,12 @@ impl TrameState {
         {
             let lines = self.sheet_lines();
             let by = Relocation {
-                from_sheet: &placed.sheet,
+                from_sheet,
                 from,
-                to_sheet: &to_sheet,
+                to_sheet: &self.active_sheet,
                 to,
                 to_index: &self.index,
+                closing,
             };
             self.write_move(&by, &lines);
         }

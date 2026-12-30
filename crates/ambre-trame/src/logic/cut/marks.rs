@@ -130,10 +130,7 @@ impl TrameState {
                     let within = |rect| block.is_some_and(|block| covers(rect, block));
                     let to = block
                         .filter(|_| sheet == by.from_sheet && within(by.from))
-                        .and_then(|block| {
-                            let first = by.landing(block.top_left)?;
-                            Some(CellRect::spanning(first, by.landing(block.bottom_right)?))
-                        });
+                        .and_then(|block| by.landing_block(block));
                     let reader = Reader {
                         before: Some(sheet),
                         after: match (&mark, &to) {
@@ -160,6 +157,14 @@ impl TrameState {
                     {
                         *source = after;
                         follows = true;
+                    }
+                    // The rows of the mark went, and it goes with them.
+                    if by.closing.is_some() && to.is_none() && within(by.from) {
+                        writes.add(Step::Clear, &map, key, LoroValue::Null);
+                        continue;
+                    }
+                    if to.is_some() && to == block && !follows {
+                        continue;
                     }
                     let Some(to) = to else {
                         if follows && let Some(value) = mark.stored() {

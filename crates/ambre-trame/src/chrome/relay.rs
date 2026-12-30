@@ -20,6 +20,7 @@ use ambre_core::id::{Id, Sheet};
 use leptos::prelude::*;
 
 use crate::ui::pivot_form_state::Msg;
+use crate::ui::tidy_form_state::Msg as TidyMsg;
 
 use super::popovers::FilterPopoverState;
 use super::sheet_tabs::ReorderSheet;
@@ -204,6 +205,11 @@ impl TrameRelay {
             TrameEvent::PivotProposed(source) => {
                 self.data.tell_pivot(Msg::Proposed(source.clone()));
             }
+            TrameEvent::Tidy(view) => {
+                let view = view.as_deref().cloned();
+                self.data.tell_tidy(TidyMsg::Told(view));
+            }
+            TrameEvent::Tidied(done) => self.data.tell_tidy(TidyMsg::Done(*done)),
             TrameEvent::CellsChanged { .. } => self.data.tell_pivot(Msg::CellsMoved),
             TrameEvent::PatternTried(answer) => self.data.pattern.set(Some(answer.clone())),
             TrameEvent::SheetComments(threads) => self.threads.set(threads.clone()),
