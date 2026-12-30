@@ -3058,6 +3058,7 @@ fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
             align: ambre_commands::Reading::Uniform(ambre_core::TextAlign::Center),
             place: ambre_commands::Reading::Uniform(ambre_core::cell::CellVAlign::Middle),
             list: ambre_commands::Reading::Uniform(None),
+            paragraphs: ambre_toile::ui::text_shown::Paragraphs::Some,
             letters: None,
         }),
         marks: Default::default(),

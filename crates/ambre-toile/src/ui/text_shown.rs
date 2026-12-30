@@ -12,6 +12,15 @@ use super::style::MixedFlags;
 use super::walk::TextHost;
 use crate::message::{Body, ElementStyle, FontSizeChoice, ListKind, RunLook};
 
+/// Whether a text holds a paragraph a list can take.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Paragraphs {
+    /// A text never written holds none.
+    None,
+    /// One at least.
+    Some,
+}
+
 /// What a selection reads of its paragraphs and of its place, beside the
 /// style of its letters.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -22,6 +31,8 @@ pub struct TextShown {
     pub place: Reading<CellVAlign>,
     /// The list the paragraphs are in, `None` for plain ones.
     pub list: Reading<Option<ListKind>>,
+    /// Whether there is a paragraph to put in a list.
+    pub paragraphs: Paragraphs,
     /// The letters selected in the text under edit, zero for a caret. `None`
     /// when no text is under edit.
     pub letters: Option<Len<Char>>,
@@ -45,6 +56,7 @@ impl TextShown {
                 align: Reading::Uniform(look.align.or(style.align).unwrap_or(side)),
                 place,
                 list: Reading::Uniform(look.list.map(|item| item.kind)),
+                paragraphs: Paragraphs::Some,
                 letters: None,
             })
             .reduce(Self::joined)
@@ -52,6 +64,7 @@ impl TextShown {
                 align: Reading::Uniform(side),
                 place,
                 list: Reading::Uniform(None),
+                paragraphs: Paragraphs::None,
                 letters: None,
             })
     }
@@ -76,6 +89,10 @@ impl TextShown {
             align: agree(self.align, other.align),
             place: agree(self.place, other.place),
             list: agree(self.list, other.list),
+            paragraphs: match (self.paragraphs, other.paragraphs) {
+                (Paragraphs::None, Paragraphs::None) => Paragraphs::None,
+                _ => Paragraphs::Some,
+            },
             letters: self.letters,
         }
     }

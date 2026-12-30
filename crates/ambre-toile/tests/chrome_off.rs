@@ -166,6 +166,7 @@ fn shape(locks: LockMix) -> StyleModel {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Uniform(CellVAlign::Middle),
             list: Reading::Uniform(None),
+            paragraphs: ambre_toile::ui::text_shown::Paragraphs::Some,
             letters: None,
         }),
         base: ambre_toile::message::ElementStyle::default(),

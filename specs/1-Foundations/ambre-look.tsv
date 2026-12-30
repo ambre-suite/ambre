@@ -1,3 +1,7 @@
 # state	apps	width	flaw	who	text	cause
 accepted	murmure	*	font	ambre-avatar	BR	The initials of a face of 18 px take three quarters of the smallest step, as its mockup draws them.
 accepted	trame	*	pale	formula-input	*	The field draws its text in no ink: the layer under the caret draws the same words, each reference in its colour.
+accepted	prose	*	font	ambre-select-option span	*	The list of styles draws the name of each style in the look the style gives.
+accepted	prose	*	out	ambre-ruler-edge	*	The margin of a page taller than the view. The ruler clips it, and a scroll brings it.
+accepted	prose	*	unseen	prose.table.cell	*	The press shows the new table in the text. The panel follows the caret, and keeps where its user scrolled.
+accepted	toile	phone	unseen	toile.link	*	The press makes one group of the selection, and the head of the panel names it. The section of its link comes with it, and nothing asked for that one.

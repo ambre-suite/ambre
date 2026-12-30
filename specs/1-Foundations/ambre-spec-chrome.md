@@ -84,7 +84,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-014` | `POST` | A status-bar chip MUST start collapsed, and a press on it MUST open it. | this spec section 2 | `ambre_chrome::chrome_ui::zoom_chip_renders_readout_from_signal_and_starts_collapsed`; `::perf_chip_renders_fps_from_signal_and_starts_collapsed` -- the menu element is absent on mount, and two presses on the perf chip open and close its detail | none | verified |
 | `CHROME-086` | `POST` | A control MUST follow its signal when the value changes, not only when it mounts. | this spec section 2 | `ambre_chrome::chrome_ui::the_zoom_readout_follows_its_signal`; `::the_fps_readout_follows_its_signal` -- each changes the signal after the mount and reads the DOM after a reactive tick | none | verified |
 | `CHROME-087` | `FRAME` | A control MUST NOT change the state it displays: the click leaves as a report and the value comes back from the Logic thread. | this spec section 2; `ambre-spec-commands.md` | `ambre_chrome::chrome_ui::a_toggle_reports_its_click_and_waits_for_the_value` -- the click is reported and the pressed state stays put until the test writes the answer | none | verified |
-| `CHROME-753` | `FRAME` | A control MUST keep its element in the page for as long as it shows, and a change of its state or its label MUST update that element. | `ambre-spec-ui.md section 2` (`UI-THREAD-001`) | not built | unbuilt -- lands with the `A control keeps its element while it shows` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-753` | `FRAME` | A control MUST keep its element in the page for as long as it shows, and a change of its state or its label MUST update that element. | `ambre-spec-ui.md section 2` (`UI-THREAD-001`) | `ambre_app::shell::kept::a_control_built_again_is_reported`; `ambre_app::shell::prose_walk::walk_prose`; `ambre_app::shell::trame_walk::walk_trame`; `ambre_app::shell::toile_walk::walk_toile`; `ambre_app::shell::murmure_walk::walk_murmure` -- wasm tier, each walk compares the controls before and after each press, each selection and each write of another member. A control built again that no line of the walk names with its cause fails | none | verified |
 
 ### 1.5 A modal opens, and closes
 
@@ -160,7 +160,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 88 `verified`, 2 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 89 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.

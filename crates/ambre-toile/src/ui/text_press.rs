@@ -12,7 +12,7 @@ use ambre_core::{
 
 use super::panel;
 use super::style::{Mix, MixedFlags, StyleModel};
-use super::text_shown::{StyleFold, TextShown};
+use super::text_shown::{Paragraphs, StyleFold, TextShown};
 use super::walk::TextHost;
 use crate::message::{Body, ElementStyle, ListKind, TextEdit};
 
@@ -193,18 +193,22 @@ pub(crate) fn press_on(texts: &[(TextHost, ElementStyle, Body)], change: &TextEd
     press_over(&fold, shown.as_ref(), change)
 }
 
-/// Whether a press on `change` can act. A level asks for a list
-/// (`TOILE-UI-515`).
+/// Whether a press on `change` can act. A level asks for a list, and a list
+/// for a paragraph (`TOILE-UI-515`). An editor open on an empty text holds one.
 #[must_use]
 pub fn availability(model: &StyleModel, change: &TextEdit) -> Availability {
-    let plain = model
-        .text
-        .as_ref()
-        .is_none_or(|text| text.list == Reading::Uniform(None));
-    if plain && matches!(change, TextEdit::Level(_)) {
-        Availability::Disabled
-    } else {
+    let text = model.text.as_ref();
+    let acts = match change {
+        TextEdit::Level(_) => text.is_some_and(|text| text.list != Reading::Uniform(None)),
+        TextEdit::List(_) => {
+            text.is_some_and(|text| text.paragraphs == Paragraphs::Some || text.letters.is_some())
+        }
+        _ => true,
+    };
+    if acts {
         Availability::Enabled
+    } else {
+        Availability::Disabled
     }
 }
 

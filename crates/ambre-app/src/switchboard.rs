@@ -990,6 +990,17 @@ impl Switchboard {
             // browser for no subscription (`PUSH-021`).
             RestEvent::PushKey { key: Some(key) } => effects.push(Effect::SubscribePush(key)),
             RestEvent::PushKey { key: None } => {}
+            // The setting holds, and the relay still wakes by the level it kept
+            // (`PUSH-031`).
+            RestEvent::PushLevelSet {
+                outcome: ambre_bus::PushOutcome::Refused,
+                ..
+            } => effects.push(Effect::Notice(Notice::new(
+                ToastKind::Error,
+                ambre_chrome::commands::tr!(
+                    "The server did not take the new notification level. With every page closed, this channel may still notify you as before."
+                ),
+            ))),
             // The device keeps no session that opens: the sign-in panel shows
             // (`SRV-323`). A session the relay refused ended on this device
             // (`CHROME-561`); a relay out of reach keeps it (`CHROME-562`).

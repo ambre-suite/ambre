@@ -26,6 +26,7 @@ fn text(letters: Option<Len<Char>>) -> StyleModel {
         chart: None,
         wire: None,
         text: Some(TextShown {
+            paragraphs: ambre_toile::ui::text_shown::Paragraphs::Some,
             align: Reading::Uniform(TextAlign::Left),
             place: Reading::Uniform(CellVAlign::Top),
             list: Reading::Uniform(None),

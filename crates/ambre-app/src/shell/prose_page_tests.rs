@@ -67,6 +67,8 @@ pub(super) struct Page {
     pub(super) others: usize,
     /// How many commands asked the document to change and changed nothing.
     pub(super) idle: usize,
+    /// The size of the canvas a page that fits it holds.
+    fitted: Option<(u32, u32)>,
     /// The names the page asked for its document, in order.
     pub(super) names: Vec<Validated<ambre_core::Name>>,
     pub(super) prose: ProseSignals,
@@ -212,6 +214,7 @@ impl Page {
             others: 0,
             idle: 0,
             names: Vec::new(),
+            fitted: None,
             prose,
             zoom,
         };
@@ -222,6 +225,25 @@ impl Page {
         page.settle().await;
         page.sent.clear();
         page
+    }
+
+    /// Give the view the size of the canvas on the page from now on, as the
+    /// observer of the launcher does.
+    pub(super) async fn fit(&mut self) {
+        self.fitted = Some((0, 0));
+        self.follow_size().await;
+    }
+
+    /// Follow a canvas a bar made larger or smaller, on a page that [fits](Self::fit).
+    pub(super) async fn follow_size(&mut self) {
+        let shown = super::page::el(".ambre-canvas").get_bounding_client_rect();
+        let now = (shown.width() as u32, shown.height() as u32);
+        if self.fitted.is_some_and(|held| held != now) {
+            self.fitted = Some(now);
+            let size = ambre_core::Size::new(Px::new(now.0), Px::new(now.1));
+            self.view(|view| view.resize(size));
+            self.settle().await;
+        }
     }
 
     /// Hand the events of the document to the chrome and to the view, as the

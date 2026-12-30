@@ -51,6 +51,12 @@
     --murmure-entry-avatar: 18px;
 }
 
+/* A second line in small letters takes a step of the scale, never the size
+   the browser works out from the text around it. */
+small {
+    font-size: var(--font-small);
+}
+
 /* A control of the browser takes the font around it, never the one of the
    system (`CHROME-741`). The rule names the elements alone, so a class still
    sets its own size and weight. */
@@ -1004,6 +1010,16 @@ body:has(.ambre-doc-gone) .ambre-prose-scrollbar {
     width: auto;
     min-width: 36px;
     padding: 0 var(--space-4);
+}
+
+/* The steps of a field in a menu keep the size of the field, not the one of
+   an entry of the bar. */
+.ambre-creation-bar .ambre-stepper > .ambre-stepper-step.ambre-icon-button[data-size] {
+    display: inline-grid;
+    width: var(--control-sm);
+    min-width: 0;
+    height: 100%;
+    padding: 0;
 }
 
 /* Shapes and Arrows are split: the last one used, then a narrow arrow that

@@ -150,6 +150,11 @@ const STANDS: &[Known] = &[
         controls: &["murmure-composer-send \"Send\" #1"],
     },
     Gap {
+        cause: "a direct message notifies of every message already",
+        at: |(_, kind)| kind == Kind::Direct,
+        controls: &["INPUT \"Every messageEach new message notifies.\""],
+    },
+    Gap {
         cause: "the colour the new space already holds",
         at: |(state, kind)| state != State::Phone || kind == Kind::List,
         controls: &["murmure-space-swatch \"Teal\""],
