@@ -56,13 +56,13 @@ prefix is `CHART`.
 | `CHART-027` | `OBS` | A screen reader MUST hear the kind, the title, the count of series and points, the highest and the lowest value. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_toile::ui::view::driver::view_tests::charts::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` -- the new chart is said at once; `ambre_belt::toile::tests::charts::a_chart_is_inserted_typed_and_deleted` | none | verified |
 | `CHART-028` | `OBS` | The description a user writes MUST replace the text Ambre builds. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_toile::ui::view::driver::view_tests::charts::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_trame::ui::view::view_tests::chart_panel::a_description_replaces_the_built_one`; `ambre_trame::tests::chrome_chart::a_text_is_written_when_the_user_leaves_its_field` | none | verified |
 | `CHART-029` | `IO` | A chart of a kind Ambre draws MUST come back from an Excel or OpenDocument file with the settings of the table in section 3. | this spec section 3, the files | `ambre_trame::logic::floating::tests::files::a_chart_comes_back_from_a_file_with_its_settings`; `ambre_trame::logic::floating::tests::files::a_chart_finds_the_rows_of_another_sheet`; `ambre_trame::logic::floating::tests::files::an_axis_comes_back_from_a_file`; `ambre_trame::logic::floating::tests::files::the_charts_of_another_program_land_on_their_sheets`; `ambre_trame::logic::floating::tests::files::a_chart_with_no_cells_is_named_in_the_report`; `ambre_xlsx::book::block::tests::ranges_side_by_side_are_one_block`; `ambre_xlsx::book::block::tests::a_chart_that_cites_no_cell_has_no_block`; `ambre_xlsx::book::block::tests::a_place_on_the_sheet_finds_its_cell` | none | verified |
-| `CHART-030` | `IO` | A chart of a board MUST come back from a PowerPoint or OpenDocument file with its values and the settings of the table in section 3. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-031` | `IO` | An imported 3D chart MUST draw as its flat kind. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid` | none | verified |
-| `CHART-032` | `IO` | The report MUST name an imported 3D chart as approximated. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid` | none | verified |
-| `CHART-033` | `IO` | The 3D settings of an imported chart MUST leave with its next export. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid` | none | verified |
-| `CHART-034` | `IO` | The report MUST name each chart of a kind Ambre does not draw. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | `ambre_trame::logic::floating::tests::files::the_charts_of_another_program_land_on_their_sheets` | none | verified |
+| `CHART-030` | `IO` | A chart of a board MUST come back from a PowerPoint or OpenDocument file with its values and the settings of the table in section 3. | this spec section 3, the files | `ambre_toile::logic::state::import::pptx_tests::a_chart_of_each_kind_comes_back_from_a_deck` -- the eight kinds, through the PowerPoint file; `ambre_pptx::pml::chart::tests::a_chart_of_a_deck_comes_back_as_it_left`; `ambre_pptx::read::odp::tests::a_chart_of_an_odp_lands_as_a_chart`; `ambre_belt::toile::tests::charts::a_chart_leaves_in_a_drawing_and_in_a_deck` -- browser tier | none | verified |
+| `CHART-031` | `IO` | An imported 3D chart MUST draw as its flat kind. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid`; `ambre_toile::logic::state::import::pptx_tests::a_solid_chart_of_a_deck_draws_flat_and_leaves_solid` | none | verified |
+| `CHART-032` | `IO` | The report MUST name an imported 3D chart as approximated. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid`; `ambre_toile::logic::state::import::pptx_tests::a_solid_chart_of_a_deck_draws_flat_and_leaves_solid` | none | verified |
+| `CHART-033` | `IO` | The 3D settings of an imported chart MUST leave with its next export. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid`; `ambre_toile::logic::state::import::pptx_tests::a_solid_chart_of_a_deck_draws_flat_and_leaves_solid` | none | verified |
+| `CHART-034` | `IO` | The report MUST name each chart of a kind Ambre does not draw. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | `ambre_trame::logic::floating::tests::files::the_charts_of_another_program_land_on_their_sheets`; `ambre_pptx::read::tests::a_chart_of_a_foreign_kind_lands_as_the_text_of_its_cached_values` | none | verified |
 | `CHART-055` | `IO` | A chart whose series share no block of the sheet MUST read the block that holds most of them, and the report MUST name it as approximated. | this spec section 3, the files; `INTEROP-003` | `ambre_xlsx::book::block::tests::ranges_apart_give_the_nearest_block` | none | verified |
-| `CHART-035` | `IO` | The workbook a PowerPoint export embeds MUST hold the values of its chart and nothing else. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-035` | `IO` | The workbook a PowerPoint export embeds MUST hold the values of its chart and nothing else. | this spec section 3, the files | `ambre_pptx::pml::chart::tests::the_workbook_of_a_chart_holds_its_values_alone` | none | verified |
 | `CHART-050` | `OBS` | The main axis of a chart stacked to 100 % MUST read in percent. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_axis_of_a_full_stack_reads_in_percent`; `ambre_chart_codec::drawingml::tests::another_program_draws_the_axes_where_ambre_does` | none | verified |
 | `CHART-051` | `OBS` | A series of a scatter past 300 dots MUST draw each one smaller and with no ring. | this spec section 3, the painter | `ambre_chart::paint::tests::a_dense_scatter_draws_small_dots` | none | verified |
 | `CHART-052` | `OBS` | Horizontal bars MUST stand in the order the chart stores: from the top, or from the foot as Excel draws them. | this spec section 3, the files | `ambre_chart::paint::tests::bars_from_the_foot_turn_the_labels_and_the_series_over`; `ambre_chart_codec::drawingml::tests::the_bars_of_a_file_keep_their_order`; `ambre_trame::ui::view::view_tests::chart_panel::the_bars_start_from_the_bottom_and_from_the_top_again` | none | verified |
@@ -105,7 +105,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 63 `verified`, 2 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 65 `verified`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -208,6 +208,10 @@ OpenDocument chart holds a copy of its values, and only a link to the document a
 LibreOffice read the cells (`CHART-054`). The number format of an axis and the angles of a 3D chart do not
 leave in it, and the report names both.
 
+A PowerPoint file and an `.odp` keep the description of a chart too. The series of a chart
+share their labels. The series of a scatter each keep their own X, on lines of their own. A series that
+kept the colour of an earlier place leaves with that colour written out.
+
 | What the file holds | Excel, `.ods` | PowerPoint, `.odp` | Outcome |
 |---|---|---|---|
 | the eight kinds, apart, stacked and 100 % | both ways | both ways | kept |
@@ -216,7 +220,7 @@ leave in it, and the report names both.
 | series that share no block of the sheet | the nearest block (`CHART-055`) | the values | approximated |
 | a chart whose values stand in no cell | nothing lands | the values | dropped, and named |
 | a 3D chart | flat on screen, 3D again in the file (`CHART-031`, `CHART-033`) | the same | approximated |
-| bubble, radar, stock, surface, histogram, waterfall and later kinds | nothing lands, the cells stay | nothing lands | dropped, and named (`CHART-034`) |
+| bubble, radar, stock, surface, histogram, waterfall and later kinds | nothing lands, the cells stay | the values land as a text (`TOILE-IO-175`) | named (`CHART-034`): dropped from a workbook, approximated from a deck |
 | trend line, error bars, drop lines, data table, logarithmic scale | the chart without it | the same | dropped, and named |
 
 **Code:** `crates/ambre-chart/src`: `look.rs` holds the settings, `table.rs` the values read, `scale.rs`

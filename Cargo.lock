@@ -542,9 +542,12 @@ dependencies = [
 name = "ambre-pptx"
 version = "0.1.0"
 dependencies = [
+ "ambre-chart",
+ "ambre-chart-codec",
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",
+ "ambre-xlsx",
  "proptest",
  "quick-xml",
  "serde",

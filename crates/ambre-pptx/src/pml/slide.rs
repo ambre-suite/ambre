@@ -6,10 +6,11 @@ use ambre_core::{Payload, PrintLength, Pt, Radians, Rgba};
 
 use crate::PptxError;
 use crate::model::{
-    Cap, Connector, ConnectorEnd, Geometry, Item, Line, PathSegment, Picture, Placement, Route,
-    Shape, Site, Slide, SlideItems, SlidePoint,
+    Cap, Connector, ConnectorEnd, DeckChart, Geometry, Item, Line, PathSegment, Picture, Placement,
+    Route, Shape, Site, Slide, SlideItems, SlidePoint,
 };
 use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
+use crate::pml::chart::add_chart;
 use crate::pml::names::rel;
 use crate::pml::text::write_text;
 use crate::pml::{Media, NS_A, NS_P, NS_R, ONE_EMU, emu};
@@ -49,6 +50,10 @@ pub(super) fn slide_xml(
                 let target = media.part_of(w, picture)?;
                 let rid = w.relate(source, rel!("image"), RelTarget::Part(target.clone()));
                 write_picture(&mut x, at, picture, &rid);
+            }
+            Item::Chart(chart) => {
+                let rid = add_chart(w, source, &mut media.charts, &chart.chart)?;
+                write_chart(&mut x, at, chart, &rid);
             }
             Item::Connector(connector) => write_connector(&mut x, at, connector, &slide.items),
         }
@@ -133,6 +138,11 @@ enum Flip {
 
 /// The transform of an item: its box, and its rotation when it has one.
 fn write_xfrm(x: &mut Xml, at: &Placement, flip: Flip) {
+    write_box(x, "a:xfrm", at, flip);
+}
+
+/// The transform of an item, under `tag`: a graphic frame has its own.
+fn write_box(x: &mut Xml, tag: &str, at: &Placement, flip: Flip) {
     let mut attrs: Vec<(&str, String)> = Vec::new();
     if let Some(rot) = rotation(at.rotation) {
         attrs.push(("rot", rot));
@@ -144,7 +154,7 @@ fn write_xfrm(x: &mut Xml, at: &Placement, flip: Flip) {
         attrs.push(("flipV", "1".to_owned()));
     }
     let attrs: Vec<(&str, &str)> = attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    x.open("a:xfrm", &attrs);
+    x.open(tag, &attrs);
     x.leaf(
         "a:off",
         &[("x", &emu(at.origin.x)), ("y", &emu(at.origin.y))],
@@ -153,7 +163,7 @@ fn write_xfrm(x: &mut Xml, at: &Placement, flip: Flip) {
         "a:ext",
         &[("cx", &emu(at.width.abs())), ("cy", &emu(at.height.abs()))],
     );
-    x.close("a:xfrm");
+    x.close(tag);
 }
 
 /// The rotation attribute of an angle: 60 000ths of a degree, clockwise,
@@ -347,6 +357,29 @@ fn write_picture(x: &mut Xml, at: Pos<SlideItems>, picture: &Picture, rid: &RelI
     write_geometry(x, &Geometry::Rect, &picture.at);
     x.close("p:spPr");
     x.close("p:pic");
+}
+
+/// One chart: a graphic frame that names the chart part `rid`.
+fn write_chart(x: &mut Xml, at: Pos<SlideItems>, chart: &DeckChart, rid: &RelId) {
+    const CHART: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+    x.open("p:graphicFrame", &[]);
+    x.open("p:nvGraphicFramePr", &[]);
+    let id = shape_id(at);
+    let mut properties = vec![("id", id.as_str()), ("name", chart.name.as_str())];
+    if !chart.description.as_str().is_empty() {
+        properties.push(("descr", chart.description.as_str()));
+    }
+    x.leaf("p:cNvPr", &properties);
+    x.leaf("p:cNvGraphicFramePr", &[]);
+    x.leaf("p:nvPr", &[]);
+    x.close("p:nvGraphicFramePr");
+    write_box(x, "p:xfrm", &chart.at, Flip::None);
+    x.open("a:graphic", &[]);
+    x.open("a:graphicData", &[("uri", CHART)]);
+    x.leaf("c:chart", &[("xmlns:c", CHART), ("r:id", rid.as_str())]);
+    x.close("a:graphicData");
+    x.close("a:graphic");
+    x.close("p:graphicFrame");
 }
 
 /// One connector: a connection shape over the box of its two ends. The shape

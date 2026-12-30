@@ -1,25 +1,33 @@
 //! The shapes of a page: their geometry, their fill and line, their frames,
 //! pictures and connectors.
 
-use ambre_core::{Count, PrintLength, Pt, Rgba};
+use ambre_core::{Count, PrintLength, Pt, Rgba, Validated};
 
 use super::path::{Exactness, ReadPath, enhanced_path, svg_path};
 use super::state::{Landed, OdpReader, Owner, PageContext};
 use super::styles::{Layer, Named, Prop, Props};
-use super::tree;
 use super::values::{colour, item_id, length, nearest_site, numbers, placed};
 use crate::PptxError;
 use crate::model::{
-    Attachment, Cap, Connector, ConnectorEnd, Geometry, Item, Line, PathSegment, Picture, Route,
-    Shape, Site, SlidePoint, TextBody,
+    Attachment, Cap, Connector, ConnectorEnd, DeckChart, Geometry, Item, Line, PathSegment,
+    Picture, Route, Shape, Site, SlidePoint, TextBody,
 };
 use crate::opc::PartName;
 use crate::read::bounds::MAX_PICTURE_BYTES;
+use crate::read::chart::{Met, met};
 use crate::read::frame::Frame;
 use crate::read::state::SlideOut;
 use crate::read::values::picture_format;
 use crate::read::xml::{Element, Ns};
 use crate::report::{DeckConstruct, DeckOutcome};
+use ambre_chart_codec::odf;
+
+/// What an embedded object is to a deck.
+enum Object {
+    Drawn(Box<ambre_chart::FileChart>),
+    /// A construct the deck lacks, which its replacement picture stands for.
+    Other(DeckConstruct),
+}
 
 impl OdpReader<'_, '_> {
     /// A shape: its outline, its paint and its text. `holder` holds the
@@ -274,7 +282,29 @@ impl OdpReader<'_, '_> {
             .child(Ns::Draw, "object")
             .or_else(|| frame.child(Ns::Draw, "object-ole"))
         {
-            Some(self.object_kind(frame, object)?)
+            match self.object(frame, object)? {
+                Object::Drawn(chart) => {
+                    if let Some(at) = placed(frame) {
+                        let _ = out.push(Item::Chart(Box::new(DeckChart {
+                            name: frame
+                                .attr_in(Ns::Draw, "name")
+                                .unwrap_or_default()
+                                .to_owned(),
+                            at: at.placement(),
+                            description: Validated::new(
+                                frame
+                                    .child(Ns::Svg, "desc")
+                                    .map(Element::text)
+                                    .unwrap_or_default(),
+                            ),
+                            chart: *chart,
+                        })));
+                        return self.count(out);
+                    }
+                    Some(DeckConstruct::Chart)
+                }
+                Object::Other(construct) => Some(construct),
+            }
         } else if let Some(plugin) = frame.child(Ns::Draw, "plugin") {
             let mime = plugin.attr_in(Ns::Draw, "mime-type").unwrap_or_default();
             let href = plugin.attr_in(Ns::Xlink, "href").unwrap_or_default();
@@ -316,29 +346,26 @@ impl OdpReader<'_, '_> {
 
     /// What the object `object` of `frame` is. It is a chart when its class
     /// says so, or when its own content part holds one.
-    fn object_kind(
-        &mut self,
-        frame: &Element,
-        object: &Element,
-    ) -> Result<DeckConstruct, PptxError> {
-        if frame.attr_in(Ns::Presentation, "class") == Some("chart") {
-            return Ok(DeckConstruct::Chart);
-        }
-        let dir = object
+    fn object(&mut self, frame: &Element, object: &Element) -> Result<Object, PptxError> {
+        let is_chart = frame.attr_in(Ns::Presentation, "class") == Some("chart");
+        let part = object
             .attr_in(Ns::Xlink, "href")
             .map(|href| href.trim_start_matches("./").trim_end_matches('/'))
-            .filter(|dir| !dir.is_empty() && !dir.contains(':'));
-        let part = dir.and_then(|dir| PartName::new(&format!("{dir}/content.xml")));
-        let chart = match part {
-            Some(part) => {
-                tree(&mut self.package, &part)?.is_some_and(|root| root.holds(Ns::Office, "chart"))
-            }
-            None => false,
+            .filter(|dir| !dir.is_empty() && !dir.contains(':'))
+            .and_then(|dir| PartName::new(&format!("{dir}/content.xml")));
+        let bytes = match part {
+            Some(part) => self.package.part(&part)?,
+            None => None,
         };
-        Ok(if chart {
-            DeckConstruct::Chart
-        } else {
-            DeckConstruct::EmbeddedObject
+        // The codec reads a chart document and refuses any other.
+        let reading = bytes.and_then(|bytes| odf::read(&bytes).ok());
+        if reading.is_none() && !is_chart {
+            return Ok(Object::Other(DeckConstruct::EmbeddedObject));
+        }
+        Ok(match met(reading, &mut self.report) {
+            Met::Drawn(chart) => Object::Drawn(chart),
+            Met::Foreign(kind) => Object::Other(DeckConstruct::ForeignChart(kind)),
+            Met::Unread => Object::Other(DeckConstruct::Chart),
         })
     }
 

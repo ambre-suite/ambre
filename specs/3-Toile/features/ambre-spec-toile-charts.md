@@ -95,6 +95,7 @@ on the note.
 
 The panel quotes under the table a text the chart leaves out (`CHART-014`). A locked chart shows no
 setting, and its pictures stay in its menu. A chart moves, turns and locks as each element does.
+It leaves in a PowerPoint file as a chart (`TOILE-IO-227`), and in an SVG as shapes (`TOILE-IO-226`).
 
 ---
 
@@ -110,5 +111,6 @@ setting, and its pictures stay in its menu. A chart moves, turns and locks as ea
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **A chart in the files of a deck** is not built (`CHART-030`, `CHART-035`).
+* **A chart holds a copy of the cells pasted in it** (`TOILE-UI-611`). A chart tied to a sheet is
+  section 6 of `1-Foundations/ambre-spec-charts.md`.
 * **A date typed among labels that are texts** stays a text, so the axis stays one of labels.

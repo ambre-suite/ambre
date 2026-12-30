@@ -102,6 +102,15 @@ impl LogicState {
             self.start_board_picture(document_id, &picture);
             return;
         }
+        // A drawing of the board holds its charts, whose letters need the base
+        // faces.
+        if let AppCommand::Toile(ToileCommand::Interop(InteropRequest::Export(
+            export @ (ToileExport::Svg | ToileExport::Showcase),
+        ))) = &command
+        {
+            self.export_toile_drawing(document_id, export);
+            return;
+        }
         // A picture of a slide takes the same road, and answers the view
         // alone (`toile-presentation`).
         if let AppCommand::Toile(ToileCommand::PictureSlides {

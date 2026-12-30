@@ -47,6 +47,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-123` | `POST` | The speaker notes of a frame MUST reach the notes page of its slide. | this spec section 3 | `ambre_pptx::tests::speaker_notes_land_on_the_notes_page_of_their_slide`; `ambre_toile::logic::state::pptx_export::tests::the_notes_of_a_frame_reach_its_slide` | none | verified |
 | `TOILE-IO-124` | `POST` | A sticky note or a freehand stroke MUST be named in the report as approximated. | this spec section 3; `INTEROP-003` | `ambre_toile::logic::interop::pptx_export::tests::a_sticky_and_a_stroke_are_approximated_and_named`; `ambre_toile::logic::state::pptx_export::tests::a_stroke_leaves_as_a_freeform_line` | none | verified |
 | `TOILE-IO-125` | `POST` | A construct the file cannot hold MUST be named in the report, never dropped in silence. | this spec section 3; `INTEROP-003` | `ambre_toile::logic::interop::pptx_export::tests::what_the_file_cannot_hold_is_dropped_and_named` | none | verified |
+| `TOILE-IO-227` | `POST` | A chart MUST leave as a chart PowerPoint edits, with its values, its settings and its description. | this spec section 3; `CHART-030` | `ambre_toile::logic::state::import::pptx_tests::a_chart_of_each_kind_comes_back_from_a_deck`; `ambre_belt::toile::tests::charts::a_chart_leaves_in_a_drawing_and_in_a_deck` -- browser tier: the file of the menu, dropped on an empty board | none | verified |
+| `TOILE-IO-228` | `POST` | An outline the user gave a chart, or a ground that is not the one of its slide, MUST be named as dropped. | this spec section 3; `INTEROP-003` | `ambre_toile::logic::state::import::pptx_tests::the_ground_of_a_chart_is_named_as_lost` | none | verified |
+| `TOILE-IO-229` | `POST` | The fill of a frame MUST leave as the background of its slide. | this spec section 3; `TOILE-IO-153` | `ambre_toile::logic::state::import::pptx_tests::every_deck_fixture_lands_the_same_deck_after_an_export_and_an_import` -- it compares the fill of each frame, and one slide of a fixture has a background | none | verified |
 | `TOILE-IO-126` | `POST` | A user MUST be able to export the deck as a PowerPoint file. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::the_exports_home_in_the_ambre_menu_and_resolve_to_board_commands` -- the entry of the Ambre menu; `ambre_logic::dispatch::tests::a_pptx_export_reaches_the_ui_as_a_file_and_its_report` -- the command loads the Office module and comes back as a named file with its report; `::a_pptx_export_of_an_empty_board_answers_a_reason`; `ambre_app::shell::toile_entries::each_export_entry_asks_for_its_file` -- a press of the entry, in the menu and in the palette | none | verified |
 | `TOILE-IO-127` | `FRAME` | A PowerPoint export MUST NOT write to the board it reads, so no peer receives a delta from it. | this spec section 3 | `ambre_toile::logic::state::pptx_export::tests::a_pptx_export_leaves_the_oplog_unchanged` | none | verified |
 | `TOILE-IO-128` | `FAIL` | Given a board with no element, the export MUST produce no file. | this spec section 3; `INTEROP-002` | `ambre_toile::logic::state::pptx_export::tests::an_empty_board_has_no_deck_to_export`; `ambre_pptx::tests::a_deck_of_no_slide_is_refused`; `ambre_app::shell::toile_files::an_empty_board_exports_no_presentation_and_says_so` -- wasm tier, from the entry of the menu to the notice | none | verified |
@@ -56,7 +59,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   No benchmark runs in CI, and the 18 ms of the writer alone is a single host reading.
 * **Boundary.** none of its own: the writer is a pure function, and the file leaves on the shared
   export path (`TOILE-IO-068`). The file carries no author and no date (`TOILE-IO-113`).
-* **Verification.** 29 `verified`. The File menu reaches the export, and the Office converter
+* **Verification.** 32 `verified`. The File menu reaches the export, and the Office converter
   module runs the writer.
 
 ---
@@ -82,8 +85,8 @@ feature holds the writer, so the Main instance links the model alone (`ARCH-078`
 ```rust
 // ambre_pptx::model, in points, from the top-left corner of the slide
 pub struct Deck { pub size: SlideSize, pub slides: Vec<Slide> }
-pub struct Slide { pub name: String, pub items: Vec<Item>, pub notes: String }
-pub enum Item { Shape(Shape), Picture(Picture), Connector(Connector) }
+pub struct Slide { pub name: String, pub background: Option<Rgba>, pub items: Vec<Item>, pub notes: String }
+pub enum Item { Shape(Shape), Picture(Picture), Chart(Box<DeckChart>), Connector(Connector) }
 pub enum Geometry { Rect, RoundRect { radius: PrintLength<Pt> }, Ellipse, Triangle, Diamond, Line,
     Parallelogram { lean: PrintLength<Pt> }, Hexagon { lean: PrintLength<Pt> },
     Cylinder { lid: PrintLength<Pt> }, Freeform(Vec<PathSegment>) }
@@ -104,6 +107,9 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError>;
 | a text | a text box: its face, size, ink and emphasis, left editable | carried |
 | a picture with its pixels | an embedded PNG, one part per distinct picture | carried |
 | a straight connector | a connection shape bound to the shapes at its ends | carried |
+| a chart | a chart part and a workbook of its values alone (`CHART-035`, `TOILE-IO-227`) | carried |
+| the outline of a chart, and a ground of its own | nothing | dropped (`TOILE-IO-228`) |
+| the fill of a frame | the background of its slide (`TOILE-IO-229`) | carried |
 | the notes of a frame | the notes page of its slide | carried |
 | the runs of a text, the alignment of each paragraph, its marker and its level, the place in height | the same (`TOILE-IO-214` to `TOILE-IO-216`) | carried |
 | a sticky note | a rounded rectangle in the note colour, holding its text | approximated |

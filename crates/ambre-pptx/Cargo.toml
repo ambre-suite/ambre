@@ -10,11 +10,15 @@ description = "The PowerPoint codec: a deck model, its writer to a PresentationM
 # deck model and its report alone: the shapes the Logic thread fills and
 # reads and the converter module answers, so the Main instance links no zip
 # and no XML parser.
-codec = ["dep:ambre-opc", "dep:quick-xml"]
+codec = ["dep:ambre-opc", "dep:quick-xml", "dep:ambre-chart-codec", "dep:ambre-xlsx"]
 
 [dependencies]
 ambre-core = { path = "../ambre-core" }
 ambre-client-core = { path = "../ambre-client-core" }
+ambre-chart = { path = "../ambre-chart", default-features = false }
+ambre-chart-codec = { path = "../ambre-chart-codec", optional = true }
+# The workbook a chart of a deck embeds.
+ambre-xlsx = { path = "../ambre-xlsx", optional = true }
 serde      = { workspace = true }
 thiserror  = { workspace = true }
 

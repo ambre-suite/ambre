@@ -1,7 +1,7 @@
 //! The constructs a workbook conversion report counts, and the words each
 //! one takes in a report (`INTEROP-003`).
 
-use super::chart_words::{foreign_words, part_words};
+use ambre_chart_panel::{foreign_words, part_words};
 
 /// A construct a workbook conversion carries or loses, as its report names it
 /// (`INTEROP-003`).

@@ -38,11 +38,7 @@ pub(crate) fn board_chart(
         }
         read.push(cells);
     }
-    let first = record.cell(Spot::Label(Pos::ZERO));
-    let days = LabelDays::from_bool(
-        matches!(first, FileCell::Number(_))
-            && across_code.is_some_and(|code| ShownAs::of_pattern(code.as_str()) == ShownAs::Date),
-    );
+    let days = label_days(record);
     let placed = placing(look.kind, record.choices.places, Some(days));
     let across = match placed {
         FileAcross::Labels => AcrossValues::default(),
@@ -111,6 +107,22 @@ pub(crate) fn board_chart(
         days,
         unread,
     }
+}
+
+/// Whether the labels of `record` are days: the first one is a number, shown
+/// as a date.
+fn label_days(record: &ChartRecord) -> LabelDays {
+    let code = record.choices.formats.across.as_ref();
+    LabelDays::from_bool(
+        matches!(record.cell(Spot::Label(Pos::ZERO)), FileCell::Number(_))
+            && code.is_some_and(|code| ShownAs::of_pattern(code.as_str()) == ShownAs::Date),
+    )
+}
+
+/// What places the points of `record` from left to right.
+pub(crate) fn places_of(record: &ChartRecord) -> FileAcross {
+    let look = &record.choices.look;
+    placing(look.kind, record.choices.places, Some(label_days(record)))
 }
 
 /// `cell` as a chart reads it.

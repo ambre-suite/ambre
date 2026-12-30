@@ -17,6 +17,7 @@ fn source(frame: Rect, elements: Vec<PptxElement>) -> PptxSlideSource {
         frame,
         name: String::new(),
         notes: String::new(),
+        ground: None,
         elements,
         connectors: Vec::new(),
     }
@@ -26,6 +27,7 @@ fn shape_at(item: &Item) -> Placement {
     match item {
         Item::Shape(s) => s.at,
         Item::Picture(p) => p.at,
+        Item::Chart(c) => c.at,
         Item::Connector(_) => Placement::default(),
     }
 }

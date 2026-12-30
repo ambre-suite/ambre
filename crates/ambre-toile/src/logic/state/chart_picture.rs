@@ -7,13 +7,16 @@ use ambre_canvas::Theme;
 use ambre_chart::ChartPage;
 use ambre_client_core::{ExportExtension, ExportFilename};
 use ambre_convert::{Conversion, ConvertError, Converted, RASTER_EDGE};
+use ambre_core::id::{Element, Id};
 use ambre_core::{Px, Size, StopCause, Surface};
 use ambre_draw::FontContext;
 
 use super::ToileState;
 use super::file_jobs::ToileFileJob;
 use crate::logic::command::{ToileEvent, ToileOutcome};
-use crate::message::{ChartPicture, DisplayGeom, ToileReport, chart_sheet};
+use crate::message::{
+    BoardChart, ChartPicture, DisplayElement, DisplayGeom, ToileReport, chart_sheet,
+};
 use crate::ui::walk::{board_inks, lay_chart};
 
 impl ToileState {
@@ -34,21 +37,9 @@ impl ToileState {
         let DisplayGeom::Chart(chart) = &element.geom else {
             return Err(StopCause::SourceGone);
         };
-        let side = |side: f64| Px::<Surface>::new(side);
-        let of = element.bounds.size();
-        let shown = Size::new(side(of.width), side(of.height));
-        let inks = board_inks(&element.style, Theme::Light.palette());
         // The words of a chart leave in the language the user reads.
         ambre_commands::show_locale(picture.language);
-        let page = ChartPage::record(
-            shown,
-            chart_sheet(of),
-            RASTER_EDGE,
-            &inks,
-            font_cx,
-            |sheet, shaper| lay_chart(chart, sheet, shaper),
-        )
-        .ok_or(StopCause::NothingToConvert)?;
+        let page = page_of(&element, chart, font_cx).ok_or(StopCause::NothingToConvert)?;
         let title = chart.choices.look.title.as_ref();
         self.file_jobs.ask(
             ambre_bus::next_request(),
@@ -67,6 +58,39 @@ impl ToileState {
         );
         Ok(())
     }
+
+    /// The drawing of the chart `id` in the light colours. `None` for an
+    /// element that is no chart, or a box with no room for a pixel.
+    pub(super) fn chart_page(
+        &self,
+        id: &Id<Element>,
+        font_cx: &mut FontContext,
+    ) -> Option<ChartPage> {
+        let element = self.display_element(id)?;
+        match &element.geom {
+            DisplayGeom::Chart(chart) => page_of(&element, chart, font_cx),
+            _ => None,
+        }
+    }
+}
+
+/// `chart` alone, unturned, in the light colours (`CHART-026`).
+fn page_of(
+    element: &DisplayElement,
+    chart: &BoardChart,
+    font_cx: &mut FontContext,
+) -> Option<ChartPage> {
+    let side = |side: f64| Px::<Surface>::new(side);
+    let of = element.bounds.size();
+    let inks = board_inks(&element.style, Theme::Light.palette());
+    ChartPage::record(
+        Size::new(side(of.width), side(of.height)),
+        chart_sheet(of),
+        RASTER_EDGE,
+        &inks,
+        font_cx,
+        |sheet, shaper| lay_chart(chart, sheet, shaper),
+    )
 }
 
 /// What a refused picture answers: the reason, and the end of the copy that

@@ -15,6 +15,8 @@
 mod batch;
 /// The import of a Figma or Miro board export.
 mod board_import;
+/// A chart of the board as an office file holds it, both ways.
+mod chart_file;
 /// The import of a PowerPoint deck.
 mod deck_import;
 /// The native `.ambre` container, lossless and apart from the converters.
@@ -39,6 +41,8 @@ mod pptx_export;
 mod raster;
 /// The showcase page of the board.
 mod showcase;
+/// The drawing of a chart as SVG shapes.
+mod svg_chart;
 /// The SVG export of a list of elements.
 mod svg_export;
 /// The import of an SVG drawing.
@@ -53,6 +57,7 @@ pub use batch::{
     ImportGroup, ImportGroupRank, ImportRef, ImportReport, MediaBlob, place_batch_at,
 };
 pub use board_import::import_board;
+pub use chart_file::ChartOnFile;
 pub use deck_import::import_deck;
 pub use export_element::ExportElement;
 pub use limits::{CoordBound, ImportDepth, Limits};
@@ -79,5 +84,6 @@ pub(crate) use raster::{
 };
 pub use raster::{picture_blob, png_of, raster_batch};
 pub use showcase::showcase_page;
+pub use svg_chart::ChartDrawing;
 pub use svg_export::{SvgExport, export_svg};
 pub use svg_import::import_svg;

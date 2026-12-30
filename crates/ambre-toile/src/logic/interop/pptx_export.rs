@@ -13,7 +13,10 @@
 //! | the label of a shape | the text of the shape, wrapped | carried |
 //! | the runs of a text, its alignment, its place in height, its lists | the same | carried |
 //! | a picture with its pixels | an embedded PNG | carried |
+//! | a chart | a chart of its values, which PowerPoint edits | carried |
+//! | the ground and the outline of a chart | nothing | dropped |
 //! | a straight connector | a connection shape bound to its two shapes | carried |
+//! | the fill of a frame | the background of its slide | carried |
 //! | a speaker note | the notes page of its slide | carried |
 //! | a sticky note | a rounded rectangle holding its text | approximated |
 //! | a freehand stroke | a freeform line of one width | approximated |
@@ -28,8 +31,9 @@ use ambre_core::id::{Element, Id};
 use ambre_core::index::Pos;
 use ambre_core::{Board, Body, FontFamily, PrintLength, Pt, Px, Rgba};
 use ambre_pptx::model::{
-    Attachment, Cap as PptxCap, Connector, ConnectorEnd, Deck, Geometry, Item, Line, PathSegment,
-    Picture, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize, TextBody,
+    Attachment, Cap as PptxCap, Connector, ConnectorEnd, Deck, DeckChart, Geometry, Item, Line,
+    PathSegment, Picture, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize,
+    TextBody,
 };
 use kurbo::{BezPath, PathEl, Point, Rect, Shape as _};
 
@@ -47,6 +51,9 @@ const SLIDE_WIDTH: PrintLength<Pt> = SlideSize::WIDESCREEN.width;
 /// The ink of a text whose style names none: the theme ink of a light board.
 const DEFAULT_INK: Rgba = Rgba::from_bits(0x1F29_37FF);
 
+/// The ground of a slide of the file.
+const WHITE: Rgba = Rgba::from_bits(0xFFFF_FFFF);
+
 /// One slide of the board walk: the region it frames and what lies in it.
 #[derive(Clone, PartialEq)]
 pub struct PptxSlideSource {
@@ -57,6 +64,8 @@ pub struct PptxSlideSource {
     pub name: String,
     /// The speaker notes of the frame.
     pub notes: String,
+    /// The fill of the frame, or `None` for the white of a slide.
+    pub ground: Option<Rgba>,
     /// Every element that meets the frame, in paint order, bottom first.
     pub elements: Vec<PptxElement>,
     /// Every connector whose line meets the frame.
@@ -70,6 +79,7 @@ impl std::fmt::Debug for PptxSlideSource {
             .field("frame", &self.frame)
             .field("name", &ambre_core::Redacted::new(self.name.as_str()))
             .field("notes", &ambre_core::Redacted::new(self.notes.as_str()))
+            .field("ground", &self.ground)
             .field("elements", &self.elements)
             .field("connectors", &self.connectors)
             .finish()
@@ -215,7 +225,12 @@ fn map_slide(source: &PptxSlideSource, size: SlideSize, report: &mut ToileReport
     // Where each element landed among the items, for the connectors that
     // name it.
     let mut placed: Vec<(&Id<Element>, Pos<SlideItems>)> = Vec::new();
+    let ground = source.ground.unwrap_or(WHITE);
     for el in &source.elements {
+        let is_chart = el.element.kind == ElementKind::Chart;
+        if is_chart && holds_own_ground(&el.element.style, ground) {
+            report.record(ToileConstruct::ChartGround, Outcome::Dropped);
+        }
         if let Some(item) = map_element(el, &fit, report) {
             placed.push((&el.id, Pos::<SlideItems>::from_usize(items.len())));
             items.push(item);
@@ -272,8 +287,14 @@ fn map_slide(source: &PptxSlideSource, size: SlideSize, report: &mut ToileReport
         name: source.name.clone(),
         items,
         notes: source.notes.clone(),
-        background: None,
+        background: source.ground,
     }
+}
+
+/// Whether a chart of `style` shows a paint the file has no place for. A chart
+/// of a file shows its slide, whose colour is `ground`.
+fn holds_own_ground(style: &ElementStyle, ground: Rgba) -> bool {
+    style.stroke.is_some() || style.fill.is_some_and(|fill| fill != ground)
 }
 
 /// The site of a box where a connector holds on, for an anchor that names
@@ -454,11 +475,19 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
             report.record(ToileConstruct::Group, Outcome::Approximated);
             return None;
         }
-        ElementKind::Frame | ElementKind::Embed | ElementKind::DocEmbed | ElementKind::Chart => {
+        ElementKind::Chart => {
+            let held = e.chart.as_deref()?;
+            Item::Chart(Box::new(DeckChart {
+                name: "Chart".to_owned(),
+                at,
+                description: held.description.clone(),
+                chart: held.chart.clone(),
+            }))
+        }
+        ElementKind::Frame | ElementKind::Embed | ElementKind::DocEmbed => {
             let construct = match e.kind {
                 ElementKind::Frame => ToileConstruct::Frame,
                 ElementKind::Embed => ToileConstruct::Embed,
-                ElementKind::Chart => ToileConstruct::Chart,
                 _ => ToileConstruct::EmbeddedDocument,
             };
             report.record(construct, Outcome::Dropped);

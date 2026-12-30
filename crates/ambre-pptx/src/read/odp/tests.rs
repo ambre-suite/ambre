@@ -198,6 +198,7 @@ fn odp_of(deck: &Deck) -> Vec<u8> {
         );
         for (i, item) in slide.items.iter().enumerate() {
             match item {
+                Item::Chart(_) => panic!("no test writes a chart here"),
                 Item::Shape(shape) => {
                     let fill = shape.fill.map_or(r##"draw:fill="none""##.to_owned(), |c| {
                         format!(r##"draw:fill="solid" draw:fill-color="{}""##, hex(c))
@@ -815,5 +816,48 @@ fn the_looks_of_a_text_read_run_by_run_and_paragraph_by_paragraph() {
             (left, Some((ListKind::Ordered(OrderedStyle::LowerRoman), 1))),
         ]
     );
+    assert_eq!(read.report.entries(), &[]);
+}
+
+/// `CHART-030`: a chart of an OpenDocument presentation lands as a chart, with
+/// its values, its settings and the words a screen reader hears.
+#[test]
+fn a_chart_of_an_odp_lands_as_a_chart() {
+    use ambre_chart::{ChartLook, FileCell, FileCells, FileChart, FileSeries, Stacking};
+    use ambre_core::{Bounded, Doc, Px, Size, Validated};
+    let held = |cells| FileCells { range: None, cells };
+    let word = |word: &str| FileCell::Text(Validated::new(word.to_owned()));
+    let number = |value| FileCell::Number(Bounded::new(value).expect("a finite number"));
+    let series = |name: &str, first, second| FileSeries {
+        name: held(vec![word(name)]),
+        across: held(vec![word("North"), word("South")]),
+        values: held(vec![number(first), number(second)]),
+        ..FileSeries::default()
+    };
+    let chart = FileChart {
+        look: ChartLook {
+            title: Some(Validated::new("Sales".to_owned())),
+            stacking: Stacking::Stacked,
+            ..ChartLook::default()
+        },
+        series: vec![series("2025", 3.0, 5.0), series("2026", 1.0, 2.0)],
+        ..FileChart::default()
+    };
+    let size = Size::new(Px::<Doc>::new(400.0), Px::<Doc>::new(300.0));
+    let part = ambre_chart_codec::odf::write(&chart, size).part;
+    let page = r##"<draw:page draw:name="p1" draw:master-page-name="Default"><draw:frame draw:name="Object 1" svg:x="10pt" svg:y="20pt" svg:width="300pt" svg:height="200pt"><draw:object xlink:href="./Object 1"/><svg:desc>Two years</svg:desc></draw:frame></draw:page>"##;
+    let file = package(
+        &content_xml("", page),
+        &styles_xml(SlideSize::WIDESCREEN, "", ""),
+        &[("Object 1/content.xml", part.as_bytes())],
+    );
+    let read = crate::read_odp(&file).expect("the presentation reads");
+    let Some(Item::Chart(landed)) = read.deck.slides[0].items.last() else {
+        panic!("a chart: {:?}", read.deck.slides[0].items);
+    };
+    assert_eq!(landed.chart.series, chart.series);
+    assert_eq!(landed.chart.look, chart.look);
+    assert_eq!(landed.description.as_str(), "Two years");
+    assert_eq!(landed.at.width, PrintLength::<Pt>::new(300.0));
     assert_eq!(read.report.entries(), &[]);
 }

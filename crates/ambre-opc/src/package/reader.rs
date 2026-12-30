@@ -162,3 +162,6 @@ impl PayloadKind for PackageBytes {
 
 /// A written package is the file a codec hands back.
 impl ambre_core::Becomes<ambre_client_core::FileBytes> for PackageBytes {}
+
+/// A file a package embeds whole, as the workbook of a chart.
+impl ambre_core::Becomes<PartBytes> for ambre_client_core::FileBytes {}

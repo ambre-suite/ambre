@@ -56,8 +56,8 @@ mod text;
 /// The attribute values of the format.
 mod values;
 
+use deck::Doc;
 pub use deck::read_odp;
-use deck::{Doc, tree};
 
 /// The tests of the OpenDocument reader.
 #[cfg(test)]

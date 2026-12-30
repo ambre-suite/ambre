@@ -109,6 +109,8 @@ pub enum ToileConstruct {
     Frame,
     Embed,
     Chart,
+    /// The ground and the outline of a chart.
+    ChartGround,
     EmbeddedDocument,
     FreehandStroke,
     Connector,
@@ -166,6 +168,7 @@ impl ambre_commands::interop::ConstructWords for ToileConstruct {
             Self::Frame => ambre_commands::words!("frame"),
             Self::Embed => ambre_commands::words!("embed"),
             Self::Chart => ambre_commands::words!("chart"),
+            Self::ChartGround => ambre_commands::words!("background of a chart"),
             Self::EmbeddedDocument => {
                 ambre_commands::words!("embedded document")
             }
@@ -228,6 +231,13 @@ const fn deck_words(c: ambre_pptx::report::DeckConstruct) -> ambre_commands::Tit
             ambre_commands::words!("SmartArt diagram")
         }
         ambre_pptx::report::DeckConstruct::Chart => ambre_commands::words!("chart"),
+        ambre_pptx::report::DeckConstruct::SolidChart => {
+            ambre_commands::words!("chart in three dimensions")
+        }
+        ambre_pptx::report::DeckConstruct::ForeignChart(kind) => {
+            ambre_chart_panel::foreign_words(kind)
+        }
+        ambre_pptx::report::DeckConstruct::ChartPart(part) => ambre_chart_panel::part_words(part),
         ambre_pptx::report::DeckConstruct::Table => ambre_commands::words!("table"),
         ambre_pptx::report::DeckConstruct::Video => ambre_commands::words!("video"),
         ambre_pptx::report::DeckConstruct::Audio => {

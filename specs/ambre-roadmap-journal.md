@@ -1204,6 +1204,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The shapes, the comments and the links a board promises | MVP | the shape tool draws no triangle and no line, a user cannot correct their own comment, and a link or a reaction needs the command palette. Each gets its control on the board. Done when a row binding each reads `verified` |
 | `[x]` Boolean operations reach a surface | MVP | union, intersection and difference are built and tested behind a command no menu entry, no button and no chord invokes |
 | `[x]` Auto-layout reaches a frame | MVP | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen. The owner ruled on 2026-12-26 that each field of the rule merges alone, and that a frame grows and shrinks with its content |
+| `[x]` Charts on the board | MVP | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts a sheet draws, from values of its own or from a sheet. Done when a row binding each reads `verified` |
 
 ### Prose
 

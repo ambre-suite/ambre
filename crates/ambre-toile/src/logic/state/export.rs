@@ -10,14 +10,18 @@
 //! the outcome carries no CRDT update.
 
 use crate::logic::command::{ToileEvent, ToileOutcome};
+use crate::logic::document::chart::ChartRecord;
 use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
-use crate::logic::interop::{ExportElement, SvgExport, export_svg, showcase_page};
+use crate::logic::interop::{
+    ChartDrawing, ChartOnFile, ExportElement, SvgExport, export_svg, showcase_page,
+};
 use crate::message::{ToileConstruct, ToileReport};
 use ambre_bus::interop::{
-    Direction, ExportedFile, FileFormat, InteropAnswer, Occurrences, Outcome,
+    Direction, ExportedFile, FileFormat, InteropAnswer, InteropError, Occurrences, Outcome,
 };
-use ambre_core::Count;
 use ambre_core::id::{Element, Id};
+use ambre_core::{Count, StopCause};
+use ambre_draw::FontContext;
 
 use super::ToileState;
 use super::codec::{body_of, drawn_path, kind_of, rotation_of, str_of};
@@ -90,8 +94,17 @@ impl ToileState {
     ///
     /// An empty board still exports: a valid, empty SVG is an answer, and
     /// refusing one would leave the user wondering whether the gesture arrived.
-    pub(super) fn export_svg_document(&self) -> ToileOutcome {
-        let export = self.svg_of_board();
+    ///
+    /// `font_cx` holds the base faces, which the Logic thread keeps beside the
+    /// documents. A chart draws its letters with them, so a board that holds
+    /// one answers a refusal without them.
+    pub fn export_svg_document(&self, font_cx: Option<&mut FontContext>) -> ToileOutcome {
+        let export = match self.svg_of_board(font_cx) {
+            Ok(export) => export,
+            Err(cause) => {
+                return Self::interop_failed(Direction::Export, InteropError::Stopped(cause));
+            }
+        };
         ToileOutcome::display_only(vec![ToileEvent::Interop(InteropAnswer::ExportReady {
             file: ExportedFile {
                 filename: ambre_client_core::ExportFilename::named(
@@ -115,8 +128,15 @@ impl ToileState {
     /// The answer is a display event alone. The page reaches the UI thread's
     /// download path and no other, so neither the Sync worker nor the relay
     /// ever holds it (`ZK-037`).
-    pub(super) fn export_showcase_document(&self) -> ToileOutcome {
-        let svg = self.svg_of_board();
+    ///
+    /// `font_cx` is that of [`export_svg_document`](Self::export_svg_document).
+    pub fn export_showcase_document(&self, font_cx: Option<&mut FontContext>) -> ToileOutcome {
+        let svg = match self.svg_of_board(font_cx) {
+            Ok(svg) => svg,
+            Err(cause) => {
+                return Self::interop_failed(Direction::Export, InteropError::Stopped(cause));
+            }
+        };
         let data = showcase_page(&svg);
         // The page draws what the SVG export draws, so it drops what that
         // export drops, and says so under its own format (`TOILE-IO-139`).
@@ -136,8 +156,8 @@ impl ToileState {
     }
 
     /// The SVG export of the board, connectors named in its report.
-    fn svg_of_board(&self) -> SvgExport {
-        let mut export = export_svg(&self.export_elements());
+    fn svg_of_board(&self, font_cx: Option<&mut FontContext>) -> Result<SvgExport, StopCause> {
+        let mut export = export_svg(&self.export_elements(font_cx)?);
         // A connector never reaches the serializer, so the board walk names
         // each one itself rather than lose it in silence (`TOILE-IO-025`).
         let connectors = self
@@ -150,7 +170,7 @@ impl ToileState {
             Outcome::Dropped,
             Count::<Occurrences>::of(connectors),
         );
-        export
+        Ok(export)
     }
 
     /// Every element of the board, in paint order, as the serializer's shape.
@@ -159,14 +179,25 @@ impl ToileState {
     ///   reports them (`TOILE-IO-025`).
     /// * A group carries no geometry of its own, and the serializer skips it.
     ///   Its members therefore export flat.
-    fn export_elements(&self) -> Vec<ExportElement> {
-        self.layer_order()
-            .iter()
-            .filter_map(|node| match node {
-                NodeId::Element(id) => self.export_element(id),
-                NodeId::Connector(_) => None,
-            })
-            .collect()
+    fn export_elements(
+        &self,
+        mut font_cx: Option<&mut FontContext>,
+    ) -> Result<Vec<ExportElement>, StopCause> {
+        let mut elements = Vec::new();
+        for node in self.layer_order().iter() {
+            let NodeId::Element(id) = node else {
+                continue;
+            };
+            let Some(mut element) = self.export_element(id) else {
+                continue;
+            };
+            if element.kind == ElementKind::Chart {
+                let fonts = font_cx.as_deref_mut().ok_or(StopCause::FontsLoading)?;
+                element.drawing = self.chart_page(id, fonts).map(ChartDrawing::from);
+            }
+            elements.push(element);
+        }
+        Ok(elements)
     }
 
     /// One element, read from the CRDT exactly as the display pass reads it.
@@ -211,6 +242,9 @@ impl ToileState {
                     .and_then(|hash| self.export_thumbnail(&hash)),
                 _ => None,
             },
+            chart: (kind == ElementKind::Chart)
+                .then(|| Box::new(ChartOnFile::of(&ChartRecord::read(&em)))),
+            drawing: None,
         })
     }
 }

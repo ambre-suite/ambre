@@ -57,6 +57,10 @@ impl ToileState {
                     .filter(|el| el.element.kind != ElementKind::Frame || !deck.contains(&el.id))
                     .cloned()
                     .collect();
+                let ground = frame
+                    .as_ref()
+                    .and_then(|id| self.element_map(id))
+                    .and_then(|em| self.style_read(&em).fill);
                 let (name, notes) = frame.as_ref().map_or_else(Default::default, |id| {
                     let name = self
                         .element_map(id)
@@ -72,6 +76,7 @@ impl ToileState {
                     frame: region,
                     name,
                     notes,
+                    ground,
                     elements: on_slide,
                     connectors: self.pptx_connectors(region),
                 }

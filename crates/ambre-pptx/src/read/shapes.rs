@@ -231,7 +231,7 @@ impl Reader<'_> {
     }
 
     /// A graphic frame: a table, a chart, a SmartArt or an embedded object.
-    /// A table lands as its cells and a chart as the text of its values. An
+    /// A table lands as its cells. An
     /// embedded object lands as its preview, and a SmartArt as nothing.
     pub(super) fn frame(
         &mut self,
@@ -260,8 +260,9 @@ impl Reader<'_> {
                 Some(tbl) => self.table(frame, tbl, context, transform, out)?,
                 None => graphic::Landed::Nothing,
             },
+            // A chart names itself in the report, by its kind.
             (DeckConstruct::Chart, Some(data)) => {
-                self.chart(frame, data, context, transform, out)?
+                return self.chart(frame, data, context, transform, out);
             }
             _ => graphic::Landed::Nothing,
         };
