@@ -95,9 +95,9 @@ impl SealQueue {
     /// keeps none of it. Any other write holds no content and waits only for
     /// the writes ahead of it.
     ///
-    /// A proved inviter depends on no row, so it goes ahead of them all: a user
-    /// may leave the page as soon as the text shows (`RESID-056`). It waits
-    /// behind an erase of its document alone, which would take it.
+    /// A proved inviter depends on no row, so it goes ahead of them all
+    /// (`RESID-056`). A user may leave the page as soon as the text shows. It
+    /// waits behind an erase of its document alone, which would take it.
     pub fn push(
         &mut self,
         document_id: Id<Document>,
