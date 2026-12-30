@@ -38,6 +38,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-329` | `OBS` | A grouped number MUST show its whole part grouped by the group mark of the forms the reader sees it in. | this spec section 2; `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-015` | `ambre_trame::logic::tests::group17::a_grouped_number_takes_the_group_mark_of_the_readers_forms` -- a comma in English, a narrow no-break space in French, the reader's own mark under `AllMine`, and the stored text unchanged; `::each_grouping_family_honours_its_grouping`; `ambre_trame::message::has_grouping_is_true_only_for_the_grouping_families` | none | verified |
 | `TRAME-333` | `OBS` | The grouping toggle MUST be offered only for a family that groups, or for a number in General. | this spec section 3 | `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number; `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the toggle off on a word and on a date, and on on a number in General; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-336` | `OBS` | The grouping toggle MUST read pressed while the active cell groups. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, unpressed on a number in General, pressed on a grouped Number; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
+| `TRAME-445` | `INV` | A text MUST read alike typed in a cell, filled over a selection, pasted from another program, or read from a CSV file. | this spec section 2, the reading of a text, ruled by the owner on 2026-12-29 | `ambre_trame::logic::tests::group29::the_four_ways_in_read_a_text_alike` -- a date, a percentage, an amount, brackets, a time, a code and a score, each way in | none | verified |
 
 ### 1.2 Change the decimal count
 
@@ -54,6 +55,16 @@ A reader types a number into a cell. The reader convention picks the separators 
 |---|---|---|---|---|---|---|
 | `TRAME-237` | `POST` | By default, a reader MUST type and read a number in the forms of the document locale. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-016`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-238` | `FRAME` | A typed number MUST be stored without the locale it was typed in. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-014` | `ambre_trame::logic::tests::group15::a_number_typed_in_the_readers_locale_is_stored_in_none`; `ambre_client_core::locale::tests::a_localized_number_reads_back_as_the_canonical_one` | none | verified |
+| `TRAME-446` | `POST` | A date typed in digits MUST read in the ISO form or in the order of the reader, behind `/` or `-` in every language, and behind a point only where the language writes its dates so. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_date_in_digits_takes_the_order_of_the_reader` -- nine languages and no language | none | verified |
+| `TRAME-447` | `POST` | A month name with a day and a year MUST read as a date. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_date_in_words_takes_a_day_and_a_year` -- a whole name and a cut one, in four languages | none | verified |
+| `TRAME-448` | `POST` | A year of two digits MUST count in a date of three parts behind one separator: `00` to `29` mean 2000 to 2029, and `30` to `99` mean 1930 to 1999. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_year_of_two_digits_reads_from_1930_to_2029` | none | verified |
+| `TRAME-449` | `POST` | A percentage MUST store the fraction it stands for, digit for digit. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_percentage_moves_its_point_as_text` | none | verified |
+| `TRAME-450` | `POST` | An amount MUST store its number and the currency its sign names, and a sign of several currencies MUST name the one of the workbook when it has that sign. | this spec section 2, ruled by the owner on 2026-12-29; `TRAME-338` | `ambre_client_core::locale::entry::tests::an_amount_names_its_currency` -- the dollar in the United States and in Canada | none | verified |
+| `TRAME-451` | `POST` | A number in brackets MUST read as a negative one. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_number_in_brackets_is_negative` | none | verified |
+| `TRAME-452` | `POST` | A time of day MUST store the fraction of the day it stands at. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_time_is_a_fraction_of_the_day` | none | verified |
+| `TRAME-453` | `POST` | A cell in General MUST take the format of the date, the time, the percentage or the amount it read. A cell with a format of its own MUST keep it, and one in the Text format MUST keep the text as typed. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_trame::logic::tests::group29::a_general_cell_takes_the_format_of_what_it_read`; `::an_undo_takes_the_value_and_its_format` -- one undo step | none | verified |
+| `TRAME-454` | `FRAME` | `1-2`, `3/4`, `Jan 5`, `007` and a whole number of 16 digits or more MUST stay texts. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_client_core::locale::entry::tests::a_code_and_a_score_stay_texts`; `ambre_trame::logic::tests::group29::a_code_keeps_its_digits` -- in the sheet, and no number to a formula | none | verified |
+| `TRAME-455` | `FRAME` | A commit of the text the edit bar shows for a date, a time or a percentage MUST NOT change what the cell holds. | this spec section 2; `LOCALE-023` | `ambre_trame::logic::tests::group29::the_edit_bar_types_the_value_again` -- each reads as it is typed, and a day with an hour shows as its number | none | verified |
 
 ### 1.4 Group the thousands
 
@@ -85,7 +96,7 @@ pattern to the selected cells.
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 30 `verified`, 1 `unimplemented` on 2026-12-26, counted from the rows above.
+* **Verification.** 41 `verified`, 1 `unimplemented` on 2026-12-30, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
@@ -171,6 +182,22 @@ General.
 
 Find, replace and CSV export read the same rendered text, never the computed one (`TRAME-108`).
 
+**The reading of a text.** `NumberForms::read_entry` reads a text once, whatever way it came in
+(`TRAME-445`). It answers one of these, or nothing, and the cell then keeps the text.
+
+| A text | Stores | The format of a General cell |
+|---|---|---|
+| `1,234.5` in the forms of the reader | the number | General |
+| `(5)` | the number, negative | General |
+| `12.5%` | `0.125` | Percent, with the places typed |
+| `$9.90`, `9.90 EUR` in a workbook in euros | the number | Currency, with the code of the sign. No place for a whole amount, two at least for another |
+| `2026-01-10`, `1/10/2026`, `Jan 10, 2026` | the day serial | Date |
+| `14:30`, `2:30 PM` | the fraction of the day | Time |
+| `007`, a whole number of 16 digits | the text, behind the quote prefix | General |
+
+A sign with letters, such as `CHF`, reads only in a workbook of that currency. `TOP 10` stays a
+text, though `TOP` is the code of a currency.
+
 **The pattern language** of `Custom`, the common subset of the spreadsheet formats:
 
 | Piece | Renders |
@@ -195,8 +222,9 @@ is stored as `#,##0.00`.
 * A `.` that is no mark of the locale keeps its stored sense, so `0.00` typed on a French keypad
   shows two places.
 
-**Code.** `logic/styles.rs` -- `format_display`, `displayed_text`; `logic/packing.rs` --
-`format_number`, `promote_general`; `number_pattern` of `ambre-client-core` -- the calendar, the patterns;
+**Code.** The reading of a text is `ambre-client-core/src/locale/entry.rs`. `logic/styles.rs` --
+`format_display`, `displayed_text`; `logic/packing.rs` -- `format_number`, `promote_general`;
+`number_pattern` of `ambre-client-core` -- the calendar, the patterns;
 `logic/commands.rs` -- the viewport packing loop that calls it.
 
 ---
@@ -246,6 +274,10 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
+* **A date with an hour stays a text.** `2026-01-10 14:30` is no form of the ruling, and neither are
+  `14h30` and a duration past 24 hours.
+* **A total counts a code.** `SUM` over a range reads a text of digits as its number, so `007` adds
+  seven. Excel skips it. No rule says which one Trame wants.
 * **An imported currency reads as a pattern.** The xlsx and OpenDocument readers know no currency
   code, so a currency of a file lands as `Custom`. Its grouping then rides in its pattern. The
   writers spell an ungrouped currency `0.00 [$\u{a4}]`, which no reader turns back into the family.

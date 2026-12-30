@@ -142,7 +142,7 @@ fn a_series_past_the_largest_number_stops_there() {
 #[test]
 fn a_series_from_one_large_number_keeps_its_step() {
     let mut state = TrameState::new();
-    seed_col_a(&mut state, &["10000000000000000"]);
+    seed_col_a(&mut state, &["1e16"]);
     let cell = |row| crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(0));
     let sheet_id = state.active_sheet.clone();
     state.handle_command(TrameCommand::FillRange {
@@ -251,6 +251,7 @@ fn a_paste_and_a_fill_leave_a_name_in_place() {
         target_row: Pos::<Row>::new(2),
         target_col: Pos::<Col>::new(1),
         payload: crate::ClipboardPayload {
+            origin: crate::message::PayloadOrigin::Sheet,
             src_row: Pos::<Row>::new(0),
             src_col: Pos::<Col>::new(0),
             rows: Len::<Row>::new(1),

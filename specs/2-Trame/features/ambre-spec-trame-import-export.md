@@ -295,7 +295,7 @@ the import stays one undo step (`TRAME-IO-013`).
 6. open one undo group (`TRAME-IO-025`);
 7. reuse the named sheet, or mint one and make it active;
 8. materialize every target cell, list a minted sheet only then, inside the group, and write the
-   non-empty fields as literals;
+   non-empty fields, each read as a typed text (`TRAME-445`);
 9. recompute, and report the rows and the columns written, beside the sheet list.
 
 Step 8 is in two passes on purpose: a materialization commit carries a different origin.

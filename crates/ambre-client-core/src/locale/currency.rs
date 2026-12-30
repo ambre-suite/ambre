@@ -61,6 +61,43 @@ fn symbol_at(place: usize) -> Option<&'static str> {
     }
 }
 
+/// The currencies a shared sign names when the document tenders none of them:
+/// the dollar, the pound, the yen and the won.
+const SIGNS_FIRST: [&str; 4] = ["USD", "GBP", "JPY", "KRW"];
+
+/// The currency whose sign opens or ends `text`, and the rest of it.
+///
+/// A sign with letters, `CHF` or `kr`, names the currency of `document` alone.
+/// Any other would turn a word before a number into money. One lone letter is
+/// no sign, so `Q1` stays a text in Guatemala.
+pub(super) fn take_currency<'t>(
+    text: &'t str,
+    document: &DocumentLocale,
+) -> Option<(Validated<CurrencyCode>, &'t str)> {
+    let around = |sign: &str| text.strip_prefix(sign).or_else(|| text.strip_suffix(sign));
+    let home = document.currency()?;
+    let own = [document.currency_symbol(), home.as_str()];
+    let mut own = own
+        .into_iter()
+        .filter(|sign| sign.chars().count() > 1 || !sign.chars().any(char::is_alphabetic));
+    if let Some(rest) = own.find_map(around) {
+        return Some((home.clone(), rest));
+    }
+    if let Some(rest) = around(EURO) {
+        return Some((Validated::parse(EURO_CODE).ok()?, rest));
+    }
+    let codes = || {
+        (0..table::CURRENCY_CODES.len() / 3)
+            .filter_map(|place| table::CURRENCY_CODES.get(place * 3..place * 3 + 3))
+    };
+    SIGNS_FIRST.into_iter().chain(codes()).find_map(|code| {
+        let sign = place_in(table::CURRENCY_CODES, 3, code).and_then(symbol_at)?;
+        let bare = !sign.chars().any(char::is_alphanumeric);
+        let rest = bare.then(|| around(sign)).flatten()?;
+        Some((Validated::parse(code).ok()?, rest))
+    })
+}
+
 impl DocumentLocale {
     /// The place in the table of the currency this locale's region tenders,
     /// `None` for the euro.

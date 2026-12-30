@@ -48,7 +48,7 @@ pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use ambre_client_core::number_pattern::{DateParts, DayOfMonth, PatternMarks};
 pub use ambre_convert::picture::{DecodedPicture, MediaFailure, PictureShown, PrintedPicture};
 pub use ambre_core::{Month, Year};
-pub use clipboard::{ClipboardCell, ClipboardPayload, turned_extent};
+pub use clipboard::{ClipboardCell, ClipboardPayload, PayloadOrigin, turned_extent};
 pub use command::{
     ChartPicture, CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession,
     EndOf, Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize,

@@ -289,7 +289,7 @@ pub const EURO: &str = "\u{20ac}";
 const SYMBOL: &str = "\u{a4}";
 /// A space a reader types where a locale groups with a no-break one: no
 /// keyboard types the latter.
-const NO_BREAK_SPACES: [char; 2] = ['\u{a0}', '\u{202f}'];
+pub(super) const NO_BREAK_SPACES: [char; 2] = ['\u{a0}', '\u{202f}'];
 /// The typographic apostrophe a reader may type where a locale groups with
 /// the ASCII one.
 const TYPOGRAPHIC_APOSTROPHE: char = '\u{2019}';
@@ -297,15 +297,15 @@ const TYPOGRAPHIC_APOSTROPHE: char = '\u{2019}';
 /// The forms one locale writes numbers and dates in: a record of the CLDR
 /// table, or the neutral forms.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct NumberForms(Option<&'static LocaleData>);
+pub struct NumberForms(pub(super) Option<&'static LocaleData>);
 
 /// The digits of one number, split at the decimal mark: the shape both
 /// [`NumberForms::localize`] and [`NumberForms::canonical`] work on.
-struct Digits<'a> {
+pub(super) struct Digits<'a> {
     sign: &'a str,
-    whole: String,
-    fraction: Option<&'a str>,
-    exponent: &'a str,
+    pub(super) whole: String,
+    pub(super) fraction: Option<&'a str>,
+    pub(super) exponent: &'a str,
 }
 
 impl NumberForms {
@@ -473,48 +473,14 @@ impl NumberForms {
             .collect()
     }
 
-    /// The numeric date a reader typed in these forms, `None` when `typed`
-    /// is no date. The year takes four digits, the day and the month one or
-    /// two, in the order of the forms, behind one mark.
-    #[must_use]
-    pub fn typed_date(&self, typed: &str) -> Option<TypedDate> {
-        let typed = typed.trim();
-        let mark = typed.chars().find(|c| matches!(c, '/' | '.' | '-'))?;
-        let parts: Vec<&str> = typed.split(mark).collect();
-        let [a, b, c] = parts.as_slice() else {
-            return None;
-        };
-        let order = self.date_order();
-        let (year, month, day) = match order {
-            DateOrder::YearMonthDay => (a, b, c),
-            DateOrder::DayMonthYear => (c, b, a),
-            DateOrder::MonthDayYear => (c, a, b),
-        };
-        let digits = |text: &str, widths: std::ops::RangeInclusive<usize>| {
-            (widths.contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit()))
-                .then(|| text.parse::<i64>().ok())
-                .flatten()
-        };
-        let (year, month, day) = (
-            digits(year, 4..=4)?,
-            digits(month, 1..=2)?,
-            digits(day, 1..=2)?,
-        );
-        let month = Bounded::<Month>::numbered(month)?;
-        let day = u8::try_from(day).ok().and_then(Bounded::<MonthDay>::new)?;
-        // A day and a month that both read as a month could be swapped by a
-        // reader of the other order (`LOCALE-022`).
-        let ambiguity = if order != DateOrder::YearMonthDay && day.get() <= 12 {
-            DateAmbiguity::Swappable
-        } else {
-            DateAmbiguity::Plain
-        };
-        Some(TypedDate {
-            year: Year::new(year),
-            month,
-            day,
-            ambiguity,
-        })
+    /// The mark these forms put between the parts of a date in digits.
+    pub(super) fn date_mark(&self) -> char {
+        self.0.map_or('-', |data| data.short.mark)
+    }
+
+    /// The names a reader with no locale types a month in.
+    pub(super) fn english_names() -> Option<&'static CalendarNames> {
+        table::LOCALES.first().map(|data| &data.names)
     }
 }
 
@@ -582,17 +548,17 @@ impl Digits<'_> {
 
 /// A number text cut at its sign, its decimal mark and its exponent, each
 /// part as written: nothing is checked yet.
-struct Parts<'a> {
+pub(super) struct Parts<'a> {
     sign: &'a str,
-    whole: &'a str,
-    fraction: Option<&'a str>,
-    exponent: &'a str,
+    pub(super) whole: &'a str,
+    pub(super) fraction: Option<&'a str>,
+    pub(super) exponent: &'a str,
 }
 
 impl<'a> Parts<'a> {
     /// `text` cut at its leading sign, at the first `decimal`, and at its
     /// `e`.
-    fn of(text: &'a str, decimal: char) -> Self {
+    pub(super) fn of(text: &'a str, decimal: char) -> Self {
         let (sign, rest) = if let Some(rest) = text.strip_prefix('-') {
             ("-", rest)
         } else if let Some(rest) = text.strip_prefix('+') {
@@ -617,7 +583,7 @@ impl<'a> Parts<'a> {
 }
 
 /// The parts of a canonical number text, `None` for any other text.
-fn split_canonical(text: &str) -> Option<Digits<'_>> {
+pub(super) fn split_canonical(text: &str) -> Option<Digits<'_>> {
     let Parts {
         sign,
         whole,

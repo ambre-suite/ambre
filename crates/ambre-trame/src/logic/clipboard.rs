@@ -16,6 +16,7 @@ use super::*;
 use crate::logic::formula::shift::shift_formula;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::turn::turn_formula;
+use crate::message::PayloadOrigin;
 use ambre_core::CellsPart;
 use ambre_core::Flag as _;
 
@@ -150,6 +151,11 @@ impl TrameState {
         if payload.cells.is_empty() {
             return TrameOutcome::display_only(vec![]);
         }
+        // A text of another program brings no format, so the cell keeps its own.
+        let format = match payload.origin {
+            PayloadOrigin::Foreign => PastedFormat::Kept,
+            PayloadOrigin::Sheet => format,
+        };
         // The reindex offset, constant across every pasted formula.
         let dr = target.row - payload.src_row;
         let dc = target.col - payload.src_col;
@@ -164,14 +170,18 @@ impl TrameState {
         for cell in &payload.cells {
             let at = land(cell);
             // A formula's relative refs reindex by the paste offset; a literal is
-            // copied verbatim. The shifted text is in display form -- `write_cell`
+            // copied verbatim. A text of another program reads as a typed one
+            // does. The shifted text is in display form -- `write_cell`
             // re-canonicalizes it, so cross-sheet qualifiers survive
             // (`trame-sheets`).
             let raw = CellText::<SourceForm>::new(cell.raw.clone());
-            let text = if raw.is_formula() {
-                shift_formula(&raw, dr, dc)
-            } else {
-                raw
+            let (text, typed_in) = match payload.origin {
+                PayloadOrigin::Foreign => {
+                    let typed = self.typed_source(at, raw);
+                    (typed.text, typed.format)
+                }
+                PayloadOrigin::Sheet if raw.is_formula() => (shift_formula(&raw, dr, dc), None),
+                PayloadOrigin::Sheet => (raw, None),
             };
             // A refused cell keeps its value and its style.
             if !self.pass_gate(&gate, at, text.as_str()) {
@@ -190,6 +200,9 @@ impl TrameState {
                     self.write_refusals.push(WriteRefusal::from(refused));
                 }
                 continue;
+            }
+            if let Some(shown) = &typed_in {
+                self.format_typed(at, shown);
             }
             self.write_cell_of(at, &text, &mut others);
             if format == PastedFormat::Brought {
@@ -265,6 +278,7 @@ impl TrameState {
             });
         }
         ClipboardPayload {
+            origin: PayloadOrigin::Sheet,
             src_row: first.row,
             src_col: first.col,
             rows: bounds.row_count(),

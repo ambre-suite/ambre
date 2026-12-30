@@ -97,6 +97,7 @@ fn paste(row: u32, col: u32) -> TrameCommand {
         target_row: Pos::<Row>::new(row),
         target_col: Pos::<Col>::new(col),
         payload: ClipboardPayload {
+            origin: crate::message::PayloadOrigin::Sheet,
             src_row: Pos::<Row>::new(0),
             src_col: Pos::<Col>::new(0),
             rows: Len::<Row>::new(2),

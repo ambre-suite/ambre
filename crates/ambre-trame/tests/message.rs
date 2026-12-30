@@ -24,6 +24,7 @@ fn cell(dr: u32, dc: u32, raw: &str) -> ClipboardCell {
 #[test]
 fn to_tsv_full_grid() {
     let payload = ClipboardPayload {
+        origin: ambre_trame::message::PayloadOrigin::Sheet,
         rows: Len::<Row>::new(2),
         cols: Len::<Col>::new(2),
         cells: vec![
@@ -42,6 +43,7 @@ fn to_tsv_gaps_render_as_empty_fields() {
     // Blank source cells are omitted from `cells`; they must appear as empty
     // fields, not collapse the row.
     let payload = ClipboardPayload {
+        origin: ambre_trame::message::PayloadOrigin::Sheet,
         rows: Len::<Row>::new(2),
         cols: Len::<Col>::new(2),
         cells: vec![cell(0, 0, "a"), cell(1, 1, "d")],
@@ -53,6 +55,7 @@ fn to_tsv_gaps_render_as_empty_fields() {
 #[test]
 fn to_tsv_formula_cell_keeps_raw_text() {
     let payload = ClipboardPayload {
+        origin: ambre_trame::message::PayloadOrigin::Sheet,
         rows: Len::<Row>::new(1),
         cols: Len::<Col>::new(1),
         cells: vec![cell(0, 0, "=SUM(A1:B1)")],
@@ -73,6 +76,7 @@ fn to_tsv_out_of_bounds_offsets_are_ignored() {
     // A cell whose offset exceeds the declared range must not panic or grow the
     // grid; `get_mut` returns `None` and the cell is dropped.
     let payload = ClipboardPayload {
+        origin: ambre_trame::message::PayloadOrigin::Sheet,
         rows: Len::<Row>::new(1),
         cols: Len::<Col>::new(1),
         cells: vec![cell(0, 0, "a"), cell(5, 5, "stray")],
@@ -88,6 +92,7 @@ fn to_tsv_out_of_bounds_offsets_are_ignored() {
 #[test]
 fn to_html_lays_out_the_tsv_grid_escaped() {
     let payload = ClipboardPayload {
+        origin: ambre_trame::message::PayloadOrigin::Sheet,
         rows: Len::<Row>::new(2),
         cols: Len::<Col>::new(2),
         cells: vec![cell(0, 0, "<b>&\"'"), cell(1, 1, "=A1*2")],

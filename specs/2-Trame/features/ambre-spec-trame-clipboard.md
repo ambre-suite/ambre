@@ -120,7 +120,8 @@ puts in the transport, never how the seam works.
 1. an open edit session takes the plain text to the caret;
 2. this tab's in-memory copy, while the clipboard still carries its ownership token;
 3. the decoded `ambre` payload of the blob;
-4. the plain-text mirror, split on tabs and newlines into literal cells.
+4. the plain-text mirror, split on tabs and newlines. Each cell reads as a typed text
+   (`TRAME-445`) and keeps the format it has.
 
 **The move of a block.** The Logic thread holds the block of the last cut by its lines, with the
 text of each cell. It moves the block when the lines still stand side by side and the texts are the
@@ -187,7 +188,7 @@ A test loop timed each command three times, in a native release build in a cloud
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | ride the native clipboard events; they are not decoded as key chords (`TRAME-UI-303`) |
 | `Ctrl+Insert`, `Shift+Insert`, `Shift+Delete` | the legacy set, mapped to the same three intents (`ambre-spec-commands.md`, `UI-THREAD-011`) (`TRAME-UI-303`) |
 | the context menu | `Cut`, `Copy`, `Paste` and `Paste as plain text`, cell scope only (`features/ambre-spec-trame-context-menu.md section 3`) (`TRAME-UI-085`) |
-| `Ctrl+Shift+V`, or its menu entry | the plain-text mirror alone, as literal cells (`TRAME-UI-174`) |
+| `Ctrl+Shift+V`, or its menu entry | the plain-text mirror alone, each cell as a typed text (`TRAME-UI-174`, `TRAME-445`) |
 | `Paste values`, `Paste formulas`, `Paste formats`, `Paste rows as columns` | one part of the copied cells (`TRAME-UI-390` to `TRAME-UI-396`) |
 | `Escape` | drops the marching ants and cancels a pending cut (`TRAME-UI-301`) |
 

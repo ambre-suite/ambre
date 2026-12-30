@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8417 rows: 8025 shipped, of which 19 loose. 392 unbuilt.**
+**8428 rows: 8036 shipped, of which 19 loose. 392 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2936 | 1069 | 1331 | 1793 | 877 | 8006 |
+| `verified` | 2936 | 1080 | 1331 | 1793 | 877 | 8017 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 183 | 37 | 25 | 15 | 132 | 392 |
@@ -107,7 +107,7 @@
 | `ambre-spec-trame-headers.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-trame-import-export.md` | 112 | 107 | 107 |  | 5 |
 | `ambre-spec-trame-named-ranges.md` | 29 | 29 | 29 |  |  |
-| `ambre-spec-trame-number-formats.md` | 31 | 30 | 30 |  | 1 |
+| `ambre-spec-trame-number-formats.md` | 42 | 41 | 41 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-trame-pivot-tables.md` | 34 | 34 | 34 |  |  |
 | `ambre-spec-trame-resize.md` | 25 | 25 | 25 |  |  |
@@ -397,7 +397,7 @@
 | `ambre-spec-trame-headers.md` | TRAME-UI-043..048,121..123,187,198..199,209,296,299 |
 | `ambre-spec-trame-import-export.md` | TRAME-IO-001..015,017..019,025..030,033..071,080..082,088..098,101..107,109..128,131,133..137,139,141 |
 | `ambre-spec-trame-named-ranges.md` | TRAME-062..069,155..156,373,398..403,406,412..414,424,430; TRAME-UI-311..315,319 |
-| `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379,395,425..427,436; TRAME-UI-330..331,385 |
+| `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379,395,425..427,436,445..455; TRAME-UI-330..331,385 |
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100,108,129..130,132,138,140; TRAME-UI-355 |
 | `ambre-spec-trame-pivot-tables.md` | PIVOT-001..034 |
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197,229..232,263..265,272..275,300 |

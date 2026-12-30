@@ -282,8 +282,8 @@ impl TrameState {
             Verdict::Warn(notice) => Some(self.warn_write(at, notice)),
             Verdict::Pass => None,
         };
-        if typed.kind == super::locale::TypedKind::Date {
-            self.format_typed_date(at);
+        if let Some(format) = &typed.format {
+            self.format_typed(at, format);
         }
         self.write_cell(at, &typed.text);
         let mut out = self.finish_cell_writes();

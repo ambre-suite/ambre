@@ -181,8 +181,8 @@ impl TrameState {
         if self.covered.contains(&at) {
             return String::new();
         }
-        self.edit_bar_text(self.formula_display(&self.cell_raw(at), &self.active_sheet, lines))
-            .into_string()
+        let source = self.formula_display(&self.cell_raw(at), &self.active_sheet, lines);
+        self.edit_bar_text(at, source).into_string()
     }
 
     /// Every non-empty cell of grid column `col`, all rows, for an auto-fit

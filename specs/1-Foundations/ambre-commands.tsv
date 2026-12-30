@@ -53,6 +53,7 @@ trame LineNames::*	engine	the Logic thread reads them off the range, and a swap 
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
 trame PivotLabel::*	engine	the Logic thread names each label of a filter, and the list sends back the one the user ticks
 trame PivotPart::Whole	engine	a column that holds no date is grouped whole, and only a date offers its parts
+trame PayloadOrigin::Sheet	engine	the Logic thread writes the cells of a copy, and the paste hands them back as a sheet wrote them
 trame SourceGrows::Under	engine	the Logic thread proposes it for the filled cells, and a range the user types never grows
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import

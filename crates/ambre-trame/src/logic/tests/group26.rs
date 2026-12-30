@@ -47,7 +47,9 @@ impl Axis {
 
 /// The serial of an ISO date.
 fn serial(iso: &str) -> String {
-    crate::logic::locale::iso_day(iso)
+    ambre_client_core::NumberForms::NEUTRAL
+        .typed_date(iso)
+        .and_then(crate::logic::locale::day_serial)
         .expect("a date")
         .get()
         .to_string()
@@ -106,7 +108,7 @@ fn a_date_fills_backwards() {
             for (i, date) in (2..).zip(&sources) {
                 let cell = axis.cell(i);
                 state.write_cell(cell, &CellText::<SourceForm>::new(serial(date)));
-                state.format_typed_date(cell);
+                state.format_typed(cell, &crate::logic::locale::TypedFormat::Date);
             }
             let last = axis.cell(1 + sources.len() as u32);
             let sheet_id = state.active_sheet.clone();
@@ -233,11 +235,12 @@ fn a_number_that_is_no_date_is_copied() {
         ("0.5", CellFormat::Time),
         ("0.5", CellFormat::Custom("h:mm".to_owned())),
         ("5", CellFormat::Custom("0.0".to_owned())),
-        ("2026-01-31", CellFormat::Text),
+        ("'2026-01-31", CellFormat::Text),
     ] {
         let mut state = line(Axis::Column, &[value], &format);
         extend(&mut state, Axis::Column, 1, 2, FillMode::Auto);
-        assert_eq!(read_raw(&mut state, 1, 0), value, "{format:?}");
+        let copied = state.cell_raw(at(1, 0));
+        assert_eq!(copied.as_str(), value, "{format:?}");
     }
 }
 

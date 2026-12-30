@@ -93,8 +93,7 @@ impl TrameState {
         let day = self
             .typed_forms()
             .typed_date(text)
-            .and_then(super::locale::day_serial)
-            .or_else(|| super::locale::iso_day(text))?;
+            .and_then(super::locale::day_serial)?;
         Some(Instant::<SheetDateTime>::new(day.get() as f64))
     }
 

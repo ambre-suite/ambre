@@ -57,6 +57,8 @@ mod group26;
 mod group27;
 /// One rounding for the display, the functions and the exports.
 mod group28;
+/// What a typed, a filled, a pasted and an imported text store.
+mod group29;
 /// The merges, and two peers through the Sync test double.
 mod group3;
 /// The sort of a range or a sheet, by one key or several.

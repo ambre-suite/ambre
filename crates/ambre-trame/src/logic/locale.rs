@@ -8,11 +8,14 @@
 use super::{TrameOutcome, TrameState};
 use crate::CellPos;
 use crate::message::{
-    CellFormat, CellText, DateParts, DayOfMonth, DisplayForm, SourceForm, TrameEvent,
+    CellFormat, CellStyle, CellText, DateParts, Decimals, DisplayForm, SourceForm, TrameEvent,
 };
-use ambre_client_core::{DocumentLocale, Grouping, NumberForms, ReaderLocale};
+use ambre_client_core::decimal::DecimalPlace;
+use ambre_client_core::{CurrencyCode, DocumentLocale, Entry, Grouping, NumberForms, ReaderLocale};
 use ambre_core::crdt::CrdtName as _;
+use ambre_core::index::Len;
 use ambre_core::schema::MetaKey;
+use ambre_core::{Bounded, Validated};
 use loro::LoroValue;
 
 impl TrameState {
@@ -121,86 +124,160 @@ impl TrameState {
         TrameOutcome::display_only(vec![self.locale_state_event(), TrameEvent::DataReset])
     }
 
-    /// What a typed `text` stores, read in the reader's forms.
+    /// What `text`, typed or pasted over the cell at `at`, stores: read in the
+    /// reader's forms, in whatever way it came in (`TRAME-445`).
     ///
-    /// * A number becomes the canonical one (`TRAME-237`, `TRAME-238`).
-    /// * A numeric date becomes its day serial (`LOCALE-014`).
+    /// * A number becomes the canonical one (`TRAME-237`, `TRAME-238`), and a
+    ///   date its day serial (`LOCALE-014`).
     /// * A formula takes the canonical separators (`LOCALE-018`).
-    /// * Any other text is kept as typed.
-    ///
-    /// A reader with no locale types the canonical forms, which need no
-    /// reading.
-    pub(super) fn typed_source(&self, text: CellText<SourceForm>) -> Typed {
-        let forms = self.typed_forms();
-        let value = |text| Typed {
-            text,
-            kind: TypedKind::Value,
-        };
-        if forms.is_neutral() {
-            return value(text);
-        }
+    /// * A code such as `007` stays a text, behind the quote prefix
+    ///   (`TRAME-454`).
+    /// * Any other text is kept as typed, and so is each one a cell in the Text
+    ///   format takes (`TRAME-453`).
+    pub(super) fn typed_source(&self, at: CellPos, text: CellText<SourceForm>) -> Typed {
         if text.is_formula() {
-            return value(CellText::new(canonical_formula(text.as_str(), &forms)));
+            let forms = self.typed_forms();
+            return Typed::plain(canonical_formula(text.as_str(), &forms));
         }
-        if let Some(number) = forms.canonical(text.as_str()) {
-            return value(CellText::new(number));
+        if self.style_of(at).format == CellFormat::Text {
+            return Typed::plain(text.into_string());
         }
-        match forms.typed_date(text.as_str()).and_then(day_serial) {
-            Some(serial) => Typed {
-                text: CellText::new(serial.get().to_string()),
-                kind: TypedKind::Date,
+        self.read_text(text.into_string())
+    }
+
+    /// What `text` stores in a cell with no format of its own.
+    fn read_text(&self, text: String) -> Typed {
+        let document = self.document_locale();
+        let Some(entry) = self.typed_forms().read_entry(&text, &document) else {
+            return Typed::plain(text);
+        };
+        let (text, format) = match entry {
+            Entry::Number(value) => (value, None),
+            Entry::Code => (format!("{}{text}", ambre_xlsx::book::QUOTE_PREFIX), None),
+            Entry::Percent { value, places } => (value, Some(TypedFormat::Percent(places))),
+            Entry::Amount {
+                value,
+                code,
+                places,
+            } => (value, Some(TypedFormat::Currency(code, places))),
+            Entry::Date(date) => match day_serial(date) {
+                Some(serial) => (serial.get().to_string(), Some(TypedFormat::Date)),
+                None => (text, None),
             },
-            None => value(text),
+            Entry::Time(value) => (value, Some(TypedFormat::Time)),
+        };
+        Typed {
+            text: CellText::new(text),
+            format,
         }
     }
 
-    /// Show the date a reader typed at `at` as a date. A `General` cell takes
-    /// the `Date` format, and a cell with a format of its own keeps it. The
-    /// caller commits.
-    pub(super) fn format_typed_date(&mut self, at: CellPos) {
-        let mut style = self
-            .styles
-            .get(&at)
-            .cloned()
-            .unwrap_or_else(|| self.style_base.clone());
+    fn style_of(&self, at: CellPos) -> &CellStyle {
+        self.styles.get(&at).unwrap_or(&self.style_base)
+    }
+
+    /// Show what a reader typed at `at` as they typed it. A `General` cell
+    /// takes the format, and a cell with a format of its own keeps it
+    /// (`TRAME-453`). The caller commits.
+    pub(super) fn format_typed(&mut self, at: CellPos, format: &TypedFormat) {
+        let mut style = self.style_of(at).clone();
         if style.format != CellFormat::General {
             return;
         }
-        style.format = CellFormat::Date;
+        let shown = |places: &Len<DecimalPlace>| {
+            u8::try_from(places.get())
+                .ok()
+                .map(|places| Bounded::<Decimals>::new(places).unwrap_or(Bounded::MAX))
+        };
+        match format {
+            TypedFormat::Date => style.format = CellFormat::Date,
+            TypedFormat::Time => style.format = CellFormat::Time,
+            TypedFormat::Percent(places) => {
+                style.format = CellFormat::Percent;
+                style.decimals = shown(places);
+            }
+            TypedFormat::Currency(code, places) => {
+                style.format = CellFormat::Currency;
+                style.decimals = shown(places);
+                style.currency = Some(code.clone());
+            }
+        }
         self.styles.insert(at, style);
         let _ = self.write_cell_style(at);
     }
 
-    /// The edit-bar text of a stored `source`, in the forms this reader types
-    /// in (`LOCALE-023`). A commit of it back stores `source` again.
-    pub(super) fn edit_bar_text(&self, source: CellText<DisplayForm>) -> CellText<DisplayForm> {
+    /// The edit-bar text of a stored `source` at `at`, in the forms this reader
+    /// types in (`LOCALE-023`). A date, a time and a percentage read as they are
+    /// typed (`TRAME-455`). A commit of it back stores `source` again.
+    pub(super) fn edit_bar_text(
+        &self,
+        at: CellPos,
+        source: CellText<DisplayForm>,
+    ) -> CellText<DisplayForm> {
         let forms = self.typed_forms();
+        if let Some(shown) = self.typed_again(at, source.as_str(), &forms) {
+            return CellText::new(shown);
+        }
+        // A cell in the Text format takes its text as typed, marks included.
+        let is_formula = source.as_str().starts_with('=');
+        if !is_formula && self.style_of(at).format == CellFormat::Text {
+            return source;
+        }
         if forms.is_neutral() {
             return source;
         }
-        CellText::new(if source.as_str().starts_with('=') {
+        CellText::new(if is_formula {
             localized_formula(source.as_str(), &forms)
         } else {
             forms.localize(source.as_str(), Grouping::Ungrouped)
         })
     }
+
+    /// The date, the time or the percentage that types the number `source`
+    /// again. `None` when no text of the format of the cell gives that very
+    /// number back, so an edit that changes nothing never rounds a value.
+    fn typed_again(&self, at: CellPos, source: &str, forms: &NumberForms) -> Option<String> {
+        let format = &self.style_of(at).format;
+        if !matches!(
+            format,
+            CellFormat::Date | CellFormat::Time | CellFormat::Percent
+        ) {
+            return None;
+        }
+        let value = crate::logic::formula::types::finite_number(source)?;
+        let serial = ambre_core::Instant::<ambre_core::SheetDateTime>::new(value);
+        let shown = match format {
+            CellFormat::Date => ambre_client_core::number_pattern::format_date(serial, forms),
+            CellFormat::Time => ambre_client_core::number_pattern::format_time(serial),
+            _ => forms.typed_percent(source)?,
+        };
+        (self.read_text(shown.clone()).text.as_str() == source).then_some(shown)
+    }
 }
 
-/// What a typed text stores, and whether it was a date.
+/// What a typed text stores, and the format it was typed in.
 pub(super) struct Typed {
     /// The text the cell stores.
     pub(super) text: CellText<SourceForm>,
-    /// Whether the reader typed a date, which then shows as one.
-    pub(super) kind: TypedKind,
+    /// The format a `General` cell takes from it.
+    pub(super) format: Option<TypedFormat>,
 }
 
-/// Whether a typed text was a date.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum TypedKind {
-    /// A number, a formula or a text.
-    Value,
-    /// A numeric date, stored as its day serial.
+impl Typed {
+    fn plain(text: String) -> Self {
+        Self {
+            text: CellText::new(text),
+            format: None,
+        }
+    }
+}
+
+/// The format a typed text shows itself in.
+pub(super) enum TypedFormat {
     Date,
+    Time,
+    Percent(Len<DecimalPlace>),
+    Currency(Validated<CurrencyCode>, Len<DecimalPlace>),
 }
 
 /// The day serial of a typed date, `None` for a day its month lacks.
@@ -208,23 +285,6 @@ pub(super) fn day_serial(
     date: ambre_client_core::TypedDate,
 ) -> Option<ambre_core::Instant<ambre_core::SheetDay>> {
     DateParts::of_typed(date).map(DateParts::serial)
-}
-
-/// The day serial of an ISO date, `2027-12-31`, which every reader may
-/// type into a date field (`TRAME-FEAT-100`).
-pub(super) fn iso_day(text: &str) -> Option<ambre_core::Instant<ambre_core::SheetDay>> {
-    let mut parts = text.trim().splitn(3, '-');
-    let year = parts.next()?;
-    if year.len() != 4 {
-        return None;
-    }
-    let date = DateParts {
-        year: ambre_core::Year::new(year.parse().ok()?),
-        month: ambre_core::Bounded::<ambre_core::Month>::numbered(parts.next()?.parse().ok()?)?,
-        day: DayOfMonth::new(parts.next()?.parse().ok()?),
-    };
-    let serial = date.serial();
-    (DateParts::of_day(serial) == date).then_some(serial)
 }
 
 /// Whether `forms` writes a formula with a semicolon between arguments: the

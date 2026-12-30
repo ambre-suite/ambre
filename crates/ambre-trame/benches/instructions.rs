@@ -47,6 +47,7 @@ fn long_paste() -> TrameCommand {
         target_row: Pos::<Row>::new(0),
         target_col: Pos::<Col>::new(0),
         payload: ClipboardPayload {
+            origin: ambre_trame::message::PayloadOrigin::Sheet,
             src_row: Pos::<Row>::new(0),
             src_col: Pos::<Col>::new(0),
             rows: Len::<Row>::new(FORMULAS),

@@ -293,8 +293,7 @@ fn a_typed_date_whose_parts_could_swap_is_flagged() {
         DateAmbiguity::Plain
     );
     assert_eq!(fr.typed_date("3,5"), None);
-    // A cut year, a mixed mark and a decimal number are no date.
-    assert_eq!(fr.typed_date("03/04/26"), None);
+    // A mixed mark and a decimal number are no date.
     assert_eq!(fr.typed_date("03/04.2026"), None);
     assert_eq!(locale("de").forms().typed_date("1.5"), None);
 }

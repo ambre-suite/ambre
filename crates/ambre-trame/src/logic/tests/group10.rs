@@ -235,6 +235,7 @@ fn a_paste_longer_than_one_growth_lands_whole() {
             target_row: Pos::<Row>::new(0),
             target_col: Pos::<Col>::new(0),
             payload: crate::ClipboardPayload {
+                origin: crate::message::PayloadOrigin::Sheet,
                 src_row: Pos::<Row>::new(0),
                 src_col: Pos::<Col>::new(0),
                 rows: Len::<Row>::new(rows.iter().max().map_or(0, |last| last + 1)),
@@ -270,6 +271,7 @@ fn a_pasted_style_short_of_a_line_says_so() {
     set(&mut state, 0, 0, "a");
     state.uid_counter = None;
     let payload = crate::ClipboardPayload {
+        origin: crate::message::PayloadOrigin::Sheet,
         src_row: Pos::<Row>::new(0),
         src_col: Pos::<Col>::new(0),
         rows: Len::<Row>::ONE,

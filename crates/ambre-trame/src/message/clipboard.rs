@@ -38,6 +38,21 @@ pub struct ClipboardPayload {
     /// The blank cells that have a format. A paste of the formats alone reads
     /// them, and any other paste leaves their destination as it is.
     pub blanks: Vec<ClipboardCell>,
+    /// Whether a sheet or another program wrote the cells. It never reaches the
+    /// clipboard: what a sheet wrote there is read as a sheet's.
+    #[serde(skip)]
+    pub origin: PayloadOrigin,
+}
+
+/// Who wrote the cells of a payload.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PayloadOrigin {
+    /// A sheet: each text is the one a cell stores, with its format.
+    #[default]
+    Sheet,
+    /// Another program: each text reads as a typed one does (`TRAME-445`), and
+    /// has no format to bring.
+    Foreign,
 }
 
 impl ClipboardPayload {
@@ -50,6 +65,7 @@ impl ClipboardPayload {
         let mut payload = Self {
             src_row: target.row,
             src_col: target.col,
+            origin: PayloadOrigin::Foreign,
             ..Self::default()
         };
         for (dr, line) in normalized.trim_end_matches('\n').split('\n').enumerate() {

@@ -47,6 +47,7 @@ fn pasted() -> TrameCommand {
         target_row: Pos::ZERO,
         target_col: Pos::new(3),
         payload: ClipboardPayload {
+            origin: crate::message::PayloadOrigin::Sheet,
             src_row: Pos::ZERO,
             src_col: Pos::ZERO,
             rows: Len::new(3),

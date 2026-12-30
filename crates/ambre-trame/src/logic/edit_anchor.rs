@@ -160,9 +160,9 @@ impl TrameState {
             // Dropped when its cell went. The text goes back to its author.
             return self.give_text_back(session, text.to_owned());
         };
-        let typed = self.typed_source(CellText::<SourceForm>::new(text.to_owned()));
         self.on_its_sheet(&anchor, text, |state| {
             let at = state.locate_anchor(&anchor)?;
+            let typed = state.typed_source(at, CellText::<SourceForm>::new(text.to_owned()));
             Some(state.write_typed(at, &typed))
         })
     }

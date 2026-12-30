@@ -283,6 +283,7 @@ pub(super) fn seeded(path: StructuralPath) -> TrameState {
         target_row: Pos::<Row>::new(0),
         target_col: Pos::<Col>::new(0),
         payload: ClipboardPayload {
+            origin: crate::message::PayloadOrigin::Sheet,
             src_row: Pos::<Row>::new(0),
             src_col: Pos::<Col>::new(0),
             rows: Len::<Row>::new(4),

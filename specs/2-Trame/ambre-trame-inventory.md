@@ -40,10 +40,10 @@
 | `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 44 |  |
 | `trame-grid-viewport` | A user scrolls a sheet of 100 000 rows. | partial | 25 |  |
 | `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 112 |  |
-| `trame-number-formats` | A user picks Percent. | partial | 31 |  |
+| `trame-number-formats` | A user picks Percent. | partial | 42 |  |
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 56 |  |
 | `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | partial | 32 |  |
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 16 |  |
 
-**30 features: 15 implemented, 15 partial, 0 design-only. 1055 contract rows, 0 loose.**
+**30 features: 15 implemented, 15 partial, 0 design-only. 1066 contract rows, 0 loose.**

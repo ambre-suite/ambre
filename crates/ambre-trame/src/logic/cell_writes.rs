@@ -6,7 +6,6 @@ use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::engine::Writes;
 use crate::logic::formula::text::CellText;
-use crate::logic::locale::TypedKind;
 
 impl TrameState {
     /// Apply a single cell write to the CRDT and the formula engine, without
@@ -142,13 +141,19 @@ impl TrameState {
         self.add_lines_for(written.map(|(at, _)| *at));
         let mut others = self.other_engine_indices();
         for (at, text) in cells {
-            let typed = self.typed_source(CellText::<SourceForm>::new(text));
-            if typed.kind == TypedKind::Date {
-                self.format_typed_date(at);
-            }
-            self.write_cell_of(at, &typed.text, &mut others);
+            self.write_text(at, text, &mut others);
         }
         self.finish_cell_writes()
+    }
+
+    /// Write `text` at `at` as if it was typed there, with the format it was
+    /// typed in. The caller commits.
+    pub(super) fn write_text(&mut self, at: CellPos, text: String, others: &mut EngineLayouts) {
+        let typed = self.typed_source(at, CellText::<SourceForm>::new(text));
+        if let Some(format) = &typed.format {
+            self.format_typed(at, format);
+        }
+        self.write_cell_of(at, &typed.text, others);
     }
 
     /// Commit the pending cell write(s), recompute the dirty formula closure and

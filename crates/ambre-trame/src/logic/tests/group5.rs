@@ -481,6 +481,7 @@ fn paste_reindexes_relative_formula() {
 
     // Source range A1:B1, pasted with top-left at A3 (row 2): dr = +2.
     let payload = ClipboardPayload {
+        origin: crate::message::PayloadOrigin::Sheet,
         src_row: Pos::<Row>::new(0),
         src_col: Pos::<Col>::new(0),
         rows: Len::<Row>::new(1),

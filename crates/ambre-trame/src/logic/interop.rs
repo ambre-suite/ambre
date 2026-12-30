@@ -12,7 +12,6 @@
 
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
-use crate::logic::formula::text::CellText;
 use crate::logic::pivot::Face;
 use crate::message::{TrameConstruct, TrameReport};
 use crate::message::{TrameExport, TrameImport};
@@ -440,12 +439,13 @@ impl TrameState {
                     // A field that opens with `=` is a text the file holds,
                     // never a formula to run: it lands behind the quote prefix
                     // (`TRAME-IO-110`). One that opens with the prefix keeps it.
+                    // Any other reads as a typed text does (`TRAME-445`).
                     let text = if value.starts_with('=') {
                         format!("{}{value}", ambre_xlsx::book::QUOTE_PREFIX)
                     } else {
                         value.to_owned()
                     };
-                    self.write_cell_of(land(r, c), &CellText::<SourceForm>::new(text), &mut others);
+                    self.write_text(land(r, c), text, &mut others);
                 }
             }
         }

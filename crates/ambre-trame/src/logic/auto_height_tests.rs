@@ -176,7 +176,7 @@ fn a_tall_block_and_a_number_ask_for_no_height() {
     wrap(&mut state, at(0, 0));
     select(&mut state, at(0, 0), at(3, 0));
     state.handle_command(TrameCommand::MergeSelection);
-    put(&mut state, at(4, 0), "123456789012345678901234567890");
+    put(&mut state, at(4, 0), "123456789012345.678901234567890");
     wrap(&mut state, at(4, 0));
     assert_eq!(served(&mut state, 0, 5), [ROW_HEIGHT.get(); 5]);
     put(&mut state, at(5, 0), &LONG.repeat(80));
