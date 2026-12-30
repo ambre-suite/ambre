@@ -62,6 +62,10 @@ pub(super) fn ShellHeader(
     /// a board, Present and the chip that offers to follow a presenter.
     #[prop(optional_no_strip)]
     app_actions: Option<ViewFn>,
+    /// Opens the version history of the document. A page that binds no
+    /// document passes none.
+    #[prop(optional_no_strip)]
+    versions: Option<Callback<()>>,
 ) -> impl IntoView {
     // A Murmure page names its application after the mark (the Murmure layout spec). Its
     // search field goes to a channel as well as to a command.
@@ -105,7 +109,7 @@ pub(super) fn ShellHeader(
         let _ = to_logic.with_value(|outbox| crate::home::send(trash, outbox, ask));
     });
     view! {
-        <HeaderTitle duplicate=Some((duplicate, chrome_status.into())) docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
+        <HeaderTitle versions=versions duplicate=Some((duplicate, chrome_status.into())) docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
         // Murmure shows the sync state only when it is in trouble (`CHROME-397`).
         <SyncBadge
             status=chrome_status.into()
@@ -440,6 +444,9 @@ pub(crate) fn HeaderTitle(
     /// Copies the open document, and the state that says whether it can.
     #[prop(optional_no_strip)]
     duplicate: Option<(Callback<()>, Signal<ChromeStatus>)>,
+    /// Opens the version history of the document.
+    #[prop(optional_no_strip)]
+    versions: Option<Callback<()>>,
     /// The file entries of the booted application. With them the menu takes
     /// the entries of the shared chrome mockup (`CHROME-296`).
     #[prop(optional_no_strip)]
@@ -497,6 +504,7 @@ pub(crate) fn HeaderTitle(
                         shortcuts_open=shortcuts_open
                         go_home=go_home
                         duplicate=duplicate
+                        versions=versions
                         booted=booted
                     />
                 }

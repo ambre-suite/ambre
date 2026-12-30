@@ -60,6 +60,8 @@ pub mod credential;
 mod debug_named;
 /// The four document types: [`DocType`].
 pub mod doc_type;
+/// The versions of a document a member can return to: their kinds and names.
+pub mod doc_version;
 /// An email address: [`Email`].
 pub mod email;
 /// Sealed and signed bytes, one generic type over a role marker.
@@ -201,6 +203,10 @@ pub use count::{
 };
 pub use credential::ProviderUrls;
 pub use doc_type::DocType;
+pub use doc_version::{
+    DOC_VERSION_NAME_MAX_CHARS, DocVersion, DocVersionKind, DocVersionName, FrontierBytes,
+    InvalidDocVersionName, cut_doc_version_name_to_fit,
+};
 pub use email::Email;
 pub use encoded::{
     Encoded, EncodedKeyLink, EncodedKind, EncodedLogEntry, EscrowedKey, MASTER_KEY_SALT_LEN,

@@ -346,6 +346,83 @@ impl DocState {
         }
     }
 
+    /// The document `payload` holds, in a state no peer writes: a snapshot, or
+    /// the state of an old version, which carries no history.
+    ///
+    /// # Errors
+    /// Bytes this build cannot read, or a document a newer one wrote.
+    pub fn over(
+        doc_type: DocType,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Result<Self, SchemaError> {
+        match doc_type {
+            DocType::Trame => TrameState::over(payload).map(|state| Self::Trame(Box::new(state))),
+            DocType::Toile => ToileState::over(payload).map(|state| Self::Toile(Box::new(state))),
+            DocType::Prose => ProseState::over(payload).map(|state| Self::Prose(Box::new(state))),
+            DocType::Murmure | DocType::Settings => Err(SchemaError::PayloadRejected),
+        }
+    }
+
+    /// The versions the document lists, the newest first.
+    pub(super) fn versions(&self) -> Vec<ambre_core::DocVersion> {
+        match self {
+            DocState::Trame(state) => state.versions(),
+            DocState::Toile(state) => state.versions(),
+            DocState::Prose(state) => state.versions(),
+        }
+    }
+
+    /// Run `write` over the list of versions, and answer the delta it leaves.
+    pub(super) fn write_versions<T>(
+        &mut self,
+        write: impl FnOnce(&loro::LoroDoc) -> T,
+    ) -> (T, Option<ambre_core::Payload<ambre_core::DeltaBytes>>) {
+        match self {
+            DocState::Trame(state) => state.write_versions(write),
+            DocState::Toile(state) => state.write_versions(write),
+            DocState::Prose(state) => state.write_versions(write),
+        }
+    }
+
+    /// Write back what `then` shows, a state of this document at an earlier
+    /// version (`VERSION-008`). A refusal of the CRDT engine comes beside the
+    /// answer.
+    pub(super) fn restore(&mut self, then: &Self) -> (Restored, loro::LoroResult<()>) {
+        match self {
+            DocState::Trame(state) => {
+                let (outcome, written) = state.restore(then.crdt());
+                (Restored::Trame(outcome), written)
+            }
+            DocState::Toile(state) => {
+                let (outcome, written) = state.restore(then.crdt());
+                (Restored::Toile(outcome), written)
+            }
+            DocState::Prose(state) => {
+                let (outcome, written) = state.restore(then.crdt());
+                (Restored::Prose(outcome), written)
+            }
+        }
+    }
+
+    /// The command that takes back the last edit of this session.
+    pub(super) fn undo_command(&self) -> AppCommand {
+        match self {
+            DocState::Trame(_) => AppCommand::Trame(ambre_trame::message::TrameCommand::Undo),
+            DocState::Toile(_) => AppCommand::Toile(ambre_toile::message::ToileCommand::Undo),
+            DocState::Prose(_) => AppCommand::Prose(ambre_prose::message::ProseCommand::Undo),
+        }
+    }
+
+    /// The events that draw this document on a canvas that held another one.
+    /// The layout of a Prose document leaves apart, with its pass.
+    pub(super) fn shown_afresh(&mut self) -> Vec<AppEvent> {
+        if let DocState::Prose(state) = self {
+            state.view_starts_over();
+            return self.authored_lists();
+        }
+        self.whole_state()
+    }
+
     /// Write this document into the new one `copy`, under the session of
     /// `copy`, for `reader` (`DUP-002`). `pictures` names the address each
     /// picture took there. The caller commits.
@@ -394,6 +471,20 @@ impl DocState {
             DocState::Trame(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
             DocState::Toile(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
             DocState::Prose(state) => state.admit_signer(delta.peer, delta.user, delta.nonce),
+        }
+    }
+
+    /// Record that `user` signs the operations of `peer`.
+    pub(super) fn admit_signer_of(
+        &mut self,
+        peer: ambre_core::PeerId,
+        user: Option<Id<User>>,
+        nonce: FixedBytes<SessionNonce>,
+    ) {
+        match self {
+            DocState::Trame(state) => state.admit_signer(peer, user, nonce),
+            DocState::Toile(state) => state.admit_signer(peer, user, nonce),
+            DocState::Prose(state) => state.admit_signer(peer, user, nonce),
         }
     }
 
@@ -657,6 +748,13 @@ impl DocState {
             DocState::Prose(state) => state.adopt_session(peer, entry),
         }
     }
+}
+
+/// What a restore answers, by application.
+pub(super) enum Restored {
+    Trame(ambre_trame::TrameOutcome),
+    Toile(ambre_toile::ToileOutcome),
+    Prose(ambre_prose::ProseOutcome),
 }
 
 /// Whether every operation `payload` carries was written under `peer`, the

@@ -58,6 +58,13 @@ pub(super) struct Page {
     pub(super) sent: Vec<TrameCommand>,
     /// What the page asked of the relay, in order. Nothing answers.
     pub(super) asked: Vec<ambre_bus::RestCommand>,
+    /// What the page asked of the versions of its document, in order. A test
+    /// answers with [`Page::tell_version`].
+    pub(super) versions: Vec<ambre_bus::VersionRequest>,
+    /// The documents the page asked a copy of, in order.
+    pub(super) copied: Vec<Id<Document>>,
+    /// The documents the canvas read, each once in a row.
+    pub(super) read: Vec<Id<Document>>,
     /// How many commands left the page for another reader than the document
     /// or the relay.
     pub(super) others: usize,
@@ -163,6 +170,10 @@ impl Page {
         )));
         crate::host::wire_pipe(&document(), &pipe, &host);
         let commands = shell.commands();
+        commands.canvas.set_value(Some(crate::host::doc_switcher(
+            Rc::clone(&host),
+            pipe.clone(),
+        )));
         let mut keymap = Keymap::new();
         trame_chrome::bind_keys(&mut keymap);
         crate::platform::install_command_keys(keymap, commands.clone());
@@ -184,6 +195,9 @@ impl Page {
             _listeners: listeners,
             sent: Vec::new(),
             asked: Vec::new(),
+            versions: Vec::new(),
+            copied: Vec::new(),
+            read: Vec::new(),
             others: 0,
             idle: 0,
             drawn: String::new(),
@@ -268,9 +282,30 @@ impl Page {
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
             let command = match command {
-                LogicCommand::App { command, .. } => command,
+                LogicCommand::App {
+                    document_id,
+                    command,
+                } => {
+                    if self.read.last() != Some(&document_id) {
+                        self.read.push(document_id);
+                    }
+                    // An open version answers nothing here.
+                    if document_id != self.id {
+                        took = true;
+                        continue;
+                    }
+                    command
+                }
                 LogicCommand::Rest { cmd, .. } => {
                     self.asked.push(cmd);
+                    continue;
+                }
+                LogicCommand::Versions { command, .. } => {
+                    self.versions.push(command);
+                    continue;
+                }
+                LogicCommand::Duplicate { document_id, .. } => {
+                    self.copied.push(document_id);
                     continue;
                 }
                 _ => {
@@ -428,6 +463,14 @@ impl Page {
             role,
         };
         self.commands.hear_roles(&event, &mut Default::default());
+        self.settle().await;
+    }
+
+    /// Answer the page about the versions of its document, as the relay of the
+    /// launcher does.
+    pub(super) async fn tell_version(&mut self, event: ambre_bus::VersionAnswer) {
+        self.commands
+            .tell_versions(crate::version_history_form_state::Msg::Told(event));
         self.settle().await;
     }
 

@@ -910,6 +910,18 @@ pub fn main() {
             let Some(ev) = view_fan_out_relay.divert(ev) else {
                 continue;
             };
+            // The history of the document of the page, and what a document the
+            // canvas does not show would write over what it shows.
+            match ev {
+                UiEvent::Versions { document_id, event } => {
+                    if current_doc.get_untracked() == Some(document_id) {
+                        commands.tell_versions(version_history_form_state::Msg::Told(event));
+                    }
+                    continue;
+                }
+                UiEvent::Viewport { document_id, .. } if commands.hides(document_id) => continue,
+                _ => {}
+            }
             // The seal of a local row this thread asked for, which no view
             // awaits (`RESID-025`). The vault takes the event by value, so
             // each opened row moves out of its wrapper with no copy.
@@ -1242,7 +1254,7 @@ pub fn main() {
         // A write of a reader did not leave, and nothing was drawn. One
         // notice stands however many letters they type (`BUS-050`).
         if relay_tx.take_read_only_attempt() {
-            shell::say_read_only(chrome_status.get_untracked(), toasts);
+            commands.say_read_only();
         }
 
         // Raise what the view could not show on the board.

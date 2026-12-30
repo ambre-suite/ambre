@@ -236,7 +236,14 @@ impl ProseState {
         &mut self,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
     ) -> Result<Vec<ProseEvent>, SchemaError> {
-        let payload = schema::gate(payload)?;
+        self.import_gated(schema::gate(payload)?)
+    }
+
+    /// Take in a snapshot the schema gate passed.
+    pub(super) fn import_gated(
+        &mut self,
+        payload: std::borrow::Cow<'_, ambre_core::Payload<ambre_core::SnapshotBytes>>,
+    ) -> Result<Vec<ProseEvent>, SchemaError> {
         // A snapshot replaces the document whole (`PROSE-055`), so this peer's
         // own scaffolding must not survive it. The paragraph it grew on opening
         // is dropped when it is still empty and still the only root: what

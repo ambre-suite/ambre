@@ -124,6 +124,7 @@ CONVERTER_FAMILIES = (
     "boards",
     "spell_en",
     "spell_fr",
+    "versions",
 )
 
 

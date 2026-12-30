@@ -412,6 +412,12 @@ impl TrameState {
         doc.commit();
         doc.set_peer_id(peer)
             .expect("a document outside a transaction takes a peer id");
+        Self::assemble(doc)
+    }
+
+    /// The workbook over `doc` as it stands, with every cache empty: the part
+    /// of [`from_doc`](Self::from_doc) that writes nothing.
+    pub(super) fn assemble(doc: LoroDoc) -> Self {
         // The history starts after the initial commit. The implicit-sheet
         // registration is document scaffolding, not a user edit, so no undo
         // takes it back.

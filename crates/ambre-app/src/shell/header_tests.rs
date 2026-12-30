@@ -18,3 +18,30 @@ fn each_page_of_the_mockup_places_each_command_on_the_file() {
     }
     assert!(file_menu(DocType::Murmure).is_none());
 }
+
+/// `CHROME-305`: a command still to build shows as unavailable, and a press on
+/// its entry runs nothing.
+#[wasm_bindgen_test]
+async fn an_entry_still_to_build_is_unavailable() {
+    use crate::shell::page::document;
+    use wasm_bindgen::JsCast;
+    let place: web_sys::HtmlElement = document().create_element("div").unwrap().unchecked_into();
+    document().body().unwrap().append_child(&place).unwrap();
+    let _mounted = leptos::mount::mount_to(place.clone(), || {
+        super::unavailable(
+            icondata::LuPrinter,
+            ambre_chrome::commands::words!("Print"),
+            ambre_core::StaticKey::new("ambre-menu-print"),
+            None,
+        )
+    });
+    let entry = place.query_selector(".ambre-menu-print").unwrap().unwrap();
+    let entry: web_sys::HtmlElement = entry.unchecked_into();
+    assert_eq!(
+        entry.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    entry.click();
+    leptos::task::tick().await;
+    assert!(entry.is_connected());
+}

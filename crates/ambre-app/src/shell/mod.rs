@@ -257,6 +257,10 @@ mod trame_reader;
 mod trame_walk;
 /// The notice of a page whose edits no longer reach the relay.
 mod unsaved;
+/// What the version history asks of the page.
+mod version_desk;
+/// The version history: its list, and the header of an open version.
+mod version_history;
 /// The walk over every control of a page.
 #[cfg(test)]
 #[path = "walk_tests.rs"]

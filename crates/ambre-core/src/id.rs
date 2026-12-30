@@ -426,6 +426,14 @@ impl UuidEntity for Comment {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("CommentId");
 }
 
+/// A version of a document, minted by the peer that marks it
+/// (`ambre-spec-versions.md`).
+pub enum DocVersion {}
+impl sealed::Sealed for DocVersion {}
+impl UuidEntity for DocVersion {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("DocVersionId");
+}
+
 /// One reply inside a Prose comment thread.
 pub enum Reply {}
 impl sealed::Sealed for Reply {}

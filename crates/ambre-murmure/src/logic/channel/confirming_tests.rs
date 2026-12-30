@@ -111,6 +111,10 @@ fn the_view_a_check_compares_reads_marks_and_container_identities() {
 
 /// `MURMURE-882`: a snapshot whose header names a fold of amendments `meta`
 /// does not name is a mismatch, never left unchecked.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a sealed segment of Murmure keeps no history"
+)]
 #[test]
 fn a_snapshot_naming_a_fold_meta_does_not_name_is_a_mismatch() {
     let (alice, bob, closing, _) = finalized();

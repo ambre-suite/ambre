@@ -50,6 +50,9 @@ FAMILY_CONVERTERS = {
     # The spell checker: its engine is shared, its dictionary its own.
     "spell_en": (),
     "spell_fr": (),
+    # The CRDT engine, which both hold: Main writes with it, and the module
+    # reads an earlier version with it, in a memory of its own.
+    "versions": (),
 }
 
 # The converters two modules hold: the WebP, the JPEG, the PNG and the GIF decoders,

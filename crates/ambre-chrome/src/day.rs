@@ -23,17 +23,39 @@ pub fn day_of<C: ambre_core::TimeBase<Unit = ambre_core::Ms>>(at: Instant<C>) ->
     Some(date.to_locale_date_string(tag(), &options).into())
 }
 
+/// The day of `at` as the title of a group of rows: Today, Yesterday, then
+/// 18 December.
+pub fn day_title<C: ambre_core::TimeBase<Unit = ambre_core::Ms>>(at: Instant<C>) -> String {
+    let Some(day) = day_of(at) else {
+        return ambre_commands::tr!("Today").to_owned();
+    };
+    let yesterday = js_sys::Date::new_0();
+    yesterday.set_date(yesterday.get_date().saturating_sub(1));
+    let date = js_sys::Date::new(&JsValue::from_f64(at.get() as f64));
+    let same = date.get_full_year() == yesterday.get_full_year()
+        && date.get_month() == yesterday.get_month()
+        && date.get_date() == yesterday.get_date();
+    if same {
+        ambre_commands::tr!("Yesterday").to_owned()
+    } else {
+        day
+    }
+}
+
+/// The hour of `at` in the reader's zone: 09:12.
+pub fn hour_of<C: ambre_core::TimeBase<Unit = ambre_core::Ms>>(at: Instant<C>) -> String {
+    let date = js_sys::Date::new(&JsValue::from_f64(at.get() as f64));
+    let options = js_sys::Object::new();
+    for key in ["hour", "minute"] {
+        let _ = js_sys::Reflect::set(&options, &key.into(), &"2-digit".into());
+    }
+    date.to_locale_time_string_with_options(tag(), &options)
+        .into()
+}
+
 /// The hour of `at` today, or its day: 09:12, then 18 December.
 pub fn moment_of<C: ambre_core::TimeBase<Unit = ambre_core::Ms>>(at: Instant<C>) -> String {
-    day_of(at).unwrap_or_else(|| {
-        let date = js_sys::Date::new(&JsValue::from_f64(at.get() as f64));
-        let options = js_sys::Object::new();
-        for key in ["hour", "minute"] {
-            let _ = js_sys::Reflect::set(&options, &key.into(), &"2-digit".into());
-        }
-        date.to_locale_time_string_with_options(tag(), &options)
-            .into()
-    })
+    day_of(at).unwrap_or_else(|| hour_of(at))
 }
 
 /// The language tag the browser writes a date in.

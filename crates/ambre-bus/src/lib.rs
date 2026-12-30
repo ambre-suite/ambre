@@ -78,6 +78,8 @@ pub mod start;
 pub mod sync_warning;
 /// The `UiEvent` envelope, Logic to UI.
 pub mod ui;
+/// The version history of a document, between the page and the Logic thread.
+mod versions;
 /// The version a view's request carries and its answer echoes.
 mod viewport_version;
 
@@ -129,6 +131,7 @@ pub use sessions::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, S
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};
 pub use ui::{DuplicateFailure, FatalCause, MentionState, UiEvent};
+pub use versions::{VersionAnswer, VersionFailure, VersionList, VersionRequest};
 pub use viewport_version::ViewportVersion;
 
 // Re-export core types so that users don't need to depend on ambre-core directly.

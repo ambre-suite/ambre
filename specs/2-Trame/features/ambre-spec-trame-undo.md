@@ -22,15 +22,15 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
 | `TRAME-288` | `INV` | Undo and redo MUST walk every edit in the order the user made them, one step per command. | this spec section 3 | `ambre_trame::logic::history_tests::a_recorded_line_delete_undoes_as_the_undo_manager` -- a proptest, 256 cases: after each step the history and the undo manager, one item per command, offer the same undo and the same redo, over writes, inserts, deletes, moves, sorts, merges and remote writes; `ambre_app::shell::trame_entries::undo_and_redo_walk_the_edits_from_each_way_in` | none | verified |
 | `TRAME-366` | `INV` | Adding, changing or removing a validation or a conditional format MUST be one undo item, as in Excel and Google Sheets. | this spec section 3; `features/ambre-spec-trame-cell-editing.md section 3` | `ambre_trame::logic::tests::group24::a_rule_change_is_one_undo_item` | none | verified |
 | `TRAME-290` | `INV` | An edit that puts a container into a list an earlier edit made MUST end the history: no undo crosses it. A write to a nested map MUST be a step, and so MUST a map that comes or goes. | this spec section 3; `1-Foundations/ambre-spec-undo.md` (`UNDO-017`) | `ambre_trame::logic::history_tests::a_container_put_into_an_older_list_ends_the_history` -- a map put in, a key of it, and a write over it, each undone whole, before the list; `::a_line_delete_over_a_container_keeps_the_history` -- a delete hides the row and writes no cell, and its undo brings the container back; `ambre_trame::logic::floating::convergence_tests::an_undo_puts_the_objects_back` -- a proptest, 192 programs over the charts of a sheet, each step undone and redone | none | verified |
-| `TRAME-123` | `IO` | A named snapshot MUST be restorable after the session that made it. | this spec section 6 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TRAME-153` | `CONC` | Two peers MUST converge when one restores a snapshot while the other edits. | this spec section 2 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-123` | `IO` | A named snapshot MUST be restorable after the session that made it. | this spec section 6; `ambre-spec-versions.md section 3` | `ambre_trame::logic::versions::tests::a_workbook_shows_its_version_again`; `::a_swept_row_comes_back` -- a row whose session ended | none | verified |
+| `TRAME-153` | `CONC` | Two peers MUST converge when one restores a snapshot while the other edits. | this spec section 2; `ambre-spec-versions.md section 3` | `ambre_trame::logic::versions::tests::a_workbook_shows_its_version_again` -- a colleague merges the restore and reads the same; `ambre_crdt::rewind::tests::the_words_of_a_colleague_stay_in_a_restored_text` | none | verified |
 
 ### 1.2 Restore a named snapshot
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-124` | `POST` | Restoring a snapshot MUST be undoable, like any other change to the document. | this spec section 6 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TRAME-154` | `FRAME` | Restoring a snapshot MUST NOT remove a snapshot from the list, the restored one included. | derived | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-124` | `POST` | Restoring a snapshot MUST be undoable, like any other change to the document. | this spec section 6; `ambre-spec-versions.md section 3` | `ambre_trame::logic::versions::tests::a_workbook_shows_its_version_again` -- one undo takes the restore back | none | verified |
+| `TRAME-154` | `FRAME` | Restoring a snapshot MUST NOT remove a snapshot from the list, the restored one included. | derived; `ambre-spec-versions.md section 3` | `ambre_trame::logic::versions::tests::every_key_of_a_workbook_comes_back` -- the restore leaves the list of versions; `ambre_logic::versions::tests::a_restore_marks_what_it_replaces` -- the list gains one version | none | verified |
 ### 1.3 Undo a line insert or delete
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
@@ -48,11 +48,9 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
   sits inside the `LoroDoc` holder of section 6, and the cap is `UI-THREAD-016`.
 * **Boundary.** none of its own: an undo emits the reverting operations into the document, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 12 `verified`, 4 `unimplemented`. What holds is the granularity rule, four ways,
-  and the multi-line delete keeps it (`TRAME-088`). The three chords are read back off the seeded
-  keymap, and version history is unbuilt on both sides of the grammar. What a restore owes the
-  snapshot list is open, and so is what two peers reach when one restores while the other edits. The
-  shared rules and their coverage are `ambre-spec-undo.md`.
+* **Verification.** 16 `verified`. What holds is the granularity rule, four ways, and the
+  multi-line delete keeps it (`TRAME-088`). The three chords are read back off the seeded keymap.
+  The shared rules and their coverage are `ambre-spec-undo.md` and `ambre-spec-versions.md`.
 
 ---
 
@@ -65,7 +63,7 @@ revert travels as a delta, two peers undo into each other. Trame's own:
 |---|---|---|---|---|
 | replaces every match in the sheet, then undoes | types into a cell the replace rewrote, after it lands | the replace reverted, Bob's value standing | one undo takes the whole replace back, and never the cell Bob typed (`TRAME-017`, `UNDO-001`) | none -- no two-peer test presses undo (`ambre-spec-undo.md section 6`) |
 | deletes a row a formula reads, then undoes | types over that formula once the delete lands | the row back, Bob's value standing | the row comes back with its cells, and the cell Bob typed keeps Bob's value (`TRAME-287`) | `ambre_trame::logic::history_tests::an_undone_line_delete_keeps_a_later_write_of_a_peer` |
-| restores a named snapshot | edits a cell while the restore lands | not ruled | undecided: whether a restore is a write Bob receives or a fork of his document is open (`TRAME-153`) | not built |
+| restores a named snapshot | edits a cell while the restore lands | the version, with the write the merge orders last in that cell | both users read one workbook (`TRAME-153`) | `ambre_trame::logic::versions::tests::a_workbook_shows_its_version_again` |
 
 ---
 
@@ -207,7 +205,7 @@ document. Trame's own:
 | A delete parks the bytecode of each formula | the parsed tree, compiled again on the undo | the tree skips the parse alone, about 6.4 million of the 9.7 million instructions the 500 compiles of the block cost on 2026-11-11. The bytecode skips both, and the undo checks the same lines either way |
 | A block delete keeps its cells under hidden lines, and a sweep removes them once no session can undo (`TRAME-305`) | the cells removed at the delete, and written back by the undo | the undo of 500 rows wrote 1 000 keys and put 500 elements back: about 55 million instructions on 2026-11-11, against 12.8 million. The hidden lines cost the document their cells until the sweep, and the sweep takes the rule of `PROSE-121` |
 | The movable list's cost per removed element is reported upstream | a fork of Loro that drains a run of elements at once | the fork is rejected above. The report is ready to file (`research/ambre-trame-block-delete-schema.md section 11`), and the sweep pays the cost off the gesture |
-| Version history is a named snapshot the user asks for | a longer stack, or one persisted across sessions | a stack deeper than the session offers to revert operations the user cannot see, and no depth is the right one. A name is what a user recognizes a month later, and the roadmap schedules it as such (`ambre-roadmap.md` post-V1) |
+| Version history is a named snapshot the user asks for | a longer stack, or one persisted across sessions | a stack deeper than the session offers to revert operations the user cannot see, and no depth is the right one. A name is what a user recognizes a month later (`ambre-spec-versions.md`) |
 
 ---
 
@@ -215,9 +213,3 @@ document. Trame's own:
 
 The shared gaps are in `ambre-spec-undo.md section 6`. Trame's own:
 
-* **Version history does not exist** (`TRAME-123`, `TRAME-124`, `TRAME-153`, `TRAME-154`). No
-  container, no command, no surface. A user who closes a document loses every step of it, and the
-  roadmap's answer is a named snapshot rather than a longer stack. Prose carries a design for the
-  same feature and Trame carries none (`features/ambre-spec-prose-undo.md section 5`). The shape is
-  open: whether the snapshot list is per document or per application, and whether restoring one is
-  a write or a fork.

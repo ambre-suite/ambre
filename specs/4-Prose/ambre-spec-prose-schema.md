@@ -65,6 +65,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-145` | `CONC` | Two peers that change the page format at once MUST converge on one page whose orientation agrees with its two dimensions. | this spec section 3; `PROSE-032` | `ambre_prose::logic::convergence_tests::two_peers_setting_the_page_at_once_converge_on_one_agreeing_page` -- one peer turns the page landscape while the other, ahead on its clock, sets a tall page, and both end on one page whose stored orientation agrees with its dimensions | none | verified |
 | `PROSE-027` | `INV` | A document MUST hold at least one root body block: an empty `blocks` tree is invalid. | this spec section 4 | `ambre_prose::logic::text::tests::a_deletion_that_empties_the_tree_keeps_one_block`; `ambre_prose::logic::tests::a_fresh_document_holds_one_paragraph_and_a_version` | none | verified |
 | `PROSE-094` | `CONC` | Two peers concurrently emptying the tree MUST converge on one block: each grows one, and the merge MUST keep the grown block whose `TreeID` sorts first. | this spec section 4; this spec section 6 | `ambre_prose::logic::convergence_tests::two_peers_emptying_the_tree_converge_on_one_block` | none | verified |
+| `PROSE-201` | `CONC` | Of the blocks written in the place of one gone block, every reader MUST keep the one whose `TreeID` sorts first. | this spec section 3; `ambre-spec-versions.md section 3` | `ambre_prose::logic::versions::tests::a_paragraph_two_members_bring_back_shows_once`; `::a_swept_paragraph_comes_back` -- the block names the one it replaces, and the reference to it follows | none | verified |
 | `PROSE-095` | `INV` | A converged document MUST hold only the parentages section 4 declares. | this spec section 4 | `ambre_prose::logic::convergence_tests::a_converged_document_holds_only_the_parentages_the_format_declares`; `ambre_prose::logic::blocks::tests::a_table_row_is_refused_at_the_root`; `::a_block_moved_under_its_own_descendant_is_refused`; `::an_insert_after_a_table_row_does_not_land_a_paragraph_under_the_table`; `::a_move_after_a_table_row_does_not_land_a_paragraph_under_the_table` | none | verified |
 | `PROSE-028` | `INV` | A Prose document MUST carry `meta.schema_version`. | architecture section 2.D; this spec section 7 | `ambre_prose::logic::document::schema::tests::a_new_document_carries_the_current_version`; `ambre_prose::logic::tests::a_fresh_document_holds_one_paragraph_and_a_version` | none | verified |
 | `PROSE-097` | `INV` | A document whose `schema_version` exceeds the compiled `SCHEMA_VERSION` MUST be refused whole. | architecture section 2.D; this spec section 7 | `ambre_prose::logic::document::schema::tests::a_document_a_newer_client_wrote_is_refused_whole`; `ambre_prose::logic::tests::a_document_a_newer_client_wrote_leaves_this_one_untouched` | none | verified |
@@ -95,7 +96,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 50 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 51 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
   key is red against the frozen reading (`SCHEMA-017`). The convergence rows each run a two-peer
   test.
@@ -156,7 +157,7 @@ the container, `--` where no feature does.
 | `meta/header`, `meta/footer` | Map | `enabled`, `block_id`, `align` | `bool`, String, String | the key | headers-footers | built |
 | `meta/header_first`, `meta/footer_first` | Map | `block_id` | String | the key | headers-footers | built |
 | `meta/line_numbers` | Map | `enabled`, `start`, `step`, `restart_each_page` | `bool`, `u32`, `u32`, `bool` | the key | -- (deferred; section 5) | design |
-| `meta/version_history` | List | position | one `{name, created_at, kind, frontier}` map: a marker in the history, never a copy | list order, no LWW | -- (deferred; section 5) | design |
+| `versions` | Map | the identifier of a version | one map per version: `at`, `kind`, `frontier`, `name`, `author`, `gone` | the field | -- (foundation; `ambre-spec-versions.md`) | built |
 | `blocks` | MovableTree | a `TreeID`, minted by the tree | one block node map | tree order and parentage, no LWW | -- (structure; section 4) | built |
 | `blocks/{id}` | Map | a field name, per the table below | per field | the field | per block type, below | built |
 | `blocks/{id}/a` | Map | an attribute name, per block type | per attribute | the attribute | per block type, below | built |
@@ -183,6 +184,7 @@ block always carries.
 | `nb` | `bool` | that the block holds a footnote's text, named by the note's entry; kept out of the body flow (`PROSE-FEAT-305`) | Paragraph, at the root | built |
 | `gn` | String | that a user deleted the block: the Loro peer id of the session that did, in decimal; absent on every live block (`PROSE-118`, `PROSE-122`) | every | built |
 | `rg` | `bool` | that a peer grew this block for want of any root block, and not the author; absent on every block the author asked for (`PROSE-094`) | Paragraph, at the root | built |
+| `rp` | String | the `TreeID` of the block this one was written in the place of, by a restore; absent on every other block (`PROSE-201`) -- from version 12 | every | built |
 | `align` | `u8` | left, center, right or justify | every text block | built |
 | `indent_first`, `indent_left`, `indent_right` | `f32` | the three indents, in points | every text block | built |
 | `space_before`, `space_after` | `f32` | the vertical margins, in points, before collapse | every text block | built |
@@ -256,8 +258,7 @@ means the type carries no attribute. No mark on a range means the cascade decide
 
 * `LoroDoc` root
   * `meta`
-    * `page`, `defaults`, `header`, `header_first`, `footer`, `footer_first`, `line_numbers`,
-      `version_history`
+    * `page`, `defaults`, `header`, `header_first`, `footer`, `footer_first`, `line_numbers`
   * `blocks`
     * per block, keyed by the `TreeID`: the type, the style id and the nine paragraph-style keys
       * the tab stop map `tb`, and `a` where the type carries attributes
@@ -321,7 +322,7 @@ Only where a schema decision needs a reason. 40 words each.
 * **`annots/{id}/replies`.** A list, so order is the list's and no reply carries an index two peers
   could race for. `created_at` is display only. `edited_at`
   is absent until its author corrects the reply (`PROSE-FEAT-514`).
-* **`bibliography`, `meta/version_history`, `meta/line_numbers`.** Declared and unwritten: three
+* **`bibliography`, `meta/line_numbers`.** Declared and unwritten: two
   deferred designs whose containers are named here so a later one cannot mint a rival shape.
 
 ---
@@ -359,7 +360,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because a block with no `dc` key draws no drop cap (`PROSE-173`). The step from 6 to 7 rewrites the register alone, because a cell with no edge pen reads its older widths (`PROSE-FEAT-436`). The step from 7 to 8 rewrites the register alone, because a style with no `gn` is live, and one with no `nx`, `ls` or `lo` names no next style and no list (`PROSE-STYLE-080`). The step from 8 to 9 deletes `meta.title`, because the name of a document is no part of it (`PROSE-FEAT-487`). The step from 9 to 10 rewrites the register alone: a version 9 reference reads as it did, and a reply with no `edited_at` was never corrected (`PROSE-FEAT-514`). A version 9 picture stands alone, and a version 9 document is one part (`PROSE-180`). The step from 10 to 11 rewrites the register alone: a version 10 text turns off no italic and no line of its style (`PROSE-FEAT-544`), and a version 10 block closes no space (`PROSE-UI-752`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because a block with no `dc` key draws no drop cap (`PROSE-173`). The step from 6 to 7 rewrites the register alone, because a cell with no edge pen reads its older widths (`PROSE-FEAT-436`). The step from 7 to 8 rewrites the register alone, because a style with no `gn` is live, and one with no `nx`, `ls` or `lo` names no next style and no list (`PROSE-STYLE-080`). The step from 8 to 9 deletes `meta.title`, because the name of a document is no part of it (`PROSE-FEAT-487`). The step from 9 to 10 rewrites the register alone: a version 9 reference reads as it did, and a reply with no `edited_at` was never corrected (`PROSE-FEAT-514`). A version 9 picture stands alone, and a version 9 document is one part (`PROSE-180`). The step from 10 to 11 rewrites the register alone: a version 10 text turns off no italic and no line of its style (`PROSE-FEAT-544`), and a version 10 block closes no space (`PROSE-UI-752`). The step from 11 to 12 rewrites the register alone: no block of version 11 stands for another (`PROSE-201`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

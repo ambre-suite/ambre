@@ -336,6 +336,9 @@ impl LogicState {
             }
             // A copy answers apart, so this one is a thread that is gone.
             JobOwner::Copy => return self.duplicate_unrun(ticket),
+            JobOwner::Version(document_id) => {
+                return self.answer_version(document_id, ticket, answer);
+            }
             _ => {}
         }
         if let JobOwner::TrameFile(document_id) = owner {
@@ -393,6 +396,7 @@ impl LogicState {
             | JobOwner::TrameFile(_)
             | JobOwner::DeckPdf { .. }
             | JobOwner::ToileFile(_)
+            | JobOwner::Version(_)
             | JobOwner::Copy => {}
             JobOwner::Toile(document_id) => {
                 let Some(DocState::Toile(state)) =

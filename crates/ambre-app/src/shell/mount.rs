@@ -365,6 +365,13 @@ pub(crate) fn mount_shell(
                 },
                 murmure_relay,
             ),
+            role: RwSignal::new(ambre_chrome::Writing::Allowed),
+            versions: RwSignal::new(Default::default()),
+            left_version: StoredValue::new(None),
+            page: leptos::prelude::Owner::current()
+                .unwrap_or_default()
+                .downgrade(),
+            docs,
             to_logic: to_logic.clone(),
             canvas: StoredValue::new_local(None),
             clipboard_paste,

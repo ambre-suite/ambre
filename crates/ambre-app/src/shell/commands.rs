@@ -116,7 +116,7 @@ impl AppHandler {
     }
 
     /// The application the handler serves.
-    fn kind(&self) -> DocType {
+    pub(super) fn kind(&self) -> DocType {
         match self {
             Self::Trame(_) => DocType::Trame,
             Self::Toile(_) => DocType::Toile,
@@ -150,6 +150,17 @@ pub(crate) struct CommandPath {
     pub(crate) current_doc: RwSignal<Option<Id<Document>>>,
     /// What the page offers its user, by their role (`CHROME-696`).
     pub(crate) access: ambre_chrome::PageAccess,
+    /// Whether the user may write the document of the page, which the page of
+    /// an open version still reads.
+    pub(crate) role: RwSignal<ambre_chrome::Writing>,
+    /// The version history of the document of the page.
+    pub(crate) versions: RwSignal<crate::version_history_form_state::State>,
+    /// The last version the canvas showed.
+    pub(crate) left_version: StoredValue<Option<Id<Document>>>,
+    /// The page, whose life a callback of a notice takes.
+    pub(crate) page: leptos::reactive::owner::WeakOwner,
+    /// The documents of the user, whose names a copy reads.
+    pub(crate) docs: RwSignal<Vec<crate::landing::DocItem>>,
     pub(crate) to_logic: crate::outbox::ShellOutbox,
     /// The canvas, once it runs. Its formula bar goes before a command.
     pub(crate) canvas: StoredValue<Option<crate::host::DocSwitcher>, LocalStorage>,
@@ -208,7 +219,10 @@ impl CommandPath {
             }
             let changed = self.to_logic.set_role(access.document_id, access.role);
             if let Some(writing) = access.writing(shown) {
-                self.access.set(writing);
+                self.role.set(writing);
+                if self.on_canvas() == shown {
+                    self.access.set(writing);
+                }
             }
             // A card in place of the document says why nothing is written.
             let card = self.chrome_status.with_untracked(|status| status.shows()) == Shows::Card;
@@ -239,7 +253,7 @@ impl CommandPath {
     fn refuses_read_only(&self, id: StaticKey<Commands>) -> bool {
         let refused = !untrack(|| self.access.offers(id));
         if refused {
-            super::say_read_only(self.chrome_status.get_untracked(), self.toasts);
+            self.say_read_only();
         }
         refused
     }
@@ -347,7 +361,7 @@ impl CommandPath {
     /// for just before goes first, or a tab switch would carry it to another
     /// sheet (`trame-cell-editing`).
     pub(crate) fn answer(&self, command: AppCommand) {
-        let Some(document_id) = self.current_doc.get_untracked() else {
+        let Some(document_id) = self.on_canvas() else {
             return;
         };
         if let Some(canvas) = self.canvas.get_value() {
@@ -405,7 +419,7 @@ impl CommandPath {
         &self,
         pick: ambre_chrome::FilePick<AppCommand>,
     ) -> Option<impl Fn(ambre_core::Payload<ambre_client_core::FileBytes>) + Clone + 'static> {
-        let document_id = self.current_doc.get_untracked()?;
+        let document_id = self.on_canvas()?;
         let tx = self.to_logic.clone();
         let read = Rc::new(pick.read);
         Some(move |data| {

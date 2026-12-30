@@ -175,6 +175,8 @@ wrappers = ["ambre-sync", "ambre-logic", "ambre-call"]
 name = "loro"
 wrappers = [
     "ambre-crdt", "ambre-logic", "ambre-murmure", "ambre-prose", "ambre-toile", "ambre-trame",
+    # The module that reads an earlier version, behind its own feature alone.
+    "ambre-convert",
 ]
 
 # The typed handles over the CRDT engine. They link Loro, so the four crates

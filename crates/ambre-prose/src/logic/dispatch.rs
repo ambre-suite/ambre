@@ -50,7 +50,7 @@ impl ProseState {
 
     /// Tell the open edit view of a style what a write left of it
     /// (`PROSE-STYLE-083`). Its own edits already answered the values.
-    fn report_style(&mut self, outcome: &mut ProseOutcome) {
+    pub(super) fn report_style(&mut self, outcome: &mut ProseOutcome) {
         if outcome.update.is_none() {
             return;
         }

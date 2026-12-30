@@ -283,6 +283,7 @@ impl LogicState {
             self.owe_layout(document_id);
         }
         self.send_kept_text(document_id);
+        self.list_versions(document_id);
     }
 
     /// Send the letters an import put back in a joined paragraph of a Prose
@@ -335,6 +336,7 @@ impl LogicState {
             self.owe_layout(document_id);
         }
         self.send_kept_text(document_id);
+        self.list_versions(document_id);
     }
 
     /// Apply a remote ephemeral payload to a document and forward presence events.

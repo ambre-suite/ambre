@@ -533,7 +533,7 @@ fn created(outcome: &ToileOutcome) -> Id<Element> {
 /// thread with a reply, and a media entry. It is deliberately not a realistic
 /// board: its job is width, and the coverage assertion fails when it stops
 /// having it.
-pub(super) fn board_of_every_key() -> ToileState {
+pub(in crate::logic) fn board_of_every_key() -> ToileState {
     let mut st = ToileState::with_peer(ambre_core::PeerId::new(1));
     st.set_user_id(Id::<User>::from_bytes([7; 16]));
 

@@ -296,7 +296,7 @@ pub(in crate::logic::document) fn declared_string_consts(source: &str) -> Vec<St
 /// Every per-sheet container written, a second sheet, a named range, a filter
 /// and a styled cell. It is deliberately not a realistic workbook: its job is
 /// width, and the coverage assertion fails when it stops having it.
-pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
+pub(in crate::logic) fn workbook_of_every_key() -> TrameState {
     let mut state = TrameState::with_peer(ambre_core::PeerId::new(1));
     state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hello".to_owned());
     // An anchored reference, so the reading belt freezes how a build reads one

@@ -15,8 +15,7 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
 
 ### 1.1 Undo or redo the last action
 
-One gesture with two directions and one caret rule, as `ambre-spec-undo.md section 1.2` states the
-shared steps once for both.
+One gesture with two directions and one caret rule (`ambre-spec-undo.md section 1.2`).
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -31,8 +30,7 @@ shared steps once for both.
   applies one inverse operation and exports the delta it produced. The unbounded history is
   `UI-THREAD-016`, one number for every application.
 * **Boundary.** none of its own: an undo is a document write like any other, and `ZK-001` seals
-  every payload before it leaves the client. The history lives in memory on the Logic thread and is
-  never persisted or sent.
+  every payload before it leaves the client. The history is never persisted or sent.
 * **Verification.** 6 `verified`. `PROSE-UI-074` is the frame the caret rows lean on. A page kept
   by hand is the oracle for the block rows, and an instruction count holds the budget.
 
@@ -47,10 +45,10 @@ shared steps once for both.
 step.
 
 **Where the caret lands.** The engine reads the edit point from the step's diff and sends it
-beside the delta. The view holds no document to read it from. A text edit wins over
+beside the delta. A text edit wins over
 a structural one: the caret goes after restored text, or where text was taken out.
 The caret moves there (`PROSE-UI-045`), and an open selection collapses to it
-(`PROSE-UI-073`). Both are view state, and neither is written back (`PROSE-UI-074`).
+(`PROSE-UI-073`). Neither is written back (`PROSE-UI-074`).
 
 **What is one undo item.** A replace-all is one (`ambre-spec-find.md`, `FIND-006`;
 `features/ambre-spec-prose-find-replace.md`). A paste over a selection is one (`ambre-spec-shell.md`,
@@ -78,16 +76,14 @@ node (`PROSE-134`): Loro raises no deleted node.
 
 ## 4. REJECTED ALTERNATIVES
 
-The shared decisions are `ambre-spec-undo.md section 5`. They are the local-only revert, the
-broadcast inverse, the caches held equal to a whole reseed and the stack that dies with the
-document. Prose's own, all of them design:
+The shared decisions are `ambre-spec-undo.md section 5`. Prose's own:
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | The caret lands at the edit the undo took back | leaving the caret where the user left it | an undo the author cannot see is an undo they press again. The edit point is in the delta the change carries, so the view reads it there and needs nothing stored |
 | An open selection collapses to that caret | restoring the selection the edit was made with | the selection that made the edit is not in the document, and a peer's writes have moved the text under it. A caret is a position the inverse operation still defines; a range is not |
 | The caret is view state, never written back | recording it beside the text | where this author looks is not a change a peer receives (`PROSE-UI-074`). A caret in the document turns every undo into an operation the relay carries and the other author's view obeys |
-| A version is a named entry the user saves | a longer history, or the Loro snapshot kept in the document | the session's stack answers "take back what I just did" and nothing longer. What a user wants a month later is a name, and the snapshot behind it is sealed with the document key and stored beside the document, not inside it (`ambre-spec-prose-schema.md section 3`) |
+| A version is a named entry the user saves | a longer history of the session | the session's stack answers "take back what I just did" and nothing longer. What a user wants a month later is a name, and the point of the history behind it (`ambre-spec-versions.md`) |
 
 ---
 
@@ -96,22 +92,12 @@ document. Prose's own, all of them design:
 The shared gaps are in `ambre-spec-undo.md section 6`. Prose's own:
 
 * **What merges into one undo item is undecided, and something already depends on it.** Typing
-  over a selection sends the selection-delete and the insertion as two commands, and no rule
-  names them one step. The track-changes grouping window declares itself "aligned with the undo
-  merge interval" (`features/ambre-spec-prose-track-changes.md`), an interval no document
-  defines. Two rules are written today: replace-all, and a paste over a selection.
-* **Nothing rules on the redo history after a new edit.** Whether typing after an undo drops what
-  was undone is the behaviour users meet first, and no rule states it.
+  over a selection sends two commands, and no rule names them one step. The track-changes grouping
+  window declares itself "aligned with the undo merge interval"
+  (`features/ambre-spec-prose-track-changes.md`), which no document defines.
+* **Nothing rules on the redo history after a new edit.** No rule says whether typing after an undo
+  drops what was undone.
 * **Nothing rules on undoing an edit whose text a peer has deleted.** The history leaves such a
-  run whole today (section 2), and no row states what the author should see.
-* **A version history is designed and unbuilt, and it is the answer to the first bullet's span.** The
-  history dies with the session. The deferred design keeps a named entry per saved version in
-  `meta/version_history`. Its Loro snapshot is sealed with the document key and stored beside the
-  document (`ambre-spec-prose-schema.md section 3`, `ambre-spec-object-store.md`). No command
-  saves, lists, restores or deletes one, and nothing says whether restoring a version is an
-  ordinary undoable change or a fork. Trame records the same gap and carries no design at all
-  (`features/ambre-spec-trame-undo.md`); the Story is
-  "A document keeps named versions" (`ambre-roadmap.md` V1).
-* **Nothing rules on undo inside a table cell, a header or a footnote.** Those hold ordinary
-  blocks, so their edits enter the same history. No rule says whether the caret returns to a
-  band the reader may not be looking at.
+  run whole today (section 2).
+* **Nothing rules on undo inside a table cell, a header or a footnote.** Their edits enter the same
+  history. No rule says whether the caret returns to a band out of view.

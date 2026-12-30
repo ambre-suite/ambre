@@ -23,10 +23,14 @@ pub mod ledger;
 pub mod operations;
 /// What a document shows now, written anew into another.
 pub mod replant;
+/// A document written back to what it showed at an earlier version.
+pub mod rewind;
 /// Whether the session that hid a part of a document still runs.
 pub mod session;
 /// The schema version register, and the last version a build wrote in it.
 pub mod version;
+/// The versions a document keeps, each one a marker over its history.
+pub mod versions;
 
 pub use fields::{FieldValues, Fields};
 

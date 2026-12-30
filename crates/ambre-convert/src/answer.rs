@@ -1,7 +1,7 @@
 //! What a module answers for a conversion.
 
 use ambre_client_core::FileBytes;
-use ambre_core::{Count, Payload};
+use ambre_core::{Count, Payload, SnapshotBytes};
 use ambre_prose_form::FormBytes;
 use serde::{Deserialize, Serialize};
 
@@ -70,6 +70,8 @@ pub enum Converted {
     Misspelled(Vec<ambre_core::index::Pos<spelling::CheckedWord>>),
     /// The corrections of a word, best first, at most five.
     Suggestions(Vec<ambre_core::Validated<spelling::SpellWord>>),
+    /// The document as it was at an earlier version, with no history.
+    Version(Payload<SnapshotBytes>),
 }
 
 /// The answer as it crosses back: the converted value, or the converter's

@@ -46,7 +46,12 @@ impl Rules for Copied<'_> {
     }
 
     fn container(&self, at: Slot<'_>, _: &Container) -> Travels {
-        if at.root == FoundationRoot::Peers.as_str() {
+        // The versions name the history of the source, and the copy starts its
+        // own (`DUP-002`).
+        if [FoundationRoot::Peers, FoundationRoot::Versions]
+            .iter()
+            .any(|root| at.root == root.as_str())
+        {
             Travels::Stays
         } else {
             Travels::Goes

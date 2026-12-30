@@ -128,6 +128,8 @@ mod typeset;
 pub(crate) mod typography;
 /// The letters a peer hid without seeing them.
 mod unseen;
+/// The versions a document keeps: how one opens, and how one comes back.
+mod versions;
 /// The cross-reference commands.
 mod xrefs;
 use state::Greeting;

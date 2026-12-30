@@ -120,6 +120,8 @@ MODULE_BUDGETS = {
     # language, fetched on the first check of that language.
     "English spelling module": 300_000,
     "French spelling module": 450_000,
+    # The CRDT engine alone, fetched on the first earlier version opened.
+    "Versions module": 700_000,
     # The call worker waits for a call as a module waits for a conversion, so it
     # holds a budget of its own and stays out of the first download.
     "Call worker": 100_000,
@@ -143,6 +145,7 @@ GLOBS = {
     "Boards module": "ambre-convert-boards-*.wasm.br",
     "English spelling module": "ambre-convert-spell_en-*.wasm.br",
     "French spelling module": "ambre-convert-spell_fr-*.wasm.br",
+    "Versions module": "ambre-convert-versions-*.wasm.br",
     "Call worker": "ambre-call*_bg.wasm.br",
 }
 

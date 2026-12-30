@@ -61,6 +61,7 @@ impl Shown {
                     link=RwSignal::new(None)
                     on_close=Callback::new(|()| {})
                     on_leave=Callback::new(move |()| leaves.update(|n| *n += 1))
+                    on_copy=Callback::new(|()| {})
                     send=Callback::new(move |command| {
                         sent.update(|all| all.push(command));
                         SendOutcome::Sent
@@ -482,4 +483,22 @@ async fn close_is_plain_beside_the_action_of_a_dialog() {
     assert_eq!(close, "rgba(0, 0, 0, 0)");
     assert_ne!(ground(".ambre-share-invite > button"), close);
     page.close_dialog().await;
+}
+
+/// `VERSION-023`: Share says that a new member reads the older versions, and
+/// copies the document without them.
+#[wasm_bindgen_test]
+async fn share_offers_a_copy_without_the_history() {
+    let mut page = crate::shell::trame_page::Page::open().await;
+    page.press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    assert!(page.all(".ambre-share-versions").is_empty(), "no role yet");
+    list_the_owner(&page).await;
+    assert_eq!(
+        page.texts(".ambre-share-versions span"),
+        ["A new member can also read the older versions of this document."]
+    );
+    page.press_on(".ambre-share-copy").await;
+    assert_eq!(page.copied, [page.document_id()]);
+    assert!(page.all("dialog[open]").is_empty());
 }

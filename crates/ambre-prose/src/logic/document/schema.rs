@@ -31,7 +31,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(11);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(12);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -103,6 +103,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(10),
         to: Version::new(11),
         apply: marks_off_v11,
+    },
+    SchemaMigration {
+        from: Version::new(11),
+        to: Version::new(12),
+        apply: replaced_blocks_v12,
     },
 ];
 
@@ -234,6 +239,17 @@ fn marks_off_v11(doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 
+/// Version 11 to 12: a block may name the one it was written in the place of
+/// (`PROSE-201`).
+///
+/// The step rewrites nothing but the register. A version 11 document was never
+/// restored, so none of its blocks stands for another.
+fn replaced_blocks_v12(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
 /// The full-state read rule, applied before the caller touches a single
 /// container (`SCHEMA-006`, `PROSE-097`).
 ///
@@ -249,10 +265,25 @@ fn marks_off_v11(doc: &LoroDoc) -> Result<(), String> {
 ///
 /// # Errors
 /// * [`SchemaError::PayloadRejected`] when the CRDT engine will not read the
-///   bytes.
+///   bytes, or when they lost the start of the history (`VERSION-002`).
 /// * [`SchemaError::DocumentTooNew`] when a newer client wrote the document.
 /// * A migration variant when the chain cannot carry an older document.
 pub fn gate(
+    payload: &Payload<SnapshotBytes>,
+) -> Result<Cow<'_, Payload<SnapshotBytes>>, SchemaError> {
+    if !ambre_crdt::versions::is_whole(payload) {
+        tracing::warn!("Prose: a snapshot with a cut history is refused");
+        return Err(SchemaError::PayloadRejected);
+    }
+    gate_version(payload)
+}
+
+/// [`gate`] for the state of an earlier version, which carries no history and
+/// lands in a document of its own (`VERSION-007`).
+///
+/// # Errors
+/// Those of [`gate`].
+pub fn gate_version(
     payload: &Payload<SnapshotBytes>,
 ) -> Result<Cow<'_, Payload<SnapshotBytes>>, SchemaError> {
     gate_through(MIGRATIONS, payload)

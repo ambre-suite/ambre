@@ -21,6 +21,9 @@ pub(super) struct Duplicate {
     /// The request the view awaits, which names the copy here.
     id: Seq<Request>,
     source: Id<Document>,
+    /// The document whose key seals the pictures of the source: the source,
+    /// or the one it is an old version of.
+    home: Id<Document>,
     doc_type: DocType,
     /// The name of the copy, in the language of the reader.
     name: Validated<Name>,
@@ -73,6 +76,7 @@ impl LogicState {
         self.duplicates.push(Duplicate {
             id,
             source,
+            home: self.home_of(source),
             doc_type,
             name,
             step: Step::Source,
@@ -314,7 +318,7 @@ impl LogicState {
         };
         if let Some(content_hash) = held.left.front().cloned() {
             let cmd = RestCommand::DownloadMedia {
-                document_id: held.source,
+                document_id: held.home,
                 content_hash,
             };
             return self.ask(id, Step::Pictures, cmd);

@@ -164,10 +164,25 @@ fn charts_v6(doc: &LoroDoc) -> Result<(), String> {
 ///
 /// # Errors
 /// * [`SchemaError::PayloadRejected`] when the CRDT engine will not read the
-///   bytes.
+///   bytes, or when they lost the start of the history (`VERSION-002`).
 /// * [`SchemaError::DocumentTooNew`] when a newer client wrote the board.
 /// * A migration variant when the chain cannot carry an older board.
 pub fn gate(
+    payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+) -> Result<Cow<'_, ambre_core::Payload<ambre_core::SnapshotBytes>>, SchemaError> {
+    if !ambre_crdt::versions::is_whole(payload) {
+        tracing::warn!("[Toile] a snapshot with a cut history is refused");
+        return Err(SchemaError::PayloadRejected);
+    }
+    gate_version(payload)
+}
+
+/// [`gate`] for the state of an earlier version, which carries no history and
+/// lands in a document of its own (`VERSION-007`).
+///
+/// # Errors
+/// Those of [`gate`].
+pub fn gate_version(
     payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
 ) -> Result<Cow<'_, ambre_core::Payload<ambre_core::SnapshotBytes>>, SchemaError> {
     gate_through(MIGRATIONS, payload)

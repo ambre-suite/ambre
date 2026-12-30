@@ -232,6 +232,14 @@ impl ToileState {
         // comes back is the payload itself at the current version, or a migrated
         // snapshot.
         let payload = schema::gate(payload)?;
+        self.import_gated(&payload)
+    }
+
+    /// Take in a snapshot the schema gate passed.
+    pub(super) fn import_gated(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Result<Vec<ToileEvent>, SchemaError> {
         let deck_before = self.slide_order();
         let notes_before = self.active_notes();
         let dangling_before = self.dangling_connectors();

@@ -25,6 +25,8 @@ use super::refusal;
 use super::spell;
 #[cfg(feature = "images")]
 use super::svg;
+#[cfg(feature = "versions")]
+use super::version;
 #[cfg(feature = "images")]
 use super::webp;
 #[cfg(any(
@@ -35,7 +37,8 @@ use super::webp;
     feature = "office",
     feature = "boards",
     feature = "spell_en",
-    feature = "spell_fr"
+    feature = "spell_fr",
+    feature = "versions"
 ))]
 use crate::Converted;
 use crate::{Answer, Conversion, EncodedAnswer, EncodedRequest};
@@ -205,6 +208,10 @@ pub fn convert(conversion: Conversion) -> Answer {
         Conversion::SuggestSpelling(suggest) => {
             spell::suggest(&suggest).map(Converted::Suggestions)
         }
+        #[cfg(feature = "versions")]
+        Conversion::ReadVersion { snapshot, frontier } => {
+            version::read(&snapshot, &frontier).map(Converted::Version)
+        }
         #[cfg(not(all(
             feature = "tables",
             feature = "pdf",
@@ -213,7 +220,8 @@ pub fn convert(conversion: Conversion) -> Answer {
             feature = "office",
             feature = "boards",
             feature = "spell_en",
-            feature = "spell_fr"
+            feature = "spell_fr",
+            feature = "versions"
         )))]
         _ => Err(FileRefusal::NotCarried),
     }

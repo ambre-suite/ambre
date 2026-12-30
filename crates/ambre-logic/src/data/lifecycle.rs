@@ -336,7 +336,13 @@ impl LogicState {
         doc_type: DocType,
     ) -> Option<DocState> {
         let mut state = DocState::new(doc_type)?;
-        if let DocState::Prose(state) = &mut state {
+        self.seed_state(&mut state, document_id);
+        Some(state)
+    }
+
+    /// Seed `state`, which shows `document_id`, with what the session knows.
+    pub(crate) fn seed_state(&self, state: &mut DocState, document_id: Id<Document>) {
+        if let DocState::Prose(state) = state {
             state.set_document_id(document_id);
         }
         // Seed the identity if the session is already authenticated; otherwise
@@ -355,7 +361,6 @@ impl LogicState {
         state.set_reader_locale(&self.reader_locale);
         state.set_personal_dictionary(&self.personal_dictionary);
         state.set_typed_punctuation(self.punctuation);
-        Some(state)
     }
 
     /// Write the document under the session identity Sync issued

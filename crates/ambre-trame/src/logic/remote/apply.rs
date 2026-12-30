@@ -217,8 +217,12 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         return;
     };
     let name = name.as_str();
-    // The registry entry of a peer is no content (`AUTHOR-009`).
-    if name == FoundationRoot::Peers.as_str() {
+    // The registry entry of a peer is no content (`AUTHOR-009`), nor is the
+    // list of versions.
+    if [FoundationRoot::Peers, FoundationRoot::Versions]
+        .map(|root| root.as_str())
+        .contains(&name)
+    {
         return;
     }
     let Some((root, sheet)) = SheetContainer::parse(name) else {

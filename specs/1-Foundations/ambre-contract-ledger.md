@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8457 rows: 8065 shipped, of which 19 loose. 392 unbuilt.**
+**8481 rows: 8094 shipped, of which 19 loose. 387 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2936 | 1109 | 1331 | 1793 | 877 | 8046 |
+| `verified` | 2960 | 1113 | 1331 | 1794 | 877 | 8075 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 183 | 37 | 25 | 15 | 132 | 392 |
+| `unimplemented` | 182 | 33 | 25 | 15 | 132 | 387 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -80,13 +80,14 @@
 | `ambre-spec-sequencer.md` | 108 | 108 | 108 |  |  |
 | `ambre-spec-server.md` | 236 | 229 | 228 | 1 | 7 |
 | `ambre-spec-session.md` | 86 | 86 | 86 |  |  |
-| `ambre-spec-shell.md` | 376 | 374 | 371 | 3 | 2 |
+| `ambre-spec-shell.md` | 376 | 375 | 372 | 3 | 1 |
 | `ambre-spec-sync.md` | 122 | 121 | 121 |  | 1 |
 | `ambre-spec-text-editor.md` | 23 | 21 | 21 |  | 2 |
 | `ambre-spec-text-input.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-user-settings.md` | 86 | 86 | 86 |  |  |
+| `ambre-spec-versions.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-zero-knowledge.md` | 74 | 74 | 73 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 51 | 51 | 51 |  |  |
@@ -120,7 +121,7 @@
 | `ambre-spec-trame-sort.md` | 28 | 28 | 28 |  |  |
 | `ambre-spec-trame-status-bar.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-trame-tidy.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-trame-undo.md` | 16 | 12 | 12 |  | 4 |
+| `ambre-spec-trame-undo.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-toile-schema.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-toile-auto-layout.md` | 49 | 49 | 49 |  |  |
 | `ambre-spec-toile-board-rendering.md` | 45 | 45 | 45 |  |  |
@@ -154,7 +155,7 @@
 | `ambre-spec-toile-vector-paths.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-toile-viewport.md` | 51 | 49 | 49 |  | 2 |
 | `ambre-spec-toile-z-order.md` | 16 | 16 | 16 |  |  |
-| `ambre-spec-prose-schema.md` | 50 | 50 | 50 |  |  |
+| `ambre-spec-prose-schema.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-prose-block-moves.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-clipboard.md` | 58 | 58 | 58 |  |  |
 | `ambre-spec-prose-code-blocks.md` | 18 | 18 | 18 |  |  |
@@ -318,7 +319,7 @@
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147,154,158,164..171; PROSE-UI-752 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104,130..131 |
 | `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284,307..308,346,375..390,413..415,453..463 |
-| `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146,150..153,160..162,172..173,180..189,191,200 |
+| `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146,150..153,160..162,172..173,180..189,191,200..201 |
 | `ambre-spec-prose-sections.md` | PROSE-FEAT-545..550,554..556; PROSE-IO-207; PROSE-UI-750..751,755,763..770,772 |
 | `ambre-spec-prose-selection.md` | PROSE-UI-008..009,031..039,070..072,151..171,186..187,233,416..424,576..578,685,698,771 |
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196,499 |
@@ -416,5 +417,6 @@
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..032 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..086 |
+| `ambre-spec-versions.md` | VERSION-001..023 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..074 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

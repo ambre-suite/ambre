@@ -346,6 +346,23 @@ pub fn show_panel() {
     }
 }
 
+/// Run `ask` each time a command or the panel chord asks for the context
+/// panel, for a surface that stands in its place. It ends with the component
+/// that calls it.
+pub fn on_panel_asked(ask: Callback<()>) {
+    let shows = window_event_listener_untyped(SHOW_EVENT, move |_| ask.run(()));
+    let keys = window_event_listener(leptos::ev::keydown, move |ev| {
+        if crate::keybinding_from_event(&ev).is_some_and(is_toggle) {
+            ev.prevent_default();
+            ask.run(());
+        }
+    });
+    on_cleanup(move || {
+        shows.remove();
+        keys.remove();
+    });
+}
+
 thread_local! {
     /// The section the last [`show_section`] asks to unfold. The UI thread
     /// alone runs the panel.
@@ -422,6 +439,11 @@ pub fn ContextPanel(
     /// window never shows it.
     #[prop(optional, into)]
     lead: Signal<Option<String>>,
+    /// Open while another surface stands in the place of the panel. The panel
+    /// then hides, its chord leaves the fold alone, and it comes back as it
+    /// was ([`on_panel_asked`]).
+    #[prop(optional, into)]
+    covered: Signal<crate::Openness>,
 ) -> impl IntoView {
     let PanelPrefs { side, width, fold } = prefs;
     // A section is drawn again when the right to write changes. A reader and
@@ -453,7 +475,9 @@ pub fn ContextPanel(
     // `Ctrl+.` collapses an open panel and opens a collapsed one
     // (`CHROME-175`, `CHROME-176`).
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
-        if crate::keybinding_from_event(&ev).is_some_and(is_toggle) {
+        if covered.get_untracked() == crate::Openness::Closed
+            && crate::keybinding_from_event(&ev).is_some_and(is_toggle)
+        {
             ev.prevent_default();
             fold.update(|f| *f = f.toggled());
         }
@@ -572,6 +596,7 @@ pub fn ContextPanel(
             data-side=move || side.get().as_str()
             data-fold=move || fold.get().as_str()
             data-sheet=move || sheet.map(|s| s.get().as_str())
+            data-covered=move || covered.get().aria()
             style:--ctx-panel-w=move || format!("{}px", width.get().get().get())
         >
             <div

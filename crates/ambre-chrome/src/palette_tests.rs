@@ -94,7 +94,7 @@ fn shown(entries: &[PaletteEntry], query: &str) -> Vec<String> {
         .collect()
 }
 
-/// The five rows of the shell follow the table in the mockup order. Each
+/// The six rows of the shell follow the table in the mockup order. Each
 /// row reads the words, the tag and the chord of the mockup
 /// (`CHROME-008`, `CHROME-465` to `CHROME-469`).
 #[test]
@@ -122,6 +122,7 @@ fn the_shell_rows_follow_the_table_in_the_mockup_order() {
         [
             "Show the panel",
             "Back to home",
+            "Version history",
             "Dark theme",
             "Settings",
             "Sign out"
@@ -132,6 +133,7 @@ fn the_shell_rows_follow_the_table_in_the_mockup_order() {
         homes,
         [
             Home::StatusBar,
+            Home::AmbreMenu,
             Home::AmbreMenu,
             Home::AvatarMenu,
             Home::AvatarMenu,
@@ -146,6 +148,7 @@ fn the_shell_rows_follow_the_table_in_the_mockup_order() {
         chords,
         [
             Some(KeyBinding::primary(KeyChar::new('.')).to_string()),
+            None,
             None,
             None,
             Some(KeyBinding::primary(KeyChar::new(',')).to_string()),

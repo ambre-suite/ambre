@@ -240,6 +240,12 @@ pub(crate) fn hide_block(doc: &LoroDoc, tree: &LoroTree, id: &TreeID) -> Result<
     Ok(())
 }
 
+/// The identity `block` was written in the place of (`PROSE-201`).
+#[must_use]
+pub(crate) fn replaced(tree: &LoroTree, block: TreeID) -> Option<TreeID> {
+    ambre_crdt::rewind::replaced(tree, block, NodeKey::Replaces.as_str())
+}
+
 /// The marker an undo of a block's creation hides the block under: the same
 /// one a deletion writes, naming the session that hid it (`PROSE-134`). The
 /// node keeps its identity, so the redo shows the same block, its body still

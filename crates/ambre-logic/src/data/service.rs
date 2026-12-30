@@ -13,6 +13,7 @@ impl LogicState {
         document_id: Id<Document>,
         request: ToileRequest,
     ) -> Option<(Seq<Request>, RestCommand)> {
+        let document_id = self.home_of(document_id);
         match request {
             ToileRequest::UploadMedia { id, data } => {
                 Some((id, RestCommand::UploadMedia { document_id, data }))

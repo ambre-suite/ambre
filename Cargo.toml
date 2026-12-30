@@ -539,7 +539,13 @@ opt-level = 3
 # times in Main, and read-fonts the CFF evaluator once per sink, 8 times. Each
 # vendored copy compiles its body once (`vendor/reactive_graph/PATCH.md`,
 # `vendor/read-fonts/PATCH.md`). Drop each once upstream ships the same change.
+#
+# getrandom 0.2, under Loro, asks JavaScript for its bytes. The module that reads
+# an earlier version of a document may call nothing outside itself, so the vendored
+# copy adds a sequence with no import, for a build without threads alone
+# (`vendor/getrandom/PATCH.md`).
 [patch.crates-io]
+getrandom-0_2 = { package = "getrandom", path = "vendor/getrandom" }
 str0m-rust-crypto = { path = "vendor/str0m-rust-crypto" }
 str0m = { path = "vendor/str0m" }
 wasm_thread = { path = "vendor/wasm_thread" }

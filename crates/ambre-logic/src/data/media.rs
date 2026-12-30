@@ -105,7 +105,7 @@ impl LogicState {
         self.rest_routes.insert(id, document_id);
         self.send_to_sync(SyncCommand::Rest {
             id,
-            cmd: request.lowered(document_id),
+            cmd: request.lowered(self.home_of(document_id)),
         });
     }
 
@@ -149,7 +149,7 @@ impl LogicState {
             self.send_to_sync(SyncCommand::Rest {
                 id,
                 cmd: RestCommand::DownloadMedia {
-                    document_id,
+                    document_id: self.home_of(document_id),
                     content_hash,
                 },
             });

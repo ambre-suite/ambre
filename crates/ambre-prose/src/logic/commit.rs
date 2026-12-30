@@ -26,6 +26,12 @@ impl ProseState {
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
         self.doc.commit();
+        self.after_a_step(&before)
+    }
+
+    /// Bring the document in order after a step the views drew nothing of, and
+    /// answer it. `before` is where the document stood.
+    pub(super) fn after_a_step(&mut self, before: &loro::Frontiers) -> ProseOutcome {
         // `regrow_root` leaves its writes to the caller, and the export cursor
         // is about to move past them: an uncommitted repair would never reach a
         // peer. The repair commits under the replay origin too, so it records
@@ -37,7 +43,7 @@ impl ProseState {
                 .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
             self.doc.commit();
         }
-        if let Some((block, offset)) = history::edit_point(&self.doc, &before) {
+        if let Some((block, offset)) = history::edit_point(&self.doc, before) {
             events.push(ProseEvent::CaretPlaced { block, offset });
         }
         self.outcome_of(events)
@@ -90,6 +96,7 @@ impl ProseState {
     /// caused it.
     pub(super) fn regrow_root(&mut self) -> Vec<ProseEvent> {
         let tree = document::blocks(&self.doc);
+        self.drop_doubles(&tree);
         self.regrow_cells(&tree);
         // The first grown paragraph stays, whatever else the tree holds: it is
         // the block a document that has nothing else is never without
@@ -112,6 +119,41 @@ impl ProseState {
             ))];
         }
         Vec::new()
+    }
+
+    /// Keep one block of those written in the place of one gone block
+    /// (`PROSE-201`): the one whose `TreeID` sorts first. The groups nearest
+    /// the root go first, so a block that leaves takes its own subtree with it
+    /// before that subtree is read.
+    fn drop_doubles(&self, tree: &loro::LoroTree) {
+        let mut groups: std::collections::BTreeMap<TreeID, Vec<TreeID>> = Default::default();
+        for block in self.touched.replaced() {
+            if let Some(identity) = document::replaced(tree, block) {
+                groups.entry(identity).or_default().push(block);
+            }
+        }
+        let depth = |block: &TreeID| {
+            let (mut block, mut depth) = (*block, 0_usize);
+            while let Some(loro::TreeParentId::Node(parent)) = tree.parent(block) {
+                (block, depth) = (parent, depth + 1);
+            }
+            depth
+        };
+        let mut groups: Vec<(usize, Vec<TreeID>)> = groups
+            .into_values()
+            .filter(|blocks| blocks.len() > 1)
+            .map(|blocks| (blocks.iter().map(depth).min().unwrap_or(0), blocks))
+            .collect();
+        groups.sort_by_key(|(depth, _)| *depth);
+        for (_, mut blocks) in groups {
+            blocks.retain(|block| document::node_of(tree, block).is_some());
+            blocks.sort_unstable();
+            for block in blocks.into_iter().skip(1) {
+                if let Err(e) = tree.delete(block) {
+                    tracing::warn!("Prose: the tree refused to drop a second block: {e:?}");
+                }
+            }
+        }
     }
 
     /// Give a paragraph to each cell that holds none, by the rule of the root

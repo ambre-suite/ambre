@@ -126,6 +126,8 @@
 | invite | the two-phase gesture adding a member | | `1-Foundations/ambre-spec-membership.md` |
 | trash | where a deleted document waits, whole, for a restore or its erasure | recycle bin | `1-Foundations/ambre-spec-server.md` |
 | copy | a new document that holds what another one showed | | `1-Foundations/ambre-spec-duplicate.md` |
+| version of a document | a mark over its history, which a member opens or restores | | `1-Foundations/ambre-spec-versions.md` |
+| restore | the edit that makes a document show a version again | | `1-Foundations/ambre-spec-versions.md` |
 | draft | a document in no list, until it has its name | | `1-Foundations/ambre-spec-server.md` |
 | session | one sign-in of an account on one device, until it ends | | `1-Foundations/ambre-spec-session.md` |
 | organization | the account a document and its members belong to | | `1-Foundations/ambre-spec-organizations.md` |

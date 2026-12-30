@@ -48,6 +48,12 @@ impl ProseUiState {
         Some(ProseCommand::CountWords)
     }
 
+    /// The view shows another document, or a version of this one, and has not
+    /// heard its count. No change of the text may ever come to ask for it.
+    pub fn owe_recount(&mut self) {
+        self.changed = Changed::Changed;
+    }
+
     /// What the selection holds to count: its cells, or the text between its
     /// ends. `None` for a caret.
     fn counted_selection(&self) -> Option<CountedSelection> {

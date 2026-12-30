@@ -109,3 +109,6 @@ mod trash;
 /// The edits a relay did not take.
 #[cfg(test)]
 mod unsent;
+/// The named versions of a document.
+#[cfg(test)]
+mod versions;

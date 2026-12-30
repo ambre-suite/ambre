@@ -80,6 +80,12 @@ class Crate:
 
 CRATES = (
     Crate(
+        name="getrandom",
+        version="0.2.17",
+        sha256="ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0",
+        pristine="c2c03bee2a48a32081ee2eefd078141afc0be678de28179bf151c30a7bc69036",
+    ),
+    Crate(
         name="naga",
         version="28.0.0",
         sha256="618f667225063219ddfc61251087db8a9aec3c3f0950c916b614e403486f1135",

@@ -450,6 +450,32 @@ mod wasm_tests {
         );
     }
 
+    /// `VERSION-005`: the built versions module reads a document at its first
+    /// edit, under the trap of every import. The word of the second edit is in
+    /// no byte of the answer. The host reads the same fixture
+    /// (`engine/version_tests.rs`).
+    #[wasm_bindgen_test]
+    fn an_earlier_version_reads_through_the_built_versions_module() {
+        const VERSIONS: &[u8] = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/converter/ambre-convert-versions.wasm"
+        ));
+        let converter = Converter::load(ConverterFamily::Versions, &module(VERSIONS))
+            .expect("the versions module loads");
+        let answer = converter.convert(&crate::Conversion::ReadVersion {
+            snapshot: Payload::new(include_bytes!("engine/fixtures/two_edits.loro").to_vec()),
+            frontier: Payload::new(
+                include_bytes!("engine/fixtures/two_edits_first.frontier").to_vec(),
+            ),
+        });
+        let Ok(crate::Converted::Version(state)) = answer else {
+            panic!("the versions module answers a state: {answer:?}");
+        };
+        let holds = |word: &[u8]| state.as_bytes().windows(word.len()).any(|at| at == word);
+        assert!(holds(b"first"));
+        assert!(!holds(b"second"));
+    }
+
     /// `ARCH-133`: the built boards module reads the Figma fixture under
     /// the trap of every import, and keeps its frames and their words.
     #[wasm_bindgen_test]

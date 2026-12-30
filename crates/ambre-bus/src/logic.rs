@@ -261,6 +261,14 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     /// open answers nothing.
     ResendState { document_id: Id<Document> },
 
+    /// A member reads, marks or restores a version of `document_id`
+    /// (`ambre-spec-versions.md`). The Logic thread answers
+    /// [`UiEvent::Versions`](crate::UiEvent::Versions).
+    Versions {
+        document_id: Id<Document>,
+        command: crate::VersionRequest,
+    },
+
     /// Open a channel: its `meta` document, then its live segments, each an
     /// ordinary document session (the Murmure engine spec).
     OpenChannel { channel_id: Id<Channel> },
@@ -471,6 +479,13 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
             Self::PinMurmureInviter { inviter } => LogicCommand::PinMurmureInviter { inviter },
             Self::CloseDocument { document_id } => LogicCommand::CloseDocument { document_id },
             Self::ResendState { document_id } => LogicCommand::ResendState { document_id },
+            Self::Versions {
+                document_id,
+                command,
+            } => LogicCommand::Versions {
+                document_id,
+                command,
+            },
             Self::OpenChannel { channel_id } => LogicCommand::OpenChannel { channel_id },
             Self::CloseChannel { channel_id } => LogicCommand::CloseChannel { channel_id },
             Self::OpenDirectMessage { draft, now } => LogicCommand::OpenDirectMessage {

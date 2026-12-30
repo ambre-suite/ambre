@@ -102,6 +102,9 @@ crate::crdt_names! {
         Meta = "meta",
         /// The map of the peer registry (`AUTHOR-004`).
         Peers = "peers",
+        /// The map of the versions a member can return to
+        /// (`ambre-spec-versions.md`).
+        Versions = "versions",
     }
 }
 
@@ -144,11 +147,14 @@ pub enum CommitOrigin {
     /// The replay of a step of the undo history (`ambre-spec-undo.md section
     /// 3`): an undo or a redo, which records no step of its own.
     Recorded,
+    /// A write of the list of versions. An undo of the document never takes a
+    /// version off it (`VERSION-013`).
+    Version,
 }
 
 impl CommitOrigin {
     /// Every origin, in declaration order.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Peers,
         Self::Load,
         Self::Stamp,
@@ -156,6 +162,7 @@ impl CommitOrigin {
         Self::Sweep,
         Self::Materialize,
         Self::Recorded,
+        Self::Version,
     ];
 
     /// The spelling the commit carries, for the call that sets or excludes it.
@@ -169,6 +176,7 @@ impl CommitOrigin {
             Self::Sweep => "sweep",
             Self::Materialize => "mat",
             Self::Recorded => "recorded",
+            Self::Version => "version",
         }
     }
 }

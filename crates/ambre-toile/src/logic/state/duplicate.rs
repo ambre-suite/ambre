@@ -47,6 +47,7 @@ impl Rules for Copied<'_> {
     fn container(&self, at: Slot<'_>, _: &Container) -> Travels {
         let left = [
             FoundationRoot::Peers.as_str(),
+            FoundationRoot::Versions.as_str(),
             Root::Comments.as_str(),
             Root::Reactions.as_str(),
         ];

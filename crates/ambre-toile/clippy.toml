@@ -7,10 +7,19 @@ disallowed-types = [
     { path = "std::collections::HashSet", reason = "use ambre_core::hash::HashSet: a peer chooses the element ids (TOILE-293)" },
 ]
 
+# A version of a document is a point of its history (`ambre-spec-versions.md`),
+# so nothing cuts the history of one (`VERSION-002`). A Murmure channel keeps no
+# version, and names its cut under an `expect`. So does the module that reads
+# one version into a state of its own.
+#
 # A key an input method took is no key of the page. `ambre_chrome::typed_key`
 # checks it, so nothing else reads the raw name (`CHROME-711`). The path is
 # unknown to a crate with no browser.
 disallowed-methods = [
+    { path = "loro::ExportMode::shallow_snapshot", reason = "a version needs the whole history of its document (VERSION-002)", allow-invalid = true },
+    { path = "loro::ExportMode::state_only", reason = "a version needs the whole history of its document (VERSION-002)", allow-invalid = true },
+    { path = "loro::ExportMode::ShallowSnapshot", reason = "a version needs the whole history of its document (VERSION-002)", allow-invalid = true },
+    { path = "loro::ExportMode::StateOnly", reason = "a version needs the whole history of its document (VERSION-002)", allow-invalid = true },
     { path = "web_sys::KeyboardEvent::key", reason = "use ambre_chrome::typed_key: an input method may own the key (CHROME-711)", allow-invalid = true },
 ]
 

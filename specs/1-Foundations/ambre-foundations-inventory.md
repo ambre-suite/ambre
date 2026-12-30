@@ -43,6 +43,7 @@
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 21 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 32 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 86 |  |
+| `versions` | A member finds what a document showed last week, reads it, and brings it back. | implemented | 23 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 20 |  |
@@ -71,4 +72,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 30 implemented, 22 partial, 3 design-only. 3137 contract rows, 19 loose.**
+**56 features: 31 implemented, 22 partial, 3 design-only. 3160 contract rows, 19 loose.**

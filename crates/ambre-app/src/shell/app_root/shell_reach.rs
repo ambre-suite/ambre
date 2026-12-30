@@ -43,6 +43,8 @@ pub(super) struct ShellReach {
     pub(super) settings_open: RwSignal<ambre_chrome::Openness>,
     /// Opens the home, as All documents of the Ambre menu does.
     pub(super) home: Callback<()>,
+    /// Opens the version history, as the entry of the Ambre menu does.
+    pub(super) versions: Callback<()>,
 }
 
 /// The sink of the rows of the shell in the palette: each row acts as the
@@ -56,12 +58,14 @@ pub(super) fn shell_row_sink(reach: ShellReach) -> Callback<ambre_chrome::ShellR
         toasts,
         settings_open,
         home,
+        versions,
     } = reach;
     let theme_ctl = StoredValue::new_local(theme_ctl);
     let to_logic = StoredValue::new_local(to_logic);
     Callback::new(move |row| match row {
         ShellRow::ShowPanel => ambre_chrome::show_panel(),
         ShellRow::BackToHome => home.run(()),
+        ShellRow::VersionHistory => versions.run(()),
         ShellRow::DarkTheme => theme_ctl.with_value(|ctl| {
             to_logic.with_value(|outbox| toggle_theme(ctl, theme_sig, outbox, toasts));
         }),

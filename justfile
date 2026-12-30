@@ -60,6 +60,7 @@ lint-wasm:
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-convert --features boards --lib
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-convert --features spell_en --lib
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-convert --features spell_fr --lib
+    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-convert --features versions --lib
     # The PowerPoint codec, which the converter module will link: no line above
     # turns its `codec` feature on for wasm.
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-pptx --features codec --lib
@@ -562,8 +563,9 @@ test-wasm:
     {{wasm_threaded_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-logic
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-app
     # The converter loader, on modules written by hand (`ARCH-079`), and on
-    # the built boards module, which reads the Miro fixture (`ARCH-133`).
-    python3 scripts/converter_build.py boards
+    # the built boards module, which reads the Miro fixture (`ARCH-133`), and
+    # the built versions module, which reads an earlier state (`VERSION-005`).
+    python3 scripts/converter_build.py boards versions
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-convert --features loader --lib
 
     just walk-branch

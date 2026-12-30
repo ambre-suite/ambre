@@ -51,6 +51,10 @@ pub(crate) struct Touched {
     /// write of a key that puts a root in or out of the flow or marks it
     /// grown. Erased text is read from the moves instead. It starts set.
     reshaped: Arc<AtomicBool>,
+    /// Every block written in the place of a gone one, since the document
+    /// opened (`PROSE-201`). It is never drained: a block that shows again may
+    /// stand beside another of the same identity.
+    replaced: Seen,
     /// Held so the subscription lives as long as the document state.
     _subscription: Subscription,
 }
@@ -76,6 +80,8 @@ impl Touched {
         let flag = Arc::clone(&structural);
         let reshaped = Arc::new(AtomicBool::new(true));
         let shape = Arc::clone(&reshaped);
+        let replaced: Seen = Arc::default();
+        let stands_for = Arc::clone(&replaced);
         let subscription = document.subscribe_root(Arc::new(move |event: DiffEvent<'_>| {
             let mut blocks = sink.lock().unwrap_or_else(PoisonError::into_inner);
             let mut text = moves.lock().unwrap_or_else(PoisonError::into_inner);
@@ -84,6 +90,14 @@ impl Touched {
                 record(change, &mut text);
                 if !plain_text(change) {
                     flag.store(true, Ordering::Relaxed);
+                }
+                if let Diff::Map(map) = &change.diff
+                    && map
+                        .updated
+                        .contains_key(document::NodeKey::Replaces.as_str())
+                {
+                    let mut replaced = stands_for.lock().unwrap_or_else(PoisonError::into_inner);
+                    replaced.extend(node_under(change));
                 }
                 if reshapes(change) {
                     shape.store(true, Ordering::Relaxed);
@@ -95,6 +109,7 @@ impl Touched {
             moved,
             structural,
             reshaped,
+            replaced,
             _subscription: subscription,
         }
     }
@@ -146,6 +161,13 @@ impl Touched {
         self.reshaped.swap(false, Ordering::Relaxed)
     }
 
+    /// The blocks written in the place of a gone one, as far as this session
+    /// saw them written.
+    pub(crate) fn replaced(&self) -> Vec<TreeID> {
+        let replaced = self.replaced.lock().unwrap_or_else(PoisonError::into_inner);
+        replaced.iter().copied().collect()
+    }
+
     /// The blocks whose body lost characters since the moves were last
     /// taken, whatever else changed.
     pub(crate) fn shrunk(&self) -> Vec<TreeID> {
@@ -170,6 +192,7 @@ fn reshapes(change: &ContainerDiff<'_>) -> bool {
             document::NodeKey::Note,
             document::NodeKey::Hidden,
             document::NodeKey::Regrown,
+            document::NodeKey::Replaces,
             document::NodeKey::Type,
         ]
         .iter()
@@ -250,10 +273,7 @@ fn record(change: &ContainerDiff<'_>, moves: &mut TextMoves) {
         // Deleting a block hides it: its node map gains the marker. An undo
         // that shows it again takes the marker off.
         Diff::Map(map) if map.updated.contains_key(document::NodeKey::Hidden.as_str()) => {
-            let owner = change.path.iter().rev().find_map(|(_, index)| match index {
-                Index::Node(id) => Some(*id),
-                _ => None,
-            });
+            let owner = node_under(change);
             let shown = map.updated.get(document::NodeKey::Hidden.as_str());
             if matches!(shown, Some(None)) {
                 moves.shown.extend(owner);
@@ -263,6 +283,14 @@ fn record(change: &ContainerDiff<'_>, moves: &mut TextMoves) {
         }
         _ => {}
     }
+}
+
+/// The node whose map one container change sits under.
+fn node_under(change: &ContainerDiff<'_>) -> Option<TreeID> {
+    change.path.iter().rev().find_map(|(_, index)| match index {
+        Index::Node(id) => Some(*id),
+        _ => None,
+    })
 }
 
 /// The block one container change belongs to. A body text names it in its
@@ -293,11 +321,7 @@ fn note(change: &ContainerDiff<'_>, blocks: &mut HashSet<TreeID>) {
         }
         return;
     }
-    let owner = change.path.iter().rev().find_map(|(_, index)| match index {
-        Index::Node(id) => Some(*id),
-        _ => None,
-    });
-    if let Some(id) = owner {
+    if let Some(id) = node_under(change) {
         blocks.insert(id);
     }
 }

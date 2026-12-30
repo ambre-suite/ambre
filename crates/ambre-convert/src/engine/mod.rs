@@ -43,6 +43,9 @@ mod spell;
 /// The reader of an SVG file into its drawing.
 #[cfg(feature = "images")]
 mod svg;
+/// The reader of an earlier version of a document.
+#[cfg(feature = "versions")]
+mod version;
 /// The WebP decoder.
 #[cfg(feature = "images")]
 mod webp;

@@ -104,6 +104,8 @@ mod shapes;
 mod sharp;
 /// Adding a slide to the show.
 mod slides;
+/// The versions a board keeps: how one opens, and how one comes back.
+mod versions;
 
 pub use clip_pictures::BoardCopy;
 #[cfg(any(test, feature = "fixtures"))]

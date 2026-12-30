@@ -97,6 +97,8 @@ pub(crate) fn PeopleDialog(
     on_close: Callback<()>,
     /// Asks to leave the document, which has a dialog of its own.
     on_leave: Callback<()>,
+    /// Copies the document, with none of its older versions (`DUP-002`).
+    on_copy: Callback<()>,
     send: Callback<LogicCommand, SendOutcome>,
 ) -> impl IntoView {
     let tell = Callback::new(move |msg: Msg| {
@@ -145,6 +147,23 @@ pub(crate) fn PeopleDialog(
             <div class="ambre-share-panel">
                 <h2>{heading}</h2>
                 <InviteForm people=people bare=bare tell=tell />
+                <Show when=move || {
+                    matches!(place.get(), Some(Place::Document(_))) && people.with(|s| !s.grants().is_empty())
+                }>
+                    <div class="ambre-share-versions">
+                        <span>{tr!("A new member can also read the older versions of this document.")}</span>
+                        <button
+                            r#type="button"
+                            class="ambre-share-copy"
+                            on:click=move |_| {
+                                open.set(Openness::Closed);
+                                on_copy.run(());
+                            }
+                        >
+                            {tr!("Make a copy without them")}
+                        </button>
+                    </div>
+                </Show>
                 <ShareInviteLink link=link current_doc=shared />
                 <People people=people tell=tell on_leave=on_leave />
                 {move || people.with(|s| s.trouble().and_then(|t| trouble_words(s, t))).map(|words| view! {

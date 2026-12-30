@@ -336,19 +336,31 @@ impl ProseState {
     /// The shared body of the two constructors, over a `LoroDoc` the caller has
     /// already configured.
     fn from_doc(doc: LoroDoc, ids: ids::IdSource) -> Option<Self> {
+        Self::filled(doc, ids, |doc| {
+            let peer = doc.peer_id();
+            // Every peer writes the scaffolding as one shared identity, so
+            // every copy is one change, the root paragraph included. Under the
+            // document's own identity, a reader that has sent nothing would
+            // import each change against the whole history (`PROSE-129`).
+            doc.set_peer_id(scaffold_identity()?.get()).ok()?;
+            write_scaffold(doc)?;
+            doc.commit();
+            doc.set_peer_id(peer).ok()
+        })
+    }
+
+    /// The state over `doc`, once `fill` gave it its first content.
+    pub(super) fn filled(
+        doc: LoroDoc,
+        ids: ids::IdSource,
+        fill: impl FnOnce(&LoroDoc) -> Option<()>,
+    ) -> Option<Self> {
         Self::prepare(&doc);
         // Before the scaffolding: the set notes every root from the first
         // commit on (`PROSE-142`).
         let roots = Roots::watch(&doc);
         let peer = doc.peer_id();
-        // Every peer writes the scaffolding as one shared identity, so every
-        // copy is one change, the root paragraph included. Under the
-        // document's own identity, a reader that has sent nothing would import
-        // each change against the whole history (`PROSE-129`).
-        doc.set_peer_id(scaffold_identity()?.get()).ok()?;
-        write_scaffold(&doc)?;
-        doc.commit();
-        doc.set_peer_id(peer).ok()?;
+        fill(&doc)?;
         // The history opens after the scaffolding commit: seeding a document
         // is not a user edit and must not sit on the stack. Neither is loading
         // one. A full-state read drops the paragraph this peer grew on

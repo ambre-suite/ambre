@@ -32,6 +32,10 @@ impl LogicState {
     /// shown, which is never saved (`AUTHOR-027`). It closes the way it did
     /// before residency: Sync drops it whole, and the next open fetches it.
     pub(crate) fn evict(&mut self, document_id: Id<Document>) {
+        if self.is_version(document_id) {
+            return self.forget_version(document_id);
+        }
+        self.drop_version(document_id);
         // A running import lands whole first, so the save never holds half of
         // it (`ARCH-031`).
         self.settle_import(document_id);

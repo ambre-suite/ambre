@@ -73,6 +73,11 @@ pub(super) struct LiveDoc {
     /// The collaborators the view last heard of (`CHROME-264`), so an
     /// unchanged set is not sent again.
     pub(super) peers_told: Vec<Id<User>>,
+    /// The document this one is an old version of. It then belongs to this
+    /// thread alone, and no path sends or saves it (`VERSION-007`).
+    pub(super) version_of: Option<Id<Document>>,
+    /// What the page shows of the versions of this document.
+    pub(super) versions: versions::Versions,
 }
 
 ambre_core::define_flag! {
@@ -135,6 +140,8 @@ impl LiveDoc {
             sending: ambre_bus::Sending::default(),
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),
+            version_of: None,
+            versions: versions::Versions::default(),
         }
     }
 

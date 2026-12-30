@@ -318,6 +318,8 @@ pub(crate) fn FileRows(
     booted: DocType,
     /// Copies the open document, and the state that says whether it can.
     duplicate: Option<(Callback<()>, Signal<crate::ChromeStatus>)>,
+    /// Opens the version history of the document.
+    versions: Option<Callback<()>>,
 ) -> impl IntoView {
     // Each opening of the menu draws these rows again, so each submenu
     // starts closed, but for the Export submenu the palette asked for
@@ -432,7 +434,7 @@ pub(crate) fn FileRows(
             None => unavailable(icondata::LuPrinter, words!("Print"), StaticKey::new("ambre-menu-print"), Some(PRINT_CHORD)).into_any(),
         }}
         {view_rows(menu, booted, on_command)}
-        {unavailable(icondata::LuHistory, words!("Version history"), StaticKey::new("ambre-menu-history"), None)}
+        {versions.map(super::version_history::menu_entry)}
         <ambre_chrome::WriterOnly>
             <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
                 <Icon icon=icondata::LuPencilLine />

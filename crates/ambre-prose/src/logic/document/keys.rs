@@ -139,6 +139,11 @@ ambre_core::crdt_names! {
         /// removes the key, and the block comes back under its own `TreeID`
         /// with its body (`PROSE-120`).
         Hidden = "gn",
+        /// The identity of the block this one was written in the place of, as
+        /// the string Loro prints a `TreeID` (`PROSE-201`). A restore writes it
+        /// on a block it makes for one that is gone for good. Two members who
+        /// restore one block so make two, and every reader keeps one.
+        Replaces = "rp",
         /// The band marker, `true` on a block that holds a header or a
         /// footer. Such a block is a root of the block tree kept out of the
         /// body flow (`PROSE-006`).

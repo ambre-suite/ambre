@@ -128,7 +128,7 @@ pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, ItemRow, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
-    SectionHead, show_panel, show_section,
+    SectionHead, on_panel_asked, show_panel, show_section,
 };
 pub use controls::{
     ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,
@@ -136,7 +136,7 @@ pub use controls::{
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use creation_menu::CreationMenu;
-pub use day::{day_of, moment_of};
+pub use day::{day_of, day_title, hour_of, moment_of};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{ConfirmDialog, Dialog, Dismissal, ModalHold};
 pub use find::{

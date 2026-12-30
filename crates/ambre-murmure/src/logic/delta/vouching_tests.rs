@@ -285,6 +285,10 @@ fn a_kept_delta_left_out_is_a_mismatch_under_its_number_alone() {
 
 /// `MURMURE-950`: a final snapshot holds no history, so nothing says who
 /// wrote what in it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a sealed segment of Murmure keeps no history"
+)]
 #[test]
 fn a_snapshot_with_no_history_stays_unchecked() {
     let (alice, _, kept) = talk();

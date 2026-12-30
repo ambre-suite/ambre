@@ -12,8 +12,8 @@
 use std::path::PathBuf;
 
 /// The name of each converter family, as its module file carries it.
-const FAMILIES: [&str; 8] = [
-    "tables", "pdf", "markup", "images", "office", "boards", "spell_en", "spell_fr",
+const FAMILIES: [&str; 9] = [
+    "tables", "pdf", "markup", "images", "office", "boards", "spell_en", "spell_fr", "versions",
 ];
 
 fn main() {

@@ -486,6 +486,9 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             format!("styled {:?}", document::style_of(&tree, &id)?.as_str())
         }
         document::NodeKey::Hidden => format!("hidden {}", document::is_hidden(&tree, &id)),
+        document::NodeKey::Replaces => {
+            format!("stands for {:?}", document::replaced(&tree, id))
+        }
         document::NodeKey::Regrown => format!(
             "counted among the grown empty roots {}",
             document::grown_empty_roots(document, &tree).contains(&id)

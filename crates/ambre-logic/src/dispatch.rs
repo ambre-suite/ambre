@@ -493,6 +493,10 @@ impl LogicState {
                     self.tell_view(document_id, UiEvent::Viewport { document_id, event });
                 }
             }
+            LogicCommand::Versions {
+                document_id,
+                command,
+            } => self.version_command(document_id, command),
             LogicCommand::OpenChannel { channel_id } => self.route(|m| m.open_channel(channel_id)),
             LogicCommand::CloseChannel { channel_id } => {
                 self.route(|m| m.close_channel(channel_id))

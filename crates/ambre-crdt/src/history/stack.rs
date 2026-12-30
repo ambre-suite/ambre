@@ -188,4 +188,8 @@ impl History {
 
 /// The origins of a local commit no application records: the registry entry
 /// (`AUTHOR-009`) and the replay of a step.
-pub(super) const UNRECORDED: [CommitOrigin; 2] = [CommitOrigin::Peers, CommitOrigin::Recorded];
+pub(super) const UNRECORDED: [CommitOrigin; 3] = [
+    CommitOrigin::Peers,
+    CommitOrigin::Recorded,
+    CommitOrigin::Version,
+];

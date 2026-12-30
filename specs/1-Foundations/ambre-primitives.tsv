@@ -4637,7 +4637,6 @@ ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::w
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportWriter.styles_written | field | bool	local	whether the last slice wrote the styles, so a take-back removes them
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportWriter.notes_written | field | bool	local	whether the last slice wrote the notes, so a take-back removes them
 ambre-sync | src/converter.rs | crate::converter | digest_hex() | ret | Option<&'static str>	foreign-api	the hex digest the build script wrote, which FixedBytes::from_hex parses
-ambre-sync | build.rs | crate | FAMILIES | const | [&str;8]	generic	the name of each ConverterFamily as its digest file spells it
 ambre-pptx | src/error.rs | crate::error | PptxError::Xml.0 | field | String	free-text	foreign error message
 ambre-pptx | src/model.rs | crate::model | Connector.name | field | String	free-text	the name PowerPoint lists a connector under in its selection pane
 ambre-pptx | src/model.rs | crate::model | Picture.name | field | String	free-text	the name PowerPoint lists a picture under in its selection pane
@@ -8306,3 +8305,57 @@ ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Missed::words() | r
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Missed::words(hour) | param | &str	free-text	the hour of a missed call, formatted for the line that shows it
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | ring_words() | ret | (String,Option<&'static str>)	free-text	the words of the alert of a call, translated
 ambre-murmure | src/ui/composer/keys.rs | crate::ui::composer::keys | Composer::holds_back() | ret | bool	generic	predicate result: whether a send or a pick waits for the next paint
+ambre-app | src/shell/version_desk.rs | crate::shell::version_desk | CommandPath::hides() | ret | bool	generic	predicate result: whether nothing shows the document now
+ambre-app | src/shell/version_history.rs | crate::shell::version_history | History::writes() | ret | bool	generic	predicate result: whether the user may write the document
+ambre-app | src/shell/version_history.rs | crate::shell::version_history | Line::Day.0 | field | String	free-text	a line of the version history, translated
+ambre-app | src/shell/version_history.rs | crate::shell::version_history | failure() | ret | &'static str	free-text	a line of the version history, translated
+ambre-app | src/shell/version_history.rs | crate::shell::version_history | focus_in(selector) | param | String	foreign-api	a CSS selector, as querySelector takes it
+ambre-app | src/shell/version_history.rs | crate::shell::version_history | label() | ret | String	free-text	a line of the version history, translated
+ambre-app | src/shell/version_history.rs | crate::shell::version_history | none() | ret | &'static str	free-text	a line of the version history, translated
+ambre-app | src/version_history_form_state.rs | crate::version_history_form_state | Msg::Typed.0 | field | String	free-text	the name of a version as it is typed, before its rule checks it
+ambre-app | src/version_history_form_state.rs | crate::version_history_form_state | State.typed | field | String	free-text	the name of a version as it is typed, before its rule checks it
+ambre-app | src/version_history_form_state.rs | crate::version_history_form_state | State::asks_restore() | ret | bool	generic	predicate result: whether the question before a restore stands
+ambre-app | src/version_history_form_state.rs | crate::version_history_form_state | State::typed() | ret | &str	free-text	the name of a version as it is typed, before its rule checks it
+ambre-chrome | src/day.rs | crate::day | day_title() | ret | String	free-text	a day or an hour, formatted by the browser for the reader
+ambre-chrome | src/day.rs | crate::day | hour_of() | ret | String	free-text	a day or an hour, formatted by the browser for the reader
+ambre-core | src/doc_version.rs | crate::doc_version | <DocVersionName as Rule>::admit() | ret | Result<String,InvalidDocVersionName>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-core | src/doc_version.rs | crate::doc_version | <DocVersionName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-core | src/doc_version.rs | crate::doc_version | DOC_VERSION_NAME_MAX_CHARS | const | usize	generic	name cap and its rule
+ambre-core | src/doc_version.rs | crate::doc_version | DocVersionKind::code() | ret | i64	newtype-inner	closed-set enum codec
+ambre-core | src/doc_version.rs | crate::doc_version | DocVersionKind::from_code(code) | param | i64	newtype-inner	closed-set enum codec
+ambre-core | src/doc_version.rs | crate::doc_version | cut_doc_version_name_to_fit(text) | param | &str	free-text	the name a peer wrote, before it is cut to its rule
+ambre-crdt | src/rewind.rs | crate::rewind | DIFF_LIMIT_MS | const | f64	foreign-api	the time limit of a text diff, in the milliseconds Loro takes
+ambre-crdt | src/rewind.rs | crate::rewind | Marks | alias | Vec<(String,LoroValue)>	foreign-api	the marks of a run, name and value, as Loro hands them
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::child(key) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::child(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::fill(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::goes() | ret | bool	generic	predicate result: whether an entry travels
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::goes(key) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::goes(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::is_hidden() | ret | bool	generic	predicate result: whether the walk is under an entry a reader does not see
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::list(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::map(apart) | param | &[&str]	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::map(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::meta(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::order(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | Walk<'_>::text(root) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | longest_growing() | ret | Vec<bool>	local	the places of an order, inside the one search of the longest run
+ambre-crdt | src/rewind.rs | crate::rewind | longest_growing(spots) | param | &[Option<usize>]	local	the places of an order, inside the one search of the longest run
+ambre-crdt | src/rewind.rs | crate::rewind | mark_of(key) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | mark_of(marks) | param | &'m Marks	foreign-api	the marks of a run, name and value, as Loro hands them
+ambre-crdt | src/rewind.rs | crate::rewind | node_of(name) | param | &str	foreign-api	the text of a node identity, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | replaced(key) | param | &str	foreign-api	the name of a root or the key of an entry, as Loro spells it
+ambre-crdt | src/rewind.rs | crate::rewind | runs() | ret | Vec<(usize,Marks)>	foreign-api	the length and the marks of each run, as Loro hands a delta
+ambre-crdt | src/rewind.rs | crate::rewind | stands() | ret | bool	generic	predicate result: whether a value is already the one to write
+ambre-crdt | src/versions.rs | crate::versions | <VersionKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	foreign-api	the stored key of an entry, as Loro spells it
+ambre-crdt | src/versions.rs | crate::versions | is_whole() | ret | bool	generic	predicate result: whether an entry holds each field of a version
+ambre-crdt | src/versions.rs | crate::versions | number() | ret | Option<i64>	foreign-api	an integer Loro stores, around its parse
+ambre-logic | src/versions.rs | crate::versions | LastRestore.written | field | i32	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-logic | src/versions.rs | crate::versions | LiveDoc::own_end() | ret | i32	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-logic | src/versions.rs | crate::versions | LogicState::is_version() | ret | bool	generic	predicate result: whether an identity is an open version
+ambre-logic | src/versions.rs | crate::versions | LogicState::marks() | ret | bool	generic	predicate result: whether this session may write in the list now
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | replaced_blocks_v12() | ret | Result<(),String>	generic	the error of a migration step, as SchemaMigration declares it
+ambre-prose | src/logic/duplicate.rs | crate::logic::duplicate | reference(text) | param | &str	foreign-api	the stored form of a cross reference, around its decode
+ambre-prose | src/logic/versions.rs | crate::logic::versions | Restored.comments | field | HashSet<String>	foreign-api	the mark key of each comment, as Loro spells it
+ambre-prose | src/logic/versions.rs | crate::logic::versions | Restored::is_comment() | ret | bool	generic	predicate result: whether a mark is the one of a comment
+ambre-sync | build.rs | crate | FAMILIES | const | [&str;9]	generic	the name of each ConverterFamily as its digest file spells it

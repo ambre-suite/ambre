@@ -176,6 +176,8 @@ mod validation_form;
 mod validation_gate;
 /// The data validations of a sheet, and the warning on a remote write.
 mod validations;
+/// The versions a workbook keeps: how one opens, and how one comes back.
+mod versions;
 /// The cells a window shows.
 mod window;
 /// The Excel import.

@@ -155,6 +155,8 @@ pub(super) struct LogicState {
     pub(super) owed: HashMap<Id<Document>, Owed>,
     /// The clock the send window reads (`SYNC-193`).
     pub(super) clock: SendClock,
+    /// The clock that dates a version (`VERSION-003`).
+    pub(super) wall: versions::WallClock,
     /// The documents that left memory when their view closed, each with the
     /// horizon its local copy holds. Sync keeps a light subscription for each
     /// (`RESID-004`), and a reopen resumes after the horizon (`RESID-010`).
@@ -269,6 +271,7 @@ impl LogicState {
             offload: converter_thread::Offload::default(),
             owed: HashMap::new(),
             clock: SendClock::Unread,
+            wall: versions::WallClock::Unread,
             evicted: HashMap::new(),
             reopening: HashSet::new(),
             store_full: HashSet::new(),

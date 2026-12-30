@@ -109,6 +109,9 @@ pub enum ShellRow {
     ShowPanel,
     /// Opens the home, as All documents of the Ambre menu does.
     BackToHome,
+    /// Opens the version history of the document, as the entry of the Ambre
+    /// menu does.
+    VersionHistory,
     /// Switches the theme, as Theme of the avatar menu does.
     DarkTheme,
     /// Opens the settings dialog.
@@ -118,10 +121,11 @@ pub enum ShellRow {
 }
 
 impl ShellRow {
-    /// The five rows, in the order of the shared chrome mockup.
-    pub const ALL: [Self; 5] = [
+    /// The rows, in the order of the shared chrome mockup.
+    pub const ALL: [Self; 6] = [
         Self::ShowPanel,
         Self::BackToHome,
+        Self::VersionHistory,
         Self::DarkTheme,
         Self::Settings,
         Self::SignOut,
@@ -134,6 +138,7 @@ impl ShellRow {
             Self::BackToHome => {
                 ambre_commands::words!("Back to home")
             }
+            Self::VersionHistory => ambre_commands::words!("Version history"),
             Self::DarkTheme => ambre_commands::words!("Dark theme"),
             Self::Settings => ambre_commands::words!("Settings"),
             Self::SignOut => ambre_commands::words!("Sign out"),
@@ -144,7 +149,7 @@ impl ShellRow {
     pub fn home(self) -> Home {
         match self {
             Self::ShowPanel => Home::StatusBar,
-            Self::BackToHome => Home::AmbreMenu,
+            Self::BackToHome | Self::VersionHistory => Home::AmbreMenu,
             Self::DarkTheme | Self::Settings | Self::SignOut => Home::AvatarMenu,
         }
     }
@@ -154,7 +159,7 @@ impl ShellRow {
         match self {
             Self::ShowPanel => shared::PANEL_TOGGLE_CHORDS.first().copied(),
             Self::Settings => Some(shared::SETTINGS_CHORD),
-            Self::BackToHome | Self::DarkTheme | Self::SignOut => None,
+            Self::BackToHome | Self::VersionHistory | Self::DarkTheme | Self::SignOut => None,
         }
     }
 
@@ -163,6 +168,7 @@ impl ShellRow {
         match self {
             Self::ShowPanel => icondata::LuPanelRight,
             Self::BackToHome => icondata::LuHouse,
+            Self::VersionHistory => icondata::LuHistory,
             Self::DarkTheme => icondata::LuMoon,
             Self::Settings => icondata::LuSlidersVertical,
             Self::SignOut => icondata::LuLogOut,

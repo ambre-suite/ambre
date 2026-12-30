@@ -2,7 +2,7 @@
 //! and direction.
 
 use ambre_client_core::FileBytes;
-use ambre_core::{ConverterFamily, Payload};
+use ambre_core::{ConverterFamily, FrontierBytes, Payload, SnapshotBytes};
 use ambre_draw::list::PrintDocument;
 use ambre_prose_form::FormBytes;
 use serde::{Deserialize, Serialize};
@@ -162,6 +162,14 @@ pub enum Conversion {
     /// Suggest at most five corrections of one word (`prose-spell-check`).
     /// Answered by [`Converted::Suggestions`](crate::Converted::Suggestions).
     SuggestSpelling(spelling::SpellSuggest),
+    /// Read a document as it was at an earlier version
+    /// (`ambre-spec-versions.md section 3`). The converter thread runs it,
+    /// never the Logic thread. Answered by
+    /// [`Converted::Version`](crate::Converted::Version).
+    ReadVersion {
+        snapshot: Payload<SnapshotBytes>,
+        frontier: Payload<FrontierBytes>,
+    },
 }
 
 /// The longest edge a PNG export rasterizes. Past it, the caller scales the
@@ -210,6 +218,7 @@ impl Conversion {
             | Self::ReadOdp { .. } => ConverterFamily::Office,
             Self::CheckSpelling(check) => check.dictionary.family(),
             Self::SuggestSpelling(suggest) => suggest.dictionary.family(),
+            Self::ReadVersion { .. } => ConverterFamily::Versions,
         }
     }
 }

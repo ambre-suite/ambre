@@ -319,6 +319,12 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         id: crate::Seq<crate::Request>,
         outcome: Result<Id<Document>, DuplicateFailure>,
     },
+
+    /// What the versions of `document_id` answer (`ambre-spec-versions.md`).
+    Versions {
+        document_id: Id<Document>,
+        event: crate::VersionAnswer,
+    },
 }
 
 /// Why a copy failed. The view makes its words.
@@ -541,6 +547,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             },
             Self::CreateFailed { doc_type } => UiEvent::CreateFailed { doc_type },
             Self::Duplicated { id, outcome } => UiEvent::Duplicated { id, outcome },
+            Self::Versions { document_id, event } => UiEvent::Versions { document_id, event },
         })
     }
 

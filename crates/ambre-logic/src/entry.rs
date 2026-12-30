@@ -131,6 +131,7 @@ pub fn run(
     let mut state = LogicState::new(to_ui, to_sync, to_persist);
     state.offload = converter_thread::Offload::started(converter);
     state.clock = SendClock::Live;
+    state.wall = crate::versions::WallClock::Live;
 
     loop {
         // A board still importing brings the loop back without a message: the

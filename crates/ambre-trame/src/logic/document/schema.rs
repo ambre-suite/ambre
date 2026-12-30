@@ -611,10 +611,25 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
 ///
 /// # Errors
 /// * [`SchemaError::PayloadRejected`] when the CRDT engine will not read the
-///   bytes.
+///   bytes, or when they lost the start of the history (`VERSION-002`).
 /// * [`SchemaError::DocumentTooNew`] when a newer client wrote the workbook.
 /// * A migration variant when the chain cannot carry an older workbook.
 pub fn gate(
+    payload: &Payload<SnapshotBytes>,
+) -> Result<Cow<'_, Payload<SnapshotBytes>>, SchemaError> {
+    if !ambre_crdt::versions::is_whole(payload) {
+        tracing::warn!("[Trame] a snapshot with a cut history is refused");
+        return Err(SchemaError::PayloadRejected);
+    }
+    gate_version(payload)
+}
+
+/// [`gate`] for the state of an earlier version, which carries no history and
+/// lands in a document of its own (`VERSION-007`).
+///
+/// # Errors
+/// Those of [`gate`].
+pub fn gate_version(
     payload: &Payload<SnapshotBytes>,
 ) -> Result<Cow<'_, Payload<SnapshotBytes>>, SchemaError> {
     gate_through(MIGRATIONS, SCHEMA_VERSION, payload)

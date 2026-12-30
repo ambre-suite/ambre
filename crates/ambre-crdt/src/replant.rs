@@ -30,10 +30,15 @@ impl Moved {
         self.0.get(node).copied()
     }
 
+    /// Note that `node` of the source stands as `there` in the target.
+    pub(crate) fn note(&mut self, node: TreeID, there: TreeID) {
+        self.0.insert(node, there);
+    }
+
     /// The key or the root name `text`, with the identifier it spells moved.
     /// One that spells no identifier stays as it is. One that names a node
     /// left behind has no target, and answers `None`.
-    fn name(&self, text: &str) -> Option<String> {
+    pub(crate) fn name(&self, text: &str) -> Option<String> {
         if self.0.is_empty() {
             return Some(text.to_owned());
         }
@@ -102,6 +107,12 @@ pub trait Rules {
 
     /// Whether the container under `at` travels.
     fn container(&self, at: Slot<'_>, child: &Container) -> Travels;
+
+    /// Whether a mark that [`value`](Self::value) leaves out is still written
+    /// on characters a walk back to an earlier version writes anew.
+    fn comes_back(&self, _at: Slot<'_>) -> Travels {
+        Travels::Stays
+    }
 }
 
 ambre_core::define_flag! {
@@ -226,7 +237,7 @@ fn texts_under(doc: &LoroDoc, key: &str) -> Vec<String> {
 
 /// The root containers of `doc`, by name. A mergeable child counts as a root
 /// for Loro, and its parent writes it.
-fn roots_of(doc: &LoroDoc) -> Vec<(String, Container)> {
+pub(crate) fn roots_of(doc: &LoroDoc) -> Vec<(String, Container)> {
     let LoroValue::Map(roots) = doc.get_value() else {
         return Vec::new();
     };
@@ -242,7 +253,7 @@ fn roots_of(doc: &LoroDoc) -> Vec<(String, Container)> {
 }
 
 /// `names` in one order, so one source writes one run of operations.
-fn sorted(names: impl Iterator<Item = impl ToString>) -> Vec<String> {
+pub(crate) fn sorted(names: impl Iterator<Item = impl ToString>) -> Vec<String> {
     let mut names: Vec<String> = names.map(|name| name.to_string()).collect();
     names.sort_unstable();
     names
@@ -425,7 +436,7 @@ impl Walk<'_> {
 }
 
 /// The items of a list, movable or not.
-fn items(list: &Container) -> Vec<ValueOrContainer> {
+pub(crate) fn items(list: &Container) -> Vec<ValueOrContainer> {
     let mut items = Vec::new();
     let mut note = |item| items.push(item);
     match list {
@@ -437,13 +448,13 @@ fn items(list: &Container) -> Vec<ValueOrContainer> {
 }
 
 /// What `items` show, at any depth.
-fn deep(items: &[ValueOrContainer]) -> Vec<LoroValue> {
+pub(crate) fn deep(items: &[ValueOrContainer]) -> Vec<LoroValue> {
     items.iter().map(ValueOrContainer::get_deep_value).collect()
 }
 
 /// An empty container of the kind of `child`, which joins the target. A kind
 /// Loro does not know has none.
-fn blank(child: &Container) -> Result<Container, LoroError> {
+pub(crate) fn blank(child: &Container) -> Result<Container, LoroError> {
     match child.get_type() {
         ContainerType::Unknown(_) => Err(unwritable()),
         kind => Ok(Container::new(kind)),

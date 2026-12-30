@@ -31,6 +31,7 @@
 | `trame-sheet-pictures` | A user drops the photograph of a product on an order sheet. | implemented | 11 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 28 |  |
 | `trame-tidy` | A user removes the rows that repeat another one, or splits the texts of a column into several columns. | implemented | 25 |  |
+| `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | implemented | 16 |  |
 | `trame-cell-editing` | A user types into a cell. | partial | 110 |  |
 | `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 49 |  |
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 21 |  |
@@ -45,6 +46,5 @@
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 56 |  |
 | `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | partial | 32 |  |
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
-| `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 16 |  |
 
-**31 features: 16 implemented, 15 partial, 0 design-only. 1095 contract rows, 0 loose.**
+**31 features: 17 implemented, 14 partial, 0 design-only. 1095 contract rows, 0 loose.**

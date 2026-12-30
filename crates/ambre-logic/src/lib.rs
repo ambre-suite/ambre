@@ -31,6 +31,8 @@ pub mod app;
 /// The host tests of Murmure's channels, driven through the dispatch.
 #[cfg(test)]
 mod channels;
+/// How long a job of each converter family may run.
+mod converter_deadline;
 /// The envelopes between the Logic thread and the converter thread.
 mod converter_messages;
 /// The converter thread, a third thread of the Main instance.
@@ -103,6 +105,8 @@ mod test_support;
 /// The host tests of the channels never opened, driven through the dispatch.
 #[cfg(test)]
 mod unopened;
+/// The versions of an open document: their list, an open one, the restore.
+mod versions;
 /// The load bench of a view's queue (`ambre-spec-budgets.md section 6`).
 #[cfg(test)]
 mod view_load;

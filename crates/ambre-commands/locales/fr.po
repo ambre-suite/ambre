@@ -8898,7 +8898,7 @@ msgctxt "emoji"
 msgid "smirking face"
 msgstr "visage avec un sourire en coin"
 
-#: crates/ambre-toile/src/chrome/status.rs crates/ambre-toile/src/chrome/style/sections.rs
+#: crates/ambre-toile/src/chrome/status.rs
 msgid "Snap"
 msgstr "Aimanter"
 
@@ -14236,3 +14236,139 @@ msgid "Replace {count} cell"
 msgid_plural "Replace {count} cells"
 msgstr[0] "Remplacer {count} cellule"
 msgstr[1] "Remplacer {count} cellules"
+
+#: crates/ambre-app/src/shell/version_desk.rs
+msgid "Version saved"
+msgstr "Version enregistrée"
+
+#: crates/ambre-app/src/shell/version_desk.rs
+msgid "Version deleted"
+msgstr "Version supprimée"
+
+#: crates/ambre-app/src/shell/version_desk.rs
+msgid "Version restored"
+msgstr "Version restaurée"
+
+#: crates/ambre-app/src/shell/version_desk.rs
+msgid "The version was not restored. The document is not changed."
+msgstr "La version n'a pas été restaurée. Le document n'est pas modifié."
+
+#: crates/ambre-app/src/shell/version_desk.rs
+msgid "This is an older version. Restore it to go on from it."
+msgstr "Ceci est une ancienne version. Restaurez-la pour repartir de là."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Before the restore"
+msgstr "Avant la restauration"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Automatic version"
+msgstr "Version automatique"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Connect once to open old versions."
+msgstr "Connectez-vous une fois pour ouvrir les anciennes versions."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "This device could not open this version: it lacks the memory. The document is not changed."
+msgstr "Cet appareil n'a pas pu ouvrir cette version : il manque de mémoire. Le document n'est pas modifié."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "This version could not be opened. The document is not changed."
+msgstr "Cette version n'a pas pu être ouverte. Le document n'est pas modifié."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Close the version history"
+msgstr "Fermer l'historique des versions"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Save this version"
+msgstr "Enregistrer cette version"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Named versions only"
+msgstr "Versions nommées seulement"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Current version"
+msgstr "Version actuelle"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Now"
+msgstr "Maintenant"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "No named version yet."
+msgstr "Aucune version nommée pour le moment."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "No version yet. Ambre saves one as you work."
+msgstr "Aucune version pour le moment. Ambre en enregistre une pendant que vous travaillez."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Opening..."
+msgstr "Ouverture..."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "{time}, {author}"
+msgstr "{time}, {author}"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Actions on {version}"
+msgstr "Actions sur {version}"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Name this version"
+msgstr "Nommer cette version"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Make a copy"
+msgstr "Faire une copie"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Delete the version"
+msgstr "Supprimer la version"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Name of the version"
+msgstr "Nom de la version"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Sent to the customer"
+msgstr "Envoyée au client"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Restore this version"
+msgstr "Restaurer cette version"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "{day}, {time}, {author}. Read only."
+msgstr "{day}, {time}, {author}. Lecture seule."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "{day}, {time}. Read only."
+msgstr "{day}, {time}. Lecture seule."
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Back to the document"
+msgstr "Revenir au document"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Restore \"{name}\"?"
+msgstr "Restaurer « {name} » ?"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "Restore the version of {time}?"
+msgstr "Restaurer la version de {time} ?"
+
+#: crates/ambre-app/src/shell/version_history.rs
+msgid "The document goes back to it for everyone. What it shows now stays in the list, so you can come back. Comments stay, except on a paragraph deleted long ago: it comes back without them."
+msgstr "Le document y revient pour tout le monde. Ce qu'il montre maintenant reste dans la liste, pour pouvoir y revenir. Les commentaires restent, sauf sur un paragraphe supprimé depuis longtemps : il revient sans eux."
+
+#: crates/ambre-app/src/shell/people.rs
+msgid "A new member can also read the older versions of this document."
+msgstr "Un nouveau membre peut aussi lire les anciennes versions de ce document."
+
+#: crates/ambre-app/src/shell/people.rs
+msgid "Make a copy without them"
+msgstr "Faire une copie sans elles"

@@ -23,7 +23,7 @@ impl LogicState {
         self.flush_trame_media(document_id);
     }
 
-    pub(super) fn dispatch_toile_outcome(
+    pub(crate) fn dispatch_toile_outcome(
         &mut self,
         document_id: Id<Document>,
         outcome: ambre_toile::ToileOutcome,
@@ -58,6 +58,13 @@ impl LogicState {
         for event in display {
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
+        // An open version belongs to this thread alone (`VERSION-007`).
+        if self.is_version(document_id) {
+            if update.is_some() {
+                tracing::error!("Logic: a version was written, and the write is dropped");
+            }
+            return self.send_requests(document_id, requests);
+        }
         if let Some(payload) = update {
             tracing::debug!(
                 "[Logic] owing SendUpdate doc={document_id} delta_size={}",
@@ -67,7 +74,8 @@ impl LogicState {
             // every operation the command wrote. It is saved in its own pass,
             // and leaves through the send window (`SYNC-192`, `SYNC-196`).
             self.owe_delta(document_id, payload.clone());
-            self.owe_send(document_id, payload);
+            self.owe_send(document_id, payload.clone());
+            self.mark_automatic(document_id, &payload);
         }
         if let Some(payload) = ephemeral {
             self.send_to_sync(SyncCommand::SendEphemeral {
@@ -75,6 +83,11 @@ impl LogicState {
                 payload,
             });
         }
+        self.send_requests(document_id, requests);
+    }
+
+    /// Send what a board asks of the relay and of the converter thread.
+    fn send_requests(&mut self, document_id: Id<Document>, requests: Vec<ToileRequest>) {
         // Lower each Toile-level service request to a `RestCommand`, supplying the
         // owning `document_id` (which the engine does not hold). Record the route
         // as well, so the answering `RestEvent` / `ApiError` is fed back into the

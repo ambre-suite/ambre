@@ -365,11 +365,14 @@ pub enum ConverterFamily {
     SpellEn,
     /// The spell checker and its French dictionary.
     SpellFr,
+    /// The reader of an earlier version of a document
+    /// (`ambre-spec-versions.md section 3`).
+    Versions,
 }
 
 impl ConverterFamily {
     /// Every family, in the order the build writes them.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Tables,
         Self::Pdf,
         Self::Markup,
@@ -378,6 +381,7 @@ impl ConverterFamily {
         Self::Boards,
         Self::SpellEn,
         Self::SpellFr,
+        Self::Versions,
     ];
 
     /// The family's own name: the word its module file and its digest file
@@ -393,6 +397,7 @@ impl ConverterFamily {
             Self::Boards => "boards",
             Self::SpellEn => "spell_en",
             Self::SpellFr => "spell_fr",
+            Self::Versions => "versions",
         }
     }
 }

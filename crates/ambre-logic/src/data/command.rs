@@ -73,7 +73,7 @@ impl LogicState {
         }
         // The page shown now takes this command, and the page rebuilt under the
         // identity takes it again, between the edits it stood between.
-        if doc.identity.is_none() && command.places_edits() {
+        if doc.identity.is_none() && doc.version_of.is_none() && command.places_edits() {
             let _ = doc.hold(command.clone());
         }
         // A command that reads or writes a file runs through the converter

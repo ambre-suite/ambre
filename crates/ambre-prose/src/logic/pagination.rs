@@ -328,6 +328,13 @@ impl ProseState {
         self.handed = None;
     }
 
+    /// The view starts over: it holds no layout of this document, and applied
+    /// no change of its text. The next layout is handed over whole.
+    pub fn view_starts_over(&mut self) {
+        self.catchup = super::catchup::CatchUp::default();
+        self.handed = None;
+    }
+
     /// The whole layout the paginator holds, beyond the window handed over.
     #[cfg(test)]
     pub(crate) fn full_layout(&self) -> Option<&crate::logic::layout::pass::PageLayout> {

@@ -447,6 +447,10 @@ fn a_fold_lease_at_odds_with_this_copy_is_asked_again() {
 /// Bob holds the amendments up to the number the fold names: he folds his
 /// own copy and finds the same. A forged fold is a mismatch, and a copy
 /// holding another number of amendments leaves it unchecked.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a sealed segment of Murmure keeps no history"
+)]
 #[test]
 fn another_member_checks_the_fold_by_folding_its_own_copy() {
     let mut amended = amended();

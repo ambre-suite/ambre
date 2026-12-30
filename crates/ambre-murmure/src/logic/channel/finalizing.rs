@@ -234,6 +234,10 @@ impl ChannelState {
         let doc = self
             .doc(document_id)
             .ok_or(MurmureError::NotHeld(document_id))?;
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "a channel cuts its history on purpose, and keeps no version"
+        )]
         let shallow = Payload::<SnapshotBytes>::new(
             doc.export(ExportMode::shallow_snapshot(&doc.oplog_frontiers()))?,
         );

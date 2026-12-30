@@ -215,6 +215,9 @@ mod trash;
 /// The seal of the local store's rows, asked of the Sync worker.
 #[cfg(target_arch = "wasm32")]
 mod vault;
+/// The version history of a document, as a state.
+#[cfg(any(target_arch = "wasm32", test))]
+mod version_history_form_state;
 
 // The crate's unit tests (pure helpers in `route`/`host`) run under headless
 // Chrome (`just test-wasm`). The recipe sets `WASM_BINDGEN_TEST_ONLY_WEB`, so

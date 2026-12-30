@@ -245,6 +245,7 @@ impl ShellPalette {
                 toasts: Toasts::new(),
                 settings_open,
                 home: Callback::new(move |()| homes.update(|n| *n += 1)),
+                versions: Callback::new(|()| {}),
             });
             view! {
                 <ambre_chrome::ContextPanel
@@ -458,6 +459,7 @@ async fn the_board_menu_starts_the_presentation_after_print() {
                     about_open=RwSignal::new(ambre_chrome::Openness::Closed)
                     file_menu=file_menu(DocType::Toile)
                     booted=DocType::Toile
+                    versions=Some(Callback::new(|()| {}))
                 />
             </leptos_router::components::Router>
         }
@@ -545,6 +547,7 @@ async fn the_header_links_home_and_names_the_open_document() {
     }]);
     let current_doc = RwSignal::new(None);
     let ran = RwSignal::new(None::<StaticKey<Commands>>);
+    let asked = RwSignal::new(0);
     let about_open = RwSignal::new(ambre_chrome::Openness::Closed);
     let page = web_sys::window()
         .and_then(|w| w.document())
@@ -570,6 +573,7 @@ async fn the_header_links_home_and_names_the_open_document() {
                     on_command=Callback::new(move |id| ran.set(Some(id)))
                     about_open=about_open
                     file_menu=file_menu(DocType::Prose)
+                    versions=Some(Callback::new(move |()| asked.update(|n| *n += 1)))
                 />
             </leptos_router::components::Router>
         }
@@ -643,20 +647,15 @@ async fn the_header_links_home_and_names_the_open_document() {
             .all(|e| e.query_selector("svg").ok().flatten().is_some()),
         "an icon per entry"
     );
-    // Version history alone is still to build (`CHROME-305`,
-    // `CHROME-379`).
-    for (k, entry) in entries.iter().enumerate() {
-        assert_eq!(
-            entry.get_attribute("aria-disabled").as_deref() == Some("true"),
-            k == 6,
-            "{}",
-            kinds[k]
-        );
+    // Each command of the page is built (`CHROME-305`).
+    for (entry, kind) in entries.iter().zip(&kinds) {
+        assert!(!entry.has_attribute("aria-disabled"), "{kind}");
     }
 
-    // An entry still to build runs nothing.
+    // Version history shows the versions, and is no command of the page.
     click(".ambre-menu-history");
     leptos::task::tick().await;
+    assert_eq!(asked.get_untracked(), 1);
     assert_eq!(ran.get_untracked(), None);
 
     // Import... runs the one picker of the application.

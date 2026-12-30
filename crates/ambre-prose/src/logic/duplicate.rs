@@ -4,7 +4,7 @@
 //! second one, which no view shows. What ended sessions hid leaves it first,
 //! and so does the review no reader shows.
 
-use ambre_core::crdt::CrdtName as _;
+use ambre_core::crdt::{CrdtName as _, FoundationRoot};
 use ambre_core::id::{Id, Suggestion, User};
 use ambre_core::{ContentHash, Validated};
 use ambre_crdt::authored::Signers;
@@ -46,25 +46,17 @@ impl Rules for Copied<'_> {
         {
             return Some(copy.as_str().into());
         }
-        if at.key == crate::message::mark::MarkRoot::CrossRef.as_str()
-            && let Some((target, kind)) = xref::decode(text)
-        {
-            // A reference to a deleted block keeps its target, and reads as
-            // broken in the copy as it does in the source.
-            // A note keeps its identity in the copy.
-            let target = match target {
-                CrossRefTarget::Block(block) => {
-                    CrossRefTarget::Block(moved.get(&tree_id(block)).map_or(block, block_id))
-                }
-                CrossRefTarget::Note(note) => CrossRefTarget::Note(note),
-            };
-            return Some(xref::encode(target, &kind).as_str().into());
+        if at.key == crate::message::mark::MarkRoot::CrossRef.as_str() {
+            return Some(reference(text, moved).unwrap_or(value));
         }
         Some(value)
     }
 
     fn container(&self, at: Slot<'_>, child: &Container) -> Travels {
-        if at.root == ambre_core::crdt::FoundationRoot::Peers.as_str() {
+        // The versions name the history of the source, and the copy starts its
+        // own (`DUP-002`).
+        let foundation = [FoundationRoot::Peers, FoundationRoot::Versions];
+        if foundation.iter().any(|root| at.root == root.as_str()) {
             return Travels::Stays;
         }
         match child {
@@ -79,6 +71,20 @@ impl Rules for Copied<'_> {
             _ => Travels::Goes,
         }
     }
+}
+
+/// The cross reference `text` holds, aimed at the block that stands for its
+/// target. A reference to a deleted block keeps its target, and reads as
+/// broken on both sides. A note keeps its identity.
+pub(super) fn reference(text: &str, moved: &Moved) -> Option<LoroValue> {
+    let (target, kind) = xref::decode(text)?;
+    let target = match target {
+        CrossRefTarget::Block(block) => {
+            CrossRefTarget::Block(moved.get(&tree_id(block)).map_or(block, block_id))
+        }
+        CrossRefTarget::Note(note) => CrossRefTarget::Note(note),
+    };
+    Some(xref::encode(target, &kind).as_str().into())
 }
 
 impl ProseState {

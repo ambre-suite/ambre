@@ -46,9 +46,10 @@ mod migration;
 /// The shape of a workbook, its frozen copies and its walk.
 mod shape;
 
+pub(in crate::logic) use shape::workbook_of_every_key;
 pub(super) use shape::{
     ANY, canonical_root, declared_keys, declared_sheet_prefixes, key_segment,
-    keys_are_schema_words, section_of, workbook_of_every_key,
+    keys_are_schema_words, section_of,
 };
 
 use shape::STEPS;

@@ -338,6 +338,17 @@ fn the_draft_lays_its_entries_over_the_laid_text_in_order() {
     );
 }
 
+/// `VERSION-005`: a version changes no more, so the view asks for its count as
+/// it opens.
+#[test]
+fn a_document_shown_afresh_is_counted_with_no_change() {
+    let mut state = ProseUiState::default();
+    state.owe_recount();
+    assert_eq!(state.tick(Instant::<PageLoad>::new(0.0)), None);
+    let later = Instant::<PageLoad>::new(RECOUNT_DELAY.get());
+    assert_eq!(state.tick(later), Some(ProseCommand::CountWords));
+}
+
 #[test]
 fn a_run_of_changes_costs_one_recount_after_it_stops() {
     let mut state = ProseUiState::default();

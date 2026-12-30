@@ -153,11 +153,64 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let known = current_doc
                 .get()
                 .map(|document_id| to_logic.writing(document_id));
-            let writing = known.unwrap_or(ambre_chrome::Writing::Allowed);
-            commands.access.set(writing);
-            prose_signals.writing.set(writing);
+            commands
+                .role
+                .set(known.unwrap_or(ambre_chrome::Writing::Allowed));
         });
     }
+    // The page of an open version reads only, whoever opens it.
+    let versions = commands.versions;
+    let shows_version = Memo::new(move |_| versions.with(|state| state.view().is_some()));
+    Effect::new(move |_| {
+        let writing = if shows_version.get() {
+            ambre_chrome::Writing::ReadOnly
+        } else {
+            commands.role.get()
+        };
+        commands.access.set(writing);
+        prose_signals.writing.set(writing);
+    });
+    // The Logic thread drops the versions of a document that closes, and a
+    // card in place of the document leaves nothing to read.
+    Effect::new(move |last: Option<Option<Id<Document>>>| {
+        let here = current_doc.get();
+        if last.is_some_and(|last| last != here) {
+            versions.update(|state| {
+                state.update(crate::version_history_form_state::Msg::Left);
+            });
+        }
+        here
+    });
+    let history_of = super::super::version_history::History {
+        state: versions,
+        tell: Callback::new({
+            let path = StoredValue::new_local(commands.clone());
+            move |msg| path.with_value(|path| path.tell_versions(msg))
+        }),
+        role: commands.role.into(),
+        members,
+    };
+    let card = Memo::new(move |_| {
+        chrome_status.with(|status| status.shows()) == crate::chrome_status::Shows::Card
+    });
+    Effect::new(move |_| {
+        if card.get() {
+            history_of
+                .tell
+                .run(crate::version_history_form_state::Msg::Closed);
+        }
+    });
+    let open_versions = Callback::new(move |()| {
+        history_of
+            .tell
+            .run(crate::version_history_form_state::Msg::Opened);
+    });
+    let versions_open = Signal::derive(move || {
+        let listing = versions.with(crate::version_history_form_state::State::open);
+        <ambre_chrome::Openness as ambre_core::Flag>::from_bool(
+            listing == crate::version_history_form_state::Listing::Open,
+        )
+    });
 
     // The title field of a header draws the name of the document, which the
     // shell alone knows.
@@ -518,6 +571,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let navigate = leptos_router::hooks::use_navigate();
             move |()| navigate("/", Default::default())
         }),
+        versions: open_versions,
     });
 
     let find = commands.find();
@@ -885,6 +939,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let app_actions = app_actions.clone();
         let header_tx = to_logic.clone();
         move || {
+            if !boot_is_murmure && shows_version.get() {
+                return view! {
+                    <super::super::version_history::VersionHeader history=history_of />
+                }
+                .into_any();
+            }
             view! {
                 <ShellHeader
                     theme_ctl=theme_ctl.clone()
@@ -910,8 +970,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     aside=panel_content.aside
                     history=history
                     app_actions=app_actions.clone()
+                    versions=(!boot_is_murmure).then_some(open_versions)
                 />
             }
+            .into_any()
         }
     };
     // A Murmure page lays out its channel list, its channel and its thread
@@ -970,7 +1032,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             cover=shell_cover
                             sheet=Some(phone_sheet)
                             lead=sheet_lead()
+                            covered=versions_open
                         />
+                        <Show when=move || versions_open.get() == ambre_chrome::Openness::Open>
+                            <super::super::version_history::VersionPanel history=history_of prefs=prefs />
+                        </Show>
                     </Show>
                 })}
             </ContextRegion>
@@ -1139,11 +1205,21 @@ pub(crate) fn AppRoot() -> impl IntoView {
             space_name=Callback::new(move |space| murmure_relay.space_name(space))
             me=me
             on_leave=leave_document
+            on_copy=Callback::new({
+                let path = StoredValue::new_local(commands.clone());
+                move |()| path.with_value(|path| {
+                    if let Some(here) = path.current_doc.get_untracked() {
+                        path.copy(here, here);
+                    }
+                })
+            })
             bare=bare_name
             link=invite_link
             on_close=Callback::new(move |()| murmure_relay.people.set(None))
             send=people_send
         />
+
+        <super::super::version_history::RestoreDialog history=history_of />
 
         <super::super::departure::DepartureDialog
             state=home.departure

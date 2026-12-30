@@ -5885,6 +5885,279 @@ button.ambre-code-name:focus-visible {
     }
 }
 
+/* The version history (`ambre-spec-versions.md` section 5) stands in the box
+   of the context panel, which hides behind it and comes back as it was. */
+.ambre-body > .ambre-ctx-panel[data-covered="true"],
+.ambre-shell > .ambre-body > .ambre-ctx-panel[data-covered="true"] {
+    display: none;
+}
+
+.ambre-versions-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-height: 0;
+    padding: var(--space-6);
+    overflow: auto;
+}
+
+.ambre-versions-list > * {
+    flex: none;
+}
+
+.ambre-version-save {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    font-weight: 600;
+}
+
+.ambre-version-save > svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-version-named {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-ui);
+}
+
+.ambre-version-named input {
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.ambre-version-day {
+    margin: var(--space-4) 0 0 var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-version-none,
+.ambre-version-trouble {
+    margin: 0;
+    padding: 0 var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--font-ui);
+}
+
+.ambre-version-trouble {
+    color: var(--error);
+}
+
+.ambre-version {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius-md);
+}
+
+.ambre-version:hover {
+    background: var(--surface-2);
+}
+
+.ambre-version.is-chosen {
+    background: var(--accent-soft);
+}
+
+.ambre-version-open {
+    appearance: none;
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: 26px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-5);
+    min-width: 0;
+    padding: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-version-open > .ambre-avatar {
+    grid-row: 1 / 3;
+    width: 26px;
+    height: 26px;
+}
+
+.ambre-version-open > b {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ambre-version-open > b.is-unnamed {
+    font-weight: 400;
+}
+
+.ambre-version-open > small {
+    grid-column: 2;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-version-open > .ambre-version-mark {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.ambre-version-mark > svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-version-menu .ambre-header-menu-button {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+}
+
+.ambre-version-menu .ambre-header-menu-list {
+    left: auto;
+    right: 0;
+    min-width: 210px;
+}
+
+/* The menu of the last rows opens upward, so the list does not grow under
+   it. */
+.ambre-version:nth-last-child(-n + 3):nth-child(n + 8) .ambre-header-menu-list {
+    top: auto;
+    bottom: calc(100% + var(--space-3));
+}
+
+.ambre-version-form {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    font-size: var(--font-ui);
+}
+
+.ambre-version-form input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-large);
+}
+
+.ambre-version-form .ambre-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* The header of an open version covers the row of the header, tinted so that
+   nobody takes it for the document. */
+.ambre-header:has(> .ambre-version-header) {
+    padding: 0;
+    background: var(--accent-soft);
+}
+
+.ambre-version-header {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    align-self: stretch;
+    gap: var(--space-5);
+    min-width: 0;
+    padding: 0 var(--space-6);
+}
+
+.ambre-version-header > b {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-version-header > small {
+    display: none;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    white-space: nowrap;
+}
+
+/* The two actions sit under the thumb of a phone, and end the header of a
+   wider window. */
+.ambre-version-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.ambre-version-actions button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ambre-version-open,
+.ambre-version-menu .ambre-menu-item {
+    min-height: 48px;
+}
+
+.ambre-version-menu .ambre-header-menu-button {
+    width: 44px;
+    height: 44px;
+}
+
+@media (min-width: 600px) {
+    .ambre-version-header > small {
+        display: block;
+    }
+
+    .ambre-version-actions {
+        position: static;
+        flex-wrap: nowrap;
+        margin-left: auto;
+        padding: 0;
+        border-top: 0;
+        background: none;
+    }
+
+    .ambre-version-actions button {
+        flex: none;
+        min-height: 0;
+    }
+
+    .ambre-version-actions .ambre-btn-secondary {
+        background: var(--surface);
+    }
+
+    .ambre-version-open,
+    .ambre-version-menu .ambre-menu-item {
+        min-height: 0;
+    }
+
+    .ambre-version-menu .ambre-header-menu-button {
+        width: var(--control-lg);
+        height: var(--control-lg);
+    }
+}
+
 /* The headings list of Prose (`PROSE-UI-552` to `PROSE-UI-563`), beside the
    content cell. The narrow layout is the base: a sheet from the bottom edge.
    A wider window floats it over the canvas, or docks it in a column the
@@ -9187,7 +9460,27 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-share-member-role,
-.ambre-share-panel p.ambre-share-note {
+.ambre-share-panel p.ambre-share-versions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-share-copy {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.ambre-share-note {
     color: var(--text-dim);
     font-size: var(--font-small);
 }

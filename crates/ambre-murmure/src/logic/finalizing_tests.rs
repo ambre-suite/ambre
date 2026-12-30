@@ -443,6 +443,10 @@ fn finalized_for(
 
 /// A shallow snapshot of `state`'s copy of `segment` after `forge` wrote on
 /// a fork of it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a sealed segment of Murmure keeps no history"
+)]
 fn forged(
     state: &ChannelState,
     segment: Id<Segment>,
@@ -496,6 +500,10 @@ fn a_member_holding_the_deltas_confirms_the_final_snapshot() {
 
 /// A final snapshot holding an operation no delta carried is refused, and so
 /// is one that drops a delta it covers.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a sealed segment of Murmure keeps no history"
+)]
 #[test]
 fn a_final_snapshot_at_odds_with_the_deltas_is_refused() {
     let (alice, bob, closing, _payload) = finalized_for(2);

@@ -39,6 +39,10 @@ use corpus::{Segment, body, build};
 
 /// Report the byte sizes once per corpus: the deltas the relay stores, and the
 /// two snapshots a compaction could write in their place.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a sealed segment of Murmure keeps no history"
+)]
 fn report_sizes(count: usize, segment: &Segment) {
     let delta_bytes: usize = segment.deltas.iter().map(Vec::len).sum();
     let full = segment

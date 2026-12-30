@@ -552,6 +552,17 @@ pub(super) fn document_of_every_key() -> ProseState {
     write_a_picture(&mut state);
     write_the_styles(&mut state, root);
     write_a_section(&mut state);
+    // Version 12: a block a restore brought back names the one it stands for.
+    let brought_back = state
+        .root_blocks()
+        .last()
+        .copied()
+        .expect("a document holds a paragraph");
+    document::node_of(&document::blocks(&state.doc), &tree_id(brought_back))
+        .expect("the last paragraph")
+        .insert(document::NodeKey::Replaces, "1@1")
+        .expect("a stand-in is written");
+    state.doc.commit();
     state
 }
 
@@ -1045,6 +1056,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 10_i64);
+            doc.commit();
+            doc
+        }
+        // Version 11: a document with no block a restore brought back. The step
+        // to 12 rewrites nothing but the register.
+        11 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 11_i64);
             doc.commit();
             doc
         }

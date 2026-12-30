@@ -54,7 +54,9 @@ impl CopyTask {
     /// Read the source, then list its pictures or write the copy. `None` when
     /// this build cannot read the source, or the CRDT engine refused a write.
     pub fn run(&self) -> Option<Copied> {
-        let mut from = self.open(&self.source)?;
+        // The state of an old version has no history, and lands in an empty
+        // document alone.
+        let mut from = DocState::over(self.doc_type, &self.source).ok()?;
         let mut signers = Signers::default();
         for (peer, user, nonce) in &self.signers {
             signers.admit(*peer, *user, *nonce);

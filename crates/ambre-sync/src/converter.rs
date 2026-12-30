@@ -32,6 +32,7 @@ const fn digest_hex(family: ConverterFamily) -> Option<&'static str> {
         ConverterFamily::Boards => option_env!("AMBRE_CONVERTER_DIGEST_BOARDS"),
         ConverterFamily::SpellEn => option_env!("AMBRE_CONVERTER_DIGEST_SPELL_EN"),
         ConverterFamily::SpellFr => option_env!("AMBRE_CONVERTER_DIGEST_SPELL_FR"),
+        ConverterFamily::Versions => option_env!("AMBRE_CONVERTER_DIGEST_VERSIONS"),
     }
 }
 

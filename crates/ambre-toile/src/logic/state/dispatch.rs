@@ -46,7 +46,17 @@ impl ToileState {
         } else {
             Vec::new()
         };
-        let mut outcome = self.dispatch_command(cmd);
+        let outcome = self.dispatch_command(cmd);
+        self.answer(landed, outcome)
+    }
+
+    /// `outcome`, with what the write moved around it, and after `landed`, what
+    /// a running import told before.
+    pub(super) fn answer(
+        &mut self,
+        landed: Vec<ToileEvent>,
+        mut outcome: ToileOutcome,
+    ) -> ToileOutcome {
         if self.wrote_elements() && self.settle_layouts() == Settled::Moved {
             for event in &mut outcome.display {
                 if matches!(event, ToileEvent::ViewportData(_)) {
@@ -391,6 +401,29 @@ impl ToileState {
     /// method then refreshes the caches of what the step wrote and broadcasts
     /// the delta like any structural edit. A no-op (empty stack) only reports availability.
     fn apply_history(&mut self, step: HistoryStep) -> ToileOutcome {
+        self.replay(|state| {
+            match state.history.write(&state.doc, step) {
+                ambre_crdt::history::Replayed::Nothing => return None,
+                ambre_crdt::history::Replayed::Step => {}
+            }
+            state
+                .doc
+                .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
+            state.doc.commit();
+            Some(())
+        })
+        .map_or_else(
+            || ToileOutcome::display_only(Vec::new()),
+            |(outcome, ())| outcome,
+        )
+    }
+
+    /// Run `write`, which commits a step the caches know nothing of, then bring
+    /// them in step and answer its events. `None` when it wrote nothing.
+    pub(super) fn replay<T>(
+        &mut self,
+        write: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<(ToileOutcome, T)> {
         // Read before the step: the deck and the notes come off the document,
         // which the step has already moved once it returns.
         let deck_before = self.slide_order();
@@ -402,12 +435,7 @@ impl ToileState {
         // The local command before this step kept the caches in step itself,
         // so the refresh reads only what the step's own commit writes.
         self.forget_touched();
-        if self.history.write(&self.doc, step) == ambre_crdt::history::Replayed::Nothing {
-            return ToileOutcome::display_only(Vec::new());
-        }
-        self.doc
-            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
-        self.doc.commit();
+        let written = write(self)?;
         // The document's events name what the step wrote, as for a remote
         // change (`UNDO-005`, `TOILE-292`).
         let touched = self.refresh_caches_naming();
@@ -427,7 +455,7 @@ impl ToileState {
         events.extend(self.notes_change(&notes_before));
         events.extend(self.newly_dangling(&dangling_before));
         events.push(self.undo_state_event());
-        self.emit_with_update(events)
+        Some((self.emit_with_update(events), written))
     }
 
     /// `DeckChanged` when the deck is no longer `before` (`toile-presentation`).

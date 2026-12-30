@@ -27,8 +27,11 @@ boards = ["engine"]
 # the module embeds (`dictionaries/NOTICE.txt`).
 spell_en = ["engine", "dep:spellbook"]
 spell_fr = ["engine", "dep:spellbook"]
+# versions: the CRDT engine, which reads a document as it was at an earlier
+# moment (`ambre-spec-versions.md section 3`).
+versions = ["engine", "dep:loro", "dep:getrandom-0_2"]
 # Every family, linked in place: the host tier and the tests.
-all-families = ["tables", "pdf", "markup", "images", "office", "boards", "spell_en", "spell_fr"]
+all-families = ["tables", "pdf", "markup", "images", "office", "boards", "spell_en", "spell_fr", "versions"]
 # Set by each family: this build carries an engine and its exports.
 engine = []
 # The loader that instantiates the fetched module, on wasm. On in the Main
@@ -120,6 +123,12 @@ gif        = { workspace = true, optional = true }
 # pillar (`4-Prose/features/ambre-spec-prose-spell-check.md section 4`). Its
 # default hasher is foldhash, which the workspace already links.
 spellbook  = { version = "0.4.2", optional = true }
+# versions: the CRDT engine. Main holds it too. The module holds its own copy,
+# since the walk over a long history takes more memory than the page may keep.
+loro       = { workspace = true, optional = true }
+# versions: the identities Loro draws, from a sequence that imports nothing
+# (`vendor/getrandom/PATCH.md`). A build with threads ignores the feature.
+getrandom-0_2 = { package = "getrandom", version = "0.2.17", features = ["fixed"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The module's exports, and the loader the Logic thread instantiates it with.

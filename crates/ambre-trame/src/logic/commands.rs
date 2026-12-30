@@ -37,16 +37,31 @@ impl TrameState {
         if takes_figures(&cmd) {
             self.settle_whole_pivots();
         }
-        let steps_back = matches!(cmd, TrameCommand::Undo | TrameCommand::Redo);
+        let writes = if matches!(cmd, TrameCommand::Undo | TrameCommand::Redo) {
+            After::Other
+        } else {
+            After::OwnEdit
+        };
+        self.answer(writes, |state| state.run_command(cmd))
+    }
+
+    /// Run `write`, then tell the views what it changed around it: the pivot
+    /// tables, the floating objects, the cells of the peers. `writes` says
+    /// whether the pivot tables follow it as an edit of the user.
+    pub(super) fn answer(
+        &mut self,
+        writes: After,
+        write: impl FnOnce(&mut Self) -> TrameOutcome,
+    ) -> TrameOutcome {
         let before = self.before_own_edit();
         let sent = self.last_exported_vv.clone();
-        let mut outcome = self.run_command(cmd);
+        let mut outcome = write(self);
         // The undo state stays the last event of an answer.
         let undo = outcome
             .display
             .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
-        let after = if outcome.update.is_some() && !steps_back {
-            After::OwnEdit
+        let after = if outcome.update.is_some() {
+            writes
         } else {
             After::Other
         };
@@ -628,7 +643,7 @@ impl TrameState {
     ///
     /// `step` names the step in the log. It also keeps the two callers apart
     /// in the build, which would otherwise fold their equal bodies into one.
-    fn after_history(
+    pub(super) fn after_history(
         &mut self,
         step: HistoryStep,
         written: &super::remote::Imported,

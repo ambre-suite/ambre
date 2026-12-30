@@ -13,6 +13,7 @@
 
 | Term | What it is | Where it lives |
 | :--- | :--- | :--- |
+| `[ ]` A group resizes | MVP | the resize refuses a group (`TOILE-155`), so a drawing of ten elements is resized one by one. A drag on a corner scales the members, their places and their strokes by one rule, in one undo. As the owner ruled on 2026-12-29, the corners alone resize it, in proportion, its texts and its lines included. Done when a row binding each reads `verified` |
 | **Feature** | the smallest thing a user can name, ship alone and specify end to end | one spec document, always current |
 | **Story** | one unit of production that moves one or more features forward | one row of this file |
 | **Milestone** | a release scope: `MVP`, `V1` or `post-V1` | one `##` section of this file, repeated in the `Milestone` column |
@@ -161,15 +162,12 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Version history | MVP | named versions a user can return to, in place of an undo stack lost on close. The `A document keeps named versions` Story (`ambre-roadmap.md` MVP) builds the same for Prose. Done when `TRAME-123`, `TRAME-124`, `TRAME-153` and `TRAME-154` read `verified` |
 
 ### Toile
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A group resizes | MVP | the resize refuses a group (`TOILE-155`), so a drawing of ten elements is resized one by one. A drag on a corner scales the members, their places and their strokes by one rule, in one undo. As the owner ruled on 2026-12-29, the corners alone resize it, in proportion, its texts and its lines included. Done when a row binding each reads `verified` |
 | `[ ]` A table on the board | MVP | a grid of texts is drawn as loose rectangles. A table holds rows and columns that resize, take a text per cell and move as one element, and a pasted range of a sheet can land as one. As the owner ruled on 2026-12-29, when two people type in one cell, the last to leave it wins, and the cell shows who is in it. Done when a row binding each reads `verified` |
-| `[ ]` A board keeps named versions | MVP | the undo stack dies with the session, and nothing brings back a board a member damaged. The `A document keeps named versions` Story (`ambre-roadmap.md` MVP) builds the same for Prose. Done when a row binding each reads `verified` |
 | `[ ]` Slide layouts and a deck theme | MVP | each slide starts empty, and a deck changes its look one element at a time. A new slide takes a layout, a title, a title and a content or two columns, and a theme sets the fonts, the colours and the background of every slide. As the owner ruled on 2026-12-29, a new slide takes the layout of the slide before it, and Title for the first one. Empty stays in the list. This replaces the ruling of 2026-12-26. Existing slides change through Apply alone, a colour chosen by hand stays, and one undo takes the change back. A theme already applied changes everywhere when another is picked. The four themes are Ambre, Encre, Clairiere, written with its grave accent on screen, and Nuit. Done when a row binding each reads `verified` |
 | `[ ]` Slides carry their number and a footer | MVP | the number of a slide shows on the board and never in the show, the PDF or PowerPoint. As the owner ruled on 2026-12-29, both stand on every slide but one of the Title layout, and both are off until a user turns them on. Done when a deck shows its numbers and one footer in the three, under a row that reads `verified` |
 | `[ ]` A picture of the board is cropped | MVP | a picture shows whole. A user crops it by its edges, and the file keeps its full pixels. The import of a crop is the `Picture crop and text alignment on deck import` Story (`ambre-roadmap.md` MVP). As the owner ruled on 2026-12-29, the hidden part of a crop leaves in no exported file. Done when a row binding each reads `verified` |
@@ -182,7 +180,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` The last stored choices get their control | MVP | the engine joins two shapes by what they do not share, and the page offers no such join. The three formats of the date of a header have their buttons (`PROSE-UI-723`). Done when a row binding the join reads `verified` |
 | `[ ]` The page says what the engine refused or hid | MVP | Prose says nothing of a document a newer version wrote, nor of a text under a merged cell. No page shows the badge of a closed document, nor a member who reported a false snapshot. Done when a row binding each reads `verified` |
 | `[ ]` Suggestions beyond typing | MVP | suggestion mode records typing and deleting only, and refuses a split, a join, a block command or a format change while it is on (`PROSE-FEAT-301`). A burst groups by adjacency alone, since the merge window it names rests on an undo interval no document defines (`PROSE-FEAT-085`). The shape is schema step 12: a proposed look stands beside the look in force, and the accept lays it. A reject then writes nothing over a change of another member |
-| `[ ]` A document keeps named versions | MVP | the undo stack dies with the session, and nothing brings back a document a member damaged. A member saves a version, lists the versions, reads one and restores it, from Version history in the Ambre menu. A version is a marker: a name, a time, a kind and a frontier of the history, never a copy of the document. The owner ruled on 2026-12-26: one automatic version at most per hour of work beside the named ones, owner and editors restore, a viewer reads and copies, and a restore is one change that an undo takes back. The history is never cut past the oldest version kept, so a later story may drop old automatic versions and lighten a document. The Share dialog says that a new member reads the older versions, and offers to share a copy without history. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -622,7 +619,6 @@ row reads `V1`.
 | `[ ]` The clock of the converter deadline is named for a worker | the deadline of the converter thread reads an `Instant<PageLoad>`, but on a worker the origin is the worker's start, not the page load. Done when the clock marker names the origin it measures from on every thread, and the glossary carries it |
 | `[ ]` The memory budgets add up | the UI-thread table of `ambre-spec-budgets.md section 6` totals forty-one megabytes over rows that sum to sixty-five: the picture upload budget was added beside the others and charged to no total. Prose then states fifty megabytes of video memory for three pages against a shared wgpu row of twenty, and the table records the arithmetic rather than settling it. A stated total its own rows exceed holds no regression |
 | `[ ]` The page accepts trusted types alone | `require-trusted-types-for 'script'` would refuse a DOM injection the policy lets through, but Leptos writes templates through `innerHTML`. Done when a row binding the directive reads `verified` |
-| `[ ]` The Ambre menu opens the version history | the Ambre menu of the mockup holds Version history, and no application keeps a history a user can return to, so the entry shows as unavailable. Done when `CHROME-379` reads `verified` |
 
 ### Build, CI and verification
 
