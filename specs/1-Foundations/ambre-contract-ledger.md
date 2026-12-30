@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8415 rows: 8019 shipped, of which 19 loose. 396 unbuilt.**
+**8416 rows: 8020 shipped, of which 19 loose. 396 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2933 | 1066 | 1331 | 1793 | 877 | 8000 |
+| `verified` | 2934 | 1066 | 1331 | 1793 | 877 | 8001 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 185 | 39 | 25 | 15 | 132 | 396 |
@@ -74,7 +74,7 @@
 | `ambre-spec-profile.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-push.md` | 31 | 31 | 31 |  |  |
 | `ambre-spec-render-assets.md` | 41 | 38 | 38 |  | 3 |
-| `ambre-spec-residency.md` | 55 | 55 | 55 |  |  |
+| `ambre-spec-residency.md` | 56 | 56 | 56 |  |  |
 | `ambre-spec-schema-version.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-sealed-envelope.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-sequencer.md` | 108 | 108 | 108 |  |  |
@@ -337,7 +337,7 @@
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339,508..511,516..521 |
 | `ambre-spec-push.md` | PUSH-001..031 |
 | `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..110,112..113,116..117 |
-| `ambre-spec-residency.md` | RESID-001..055 |
+| `ambre-spec-residency.md` | RESID-001..056 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..021 |
 | `ambre-spec-sealed-envelope.md` | SYNC-001,003..005,008..009,018..023,072,088..091,112..114,125,135,138,144,203,216,257..259,287,297,364 |
 | `ambre-spec-sequencer.md` | SRV-006,032..041,075,080..086,113..120,126..135,147..155,169,184,194..215,259,262..264,274,276..277,284,288..290,300,307,335..336,347,349,353,359,363..364,370,374..375,412..413,415,423..426,433,493..494,496..499 |

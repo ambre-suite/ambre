@@ -163,3 +163,33 @@ fn nothing_passes_a_session_row_on_its_way_to_the_store() {
     queue.session_kept();
     assert_eq!(queue.ready(), [(doc, SealedWrite::Sent)]);
 }
+
+/// Holds `RESID-056`: a proved inviter passes a row that waits for its seal,
+/// and a session row on its way. An erase of its document goes first, or it
+/// would take the pin. An erase of another document holds nothing back.
+#[test]
+fn a_proved_inviter_waits_for_no_other_row() {
+    let (doc, other) = (Id::<Document>::mint(), Id::<Document>::mint());
+    let pin = ambre_core::FixedBytes::from_array([7; 32]);
+    let snapshot = || PersistWrite::Snapshot(Payload::<SnapshotBytes>::new(b"whole".to_vec()));
+    let mut queue = SealQueue::default();
+    let _ = queue.push(doc, snapshot()).expect("a snapshot is sealed");
+    assert!(queue.push(other, PersistWrite::Erase).is_none());
+    assert!(queue.push(doc, PersistWrite::KeepInviter(pin)).is_none());
+    assert_eq!(queue.ready(), [(doc, SealedWrite::KeepInviter(pin))]);
+    assert!(queue.ready().is_empty(), "it goes once");
+
+    let mut queue = SealQueue::default();
+    let (ticket, _) = queue.push(doc, snapshot()).expect("a snapshot is sealed");
+    assert!(queue.push(doc, PersistWrite::Erase).is_none());
+    assert!(queue.push(doc, PersistWrite::KeepInviter(pin)).is_none());
+    assert!(queue.ready().is_empty(), "the erase goes first");
+    queue.sealed(ticket, None);
+    assert_eq!(
+        queue.ready(),
+        [
+            (doc, SealedWrite::Erase),
+            (doc, SealedWrite::KeepInviter(pin))
+        ]
+    );
+}

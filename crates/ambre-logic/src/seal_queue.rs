@@ -39,6 +39,8 @@ pub struct SealQueue {
     /// The source of the tickets: each seal has its own.
     tickets: Issuer<SealTicket>,
     entries: VecDeque<Entry>,
+    /// The proved inviters, which wait for no other write.
+    ahead: Vec<(Id<Document>, SealedWrite)>,
     session: SessionRow,
 }
 
@@ -47,6 +49,7 @@ impl Default for SealQueue {
         Self {
             tickets: Issuer::new(SealRight(())),
             entries: VecDeque::new(),
+            ahead: Vec::new(),
             session: SessionRow::default(),
         }
     }
@@ -91,11 +94,26 @@ impl SealQueue {
     /// plaintext comes back with the ticket the seal answers, and the queue
     /// keeps none of it. Any other write holds no content and waits only for
     /// the writes ahead of it.
+    ///
+    /// A proved inviter depends on no row, so it goes ahead of them all: a user
+    /// may leave the page as soon as the text shows (`RESID-056`). It waits
+    /// behind an erase of its document alone, which would take it.
     pub fn push(
         &mut self,
         document_id: Id<Document>,
         write: PersistWrite,
     ) -> Option<(Seq<SealTicket>, Confidential<Plaintext>)> {
+        let erased = |entry: &Entry| {
+            entry.document_id == document_id
+                && matches!(entry.slot, Slot::Ready(SealedWrite::Erase))
+        };
+        if let PersistWrite::KeepInviter(pin) = write
+            && !self.entries.iter().any(erased)
+        {
+            self.ahead
+                .push((document_id, SealedWrite::KeepInviter(pin)));
+            return None;
+        }
         let (slot, plaintext) = match write {
             PersistWrite::Snapshot(bytes) => {
                 let ticket = self.ticket();
@@ -167,9 +185,10 @@ impl SealQueue {
 
     /// The writes that may go now, in order: each one up to the first that
     /// still waits for its seal. A session row ends the list, and nothing
-    /// follows until [`Self::session_kept`] (`RESID-055`).
+    /// follows until [`Self::session_kept`] (`RESID-055`), save a proved
+    /// inviter.
     pub fn ready(&mut self) -> Vec<(Id<Document>, SealedWrite)> {
-        let mut ready = Vec::new();
+        let mut ready = std::mem::take(&mut self.ahead);
         while self.session == SessionRow::Kept
             && self
                 .entries

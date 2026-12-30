@@ -925,10 +925,10 @@ async fn an_invitee_reopens_from_the_list_on_the_pin_its_link_proved() {
     let bob = Page::home(alice.relay()).await;
     bob.sign_in(&name).await;
     alice.share_with(&name).await;
-    open_document_of(&bob, &alice).await;
-    wait_counted(&bob, "5 characters").await;
     let path = alice.invite_link().await;
     let path = path.split('#').next().expect("a path").to_owned();
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
 
     // The reload starts a new Sync worker, which holds no pin of its own.
     bob.browser.goto(&format!("{}/", bob.origin)).await;
