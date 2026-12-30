@@ -1006,6 +1006,16 @@ body:has(.ambre-doc-gone) .ambre-prose-scrollbar {
     padding: 0 var(--space-4);
 }
 
+/* The steps of a field in a menu keep the size of the field, not the one of
+   an entry of the bar. */
+.ambre-creation-bar .ambre-stepper > .ambre-stepper-step.ambre-icon-button[data-size] {
+    display: inline-grid;
+    width: var(--control-sm);
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+}
+
 /* Shapes and Arrows are split: the last one used, then a narrow arrow that
    opens the list, three to a row (`CHROME-291`, `TOILE-UI-558`). */
 .ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[data-size]:not([aria-expanded]) {

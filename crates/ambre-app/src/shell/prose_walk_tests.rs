@@ -21,6 +21,7 @@ const SHIFT: ambre_core::Flags<ModifierKeys> = ModifierKeys::SHIFT;
 impl Walked for Page {
     async fn settle(&mut self) {
         Page::settle(self).await;
+        self.follow_size().await;
     }
 
     fn sent(&self) -> usize {
@@ -127,6 +128,15 @@ enum State {
     Phone,
 }
 
+impl State {
+    const fn width(self) -> Width {
+        match self {
+            Self::Editor | Self::Reader => Width::Desktop,
+            Self::Phone => Width::Phone,
+        }
+    }
+}
+
 /// The paragraph each page starts with.
 const FIRST_LINE: &str = "one two three";
 
@@ -173,6 +183,10 @@ fn fill(state: &mut ProseState, kind: Kind) {
 async fn open(kind: Kind, state: State) -> Page {
     super::walk::forget();
     let mut page = Page::of(|state| fill(state, kind)).await;
+    let width = state.width();
+    if super::look::reads(width) {
+        page.fit().await;
+    }
     page.press_key("ArrowDown", NONE).await;
     match kind {
         Kind::Page => page.choose_in_palette("Page setup").await,
@@ -300,10 +314,7 @@ const AGAIN: &[Again<(State, Kind)>] = &[];
 async fn walk_prose(state: State, kind: Kind) {
     let panel = PanelKind::ALL.into_iter().map(Kind::of);
     let (_, head) = panel.into_iter().find(|(of, _)| *of == kind).unwrap();
-    let width = match state {
-        State::Editor | State::Reader => Width::Desktop,
-        State::Phone => Width::Phone,
-    };
+    let width = state.width();
     let _styled = Styled::whole(width).await;
     let visit = Visit {
         width,
