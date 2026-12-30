@@ -32,6 +32,7 @@
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
 | `op-authorship` | Who wrote each operation of a document. | implemented | 56 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
+| `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | implemented | 18 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
 | `push` | The relay wakes a device whose every tab is closed. | implemented | 31 |  |
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 56 |  |
@@ -60,7 +61,6 @@
 | `message-bus` | The contract the three threads talk over. | partial | 72 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
-| `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 41 |  |
 | `server` | The one process every client talks to. | partial | 236 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 376 | 3 |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 29 implemented, 23 partial, 3 design-only. 3137 contract rows, 19 loose.**
+**55 features: 30 implemented, 22 partial, 3 design-only. 3137 contract rows, 19 loose.**

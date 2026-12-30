@@ -1167,6 +1167,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Special paste | MVP | a paste brings the values, the formulas and the formats together. A user pastes the values alone, the formulas alone or the formats alone, or turns the rows into columns. Done when a row binding each reads `verified` |
 | `[x]` Grid surface | MVP | function autocompletion, live peer cursors, and a mark on every row and column header the selection spans. Done when `TRAME-UI-019`, `TRAME-UI-057`, `TRAME-UI-170`, `TRAME-UI-187` and `PRESENCE-016` read `verified` |
 | `[x]` The name of a colleague stands over their cell for a moment | MVP | a sheet of ten colleagues would hide its cells under names. As the owner ruled on 2026-12-28, the name stands over the cell for three seconds after a move, then the frame alone. Done when a row binding it reads `verified` |
+| `[x]` Trame's creation bar offers a chart, a picture and a comment | MVP | the creation bar of Trame offers a function alone, because the sheet holds no chart, no picture and no comment to insert. Insert a chart is one command in two places: the creation bar, and the Actions section of the context panel, where it charts the selected range. As the owner ruled on 2026-12-02, `research/mockups/shared-chrome.html` draws no separate command for a chart of the selection. Needs `Cell comments` first. Done when `CHROME-181` reads `verified`, and a row states the panel place of Insert a chart and reads `verified` |
 
 ### Toile
 

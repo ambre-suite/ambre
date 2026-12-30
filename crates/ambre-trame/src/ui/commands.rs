@@ -78,8 +78,6 @@ const INSERT: StaticKey<Categories> = shared::INSERT;
 const CHART: StaticKey<Categories> = StaticKey::<Categories>::new("chart");
 /// The pictures over the cells.
 const PICTURE: StaticKey<Categories> = StaticKey::<Categories>::new("picture");
-/// The threads a reader leaves on a cell (`trame-cell-comments`).
-const COMMENTS: StaticKey<Categories> = StaticKey::<Categories>::new("comments");
 /// Commands that belong to the application shell rather than the document.
 const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 
@@ -165,6 +163,9 @@ commands! {
     DELETE_PICTURE = StaticKey::<Commands>::new("trame.picture.delete"), words!("Delete the picture"), Some(StaticKey::<Icons>::new("delete")), &[], PICTURE, ContextPanel;
     // The panel asks for the source and the place, then makes the table.
     INSERT_PIVOT = StaticKey::<Commands>::new("trame.insert.pivot"), words!("Insert a pivot table"), Some(StaticKey::<Icons>::new("table-pivot")), &[], INSERT, CreationBar;
+    // The field of the comments section, which the bar and the cell menu open
+    // (`CHROME-181`, `TRAME-UI-225`).
+    COMMENT = StaticKey::<Commands>::new("trame.comment.add"), words!(ctxt = "commands", "Comment"), Some(StaticKey::<Icons>::new("comment-outline")), &[], INSERT, CreationBar;
     NEXT_CHART = StaticKey::<Commands>::new("trame.chart.next"), words!("Select the next chart or picture"), None, &[], CHART, ContextMenu;
     CHART_FRONT = StaticKey::<Commands>::new("trame.chart.front"), words!("Bring the chart to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], CHART, ContextPanel;
     CHART_BACK = StaticKey::<Commands>::new("trame.chart.back"), words!("Send the chart to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], CHART, ContextPanel;
@@ -185,9 +186,6 @@ commands! {
     NAME_CELLS = StaticKey::<Commands>::new("trame.data.name"), words!("Name the cells..."), Some(StaticKey::<Icons>::new("tag")), &[], DATA, ContextPanel;
     FILTER_VIEW_SAVE = StaticKey::<Commands>::new("trame.filter_view.save"), words!("Save as a filter view"), Some(StaticKey::<Icons>::new("filter-plus")), &[], FILTER, ContextPanel;
     FILTER_VIEW_LEAVE = StaticKey::<Commands>::new("trame.filter_view.leave"), words!("Close the filter view"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
-    // The field of the comments section, which the cell menu opens
-    // (`TRAME-UI-225`).
-    COMMENT = StaticKey::<Commands>::new("trame.comment.add"), words!(ctxt = "commands", "Comment"), Some(StaticKey::<Icons>::new("comment-outline")), &[], COMMENTS, ContextPanel;
     // The link of the active cell, from its context menu: a touch screen
     // has no modifier to follow it with (`TRAME-UI-228`).
     OPEN_LINK = StaticKey::<Commands>::new("trame.link.open"), words!("Open link"), Some(StaticKey::<Icons>::new("open-in-new")), &[], LINK, ContextMenu;

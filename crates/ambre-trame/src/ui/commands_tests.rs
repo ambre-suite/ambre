@@ -293,6 +293,27 @@ fn every_layout_row_resolves_in_the_registry() {
     }
 }
 
+/// `CHROME-181`: the creation bar takes the commands the table homes there, in
+/// the order of the table.
+#[test]
+fn the_creation_bar_offers_what_a_sheet_can_add() {
+    let bar: Vec<_> = COMMANDS
+        .iter()
+        .filter(|c| c.home == ambre_commands::Home::CreationBar)
+        .map(|c| c.id)
+        .collect();
+    assert_eq!(
+        bar,
+        [
+            INSERT_FUNCTION,
+            INSERT_CHART,
+            INSERT_PICTURE,
+            INSERT_PIVOT,
+            COMMENT
+        ]
+    );
+}
+
 /// `CHROME-215`, `TRAME-UI-225`: the cell menu lists the rows of the
 /// mockup in its groups. The clipboard comes first, then the rows and
 /// columns, then the sort, the filter and the merge. The chart

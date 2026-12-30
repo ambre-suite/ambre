@@ -165,7 +165,7 @@ reached a thread or a commented line. A window answer carries them once the work
 | Edit, beside a reply of the user | turns its text into a field. Enter or Save sends the correction, Escape or Cancel gives it up (`TRAME-UI-341`, `TRAME-UI-342`) |
 | the resolve control of a thread | resolves it, or reopens it (`TRAME-FEAT-063`) |
 | the delete control of a thread | removes it (`TRAME-FEAT-064`) |
-| Comment, in the context menu of a cell or the palette | shows the panel and its comments section, the comment field focused (`TRAME-UI-225`) |
+| Comment, in the creation bar, the context menu of a cell or the palette | shows the panel and its comments section, the comment field focused (`TRAME-UI-225`) |
 
 **The mark** is a small triangle in the top-right corner of a cell that holds an open thread
 (`TRAME-UI-221`). A resolved thread shows no mark.

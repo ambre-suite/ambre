@@ -46,7 +46,7 @@
 | Bring the picture to front | Picture menu | Context panel |  | yes |
 | Close the filter view |  | Context panel |  | yes |
 | Command palette |  | Header | Ctrl+K | yes |
-| Comment | Cell menu | Context panel |  | yes |
+| Comment | Cell menu | Context panel, Creation bar |  | yes |
 | Conditional formatting... | Cell menu | Context panel |  | yes |
 | Copy | Cell menu |  | Ctrl+C, Ctrl+Insert | yes |
 | Copy as a picture | Chart menu | Chart bar, Context panel |  | yes |

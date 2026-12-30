@@ -470,7 +470,7 @@ async fn a_typed_pattern_shows_its_result_then_formats_the_cell() {
     assert!(page.all(FIELD).is_empty(), "a cell with no format");
 }
 
-/// `TRAME-UI-225`, then `TRAME-FEAT-058`, `TRAME-FEAT-061`, `TRAME-FEAT-066`,
+/// `CHROME-181`, `TRAME-UI-225`, then `TRAME-FEAT-058`, `TRAME-FEAT-061`, `TRAME-FEAT-066`,
 /// `TRAME-FEAT-063` and `TRAME-FEAT-064`: a thread, from the entry Comment to
 /// its deletion.
 #[wasm_bindgen_test]
@@ -481,6 +481,12 @@ async fn a_thread_lives_from_its_entry_to_its_deletion() {
     page.choose_in_palette("Comment").await;
     page.settle_later().await;
     assert!(focused(&page), "the palette leads to the field");
+    page.press_point(cell(0, 0)).await;
+    page.el(".ambre-input").focus().unwrap();
+    page.press_on(".ambre-creation-bar [aria-label='Comment']")
+        .await;
+    page.settle_later().await;
+    assert!(focused(&page), "the creation bar leads to the field");
     page.press_point(cell(0, 0)).await;
     page.el(".ambre-input").focus().unwrap();
     page.choose_at(cell(1, 0), "Comment").await;
