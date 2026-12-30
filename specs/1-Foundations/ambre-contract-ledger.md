@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8414 rows: 8008 shipped, of which 19 loose. 406 unbuilt.**
+**8414 rows: 8018 shipped, of which 19 loose. 396 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2923 | 1066 | 1331 | 1793 | 876 | 7989 |
+| `verified` | 2933 | 1066 | 1331 | 1793 | 876 | 7999 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 195 | 39 | 25 | 15 | 132 | 406 |
+| `unimplemented` | 185 | 39 | 25 | 15 | 132 | 396 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -36,7 +36,7 @@
 
 | Document | Rows | Shipped | `verified` | Loose | Unbuilt |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| `ambre-spec-accessibility.md` | 20 | 18 | 18 |  | 2 |
+| `ambre-spec-accessibility.md` | 20 | 19 | 19 |  | 1 |
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
 | `ambre-spec-architecture.md` | 168 | 154 | 145 | 9 | 14 |
 | `ambre-spec-broadcast.md` | 34 | 34 | 34 |  |  |
@@ -44,7 +44,7 @@
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-cell-controls.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-charts.md` | 65 | 65 | 65 |  |  |
-| `ambre-spec-chrome.md` | 90 | 88 | 88 |  | 2 |
+| `ambre-spec-chrome.md` | 90 | 89 | 89 |  | 1 |
 | `ambre-spec-clipboard.md` | 34 | 33 | 33 |  | 1 |
 | `ambre-spec-commands.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-delta-order.md` | 25 | 25 | 25 |  |  |
@@ -72,7 +72,7 @@
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
 | `ambre-spec-profile.md` | 12 | 12 | 12 |  |  |
-| `ambre-spec-push.md` | 31 | 30 | 30 |  | 1 |
+| `ambre-spec-push.md` | 31 | 31 | 31 |  |  |
 | `ambre-spec-render-assets.md` | 41 | 38 | 38 |  | 3 |
 | `ambre-spec-residency.md` | 55 | 55 | 55 |  |  |
 | `ambre-spec-schema-version.md` | 21 | 21 | 21 |  |  |
@@ -80,7 +80,7 @@
 | `ambre-spec-sequencer.md` | 108 | 108 | 108 |  |  |
 | `ambre-spec-server.md` | 236 | 229 | 228 | 1 | 7 |
 | `ambre-spec-session.md` | 86 | 86 | 86 |  |  |
-| `ambre-spec-shell.md` | 376 | 366 | 363 | 3 | 10 |
+| `ambre-spec-shell.md` | 376 | 373 | 370 | 3 | 3 |
 | `ambre-spec-sync.md` | 122 | 121 | 121 |  | 1 |
 | `ambre-spec-text-editor.md` | 23 | 21 | 21 |  | 2 |
 | `ambre-spec-text-input.md` | 21 | 21 | 21 |  |  |
