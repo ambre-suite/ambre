@@ -98,11 +98,12 @@ BUDGET = 4_800_000
 # it held 14,400,000. The text beside a picture, the functions of a formula and
 # the refusal of a newer document took it to 14,387,796 on 2026-12-29, so
 # it held 14,800,000. The pivot tables took it to 14,790,012 that day, and the
-# spaces of Murmure to 14,836,802 without them. It holds 15,600,000, with room
+# spaces of Murmure to 14,836,802 without them. It held 15,600,000, with room
 # for the two together, the sections of a text, the versions and the tables of
-# a board. A trim at the end of the MVP follows.
+# a board. The pictures of a sheet, the ring of Murmure and the charts of a
+# board took it to 15,602,100 on 2026-12-30, so it holds 15,700,000. A trim at the end of the MVP follows.
 CEILINGS = {
-    "Main": 15_600_000,
+    "Main": 15_700_000,
     "Sync": 1_650_000,
 }
 
