@@ -10,6 +10,10 @@ pub use facts::{ChartAct, ChartFacts, ChartParts, DayLabels, written};
 mod names;
 pub use names::{AxisFormat, Named, kind_name};
 
+/// The words of what a file conversion loses of a chart.
+mod file_words;
+pub use file_words::{foreign_words, part_words};
+
 /// The ids of the controls, given by the application.
 mod ids;
 pub use ids::ChartIds;

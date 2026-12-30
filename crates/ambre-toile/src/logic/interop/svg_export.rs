@@ -10,6 +10,8 @@
 //! `<image>` carrying its pixels inline, so a reader outside Ambre resolves it
 //! (`TOILE-IO-087`). A run set apart is a `<tspan>` of its look (`TOILE-IO-217`).
 //!
+//! A chart maps to a group of the shapes the screen draws (`svg_chart`).
+//!
 //! A kind the serializer cannot express writes nothing and is named in the
 //! report the export returns (`TOILE-IO-025`). Dropping one in silence is a
 //! file that reads as a board the user does not have.
@@ -21,6 +23,7 @@ use base64::Engine as _;
 use kurbo::Rect;
 
 use super::ExportElement;
+use super::svg_chart::chart_shapes;
 use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::message::{
     Body, ElementStyle, InkProperty, RunLook, ToileConstruct, ToileReport, escape, run_css,
@@ -74,8 +77,8 @@ pub fn export_svg(elements: &[ExportElement]) -> SvgExport {
     );
     out.push('\n');
     let mut report = ToileReport::new(Direction::Export, FileFormat::Svg);
-    for el in elements {
-        match element_svg(el) {
+    for (rank, el) in elements.iter().enumerate() {
+        match element_svg(el, rank) {
             Some(frag) => {
                 out.push_str("  ");
                 out.push_str(&frag);
@@ -116,7 +119,20 @@ const fn kind_construct(kind: ElementKind) -> ToileConstruct {
 /// A rotated element carries a `transform` about its own centre
 /// (`TOILE-IO-026`); the board stores the box unrotated, as the render pass
 /// reads it.
-fn element_svg(el: &ExportElement) -> Option<String> {
+fn element_svg(el: &ExportElement, rank: usize) -> Option<String> {
+    if let Some(drawing) = &el.drawing {
+        // One group, so a program that opens the file moves it whole.
+        let turn = rotation_attr(el).map_or_else(String::new, |tf| format!(" {tf}"));
+        let mut shapes = chart_shapes(el, drawing, &format!("chart-{rank}"));
+        if el.style.stroke.is_some() {
+            let outline = ElementStyle {
+                fill: None,
+                ..el.style.clone()
+            };
+            shapes.push_str(&box_of(el.rect, &paint_attrs(&outline)));
+        }
+        return Some(format!("<g{turn}>{shapes}</g>"));
+    }
     let body = element_shape(el)?;
     Some(match rotation_attr(el) {
         Some(tf) => format!("<g {tf}>{body}</g>"),
@@ -144,21 +160,14 @@ fn rotation_attr(el: &ExportElement) -> Option<String> {
 fn element_shape(el: &ExportElement) -> Option<String> {
     let r = el.rect;
     match el.kind {
-        ElementKind::Shape(ShapeKind::Rect) => Some(format!(
-            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>",
-            f(r.x0),
-            f(r.y0),
-            f(r.width()),
-            f(r.height()),
-            paint_attrs(el)
-        )),
+        ElementKind::Shape(ShapeKind::Rect) => Some(box_of(r, &paint_attrs(&el.style))),
         ElementKind::Shape(ShapeKind::Ellipse) => Some(format!(
             "<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"{}/>",
             f(r.center().x),
             f(r.center().y),
             f(r.width() / 2.0),
             f(r.height() / 2.0),
-            paint_attrs(el)
+            paint_attrs(&el.style)
         )),
         ElementKind::Shape(ShapeKind::Line) => Some(format!(
             "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\"{}/>",
@@ -166,7 +175,7 @@ fn element_shape(el: &ExportElement) -> Option<String> {
             f(r.y0),
             f(r.x1),
             f(r.y1),
-            paint_attrs(el)
+            paint_attrs(&el.style)
         )),
         ElementKind::Shape(ShapeKind::Triangle) => {
             // Isoceles triangle inscribed in the AABB (apex top-center).
@@ -179,16 +188,19 @@ fn element_shape(el: &ExportElement) -> Option<String> {
                 f(r.x0),
                 f(r.y1)
             );
-            Some(format!("<polygon points=\"{pts}\"{}/>", paint_attrs(el)))
+            Some(format!(
+                "<polygon points=\"{pts}\"{}/>",
+                paint_attrs(&el.style)
+            ))
         }
         ElementKind::Shape(ShapeKind::Flow(shape)) => Some(format!(
             "<path d=\"{}\"{}/>",
             shape.drawing(r).to_svg(),
-            paint_attrs(el)
+            paint_attrs(&el.style)
         )),
         ElementKind::Shape(ShapeKind::Path) => {
             let d = el.path.as_ref()?.to_svg();
-            Some(format!("<path d=\"{d}\"{}/>", paint_attrs(el)))
+            Some(format!("<path d=\"{d}\"{}/>", paint_attrs(&el.style)))
         }
         ElementKind::Text => {
             // The size and the ink the board drew it with, so the text comes
@@ -253,6 +265,17 @@ fn element_shape(el: &ExportElement) -> Option<String> {
     }
 }
 
+/// A rectangle over `at`, in the paint `ink`.
+pub(super) fn box_of(at: Rect, ink: &str) -> String {
+    format!(
+        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{ink}/>",
+        f(at.x0),
+        f(at.y0),
+        f(at.width()),
+        f(at.height())
+    )
+}
+
 /// What the file loses of the text of an element it writes. The label of a
 /// shape has no counterpart here. A text keeps the look of its runs, on lines
 /// that run from its left edge with no marker.
@@ -278,9 +301,9 @@ fn end_tag(look: &RunLook, out: &mut String) {
 
 /// The `fill`/`stroke`/`stroke-width` attribute string for a styled shape, in a
 /// fixed order for byte-stability. Colors come from the RGBA `ElementStyle`.
-fn paint_attrs(el: &ExportElement) -> String {
+fn paint_attrs(style: &ElementStyle) -> String {
     let mut s = String::new();
-    match el.style.fill {
+    match style.fill {
         Some(colour) => {
             let paint = SvgPaint {
                 attribute: PaintAttribute::Fill,
@@ -290,7 +313,7 @@ fn paint_attrs(el: &ExportElement) -> String {
         }
         None => s.push_str(" fill=\"none\""),
     }
-    if let Some(colour) = el.style.stroke {
+    if let Some(colour) = style.stroke {
         let paint = SvgPaint {
             attribute: PaintAttribute::Stroke,
             colour,
@@ -299,7 +322,7 @@ fn paint_attrs(el: &ExportElement) -> String {
         let _ = write!(
             s,
             " stroke-width=\"{}\"",
-            f(f64::from(el.style.stroke_w.get()))
+            f(f64::from(style.stroke_w.get()))
         );
     }
     s
@@ -307,16 +330,16 @@ fn paint_attrs(el: &ExportElement) -> String {
 
 /// The SVG attribute a colour paints.
 #[derive(Clone, Copy)]
-enum PaintAttribute {
+pub(super) enum PaintAttribute {
     Fill,
     Stroke,
 }
 
 /// One colour as SVG attributes: the `#rrggbb` paint, then its opacity when
 /// the colour is translucent. SVG 1.1 readers take no alpha in the paint.
-struct SvgPaint {
-    attribute: PaintAttribute,
-    colour: Rgba,
+pub(super) struct SvgPaint {
+    pub(super) attribute: PaintAttribute,
+    pub(super) colour: Rgba,
 }
 
 impl std::fmt::Display for SvgPaint {
@@ -350,7 +373,7 @@ fn union_bounds(elements: &[ExportElement]) -> Option<Rect> {
 
 /// Deterministic float formatting: up to 3 decimals, trailing zeros and a bare
 /// decimal point trimmed, negative zero normalized. Keeps SVG output byte-stable.
-fn f(v: f64) -> String {
+pub(super) fn f(v: f64) -> String {
     if v == 0.0 {
         return "0".to_owned();
     }

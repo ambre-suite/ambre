@@ -237,7 +237,6 @@ fn the_report_names_what_the_board_could_not_hold() {
     for (construct, outcome) in [
         (DeckConstruct::Transition, Outcome::Approximated),
         (DeckConstruct::SmartArt, Outcome::Dropped),
-        (DeckConstruct::Chart, Outcome::Approximated),
         (DeckConstruct::Table, Outcome::Approximated),
         (DeckConstruct::Video, Outcome::Approximated),
         (DeckConstruct::Animation, Outcome::Dropped),
@@ -333,6 +332,7 @@ struct StoredItem {
     path: Option<String>,
     text: Option<Body>,
     thumbnail: Option<Vec<u8>>,
+    chart: Option<Box<crate::logic::interop::ChartOnFile>>,
 }
 
 /// One connector of a frame as the board stores it, each end by the
@@ -354,6 +354,7 @@ struct StoredSlide {
     name: Option<String>,
     notes: Option<String>,
     size: kurbo::Size,
+    ground: Option<ambre_core::Rgba>,
     items: Vec<StoredItem>,
     connectors: Vec<StoredConnector>,
 }
@@ -388,6 +389,7 @@ fn stored_deck(st: &ToileState) -> Vec<StoredSlide> {
                         path: el.path.map(|p| p.to_svg()),
                         text: el.text,
                         thumbnail: el.image_png.map(|png| png.as_ref().to_vec()),
+                        chart: el.chart,
                     }
                 })
                 .collect();
@@ -418,6 +420,7 @@ fn stored_deck(st: &ToileState) -> Vec<StoredSlide> {
                 name: st.frame_name(&id),
                 notes: st.notes(frame),
                 size: origin.size(),
+                ground: st.export_element(&id).and_then(|frame| frame.style.fill),
                 items,
                 connectors,
             }
@@ -633,9 +636,9 @@ fn the_looks_of_a_text_leave_in_a_deck_and_come_back() {
     );
 }
 
-/// `TOILE-IO-172`: each PowerPoint input fixture, imported, exported and
-/// imported again, lands as the same deck the board stored the first
-/// time, compared as stored data.
+/// `TOILE-IO-172`, `TOILE-IO-229`: each PowerPoint input fixture, imported,
+/// exported and imported again, lands as the same deck. The test compares
+/// what the board stores each time.
 #[test]
 fn every_deck_fixture_lands_the_same_deck_after_an_export_and_an_import() {
     for name in DECK_FIXTURES {
@@ -709,6 +712,193 @@ fn a_flow_chart_lands_as_its_shapes_and_survives_an_export() {
                 .get(),
             0,
             "{name}: the file of an export sets the slant the board draws"
+        );
+    }
+}
+
+/// A chart of three places and two series, of `kind`.
+fn chart_of(kind: ambre_chart::ChartKind) -> crate::message::ChartContent {
+    use ambre_chart::{ChartKind, FileCell, LegendPlace, SeriesLook, SeriesShape};
+    use ambre_core::{Bounded, Rgb};
+    let word = |word: &str| FileCell::Text(Validated::new(word.to_owned()));
+    let number = |value| FileCell::Number(Bounded::new(value).expect("a finite number"));
+    let is_scatter = kind == ChartKind::Scatter;
+    let label = |name: &str, x| if is_scatter { number(x) } else { word(name) };
+    let mut chart = crate::message::ChartContent {
+        description: Validated::new("Two products over \"three\" quarters".to_owned()),
+        cells: vec![
+            vec![FileCell::Empty, word("Paper"), word("Ink")],
+            vec![label("Q1", 0.5), number(4.5), number(2.0)],
+            vec![label("Q2", 1.5), number(-6.0), FileCell::Empty],
+            vec![label("Q3", 4.0), number(3.0), number(1.25)],
+        ],
+        series: vec![crate::message::SeriesContent::default(); 2],
+        ..crate::message::ChartContent::default()
+    };
+    let look = &mut chart.choices.look;
+    look.kind = kind;
+    look.title = Some(Validated::new("Sales & stock".to_owned()));
+    look.legend = LegendPlace::Right;
+    // A pie has no axis, and it colours its slices apart from its series.
+    if !kind.is_round() {
+        look.main.title = Some(Validated::new("Units".to_owned()));
+        chart.series[1].look.colour = Some(Rgb::from_bits(0x0011_9988));
+    }
+    if kind == ChartKind::Combined {
+        chart.series[0].look.shape = Some(SeriesShape::Columns);
+        chart.series[1].look = SeriesLook {
+            shape: Some(SeriesShape::Line),
+            side: ambre_chart::AxisSide::Second,
+            ..chart.series[1].look
+        };
+    }
+    chart
+}
+
+/// A deck of one slide that holds `chart` alone.
+fn deck_of(chart: crate::message::ChartContent) -> ToileState {
+    use crate::logic::command::InitContent;
+    use crate::logic::document::values::ElementKind;
+    let mut st = ToileState::new();
+    let mut frame = None;
+    for (kind, at, size, content) in [
+        (
+            ElementKind::Frame,
+            Point::ZERO,
+            kurbo::Size::new(960.0, 540.0),
+            InitContent::None,
+        ),
+        (
+            ElementKind::Chart,
+            Point::new(100.0, 80.0),
+            kurbo::Size::new(480.0, 320.0),
+            InitContent::Chart(Box::new(chart)),
+        ),
+    ] {
+        let out = st.handle_command(ToileCommand::CreateElement {
+            kind,
+            at,
+            size,
+            content,
+            fill: None,
+            correlate: None,
+        });
+        let made = out.display.into_iter().find_map(|event| match event {
+            ToileEvent::ElementCreated { id, .. } => Some(id),
+            _ => None,
+        });
+        frame = frame.or(made);
+    }
+    let frame = frame.and_then(|id| st.frame(&id)).expect("a frame");
+    st.handle_command(ToileCommand::SetSlideOrder { order: vec![frame] });
+    st
+}
+
+/// The one chart of the deck `st`, as a file takes it, and its box.
+fn chart_on(st: &ToileState) -> (crate::logic::interop::ChartOnFile, kurbo::Rect) {
+    let slides = stored_deck(st);
+    let charts = slides.into_iter().flat_map(|slide| slide.items);
+    let mut charts = charts.filter_map(|item| Some((*item.chart?, item.rect)));
+    let chart = charts.next().expect("a chart");
+    assert!(charts.next().is_none(), "one chart");
+    chart
+}
+
+/// `CHART-030`, `TOILE-IO-227`: a chart of each kind leaves in a PowerPoint
+/// file and comes back in its box. Its values, its settings and the words a
+/// screen reader hears are the same. Neither report names a loss.
+#[test]
+fn a_chart_of_each_kind_comes_back_from_a_deck() {
+    for kind in ambre_chart::ChartKind::ALL {
+        let mut st = deck_of(chart_of(kind));
+        let (file, left) = exported_pptx(&mut st);
+        let (back, landed) = imported_bytes(file);
+        assert_eq!(chart_on(&back), chart_on(&st), "{kind:?}");
+        for report in [left, landed] {
+            let lost = report
+                .entries()
+                .iter()
+                .find(|entry| entry.outcome != Outcome::Carried);
+            assert!(lost.is_none(), "{kind:?}: {lost:?}");
+        }
+    }
+}
+
+/// `CHART-031`, `CHART-032`, `CHART-033`: a 3D chart of a deck draws flat, the
+/// report names it, and it leaves as 3D again.
+#[test]
+fn a_solid_chart_of_a_deck_draws_flat_and_leaves_solid() {
+    let mut chart = chart_of(ambre_chart::ChartKind::Columns);
+    chart.solid = Some(ambre_chart::Solid {
+        bars: ambre_chart::SolidBar::Cylinder,
+        tilt: ambre_core::Bounded::new(15),
+        ..ambre_chart::Solid::default()
+    });
+    let mut st = deck_of(chart);
+    let (back, report) = imported_bytes(exported_pptx(&mut st).0);
+    let solid = ToileConstruct::Deck(DeckConstruct::SolidChart);
+    assert_eq!(report.count(solid, Outcome::Approximated), Count::new(1));
+    let (held, _) = chart_on(&back);
+    assert_eq!(held.chart.look.kind, ambre_chart::ChartKind::Columns);
+    assert_eq!(held.chart.solid, chart_on(&st).0.chart.solid);
+    assert!(held.chart.solid.is_some());
+}
+
+/// `TOILE-IO-230`: the chart another program wrote lands as a chart of the
+/// values its part caches. No text of them lands beside it.
+#[test]
+fn a_chart_of_another_program_lands_with_its_values() {
+    use ambre_chart::FileCell;
+    for name in DECK_FIXTURES {
+        let (st, report) = imported(name);
+        let (held, _) = chart_on(&st);
+        let [series] = &held.chart.series[..] else {
+            panic!("{name}: {:?}", held.chart.series);
+        };
+        let numbers: Vec<f64> = series
+            .values
+            .cells
+            .iter()
+            .filter_map(|cell| match cell {
+                FileCell::Number(number) => Some(number.get()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(numbers, [3.0, 5.0], "{name}");
+        let chart = ToileConstruct::Deck(DeckConstruct::Chart);
+        for outcome in [Outcome::Approximated, Outcome::Dropped] {
+            assert_eq!(report.count(chart, outcome), Count::ZERO, "{name}");
+        }
+    }
+}
+
+/// `TOILE-IO-228`: the ground and the outline a user gave a chart stay on the
+/// board, and the report says so. White is the ground of the slide itself.
+#[test]
+fn the_ground_of_a_chart_is_named_as_lost() {
+    use ambre_core::Rgba;
+    let mut st = deck_of(chart_of(ambre_chart::ChartKind::Pie));
+    let chart = st
+        .layer_order()
+        .iter()
+        .find_map(|node| match node {
+            crate::logic::document::values::NodeId::Element(id)
+                if st.export_element(id).is_some_and(|el| el.chart.is_some()) =>
+            {
+                Some(id.clone())
+            }
+            _ => None,
+        })
+        .expect("a chart");
+    for (fill, lost) in [(0xFFFF_FFFF, 0), (0xFFEE_AAFF, 1)] {
+        st.handle_command(ToileCommand::RestyleElements {
+            ids: vec![chart.clone()],
+            edits: vec![LookEdit::Fill(Some(Rgba::from_bits(fill)))],
+        });
+        let (_, report) = exported_pptx(&mut st);
+        assert_eq!(
+            report.count(ToileConstruct::ChartGround, Outcome::Dropped),
+            Count::new(lost)
         );
     }
 }

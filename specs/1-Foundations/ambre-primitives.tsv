@@ -8146,3 +8146,51 @@ ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardCe
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::covers_none() | ret | bool	generic	predicate result: whether the payload covers no cell
 ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::grid_paste_part(text) | param | &str	free-text	the plain text of the clipboard, which a paste reads when no copy of a sheet made it
 ambre-trame | src/logic/content_end.rs | crate::logic::content_end | TrameState::holds_something() | ret | bool	generic	predicate result: whether a cell, or the merged block over it, holds something
+ambre-chart | src/paint/picture.rs | crate::paint::picture | PICTURE_ZOOM | const | f64	math	a scalar multiplier: the pixels of a picture for one pixel of its page
+ambre-pptx | src/model.rs | crate::model | DeckChart.name | field | String	free-text	the name PowerPoint lists a chart under in its selection pane
+ambre-pptx | src/pml/chart.rs | crate::pml::chart | CHART_TYPE | const | &str	foreign-api	the content type of a chart part, which ECMA-376 fixes and the package layer writes as text
+ambre-pptx | src/pml/chart.rs | crate::pml::chart | WORKBOOK_TYPE | const | &str	foreign-api	the content type of a workbook part, which ECMA-376 fixes and the package layer writes as text
+ambre-pptx | src/pml/chart.rs | crate::pml::chart | SHEET | const | &str	free-text	the name of the one sheet of an embedded workbook, which a user reads in PowerPoint
+ambre-pptx | src/pml/chart.rs | crate::pml::chart | fixed() | ret | String	generic	the codec of a cell into the absolute reference a chart part spells
+ambre-pptx | src/pml/slide.rs | crate::pml::slide | write_box(tag) | param | &str	generic	the name of the element that holds a box, which DrawingML fixes
+ambre-pptx | src/pml/slide.rs | crate::pml::slide | write_chart::CHART | const | &str	generic	the namespace of a chart, which ECMA-376 fixes and every reader matches
+ambre-pptx | src/read/bounds.rs | crate::read::bounds | values() | ret | usize	local	the bytes of the values of one chart, which one sum counts against the text bound
+ambre-pptx | src/read/style.rs | crate::read::style | Palette<'_>::named(name) | param | &str	foreign-api	the name of a scheme colour as a chart part spells it
+ambre-pptx | src/read/values.rs | crate::read::values | description_of(properties) | param | &str	foreign-api	the name of the element that holds the properties of a shape, which PresentationML fixes
+ambre-toile | src/chrome/arrow.rs | crate::chrome::arrow | wire_bar(label) | param | &'static str	free-text	a label of the interface, translated
+ambre-toile | src/chrome/chart_panel.rs | crate::chrome::chart_panel | act(name) | param | &'static str	free-text	a label of the interface, translated
+ambre-toile | src/chrome/chart_table.rs | crate::chrome::chart_table | remove(name) | param | &'static str	free-text	a label of the interface, translated
+ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_marks | list_code() | ret | i64	generic	the i64 a Loro mark holds, written from a list item
+ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | holds_own_ground() | ret | bool	generic	predicate result
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | Run.text | field | &'a str	free-text	the letters of one run of a chart, as a reader reads them
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | Run<'_>::write(out) | param | &mut String	free-text	a whole markup document being built: the SVG file, one text added
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | chart_shapes() | ret | String	generic	SVG serialisation text
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | chart_shapes(prefix) | param | &str	local	the start of the clip names of one chart, which its own shapes alone cite
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | filled() | ret | String	generic	SVG serialisation text
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | stroked() | ret | String	generic	SVG serialisation text
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | stroked(width) | param | f64	generic	a width the SVG writer formats into attribute text
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | path_shape(ink) | param | &str	generic	SVG serialisation text
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | path_shape(out) | param | &mut String	free-text	a whole markup document being built: the SVG file, one path added
+ambre-toile | src/logic/interop/svg_chart.rs | crate::logic::interop::svg_chart | scale_of() | ret | f64	math	a scalar multiplier: how much a transform grows a length
+ambre-toile | src/logic/interop/svg_export.rs | crate::logic::interop::svg_export | box_of() | ret | String	generic	SVG serialisation text
+ambre-toile | src/logic/interop/svg_export.rs | crate::logic::interop::svg_export | box_of(ink) | param | &str	generic	SVG serialisation text
+ambre-toile | src/logic/interop/svg_export.rs | crate::logic::interop::svg_export | element_svg(rank) | param | usize	local	the turn of an element in one file, which names its clips and leaves that function as text
+ambre-toile | src/message/chart.rs | crate::message::chart | BoardChart.currency | field | &'static str	free-text	the symbol an amount is written with, as a reader reads it
+ambre-toile | src/ui/a11y.rs | crate::ui::a11y | chart_words() | ret | String	free-text	the words a screen reader says of a chart
+ambre-toile | src/ui/chart_panel.rs | crate::ui::chart_panel | <ShownChart as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-toile | src/ui/chart_panel.rs | crate::ui::chart_panel | ShownChart::left_out() | ret | Option<String>	free-text	a sentence of the interface, translated
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | Draft.text | field | String	free-text	the text of a cell as a user reads or types it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | Msg::Typed.1 | field | String	free-text	the text of a cell as a user reads or types it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | Shown.text | field | String	free-text	the text of a cell as a user reads or types it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | State::held() | ret | &str	free-text	the text of a cell as a user reads or types it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | State::text() | ret | &str	free-text	the text of a cell as a user reads or types it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | read_cell(text) | param | &str	free-text	the text of a cell as a user reads or types it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | Msg::Pasted.1 | field | String	free-text	the text of a clipboard, as another program wrote it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | State::paste(text) | param | &str	free-text	the text of a clipboard, as another program wrote it
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | Shown.name | field | String	free-text	the words a screen reader says of a cell
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | State::name() | ret | &str	free-text	the words a screen reader says of a cell
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | SYMBOLS | const | [char;6]	generic	the currency signs a reader types beside an amount
+ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_state | is_label() | ret | bool	generic	predicate result
+ambre-toile | src/ui/view/charts.rs | crate::ui::view::charts | Pointed.text | field | String	free-text	the words of the bubble over a mark of a chart
+ambre-toile | src/ui/view/charts.rs | crate::ui::view::charts | ToileView::holds_a_drag() | ret | bool	generic	predicate result
+ambre-toile | src/ui/view/charts.rs | crate::ui::view::charts | ToileView::still_shows() | ret | bool	generic	predicate result

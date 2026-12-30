@@ -1,7 +1,9 @@
 //! The writer of a deck: the package, its static parts and the pictures each
 //! part holds once.
 
+use super::chart::WrittenCharts;
 use super::*;
+use ambre_core::Count;
 
 /// The static parts, written once per package whatever the deck.
 const THEME_XML: &str = include_str!("../parts/theme.xml");
@@ -184,10 +186,12 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError> {
     Ok(w.finish()?.into_role())
 }
 
-/// The pictures of the deck, each one part however many items show it.
+/// The pictures of the deck, each one part however many items show it, and
+/// the charts numbered so far.
 #[derive(Default)]
 pub(super) struct Media {
     parts: Vec<(Payload<PictureBytes>, PartName)>,
+    pub(super) charts: Count<WrittenCharts>,
 }
 
 /// The bytes of a picture go into the package as the bytes of its part.

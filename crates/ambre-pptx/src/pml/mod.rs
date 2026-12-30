@@ -11,6 +11,7 @@
 //! | :--- | :--- |
 //! | a shape | a preset or a custom geometry, with its text |
 //! | a picture | an embedded PNG |
+//! | a chart | a chart part, and a workbook of its values |
 //! | a connector | a connection shape bound to the shapes at its ends |
 //!
 //! The model is the whole of what the writer carries, so it reports nothing
@@ -26,6 +27,8 @@ use crate::model::{Deck, Picture, PictureBytes, PictureFormat};
 use crate::opc::{self, PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::xml::Xml;
 
+/// The charts of a deck and the workbook each embeds.
+mod chart;
 /// The namespaces, the content types and the relationship types a part names.
 mod names;
 /// The writer of a deck: the package, its static parts and its pictures.

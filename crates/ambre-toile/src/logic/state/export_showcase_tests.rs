@@ -118,7 +118,10 @@ fn addresses(page: &str) -> Vec<String> {
 fn a_showcase_page_draws_the_board_in_the_clear_with_no_script() {
     let (mut st, _) = showcase_board();
     let (_, page, _) = showcase(&mut st);
-    let svg = st.svg_of_board().document;
+    let svg = st
+        .svg_of_board(None)
+        .expect("no chart waits for a face")
+        .document;
     assert!(page.contains(&svg), "the page draws the SVG export whole");
     assert!(page.contains(">quarterly plan</text>"), "{page}");
     assert!(!page.contains("<script"), "no script draws the page");
@@ -228,7 +231,10 @@ fn a_showcase_page_embeds_no_board_state() {
         .expect("the page has a body");
     assert_eq!(
         body.trim(),
-        st.svg_of_board().document.trim(),
+        st.svg_of_board(None)
+            .expect("no chart waits for a face")
+            .document
+            .trim(),
         "the body is the picture and nothing else"
     );
 }

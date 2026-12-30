@@ -18,6 +18,7 @@
 | `broadcast` | One connection per person, carrying every document they have open. | implemented | 34 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | implemented | 17 |  |
+| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | implemented | 65 |  |
 | `commands` | Everything the user can ask for has one name. | implemented | 23 |  |
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 25 |  |
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
@@ -46,7 +47,6 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 65 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 17 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3130 contract rows, 19 loose.**
+**55 features: 28 implemented, 24 partial, 3 design-only. 3130 contract rows, 19 loose.**

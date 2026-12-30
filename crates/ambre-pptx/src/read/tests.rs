@@ -737,19 +737,19 @@ fn a_table_lands_as_one_shape_per_cell_in_its_grid() {
     );
 }
 
-/// A chart lands as a text box in its frame: its title, then each series
-/// with the values its part caches, category by category.
+/// A chart of a kind Ambre does not draw lands as a text box in its frame.
+/// The text is its title, then each series with the values its part caches.
 #[test]
-fn a_chart_lands_as_the_text_of_its_cached_values() {
+fn a_chart_of_a_foreign_kind_lands_as_the_text_of_its_cached_values() {
     let chart = "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" \
          xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:chart>\
          <c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>Sales</a:t></a:r></a:p></c:rich></c:tx></c:title>\
-         <c:plotArea><c:barChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx=\"0\"><c:v>Units</c:v>\
+         <c:plotArea><c:radarChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx=\"0\"><c:v>Units</c:v>\
          </c:pt></c:strCache></c:strRef></c:tx><c:cat><c:strRef><c:strCache>\
          <c:pt idx=\"0\"><c:v>North</c:v></c:pt><c:pt idx=\"1\"><c:v>South</c:v></c:pt>\
          </c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache>\
          <c:pt idx=\"0\"><c:v>3</c:v></c:pt><c:pt idx=\"1\"><c:v>5</c:v></c:pt>\
-         </c:numCache></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart>\
+         </c:numCache></c:numRef></c:val></c:ser></c:radarChart></c:plotArea></c:chart>\
          <c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr></a:p></c:txPr></c:chartSpace>";
     let frame = graphic_frame(
         CHART_URI,
@@ -772,7 +772,10 @@ fn a_chart_lands_as_the_text_of_its_cached_values() {
     assert_eq!(text.size, pt(14.0));
     assert_eq!(
         report
-            .count(DeckConstruct::Chart, DeckOutcome::Approximated)
+            .count(
+                DeckConstruct::ForeignChart(ambre_chart::ForeignKind::Radar),
+                DeckOutcome::Approximated
+            )
             .get(),
         1
     );
@@ -866,7 +869,7 @@ fn a_flow_shape_and_the_side_of_its_connector_survive_the_file() {
                         assert!(drift.abs() < 0.01, "{geometry:?}: {:?}", shape.geometry);
                     }
                     Item::Connector(c) => held.extend(c.start.attached.map(|a| a.site)),
-                    Item::Picture(_) => {}
+                    Item::Picture(_) | Item::Chart(_) => {}
                 }
             }
             assert_eq!(held, sites, "{geometry:?}");

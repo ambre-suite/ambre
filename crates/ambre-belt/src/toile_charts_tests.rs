@@ -86,3 +86,42 @@ async fn a_chart_of_the_board_leaves_as_a_picture() {
     assert_eq!(held["types"], json!(["image/png"]), "{held}");
     assert_eq!(held["size"], json!([picture.width(), picture.height()]));
 }
+
+/// `TOILE-IO-226`, `TOILE-IO-227`, `CHART-030`: the menus take a chart out as
+/// a drawing with its letters and as a PowerPoint file. That file, dropped on
+/// an empty board, lands as the same chart.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_chart_leaves_in_a_drawing_and_in_a_deck() {
+    let page = Page::new_document("toile").await;
+    press_entry(&page, ".ambre-creation-bar", "Insert").await;
+    press_entry(&page, "[role=menu]", "Insert a chart").await;
+    page.wait_announced(NEW).await;
+    page.command("Export as SVG").await;
+    let (name, bytes) = page.download().await;
+    let svg = String::from_utf8(bytes).expect("an SVG is text");
+    assert!(name.ends_with(".svg"), "{name}");
+    assert!(
+        svg.contains(">Series 1</text>") && svg.contains("<path"),
+        "{svg}"
+    );
+    page.command("Export deck as PowerPoint").await;
+    let (name, deck) = page.download().await;
+    assert!(name.ends_with(".pptx"), "{name}");
+
+    let page = Page::new_document("toile").await;
+    let mime = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    page.drop_file((300.0, 200.0), &name, mime, &deck).await;
+    select_all_until(&page, "2 elements selected").await;
+    // A press on one of several selected elements keeps them all.
+    page.focus_canvas().await;
+    page.browser.perform(json!([key("\u{E00C}")])).await;
+    page.wait_announced("Nothing selected").await;
+    let (ox, oy) = page.canvas_origin().await;
+    let over = (ox + 340.0, oy + 240.0);
+    page.browser.perform(json!([drag(over, over, 0)])).await;
+    page.wait_announced(NEW).await;
+}

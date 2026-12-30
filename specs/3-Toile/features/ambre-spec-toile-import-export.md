@@ -81,6 +81,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-222` | `POST` | A diamond, a parallelogram, a cylinder and a hexagon MUST leave in an SVG as the outline the board draws, and in a presentation as the preset of that outline, set to the slant or the lid the board draws. | this spec section 3; `features/ambre-spec-toile-pptx-export.md section 3` | `ambre_toile::logic::interop::svg_export::tests::a_flow_shape_leaves_as_the_path_the_board_paints`; `ambre_toile::logic::interop::pptx_export::tests::a_flow_shape_leaves_as_its_preset_with_its_label`; `ambre_pptx::read::tests::a_flow_shape_and_the_side_of_its_connector_survive_the_file` -- a wide box and a tall one, and a connector held on each of the four sides; `ambre_toile::logic::state::import::pptx_tests::a_flow_chart_lands_as_its_shapes_and_survives_an_export` | none | verified |
 | `TOILE-IO-223` | `POST` | A diamond, a parallelogram, a cylinder and a hexagon of a presentation, and a diamond of a Figma or a Miro board, MUST land as that shape, its words as its label. A slant or a lid the board does not draw MUST be named as approximated. | this spec section 3; `features/ambre-spec-toile-pptx-import.md section 3` | `ambre_pptx::fixtures::each_shape_of_a_flow_chart_reads_as_its_outline` -- the files of two writers, the four shapes and the four flow chart presets; `ambre_pptx::read::tests::a_flow_shape_and_the_side_of_its_connector_survive_the_file`; `ambre_toile::logic::state::import::pptx_tests::a_flow_chart_lands_as_its_shapes_and_survives_an_export` -- the labels, the arrow and the report; `ambre_toile::logic::interop::board_import::tests::a_miro_rhombus_lands_as_a_diamond_with_its_label`; `::each_figma_node_lands_as_its_own_kind` | none | verified |
 | `TOILE-IO-026` | `POST` | An exported element MUST carry its rotation. | this spec section 3 | `ambre_toile::logic::interop::svg_export::tests::a_rotated_element_carries_its_angle` -- the transform a rotated element writes, and the wrapper an upright one does not | none | verified |
+| `TOILE-IO-226` | `POST` | A chart MUST leave in an SVG as the shapes and the letters the board draws, its description as its title. The export MUST wait for the faces of those letters. | this spec section 3; `TOILE-IO-021` | `ambre_toile::logic::state::export::tests::a_chart_leaves_as_shapes_and_letters`; `::a_chart_waits_for_its_faces`; `ambre_toile::logic::interop::svg_chart::tests::a_drawing_lands_in_the_box_of_its_chart`; `ambre_belt::toile::tests::charts::a_chart_leaves_in_a_drawing_and_in_a_deck` -- browser tier | none | verified |
 | `TOILE-IO-086` | `POST` | An export MUST hold every element the board holds: one placed left of or above the origin MUST NOT fall outside the frame. | this spec section 3 | `ambre_toile::logic::interop::svg_export::tests::the_frame_holds_an_element_placed_before_the_origin` -- the frame a board reaching before the origin writes, and the `0 0` one a board in the positive quadrant keeps | none | verified |
 | `TOILE-IO-087` | `POST` | An exported picture MUST leave with its pixels, never with an address no reader can resolve. | this spec section 3 | `ambre_toile::logic::interop::svg_export::tests::a_picture_leaves_with_its_pixels` -- the inline data the file carries, and the address it no longer names; `::a_picture_without_pixels_is_reported` -- the picture whose pixels never arrived | none | verified |
 | `TOILE-IO-205` | `POST` | An exported picture MUST carry the pixels the board decoded from its thumbnail, encoded again, never the stored bytes. | this spec section 3; `TOILE-IO-087`; `TOILE-307` | `ambre_toile::logic::state::export::tests::an_export_writes_the_thumbnail_the_board_decoded` -- a byte appended to a thumbnail does not leave, the pixels do, and a thumbnail that does not decode leaves no picture | none | verified |
@@ -151,7 +152,7 @@ status values are normative in `ambre-spec-template.md`.
   the pixels an import produces reach the relay as ciphertext alone
   (`features/ambre-spec-toile-media.md section 1`, `TOILE-IO-013`). The showcase bundle is the one
   deliberate exit from the zero-knowledge boundary (`ZK-037`), and `TOILE-IO-096` makes it say so.
-* **Verification.** 91 `verified`, 1 `unimplemented`. What holds carries a test of its own: the drop
+* **Verification.** 92 `verified`, 1 `unimplemented`. What holds carries a test of its own: the drop
   point, the reader's structure, the writer's own and the report. So do the sliced apply and the two
   foreign boards, each read from an authored fixture. The browser tier drives the glue: a drop, a
   picked file and a download. No browser opens a showcase page in CI.
@@ -324,6 +325,10 @@ A Miro text reads its HTML as plain lines; a bold word or a link is reported.
 is named in the report (`TOILE-IO-025`). The label of a shape writes nothing either. A text loses its
 alignment, its place and its lists (`TOILE-IO-218`). A connector is not an element, so the board walk
 never offers one to the serializer and names it in the report itself.
+
+A chart leaves as one group (`TOILE-IO-226`). The painter of the board draws it, and each of its calls
+becomes a path or a text of the file. Each text carries the width the board measured, so a reader
+without the face keeps the layout. The Logic thread holds the faces, and a board with no chart needs none.
 
 **Steps, on a showcase export:**
 

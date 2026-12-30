@@ -1,11 +1,12 @@
-//! The words a person reads for a chart a workbook conversion loses, whole or
+//! The words a person reads for a chart a file conversion loses, whole or
 //! in part.
 
 use ambre_chart::{ChartLoss, ForeignKind};
 use ambre_commands::TitleWords;
 
 /// The words of a chart of a kind Ambre does not draw.
-pub(super) const fn foreign_words(of: ForeignKind) -> TitleWords {
+#[must_use]
+pub const fn foreign_words(of: ForeignKind) -> TitleWords {
     match of {
         ForeignKind::Bubble => ambre_commands::words!("bubble chart"),
         ForeignKind::Radar => ambre_commands::words!("radar chart"),
@@ -17,7 +18,8 @@ pub(super) const fn foreign_words(of: ForeignKind) -> TitleWords {
 }
 
 /// The words of a thing of a chart that its Ambre chart lacks.
-pub(super) const fn part_words(of: ChartLoss) -> TitleWords {
+#[must_use]
+pub const fn part_words(of: ChartLoss) -> TitleWords {
     match of {
         ChartLoss::TrendLine => ambre_commands::words!("trend line of a chart"),
         ChartLoss::ErrorBars => ambre_commands::words!("error bars of a chart"),

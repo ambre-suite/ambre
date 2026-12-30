@@ -100,6 +100,17 @@ pub enum Item {
     Shape(Shape),
     Picture(Picture),
     Connector(Connector),
+    Chart(Box<DeckChart>),
+}
+
+/// A chart, drawn in the box of its placement from the values it holds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DeckChart {
+    pub name: String,
+    pub at: Placement,
+    /// What a screen reader hears, empty for none.
+    pub description: ambre_core::Validated<ambre_chart::ChartText>,
+    pub chart: ambre_chart::FileChart,
 }
 
 /// Where an item sits: the box it fills, unrotated, and the rotation about

@@ -5,13 +5,18 @@
 
 use ambre_core::{PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight};
 
+use super::chart::{Met, met};
 use super::frame::{Flip, Frame, Transform};
 use super::package::{DEFAULT_INSET, length, target};
 use super::state::{Context, Reader, SlideOut};
-use super::values::{name_of, paragraphs};
+use super::values::{description_of, name_of, paragraphs};
 use super::xml::{Element, Ns};
 use crate::PptxError;
-use crate::model::{Geometry, Item, Line, Shape, TextBody};
+use crate::model::{DeckChart, Geometry, Item, Line, Shape, TextBody};
+use crate::opc::PartName;
+use crate::report::{DeckConstruct, DeckOutcome};
+use ambre_chart::ForeignKind;
+use ambre_chart_codec::drawingml;
 use ambre_core::TextAlign;
 use ambre_core::cell::CellVAlign;
 
@@ -125,9 +130,9 @@ impl Reader<'_> {
         Ok(landed)
     }
 
-    /// The chart the graphic data `data` of the frame `frame` cites. It lands
-    /// as a text box of its title, then one line per series of the values its
-    /// part caches. [`Landed::Nothing`] for a chart part that is missing or caches nothing.
+    /// The chart the graphic data `data` of the frame `frame` cites, named in
+    /// the report where it does not land as a chart. One of a kind Ambre does
+    /// not draw lands as the text of its values.
     pub(super) fn chart(
         &mut self,
         frame: &Element,
@@ -135,19 +140,69 @@ impl Reader<'_> {
         context: &Context<'_>,
         transform: Transform,
         out: &mut SlideOut,
-    ) -> Result<Landed, PptxError> {
-        let Some(origin) = frame.child(Ns::P, "xfrm").and_then(Frame::of) else {
-            return Ok(Landed::Nothing);
-        };
-        let Some(part) = data
-            .child(Ns::C, "chart")
+    ) -> Result<(), PptxError> {
+        let origin = frame.child(Ns::P, "xfrm").and_then(Frame::of);
+        // A newer kind names its part from an element of its own namespace.
+        let part = data
+            .elements()
+            .next()
             .and_then(|c| c.attr_in(Ns::R, "id"))
             .and_then(|id| target(&context.part.targets, id))
-            .filter(|part| self.package.contains(part))
-        else {
-            return Ok(Landed::Nothing);
+            .filter(|part| self.package.contains(part));
+        let (Some(origin), Some(part)) = (origin, part) else {
+            self.report
+                .record(DeckConstruct::Chart, DeckOutcome::Dropped);
+            return Ok(());
         };
-        let root = self.tree(&part)?;
+        let kind = if data.child(Ns::C, "chart").is_none() {
+            ForeignKind::Later
+        } else {
+            let theme = |colour| context.palette.of_chart(colour);
+            // One broken chart costs itself, and never the deck.
+            let reading = self
+                .package
+                .part(&part)?
+                .and_then(|bytes| drawingml::read(&bytes, &theme).ok());
+            match met(reading, &mut self.report) {
+                Met::Drawn(chart) => {
+                    let _ = out.push(Item::Chart(Box::new(DeckChart {
+                        name: name_of(frame, "nvGraphicFramePr"),
+                        at: transform.frame(origin).placement(),
+                        description: description_of(frame, "nvGraphicFramePr"),
+                        chart: *chart,
+                    })));
+                    return self.count(out);
+                }
+                Met::Foreign(kind) => kind,
+                Met::Unread => {
+                    self.report
+                        .record(DeckConstruct::Chart, DeckOutcome::Dropped);
+                    return Ok(());
+                }
+            }
+        };
+        let landed = self.chart_text(frame, origin, &part, context, transform, out)?;
+        let outcome = match landed {
+            Landed::Held => DeckOutcome::Approximated,
+            Landed::Nothing => DeckOutcome::Dropped,
+        };
+        self.report
+            .record(DeckConstruct::ForeignChart(kind), outcome);
+        Ok(())
+    }
+
+    /// The values the chart `part` caches, as a text box: its title, then one
+    /// line per series. [`Landed::Nothing`] for a part that caches nothing.
+    fn chart_text(
+        &mut self,
+        frame: &Element,
+        origin: Frame,
+        part: &PartName,
+        context: &Context<'_>,
+        transform: Transform,
+        out: &mut SlideOut,
+    ) -> Result<Landed, PptxError> {
+        let root = self.tree(part)?;
         let Some(chart) = root.child(Ns::C, "chart") else {
             return Ok(Landed::Nothing);
         };

@@ -10,6 +10,7 @@
 //! presentation format writes this one report, so a deck reads the same
 //! whatever file it came from.
 
+use ambre_chart::{ChartLoss, ForeignKind};
 use ambre_core::Count;
 use ambre_core::NarrowCount;
 use serde::{Deserialize, Serialize};
@@ -20,6 +21,12 @@ pub enum DeckConstruct {
     /// A SmartArt diagram.
     SmartArt,
     Chart,
+    /// A chart in three dimensions, which draws flat and leaves as it came.
+    SolidChart,
+    /// A chart of a kind Ambre does not draw.
+    ForeignChart(ForeignKind),
+    /// A thing of a chart that its Ambre chart lacks.
+    ChartPart(ChartLoss),
     Table,
     /// A video, which lands as its poster frame where it has one.
     Video,
@@ -54,6 +61,9 @@ impl DeckConstruct {
         match self {
             Self::SmartArt => "SmartArt diagram",
             Self::Chart => "chart",
+            Self::SolidChart => "chart in three dimensions",
+            Self::ForeignChart(kind) => kind.label(),
+            Self::ChartPart(part) => part.label(),
             Self::Table => "table",
             Self::Video => "video",
             Self::Audio => "audio clip",

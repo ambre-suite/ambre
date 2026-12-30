@@ -22,7 +22,8 @@
 //! | a transition | nothing: the deck plays its own | approximated |
 //! | an embedded object | its preview picture | approximated |
 //! | a table | a shape per cell, with its text | approximated |
-//! | a chart | a text box of its title and its cached values | approximated |
+//! | a chart | a chart of its cached values | |
+//! | a chart of a kind Ambre does not draw | a text box of its title and its cached values | approximated |
 //! | SmartArt | the picture of its fallback, or nothing | approximated or dropped |
 //! | an animation, an audio clip, an ink drawing | nothing | dropped |
 //! | a picture in another encoding | nothing | dropped |
@@ -31,6 +32,8 @@
 mod body;
 /// The bounds of a read and the weight of each item.
 mod bounds;
+/// The charts both formats hold.
+mod chart;
 /// The frame of an item and the transform of a group.
 mod frame;
 /// The tables and the charts a graphic frame holds.

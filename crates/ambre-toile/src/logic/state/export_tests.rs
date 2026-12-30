@@ -628,3 +628,105 @@ fn an_export_writes_the_thumbnail_the_board_decoded() {
     assert_eq!(back, picture, "the pixels the board decoded leave");
     assert!(st.export_thumbnail(&hash(&broken)).is_none());
 }
+
+/// A board of one chart at (40, 20), 480 by 320, turned by a quarter.
+#[cfg(all(feature = "pdf", not(target_arch = "wasm32")))]
+fn charted() -> ToileState {
+    use ambre_chart::FileCell;
+    use ambre_core::{Bounded, Validated};
+    let word = |word: &str| FileCell::Text(Validated::new(word.to_owned()));
+    let number = |value| FileCell::Number(Bounded::new(value).expect("a finite number"));
+    let mut content = crate::message::ChartContent {
+        cells: vec![
+            vec![FileCell::Empty, word("Paper & ink")],
+            vec![word("North"), number(3.0)],
+            vec![word("South"), number(5.0)],
+        ],
+        description: Validated::new("Two <regions>".to_owned()),
+        ..crate::message::ChartContent::default()
+    };
+    content.choices.look.title = Some(Validated::new("Sales".to_owned()));
+    let mut st = ToileState::new();
+    let out = st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Chart,
+        at: Point::new(40.0, 20.0),
+        size: Size::new(480.0, 320.0),
+        content: InitContent::Chart(Box::new(content)),
+        fill: None,
+        correlate: None,
+    });
+    let id = out.display.into_iter().find_map(|event| match event {
+        ToileEvent::ElementCreated { id, .. } => Some(id),
+        _ => None,
+    });
+    st.handle_command(ToileCommand::RotateElement {
+        id: id.expect("the chart is made"),
+        radians: ambre_core::Radians::new(std::f64::consts::FRAC_PI_2),
+    });
+    st
+}
+
+/// `TOILE-IO-226`: a chart leaves in an SVG as the shapes and the letters the
+/// board draws, turned with it, and the report names no loss. Two exports of
+/// one board are the same bytes.
+#[cfg(all(feature = "pdf", not(target_arch = "wasm32")))]
+#[test]
+fn a_chart_leaves_as_shapes_and_letters() {
+    let st = charted();
+    let mut fonts = ambre_draw::testing::shipped_font_context();
+    let export = st
+        .svg_of_board(Some(&mut fonts))
+        .expect("the faces are held");
+    let svg = &export.document;
+    assert_eq!(export.report.entries(), &[], "{svg}");
+    assert!(
+        svg.contains("<g transform=\"rotate(90 280 180)\"><title>Two &lt;regions&gt;</title>"),
+        "{svg}"
+    );
+    for word in ["Sales", "North", "South", "Paper &amp; ink"] {
+        assert!(svg.contains(&format!(">{word}</text>")), "{word}: {svg}");
+    }
+    // The width of a word covers its letters, never its last one alone.
+    let north = svg.split("<text").find(|text| text.contains(">North<"));
+    let measure = |name: &str| {
+        let (_, rest) = north?.split_once(&format!(" {name}=\""))?;
+        rest.split('"').next()?.parse::<f64>().ok()
+    };
+    let (width, size) = (measure("textLength"), measure("font-size"));
+    let letters = width.expect("a width") / size.expect("a size");
+    assert!((2.0..4.0).contains(&letters), "{letters}: {svg}");
+    // The title alone is bold, as the board draws it.
+    let bold: Vec<&str> = svg
+        .split("<text")
+        .filter(|text| text.contains("font-weight=\"bold\""))
+        .collect();
+    assert!(bold.len() == 1 && bold[0].contains(">Sales<"), "{bold:?}");
+    assert!(svg.contains("fill=\"#257de0\""), "the colour of a series");
+    let again = st
+        .svg_of_board(Some(&mut fonts))
+        .expect("the faces are held");
+    assert_eq!(again.document, export.document);
+}
+
+/// `TOILE-IO-226`: a board with a chart and no face to draw its letters
+/// refuses by name, and writes no file that lacks them.
+#[cfg(all(feature = "pdf", not(target_arch = "wasm32")))]
+#[test]
+fn a_chart_waits_for_its_faces() {
+    let st = charted();
+    for outcome in [
+        st.export_svg_document(None),
+        st.export_showcase_document(None),
+    ] {
+        let answered = outcome.display.iter().any(|event| {
+            matches!(
+                event,
+                ToileEvent::Interop(InteropAnswer::Failed(failure))
+                    if failure.error == ambre_bus::interop::InteropError::Stopped(
+                        ambre_core::StopCause::FontsLoading
+                    )
+            )
+        });
+        assert!(answered, "{:?}", outcome.display);
+    }
+}

@@ -12,8 +12,6 @@ pub use moves::{LineLayout, LineMoves, LineNow, LineRun, SpanNow, Told, kept_cel
 pub use refusal::TrameRefusal;
 pub use stats::NumericStats;
 
-/// The words of the parts of a chart a conversion loses.
-mod chart_words;
 /// The constructs a conversion report counts, and their words.
 mod construct;
 /// The `Debug` form of an event, with the document content redacted.

@@ -53,6 +53,22 @@ pub struct PrintFace {
     pub index: Pos<FaceInFile>,
 }
 
+impl PrintFace {
+    /// Whether the face draws bold letters. Bytes no reader opens draw none.
+    #[must_use]
+    pub fn weight(&self) -> ambre_core::Weight {
+        use parley::fontique::{FontInfo, FontWeight, SourceId, SourceInfo, SourceKind};
+        let bytes = peniko::Blob::from(self.bytes.as_bytes().to_vec());
+        let source = SourceInfo::new(SourceId::new(), SourceKind::Memory(bytes));
+        let info = FontInfo::from_source(source, self.index.get());
+        if info.is_some_and(|info| info.weight() >= FontWeight::SEMI_BOLD) {
+            ambre_core::Weight::Bold
+        } else {
+            ambre_core::Weight::Regular
+        }
+    }
+}
+
 /// The faces inside one font collection file, counted from zero.
 #[derive(Debug, PartialEq, Eq)]
 pub enum FaceInFile {}
@@ -98,7 +114,7 @@ pub struct PrintGlyph {
     pub id: Pos<Glyphs>,
     /// How far the pen moves after the glyph.
     pub advance: Px<Surface>,
-    /// The glyph's position from the run origin, along the line.
+    /// The glyph's offset from the pen, along the line.
     pub x: Px<Surface>,
     /// The glyph's position from the baseline, downward.
     pub y: Px<Surface>,
