@@ -103,6 +103,7 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
                             .map(|&card| {
                                 view! {
                                     <button
+                                        r#type="button"
                                         aria-label=card.rgb().to_string()
                                         style:background-color=card.rgb().to_string()
                                         on:mousedown=move |ev| ev.prevent_default()
@@ -217,6 +218,7 @@ fn menu_button(
             let glyph = command.icon.and_then(icons::resolve);
             view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item"
                     data-current=move || (armed.get() == Some(id)).then_some("true")

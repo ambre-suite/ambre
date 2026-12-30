@@ -231,17 +231,18 @@ pub(crate) fn AccountMenu(
                 </div>
                 <hr class="ambre-menu-sep" />
                 {move || space_line(limits.map(|l| l.limits.get()).unwrap_or_default())}
-                <button role="menuitem" class="ambre-menu-item ambre-menu-picture" on:click=pick>
+                <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-picture" on:click=pick>
                     <Icon icon=icondata::LuImage />
                     <span>{ambre_chrome::commands::tr!("Choose a picture...")}</span>
                 </button>
                 {move || has_picture().then(|| view! {
-                    <button role="menuitem" class="ambre-menu-item ambre-menu-remove-picture" on:click=remove>
+                    <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-remove-picture" on:click=remove>
                         <Icon icon=icondata::LuImageOff />
                         <span>{ambre_chrome::commands::tr!("Remove the picture")}</span>
                     </button>
                 })}
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-settings"
                     aria-haspopup="dialog"
@@ -252,7 +253,7 @@ pub(crate) fn AccountMenu(
                     <span>{ambre_chrome::commands::tr!("Settings")}</span>
                     <ambre_chrome::Kbd binding=super::super::header::SETTINGS_CHORD />
                 </button>
-                <button role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
+                <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
                     <Icon icon=icondata::LuMoon />
                     <span>{ambre_chrome::commands::tr!("Theme")}</span>
                     <span class="ambre-menu-value">
@@ -264,13 +265,13 @@ pub(crate) fn AccountMenu(
                     </span>
                 </button>
                 {passphrase.map(|open| view! {
-                    <button role="menuitem" class="ambre-menu-item ambre-change-passphrase" aria-haspopup="dialog" on:click=move |_| open.run(())>
+                    <button r#type="button" role="menuitem" class="ambre-menu-item ambre-change-passphrase" aria-haspopup="dialog" on:click=move |_| open.run(())>
                         <Icon icon=icondata::LuKeyRound />
                         <span>{ambre_chrome::commands::tr!("Change passphrase...")}</span>
                     </button>
                 })}
                 <hr class="ambre-menu-sep" />
-                <button role="menuitem" class="ambre-menu-item ambre-menu-sign-out" on:click=sign_out>
+                <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-sign-out" on:click=sign_out>
                     <Icon icon=icondata::LuLogOut />
                     <span>{ambre_chrome::commands::tr!("Sign out")}</span>
                 </button>
@@ -509,6 +510,7 @@ pub(crate) fn HeaderTitle(
                             let id = command.id;
                             view! {
                                 <button
+                                    r#type="button"
                                     role="menuitem"
                                     class="ambre-menu-item ambre-menu-palette"
                                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -526,6 +528,7 @@ pub(crate) fn HeaderTitle(
                             on_command=on_command
                         />
                         <button
+                            r#type="button"
                             role="menuitem"
                             class="ambre-menu-item ambre-menu-about"
                             aria-haspopup="dialog"

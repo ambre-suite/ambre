@@ -431,6 +431,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             let picked = alignment.get();
             view! {
                 <button
+                    r#type="button"
                     class="ambre-ruler-select"
                     title=ambre_commands::tr!("Type of the next tab stop")
                     aria-label=alignment_name(picked)

@@ -142,10 +142,6 @@ exclude_re = [
     # which answers no refusal of a relay on the host. A test of the wasm
     # tier answers 507 there and sees the snapshot leave again (`SYNC-341`).
     'match guard crate::http::is_capped\(.*\) with (true|false) in SyncState::handle_send_snapshot',
-    # Host-unreachable: the footing goes into the task that leaves over
-    # `Fetch`. A test of the wasm tier serves a log cut before it and sees no
-    # removal leave (`SYNC-356`).
-    'replace == with != in SyncState::leave_now',
     # Host-unreachable: the keys of each member arrive over `Fetch`, in the
     # task that creates the direct message. The browser tier opens one
     # between two accounts (`MURMURE-589`).
@@ -161,9 +157,6 @@ exclude_re = [
     # each test of a confirmer loops. A timeout fails the run as a survivor
     # does, so the two are left out of it.
     '(replace \|\| with &&|delete !) in ConfirmerKeys::climbs',
-    # Equivalent: without a session key each update drained is buffered
-    # again in its order, and with nothing buffered nothing drains.
-    'replace \|\| with && in SyncState::flush_pre_session_updates',
     # Log only.
     'delete ! in SyncState::flush_pre_session_updates',
     # Host-unreachable: with no relay a space step ends in a payment that
@@ -199,7 +192,7 @@ exclude_re = [
     'replace AuthContext::(refresh|revoke|renew) -> Result<\(\), HttpError> with Ok\(\(\)\)',
     # The request helpers bound to `Fetch`: each hands its request to a
     # `_via` twin, or to `exchange`, that host tests drive in its place.
-    'http/request\.rs:.*replace (get_json_opt_auth|download_snapshot|delete_auth|put_sealed|patch_json_auth|delete_json_auth|put_json_auth|post_json_auth_ok|fetch_bytes|fetch_key_links) -> ',
+    'http/request\.rs:.*replace (get_json_opt_auth|download_snapshot|delete_auth|put_sealed|patch_json_auth|delete_json_auth|put_json_auth|post_json_auth_ok|fetch_bytes|fetch_key_links|done) -> ',
     # The fetch of the key links over `Fetch`, which only the `spawn_local`
     # tasks of the browser path call: no host test reaches it.
     'http/request\.rs:.*replace try_fetch_key_links -> ',

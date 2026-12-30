@@ -54,6 +54,7 @@ pub fn DeckPanel(
                     <div class="ambre-deck-title">
                         <span class="ambre-deck-heading">{ambre_commands::tr!("Deck")}</span>
                         <button
+                            r#type="button"
                             class="ambre-deck-close"
                             aria-label=ambre_commands::tr!("Close")
                             on:click=move |_| state.set(PanelState::Closed)
@@ -73,6 +74,7 @@ pub fn DeckPanel(
                                 .map(|(rank, frame)| view! {
                                     <li class="ambre-deck-row">
                                         <button
+                                            r#type="button"
                                             class="ambre-deck-goto"
                                             aria-label=ambre_commands::tr!("Go to slide")
                                             on:click=move |_| on_intent.run(DeckIntent::Goto(rank))
@@ -87,6 +89,7 @@ pub fn DeckPanel(
                                             on:change=name_handler(on_intent, frame.id.clone())
                                         />
                                         <button
+                                            r#type="button"
                                             class="ambre-deck-up"
                                             aria-label=ambre_commands::tr!("Move up")
                                             disabled=rank == Pos::ZERO
@@ -97,6 +100,7 @@ pub fn DeckPanel(
                                             "^"
                                         </button>
                                         <button
+                                            r#type="button"
                                             class="ambre-deck-down"
                                             aria-label=ambre_commands::tr!("Move down")
                                             disabled=rank == last
@@ -107,6 +111,7 @@ pub fn DeckPanel(
                                             "v"
                                         </button>
                                         <button
+                                            r#type="button"
                                             class="ambre-deck-remove"
                                             aria-label=ambre_commands::tr!("Remove from deck")
                                             on:click=move |_| on_intent.run(DeckIntent::Remove(rank))
@@ -146,6 +151,7 @@ pub fn DeckPanel(
                                                         )
                                                     />
                                                     <button
+                                                        r#type="button"
                                                         class="ambre-deck-add-btn"
                                                         aria-label=ambre_commands::tr!("Add to deck")
                                                         on:click=move |_| {

@@ -72,6 +72,7 @@ pub(crate) fn WrapList(
                             let name = ambre_commands::shown(&words);
                             view! {
                                 <button
+                                    r#type="button"
                                     class="ambre-split-item"
                                     role="menuitemradio"
                                     aria-checked=move || ambre_chrome::Checked::from_bool(wrap.get() == choice).aria()

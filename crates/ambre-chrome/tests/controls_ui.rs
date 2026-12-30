@@ -600,7 +600,7 @@ async fn a_colour_trigger_names_itself_under_the_focus_and_a_long_press() {
     let root = mount_in_container(move || {
         view! {
             <span data-reach=marker>
-                <button aria-label="Fill colour" title="Fill colour">
+                <button r#type="button" aria-label="Fill colour" title="Fill colour">
                     <leptos_icons::Icon icon=icondata::BiColorFillSolid />
                 </button>
             </span>
@@ -873,8 +873,8 @@ fn a_control_of_the_browser_reads_in_the_font_of_the_page() {
     with_styles();
     let root = document().create_element("div").unwrap();
     root.set_inner_html(
-        "<button>Go</button><input><select></select><textarea></textarea>\
-         <button class='ambre-btn-primary'>Go</button>",
+        "<button type='button'>Go</button><input><select></select><textarea></textarea>\
+         <button type='button' class='ambre-btn-primary'>Go</button>",
     );
     document().body().unwrap().append_child(&root).unwrap();
     let window = web_sys::window().unwrap();

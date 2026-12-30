@@ -227,6 +227,7 @@ pub fn PresenterScreen(
                     {move || clock_label(elapsed.get().at(now.get()))}
                 </span>
                 <button
+                    r#type="button"
                     class="ambre-pv-pause"
                     aria-pressed=move || (!elapsed.get().is_running()).to_string()
                     on:click=move |_| elapsed.update(|e| *e = e.toggled(page_now()))
@@ -240,13 +241,14 @@ pub fn PresenterScreen(
                     }}
                 </button>
                 <button
+                    r#type="button"
                     class="ambre-pv-reset"
                     on:click=move |_| elapsed.update(|e| *e = e.reset(page_now()))
                 >
                     {ambre_commands::tr!("Reset")}
                 </button>
                 <span class="ambre-pv-clock">{move || clock.get()}</span>
-                <button class="ambre-pv-end" on:click=move |_| on_intent.run(PresenterIntent::Exit)>
+                <button r#type="button" class="ambre-pv-end" on:click=move |_| on_intent.run(PresenterIntent::Exit)>
                     {ambre_commands::tr!(ctxt = "presenter_view", "End the show")}
                 </button>
             </header>
@@ -258,6 +260,7 @@ pub fn PresenterScreen(
                     </div>
                     <div class="ambre-pv-nav">
                         <button
+                            r#type="button"
                             aria-label=ambre_commands::tr!("Previous slide")
                             on:click=move |_| on_intent.run(PresenterIntent::Prev)
                         >
@@ -265,6 +268,7 @@ pub fn PresenterScreen(
                             <span class="ambre-pv-step">{ambre_commands::tr!("Back")}</span>
                         </button>
                         <button
+                            r#type="button"
                             aria-label=ambre_commands::tr!("Next slide")
                             class="ambre-pv-go"
                             on:click=move |_| on_intent.run(PresenterIntent::Next)
@@ -285,12 +289,14 @@ pub fn PresenterScreen(
                     <section class="ambre-pv-notes-box" aria-label=ambre_commands::tr!("Speaker notes")>
                         <div class="ambre-pv-sizes">
                             <button
+                                r#type="button"
                                 aria-label=ambre_commands::tr!("Smaller notes")
                                 on:click=move |_| step(Sizing::Smaller)
                             >
                                 "A\u{2212}"
                             </button>
                             <button
+                                r#type="button"
                                 aria-label=ambre_commands::tr!("Larger notes")
                                 on:click=move |_| step(Sizing::Larger)
                             >
@@ -330,6 +336,7 @@ pub fn PresenterScreen(
                                 });
                                 view! {
                                     <button
+                                        r#type="button"
                                         class="ambre-pv-thumb"
                                         aria-current=(rank == at).then_some("true")
                                         on:click=move |_| on_intent.run(PresenterIntent::Goto(rank))

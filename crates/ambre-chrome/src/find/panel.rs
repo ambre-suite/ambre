@@ -76,6 +76,7 @@ pub fn FindPanel(port: FindPort) -> impl IntoView {
         move |reach, words: &'static str, name: &'static str, class: &'static str| {
             view! {
                 <button
+                    r#type="button"
                     class=format!("ambre-find-button {class}")
                     aria-label=name
                     title=name
@@ -89,6 +90,7 @@ pub fn FindPanel(port: FindPort) -> impl IntoView {
     let toggle_button = move |toggle: FindToggle| {
         view! {
             <button
+                r#type="button"
                 class="ambre-find-button ambre-find-option"
                 aria-pressed=move || {
                     Pressed::from_bool(state.with(|state| state.is_on(toggle))).aria()

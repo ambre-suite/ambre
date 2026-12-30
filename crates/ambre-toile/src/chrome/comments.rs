@@ -90,7 +90,7 @@ pub fn CommentsPanel(
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">
                     <div class="ambre-comments-title">
                         <span class="ambre-comments-heading">{ambre_commands::tr!("Comments")}</span>
-                        <button class="ambre-comments-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| close()>
+                        <button r#type="button" class="ambre-comments-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| close()>
                             "x"
                         </button>
                     </div>
@@ -104,6 +104,7 @@ pub fn CommentsPanel(
                             .into_iter()
                             .map(|(f, label)| view! {
                                 <button
+                                    r#type="button"
                                     class="ambre-comments-filter-btn"
                                     aria-pressed=move || ambre_chrome::Pressed::from_bool(filter.get() == f).aria()
                                     on:click=move |_| filter.set(f)
@@ -126,6 +127,7 @@ pub fn CommentsPanel(
                                     view! {
                                         <li class="ambre-comments-row">
                                             <button
+                                                r#type="button"
                                                 class="ambre-comments-row-btn"
                                                 on:click=move |_| on_intent.run(CommentIntent::Focus {
                                                     thread: id.clone(),
@@ -180,10 +182,11 @@ pub fn CommentsPanel(
                                             }
                                         }
                                     />
-                                    <button class="ambre-comments-send" on:click=move |_| send_reply()>
+                                    <button r#type="button" class="ambre-comments-send" on:click=move |_| send_reply()>
                                         {ambre_commands::tr!("Send")}
                                     </button>
                                     <button
+                                        r#type="button"
                                         class="ambre-comments-resolve"
                                         on:click={
                                             let id = id.clone();
@@ -265,6 +268,7 @@ fn Message(
             {mine.then(|| view! {
                 <ambre_chrome::WriterOnly>
                     <button
+                        r#type="button"
                         class="ambre-comments-edit"
                         title=ambre_commands::tr!("Edit your comment")
                         style:display=move || editing.get().then_some("none")
@@ -300,10 +304,10 @@ fn Message(
                         }
                     ></textarea>
                     <div class="ambre-comments-actions">
-                        <button on:click=move |_| on_edit.run(edit_form::Msg::Dismissed)>
+                        <button r#type="button" on:click=move |_| on_edit.run(edit_form::Msg::Dismissed)>
                             {ambre_commands::tr!("Cancel")}
                         </button>
-                        <button class="ambre-comments-save" on:click=move |_| save()>
+                        <button r#type="button" class="ambre-comments-save" on:click=move |_| save()>
                             {ambre_commands::tr!("Save")}
                         </button>
                     </div>
@@ -372,7 +376,7 @@ pub fn CommentComposer(
                             }
                         }
                     />
-                    <button class="ambre-comment-composer-post" on:click=move |_| post()>
+                    <button r#type="button" class="ambre-comment-composer-post" on:click=move |_| post()>
                         {ambre_commands::tr!("Post")}
                     </button>
                 </div>

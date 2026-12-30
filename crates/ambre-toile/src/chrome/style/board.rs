@@ -19,6 +19,7 @@ pub(super) fn grounds(look: RwSignal<crate::ui::grid::BoardLook>) -> AnyView {
             let name = ambre_commands::shown(&g.name);
             view! {
                 <button
+                    r#type="button"
                     class="ambre-swatch"
                     data-empty="false"
                     aria-label=name

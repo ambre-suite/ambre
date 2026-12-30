@@ -43,8 +43,8 @@ pub fn DeleteConfirm(
             // Cancel comes first, so the focus the dialog opens on is never
             // the irreversible choice.
             <div class="ambre-dialog-actions">
-                <button class="murmure-delete-cancel" on:click=move |_| cancel()>{ambre_commands::tr!("Cancel")}</button>
-                <button class="ambre-btn-danger murmure-delete-confirm" on:click=confirm>
+                <button r#type="button" class="murmure-delete-cancel" on:click=move |_| cancel()>{ambre_commands::tr!("Cancel")}</button>
+                <button r#type="button" class="ambre-btn-danger murmure-delete-confirm" on:click=confirm>
                     {ambre_commands::tr!("Delete")}
                 </button>
             </div>
@@ -89,10 +89,10 @@ pub fn ChannelMentionConfirm(
             // Cancel comes first, so the focus the dialog opens on notifies
             // nobody.
             <div class="ambre-dialog-actions">
-                <button class="murmure-all-cancel" on:click=move |_| relay.cancel_all()>
+                <button r#type="button" class="murmure-all-cancel" on:click=move |_| relay.cancel_all()>
                     {ambre_commands::tr!("Cancel")}
                 </button>
-                <button class="ambre-btn-primary murmure-all-confirm" on:click=confirm>
+                <button r#type="button" class="ambre-btn-primary murmure-all-confirm" on:click=confirm>
                     {ambre_commands::tr!("Send")}
                 </button>
             </div>
@@ -148,10 +148,10 @@ pub fn LinkConfirm(relay: MurmureRelay, open: Callback<ambre_core::LinkUrl>) -> 
             // Cancel comes first, so the focus the dialog opens on opens
             // nothing.
             <div class="ambre-dialog-actions">
-                <button class="murmure-link-check-cancel" on:click=move |_| cancel()>
+                <button r#type="button" class="murmure-link-check-cancel" on:click=move |_| cancel()>
                     {ambre_commands::tr!("Cancel")}
                 </button>
-                <button class="ambre-btn-primary murmure-link-check-open" on:click=confirm>
+                <button r#type="button" class="ambre-btn-primary murmure-link-check-open" on:click=confirm>
                     {ambre_commands::tr!("Open")}
                 </button>
             </div>
@@ -221,8 +221,8 @@ pub fn UnprovenThreadsConfirm(relay: MurmureRelay, send: Callback<LogicCommand>)
             // Keep comes first, so the focus the dialog opens on is never the
             // irreversible choice.
             <div class="ambre-dialog-actions">
-                <button class="murmure-unproven-keep" on:click=move |_| keep()>{ambre_commands::tr!("Keep")}</button>
-                <button class="ambre-btn-danger murmure-unproven-erase" on:click=confirm>
+                <button r#type="button" class="murmure-unproven-keep" on:click=move |_| keep()>{ambre_commands::tr!("Keep")}</button>
+                <button r#type="button" class="ambre-btn-danger murmure-unproven-erase" on:click=confirm>
                     {ambre_commands::tr!("Erase")}
                 </button>
             </div>

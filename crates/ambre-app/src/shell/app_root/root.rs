@@ -1122,7 +1122,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <h2>"Ambre"</h2>
                 <p>{ambre_chrome::commands::tr!("Collaborative office suite, 100% Rust, E2EE encrypted.")}</p>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
+                    <button r#type="button" on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>

@@ -4348,13 +4348,21 @@ async fn an_exit_from_a_space_reads_again_and_refuses_a_cut_log() {
         let log = channel.walk(&[body["channels"][0]["entry"].as_str().unwrap()]);
         assert_eq!(log.present_key(bob.author.user_id), None, "{way:?}");
 
-        let http = FakeHttp::new(vec![Ok(short.clone())]);
-        let open = OpenCopies {
+        let open = || OpenCopies {
             documents: Vec::new(),
             footings: HashMap::from([(channel.document_id, channel.footing())]),
         };
+        let done = Ok(serde_json::json!({ "status": "revoked" }));
+        let http = FakeHttp::new(vec![Ok(whole.clone()), done]);
         assert_eq!(
-            exit_space(way, &http, &space, peers, open).await,
+            exit_space(way, &http, &space, peers, open()).await,
+            None,
+            "{way:?}: the log reaches the head this session walked"
+        );
+
+        let http = FakeHttp::new(vec![Ok(short.clone())]);
+        assert_eq!(
+            exit_space(way, &http, &space, peers, open()).await,
             Some(ApiFailure::Local(LocalFailure::LogDiverged)),
             "{way:?}"
         );

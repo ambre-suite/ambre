@@ -524,6 +524,7 @@ fn entry_view(
     view! {
         <li>
             <button
+                r#type="button"
                 class="murmure-entry"
                 data-activity=active
                 data-muted=muted
