@@ -171,7 +171,7 @@ const STANDS: &[Known] = &[
 const AGAIN: &[Again<(State, Kind)>] = &[
     Again {
         cause: "the form of a pivot leaves, and the settings of the table it made come",
-        at: |(state, kind)| state != State::Reader && kind != Kind::Edit,
+        at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Edit | Kind::Merged),
         places: &["section trame.pivot > ambre-ctx-section"],
     },
     Again {
