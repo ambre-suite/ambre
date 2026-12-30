@@ -32,7 +32,7 @@
 | `op-authorship` | Who wrote each operation of a document. | implemented | 56 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
-| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 54 |  |
+| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 55 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 21 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 108 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3133 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3134 contract rows, 19 loose.**

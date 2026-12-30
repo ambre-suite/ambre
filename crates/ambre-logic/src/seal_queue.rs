@@ -39,6 +39,7 @@ pub struct SealQueue {
     /// The source of the tickets: each seal has its own.
     tickets: Issuer<SealTicket>,
     entries: VecDeque<Entry>,
+    session: SessionRow,
 }
 
 impl Default for SealQueue {
@@ -46,6 +47,7 @@ impl Default for SealQueue {
         Self {
             tickets: Issuer::new(SealRight(())),
             entries: VecDeque::new(),
+            session: SessionRow::default(),
         }
     }
 }
@@ -65,6 +67,16 @@ enum Slot {
         row: RowKind,
     },
     Ready(SealedWrite),
+}
+
+/// Whether the last session row handed out still travels to the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum SessionRow {
+    /// None does.
+    #[default]
+    Kept,
+    /// The writes behind it hold the operations it names, so they wait.
+    Writing,
 }
 
 /// The kind of row a seal answers for.
@@ -154,23 +166,34 @@ impl SealQueue {
     }
 
     /// The writes that may go now, in order: each one up to the first that
-    /// still waits for its seal.
+    /// still waits for its seal. A session row ends the list, and nothing
+    /// follows until [`Self::session_kept`] (`RESID-055`).
     pub fn ready(&mut self) -> Vec<(Id<Document>, SealedWrite)> {
         let mut ready = Vec::new();
-        while self
-            .entries
-            .front()
-            .is_some_and(|entry| matches!(entry.slot, Slot::Ready(_)))
+        while self.session == SessionRow::Kept
+            && self
+                .entries
+                .front()
+                .is_some_and(|entry| matches!(entry.slot, Slot::Ready(_)))
         {
             if let Some(Entry {
                 document_id,
                 slot: Slot::Ready(write),
             }) = self.entries.pop_front()
             {
+                if matches!(write, SealedWrite::Session { .. }) {
+                    self.session = SessionRow::Writing;
+                }
                 ready.push((document_id, write));
             }
         }
         ready
+    }
+
+    /// The store answered for the session row handed out last, kept or lost:
+    /// the writes behind it may go.
+    pub fn session_kept(&mut self) {
+        self.session = SessionRow::Kept;
     }
 }
 

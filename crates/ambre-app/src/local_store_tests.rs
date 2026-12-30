@@ -438,6 +438,75 @@ async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
     drop(vault_tx);
 }
 
+/// `RESID-055`: the launcher creates a document. The answer that opens it
+/// comes once the store holds its session row, so the page that opens next can
+/// send what that session wrote.
+#[wasm_bindgen_test]
+async fn a_created_document_is_answered_once_its_session_row_landed() {
+    let user = FixedBytes::<RowTag>::from_array([0xC7; 16]);
+    forget_database(&user).await;
+    let store = PersistenceStore::open(&user).await.unwrap().unwrap();
+    let (logic_tx, logic_rx) = channel();
+    let (vault_tx, vault_rx) = channel();
+    let local = LocalStore::open(
+        store.clone(),
+        crate::outbox::ShellOutbox::new(logic_tx),
+        Vault::new(crate::outbox::ShellOutbox::new(vault_tx.clone())),
+        user,
+        None,
+        RwSignal::new(HashSet::new()),
+    )
+    .await;
+    let vault = local.inner.vault.clone();
+    let doc = Id::<Document>::mint();
+    let tag = fake_tag(&RowLabel::Document(doc));
+    local.apply(
+        doc,
+        PersistWrite::Session {
+            peer: ambre_core::PeerId::new(11),
+            nonce: FixedBytes::from_array([3; 16]),
+        },
+    );
+    local.apply(
+        doc,
+        PersistWrite::Snapshot(Payload::<ambre_core::SnapshotBytes>::new(b"new".to_vec())),
+    );
+    local.apply(doc, PersistWrite::Ack);
+
+    // The worker answers all but the seal of the session row.
+    let mut held = None;
+    for _ in 0..30 {
+        while let Ok(LogicCommand::Rest { id, cmd }) = vault_rx.try_recv() {
+            if matches!(
+                cmd,
+                RestCommand::SealLocalRow {
+                    place: RowPlace::Record(RecordRow::Session, _),
+                    ..
+                }
+            ) {
+                held = Some((id, cmd));
+            } else {
+                work(&vault, id, cmd);
+            }
+        }
+        sleep(10).await;
+    }
+    assert!(logic_rx.try_recv().is_err(), "answered with no session row");
+    assert_eq!(store.load_snapshot(&tag).await.unwrap(), None);
+
+    let (id, cmd) = held.expect("the session row is sealed");
+    work(&vault, id, cmd);
+    serve(vault, vault_rx);
+    match next(&logic_rx).await {
+        LogicCommand::Stored { outcome, .. } => {
+            assert_eq!(outcome, ambre_bus::StoreOutcome::Landed);
+        }
+        other => panic!("expected the answer, got {other:?}"),
+    }
+    assert_eq!(store.load_sessions(&tag).await.unwrap().len(), 1);
+    drop(vault_tx);
+}
+
 /// Open the database of the user tagged `tag`, as a page of `user` does.
 /// Land one sealed copy of `doc` when one is given. A
 /// read back of `read` follows, when one is given. Returns the documents
