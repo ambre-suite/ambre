@@ -318,6 +318,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     let items = ambre_commands::trn!("{count} item", "{count} items", count);
                     view! {
                         <button
+                            r#type="button"
                             class="ambre-kit-command ambre-kit-frame"
                             on:mousedown=|ev| ev.prevent_default()
                             on:click=move |_| deck.intent.set(Some(DeckIntent::Select(id.clone())))
@@ -686,6 +687,7 @@ fn fills(
             let name = ambre_commands::shown(name);
             view! {
                 <button
+                    r#type="button"
                     class="ambre-swatch"
                     data-empty="false"
                     aria-label=name

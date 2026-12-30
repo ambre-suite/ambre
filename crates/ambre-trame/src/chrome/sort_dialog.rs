@@ -132,6 +132,7 @@ pub fn SortDialog(
                     />
                 </span>
                 <button
+                    r#type="button"
                     class="ambre-sort-remove"
                     aria-label=ambre_commands::tr!("Remove sort level")
                     prop:disabled=move || !form.with(State::can_remove)
@@ -148,7 +149,7 @@ pub fn SortDialog(
             <div class="ambre-sort-dialog">
                 <div class="ambre-sort-title">
                     <span class="ambre-sort-heading">{ambre_commands::tr!("Sort range")}</span>
-                    <button class="ambre-sort-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| send(Msg::Dismissed)>
+                    <button r#type="button" class="ambre-sort-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| send(Msg::Dismissed)>
                         <Icon icon=icondata::LuX />
                     </button>
                 </div>
@@ -168,6 +169,7 @@ pub fn SortDialog(
 
                 <div class="ambre-sort-actions">
                     <button
+                        r#type="button"
                         class="ambre-sort-add"
                         prop:disabled=move || !form.with(State::can_add)
                         on:click=move |_| send(Msg::AddPressed)
@@ -176,8 +178,8 @@ pub fn SortDialog(
                         <span>{ambre_commands::tr!("Add sort level")}</span>
                     </button>
                     <span class="ambre-sort-spacer"></span>
-                    <button class="ambre-sort-cancel" on:click=move |_| send(Msg::Dismissed)>{ambre_commands::tr!("Cancel")}</button>
-                    <button class="ambre-sort-apply" on:click=move |_| send(Msg::SortPressed)>{ambre_commands::tr!("Sort")}</button>
+                    <button r#type="button" class="ambre-sort-cancel" on:click=move |_| send(Msg::Dismissed)>{ambre_commands::tr!("Cancel")}</button>
+                    <button r#type="button" class="ambre-sort-apply" on:click=move |_| send(Msg::SortPressed)>{ambre_commands::tr!("Sort")}</button>
                 </div>
             </div>
         })

@@ -257,3 +257,8 @@ impl ChannelState {
         })
     }
 }
+
+/// The unit tests of the places of the pins.
+#[cfg(test)]
+#[path = "pinning_tests.rs"]
+mod tests;

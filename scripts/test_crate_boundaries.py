@@ -115,6 +115,32 @@ SHIM = (
 )
 
 
+
+class ButtonTypes(unittest.TestCase):
+    """`CHROME-745`: a button of a view gives its type."""
+
+    def breach(self, text: str) -> list[int]:
+        return cb.untyped_buttons(text)
+
+    def test_a_button_with_a_type_is_free(self):
+        for text in (
+            '<button type="button" class="a">',
+            '<button\n    class="a"\n    on:click=move |_| go()\n    r#type="submit"\n>',
+            '<button on:click=move |_| { if a > b { go() } } type="button">',
+        ):
+            self.assertEqual(self.breach(text), [], text)
+
+    def test_a_button_with_no_type_is_refused(self):
+        for text in (
+            "<button>",
+            '<button class="a">"type="</button>',
+            '<button aria-label="type=x" on:click=move |_| go()>',
+            '<button data-type="a">',
+            '<button on:click=move |_| match a { _ => go() }><input type="text"/>',
+        ):
+            self.assertEqual(self.breach(text), [0], text)
+
+
 class CrateBoundaries(unittest.TestCase):
     def run_checks(self, root: Path) -> list[str]:
         with Tree(root):

@@ -76,6 +76,7 @@ pub fn MergeSplit(
                 let why = move || access.why_off(command.id);
                 view! {
                     <button
+                        r#type="button"
                         class="ambre-split-item"
                         role="menuitem"
                         data-reach=Reach::Command(command.id).marker()

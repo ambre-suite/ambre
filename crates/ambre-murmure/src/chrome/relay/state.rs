@@ -169,6 +169,8 @@ pub struct MurmureRelay {
     pub(in crate::chrome) pins: RwSignal<crate::ui::pins::PinBoard>,
     /// The menu of a channel, `None` while none is open (`MURMURE-979`).
     pub(in crate::chrome) channel_menu: RwSignal<Option<crate::chrome::ChannelMenuAt>>,
+    /// The channel whose notifications the user chooses (`MURMURE-1015`).
+    pub(in crate::chrome) levelling: RwSignal<Option<Id<Channel>>>,
     /// The channel whose hide waits for its confirmation (`MURMURE-282`).
     pub(in crate::chrome) hiding: RwSignal<Option<Id<Channel>>>,
     /// What another owner put in the trash under the eyes of the user
@@ -248,6 +250,7 @@ impl MurmureRelay {
             parting: RwSignal::new(None),
             pins: RwSignal::new(crate::ui::pins::PinBoard::default()),
             channel_menu: RwSignal::new(None),
+            levelling: RwSignal::new(None),
             hiding: RwSignal::new(None),
             gone: RwSignal::new(None),
             direct_name: RwSignal::default(),

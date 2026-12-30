@@ -492,3 +492,66 @@ fn a_channel_never_opened_shows_the_live_call_its_cue_or_the_listing_names() {
         "a gone call is asked no more"
     );
 }
+
+/// A page that shows a document watches the direct messages alone, for a call that rings there.
+/// It asks for the listing and the segments, and opens nothing. Once the page shows channels,
+/// each one listed is watched. A page that listed them all keeps them.
+#[test]
+fn a_page_that_shows_no_channel_watches_the_direct_messages_alone() {
+    let (mut state, _ui, sync) = harness();
+    let (direct, public) = (Id::<Channel>::mint(), Id::<Channel>::mint());
+    let listing = || LogicEvent::MemberChannels {
+        channels: [
+            (direct, ambre_bus::ChannelPlace::Direct),
+            (public, ambre_bus::ChannelPlace::Public(Id::mint())),
+        ]
+        .map(|(channel_id, place)| ambre_bus::MemberChannel {
+            channel_id,
+            place,
+            members: None,
+        })
+        .to_vec(),
+        spaces: Vec::new(),
+        names: Vec::new(),
+        peers: Vec::new(),
+        metas: [direct, public]
+            .map(|channel_id| ChannelMeta {
+                channel_id,
+                meta: Id::<Meta>::mint(),
+                last: Some(META_LAST),
+                call: None,
+            })
+            .to_vec(),
+    };
+    let watched = |sync: &Receiver<SyncCommand>| -> Vec<Id<Channel>> {
+        watches(sync)
+            .into_iter()
+            .map(|(channel, _, _)| channel)
+            .collect()
+    };
+
+    state.handle_logic_command(LogicCommand::WatchCalls);
+    assert!(matches!(
+        drain(&sync)[..],
+        [SyncCommand::ListMemberChannels, SyncCommand::FetchActivity]
+    ));
+    state.handle_logic_event(listing());
+    let segment = ChannelDocumentKind::Segment;
+    answer(
+        &mut state,
+        &[
+            (direct, Id::<Document>::mint(), segment),
+            (public, Id::<Document>::mint(), segment),
+        ],
+    );
+    assert_eq!(watched(&sync), [direct], "no channel of a space");
+
+    state.handle_logic_command(LogicCommand::ListMemberChannels);
+    state.handle_logic_event(listing());
+    assert_eq!(watched(&sync), [public], "the page shows channels now");
+    state.handle_logic_command(LogicCommand::WatchCalls);
+    let later = Id::<Channel>::mint();
+    list(&mut state, &[(later, Id::<Meta>::mint())]);
+    answer(&mut state, &[(later, Id::<Document>::mint(), segment)]);
+    assert_eq!(watched(&sync), [later], "a page that lists all keeps all");
+}

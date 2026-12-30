@@ -136,7 +136,7 @@ pub fn SheetTabs(
                         let ctx_id = ctx_id.clone();
                         let drag_id = drag_id.clone();
                         view! {
-                            <button
+                            <button r#type="button"
                                 class="tab"
                                 class:active=is_active.clone()
                                 class:dragging=is_dragging.clone()
@@ -256,7 +256,7 @@ pub fn SheetTabs(
                 .map(|SheetTab { id, name }| {
                     view! {
                         <li role="none">
-                            <button
+                            <button r#type="button"
                                 role="menuitem"
                                 tabindex="-1"
                                 class="ambre-tab-show"
@@ -287,7 +287,7 @@ pub fn SheetTabs(
                     }
                 >
                     <li role="none">
-                        <button
+                        <button r#type="button"
                             role="menuitem"
                             tabindex="-1"
                             on:click=move |_| start_rename(id_rename.clone())
@@ -296,7 +296,7 @@ pub fn SheetTabs(
                         </button>
                     </li>
                     <li role="none">
-                        <button
+                        <button r#type="button"
                             role="menuitem"
                             tabindex="-1"
                             on:click=move |_| {
@@ -308,7 +308,7 @@ pub fn SheetTabs(
                         </button>
                     </li>
                     <li role="none">
-                        <button
+                        <button r#type="button"
                             role="menuitem"
                             tabindex="-1"
                             class="ambre-tab-hide"
@@ -329,7 +329,7 @@ pub fn SheetTabs(
     view! {
         <For each=move || ids.get() key=Id::clone children=tab />
         <ambre_chrome::WriterOnly>
-        <button
+        <button r#type="button"
             class="tab-add"
             title=ambre_commands::tr!("Add sheet")
             aria-label=ambre_commands::tr!("Add sheet")

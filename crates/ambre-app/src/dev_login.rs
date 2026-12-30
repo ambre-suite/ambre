@@ -135,7 +135,7 @@ pub(crate) fn sign_in_field(to_logic: ShellOutbox) -> AnyView {
                 />
             </div>
         </div>
-        <button class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-signin-btn" on:click=move |_| go()>
+        <button r#type="button" class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-signin-btn" on:click=move |_| go()>
             {ambre_chrome::commands::tr!("Sign in")}
         </button>
     }

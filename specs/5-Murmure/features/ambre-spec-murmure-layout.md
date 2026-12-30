@@ -305,8 +305,8 @@ there (`MURMURE-786`). A thread in place of its channel keeps its back control. 
 width the thread docks beside the channel, so the header shows none there either.
 
 Under the phone width, the header keeps the back control, the name, the join as the phone and its
-count, and the members (`MURMURE-785`). The topic, the mute, the hide, the pins and the search leave
-it, since the width holds the name alone. The menu of the name holds the mute, the hide and the
+count, and the members (`MURMURE-785`). The topic, the bell, the hide, the pins and the search leave
+it, since the width holds the name alone. The menu of the name holds the bell, the hide and the
 pins. A direct message keeps the control of its pins there, since its menu has none, and so does an
 open list of pins. A name that is still too long ends on an ellipsis (`MURMURE-1004`).
 
@@ -410,7 +410,7 @@ in a cell of its own (`MURMURE-421`).
 |---|---|
 | send a message | delete it from its menu (`MURMURE-943`) |
 | react to a message | a press on the chip (`MURMURE-943`, `MURMURE-096`) |
-| mute a channel | the same control (`MURMURE-943`) |
+| silence a channel | the same dialog (`MURMURE-943`) |
 | mark a message unread | open the channel (`MURMURE-943`, `MURMURE-117`) |
 | leave a public channel | join it again from the sidebar (`MURMURE-943`) |
 

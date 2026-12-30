@@ -66,6 +66,7 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
                             <leptos_icons::Icon icon=icondata::LuGripVertical />
                         </span>
                         <button
+                            r#type="button"
                             class="toile-slide-rank"
                             aria-label=ambre_commands::tr!("Go to slide")
                             on:click=move |_| emit(DeckIntent::Goto(rank))
@@ -83,6 +84,7 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
                             on:change=rename(deck, frame.id.clone())
                         />
                         <button
+                            r#type="button"
                             class="toile-slide-remove"
                             aria-label=ambre_commands::tr!("Remove from the show")
                             on:click=move |_| emit(DeckIntent::Remove(rank))
@@ -124,6 +126,7 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
                             on:change=rename(deck, frame.id.clone())
                         />
                         <button
+                            r#type="button"
                             class="toile-slide-add"
                             aria-label=ambre_commands::tr!("Add to the show")
                             on:click=move |_| emit(DeckIntent::Add(id.clone()))
@@ -141,6 +144,7 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
         <div class="toile-slides">
             <div class="toile-slides-head">
                 <button
+                    r#type="button"
                     class="toile-slides-by-position"
                     on:click=move |_| emit(DeckIntent::ByPosition)
                 >
@@ -200,6 +204,7 @@ fn new_slide(deck: DeckSignals) -> impl IntoView {
     view! {
         <div class="toile-new-slide">
             <button
+                r#type="button"
                 class="toile-new-slide-add"
                 aria-keyshortcuts=tip.clone()
                 title=tip
@@ -209,6 +214,7 @@ fn new_slide(deck: DeckSignals) -> impl IntoView {
                 <span>{ambre_commands::tr!("New slide")}</span>
             </button>
             <button
+                r#type="button"
                 class="toile-new-slide-arrow"
                 aria-label=ambre_commands::tr!("Shape of the new slide")
                 aria-haspopup="menu"
@@ -236,6 +242,7 @@ fn new_slide(deck: DeckSignals) -> impl IntoView {
                         let format = *format;
                         view! {
                             <button
+                                r#type="button"
                                 role="menuitem"
                                 class="ambre-menu-item"
                                 on:click=move |_| add(format)

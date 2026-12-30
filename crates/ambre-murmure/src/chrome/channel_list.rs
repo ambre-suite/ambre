@@ -394,6 +394,21 @@ where
     }
 }
 
+/// The avatar of who calls, in the ring alert. A page that shows a document knows no member of
+/// a space, so it shows the initials alone.
+pub fn caller_face(
+    relay: MurmureRelay,
+    caller: &Validated<ambre_core::Name>,
+) -> impl IntoView + use<> {
+    let (named, coloured) = (caller.clone(), caller.clone());
+    avatar_view(
+        caller.as_str(),
+        Signal::derive(move || relay.user_of_name(&named)),
+        move || relay.colour_of_name(&coloured),
+        StaticKey::new("murmure-ring-face"),
+    )
+}
+
 fn entry_view(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
@@ -439,6 +454,7 @@ fn entry_view(
         ambre_client_core::Muting::Heard => "false",
         ambre_client_core::Muting::Muted => "true",
     };
+    let level = entry.level.map(super::levels::word_of);
     let start = match kind {
         EntryKind::Direct => {
             let peer = named;
@@ -512,9 +528,11 @@ fn entry_view(
     view! {
         <li>
             <button
+                r#type="button"
                 class="murmure-entry"
                 data-activity=active
                 data-muted=muted
+                data-level=level
                 aria-current=current
                 on:click=move |_| {
                     if let Some(command) = relay.select(channel) {

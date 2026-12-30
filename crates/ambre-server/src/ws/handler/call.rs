@@ -156,6 +156,16 @@ async fn seat_in(
     ))
 }
 
+/// Tells the other devices of `user` that a session of theirs took a seat in `call`, so they
+/// stop ringing. A lost message leaves them to the timeout of the ring.
+async fn tell_answered(state: &AppState, user: &Id<ambre_core::id::User>, call: &Id<Call>) {
+    let answered = ambre_protocol::ws::WsServerMsg::CallAnswered { call: *call };
+    let payload = StoredPayload::server_msg(&answered);
+    if let Err(e) = redis_ops::user_broadcast(&state.redis, user, &payload).await {
+        tracing::warn!("a taken seat was not told to its member: {e}");
+    }
+}
+
 /// Answers the first frame of a call socket. A session that joins is in the roster on return,
 /// and the caller owes its leave.
 ///
@@ -215,6 +225,7 @@ pub(crate) async fn answer_join(
             return Err(AppError::Internal(format!("no admission: {e}")));
         }
     };
+    tell_answered(state, &session.user_id, call).await;
     Ok(CallAnswer::Admitted {
         call: *call,
         sender,

@@ -54,7 +54,7 @@ pub(super) fn list_failed(
                 {ambre_chrome::commands::failure::api(&failure)}
                 "."
                 <div class="ambre-home-notice-act">
-                    <button class="ambre-home-btn ambre-home-retry" on:click=retry>
+                    <button r#type="button" class="ambre-home-btn ambre-home-retry" on:click=retry>
                         {ambre_chrome::commands::tr!("Retry")}
                     </button>
                 </div>

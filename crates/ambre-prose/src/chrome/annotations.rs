@@ -50,6 +50,7 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                     role="group"
                 >
                     <button
+                        r#type="button"
                         class="ambre-prose-suggestion-accept"
                         aria-label=accept
                         on:click=move |_| signals
@@ -59,6 +60,7 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                         {ambre_commands::tr!("Accept")}
                     </button>
                     <button
+                        r#type="button"
                         class="ambre-prose-suggestion-reject"
                         aria-label=reject
                         on:click=move |_| signals

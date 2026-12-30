@@ -142,6 +142,7 @@ impl Composer {
         let wrap = (size.width - inset).max(Px::<View>::new(1.0));
         let style = body_style(palette.cell_text);
         let mut sent = None;
+        self.land_pick(font_cx, wrap, &style);
         let asked = self.send.take().or_else(|| self.resumed());
         if let Some(asked) = asked
             && let Some(mut editor) = self.drafts.remove(&asked)
@@ -207,7 +208,7 @@ impl Composer {
                 });
             }
         }
-        self.do_after_send();
+        self.do_held_back();
         let Some(shown) = shown else {
             self.band = Px::<View>::ZERO;
             self.asking = None;
@@ -222,8 +223,6 @@ impl Composer {
                     wrap,
                     ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE,
                 );
-                // A pick lands once the keys before it did.
-                self.write_pick(&mut editor, font_cx, wrap);
                 // Record the edits that landed, then walk the steps asked
                 // after them. A step puts the caret at the end of the draft.
                 let history = self.histories.entry(shown).or_default();

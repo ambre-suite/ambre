@@ -37,6 +37,10 @@ mod pins;
 #[path = "murmure_private_channel_tests.rs"]
 mod private_channel;
 
+/// A call that rings on the pages that show no channel.
+#[path = "murmure_ring_tests.rs"]
+mod ring;
+
 /// The pictures of the channel screens, for a person.
 #[path = "murmure_story_shots_tests.rs"]
 mod story_shots;

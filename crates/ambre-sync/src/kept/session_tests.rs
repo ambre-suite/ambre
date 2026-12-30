@@ -257,6 +257,21 @@ async fn a_boot_after_the_end_of_its_session_says_who_ended_it() {
     assert!(shared.vault.borrow().kept().is_none(), "the record stayed");
 }
 
+/// `SYNC-388`: a device that was off while the user deleted the account
+/// learns it at its next boot, by the code of the refusal.
+#[tokio::test]
+async fn a_boot_after_the_deletion_of_the_account_says_so() {
+    let (vault, shared) = vault_with(Id::<User>::mint(), "refresh-1");
+    let gone = Scripted::new([Ok((401, serde_json::json!({"error": "ACCOUNT_DELETED"})))]);
+    let (_, pause) = recorder();
+    let resumed = resume_via(&gone, &api(), &vault, pause).await;
+    assert!(matches!(
+        resumed.unresumed(),
+        Some(RestEvent::AccountDeleted)
+    ));
+    assert!(shared.vault.borrow().kept().is_none(), "the record stayed");
+}
+
 /// `SRV-331`: a rate limit, any other refusal, a fault of the relay and a
 /// network failure keep the record. The resume waits, then renews the
 /// same token again.

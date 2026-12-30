@@ -567,10 +567,10 @@ pub(super) fn Confirm(rows: Rows) -> impl IntoView {
                     <h3>{before}{name.map(ComposedName::into_view)}{after}</h3>
                     <p>{body}</p>
                     <div class="ambre-confirm-actions">
-                        <button class="ambre-btn-secondary" on:click=move |_| close()>
+                        <button r#type="button" class="ambre-btn-secondary" on:click=move |_| close()>
                             {ambre_chrome::commands::tr!("Cancel")}
                         </button>
-                        <button class="ambre-btn-danger" on:click=confirm>{action}</button>
+                        <button r#type="button" class="ambre-btn-danger" on:click=confirm>{action}</button>
                     </div>
                 }
             })}

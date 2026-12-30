@@ -96,6 +96,7 @@ pub fn CommandSearch(
     let label = label.unwrap_or_else(|| ambre_commands::shown(&SEARCH_LABEL));
     view! {
         <button
+            r#type="button"
             class="ambre-command-search"
             aria-label=label
             aria-haspopup="dialog"
@@ -198,6 +199,7 @@ pub fn HeaderMenu(
     view! {
         <div class=format!("ambre-header-menu {}", class.as_str()) node_ref=root_ref>
             <button
+                r#type="button"
                 class="ambre-header-menu-button"
                 aria-label=label
                 aria-haspopup="menu"
@@ -242,6 +244,7 @@ pub fn PrimaryButton(
 ) -> impl IntoView {
     view! {
         <button
+            r#type="button"
             class="ambre-primary-button"
             aria-haspopup="dialog"
             aria-expanded=move || expanded.get().aria()

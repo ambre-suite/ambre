@@ -44,8 +44,54 @@ pub struct Incoming {
     pub channel: Id<Channel>,
     /// The name the sidebar shows for the direct message: the other member.
     pub caller: Option<Validated<Name>>,
+    /// The instant the call started ringing here.
+    pub since: Instant<Authored>,
     /// The instant the ring stops with no answer.
     pub until: Instant<Authored>,
+}
+
+/// What the user was doing when a call went by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MissedWhile {
+    /// The call rang, and nobody answered it.
+    Ringing,
+    /// The page was in another call, so it rang nothing.
+    InCall,
+}
+
+/// A call of a direct message that nobody answered here (`MURMURE-1012`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Missed {
+    /// The call the user missed.
+    pub call: Id<Call>,
+    /// Its direct message.
+    pub channel: Id<Channel>,
+    /// Who called, when the sidebar knows the name.
+    pub caller: Option<Validated<Name>>,
+    /// When the call came.
+    pub at: Instant<Authored>,
+    /// Why nobody answered.
+    pub why: MissedWhile,
+}
+
+impl Missed {
+    /// The line the page shows. `hour` is the hour of the call, as the reader
+    /// writes it.
+    #[must_use]
+    pub fn words(&self, hour: &str) -> String {
+        match (&self.caller, self.why) {
+            (Some(name), MissedWhile::Ringing) => {
+                ambre_commands::trf!("{} called you at {}.", name.as_str(), hour)
+            }
+            (Some(name), MissedWhile::InCall) => {
+                ambre_commands::trf!("{} called you during this call.", name.as_str())
+            }
+            (None, MissedWhile::Ringing) => ambre_commands::trf!("You missed a call at {}.", hour),
+            (None, MissedWhile::InCall) => {
+                ambre_commands::tr!("You missed a call during this one.").to_owned()
+            }
+        }
+    }
 }
 
 /// A call this page started in a direct message, until the other member answers or declines,
@@ -93,7 +139,7 @@ impl Unanswered {
 }
 
 /// What a step of the ring asks the page to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RingAct {
     /// Join the call, as Join call in the menu of its message does: the microphone first
     /// (`CALL-076`).
@@ -112,6 +158,21 @@ pub enum RingAct {
     },
     /// Hang up the call of the page, which nobody answered (`MURMURE-644`).
     HangUp(Unanswered),
+    /// Say that a call went by with no answer (`MURMURE-1012`).
+    Tell(Missed),
+}
+
+impl Incoming {
+    /// The call once nobody answers it.
+    fn missed(self, why: MissedWhile) -> Missed {
+        Missed {
+            call: self.call,
+            channel: self.channel,
+            caller: self.caller,
+            at: self.since,
+            why,
+        }
+    }
 }
 
 impl Ring {
@@ -133,7 +194,8 @@ impl Ring {
     ///
     /// A ring cue of a direct message rings a free page. A cue older than the timeout rings
     /// nothing: a reconnect replays old cues. A decline or an end of the call that rings here
-    /// stops it. A decline of the call this page started hangs it up.
+    /// stops it, and an end says that the call went by. A decline of the call this page started
+    /// hangs it up.
     ///
     /// Its author dates the cue, so the clock of the reader bounds it. A cue dated past one
     /// timeout ahead rings nothing. No ring lasts past one timeout from now (`MURMURE-912`,
@@ -153,28 +215,49 @@ impl Ring {
                 let dated = if cue.at < now { cue.at } else { now };
                 let until = dated.plus(RING_TIMEOUT);
                 let ahead = cue.at > now.plus(RING_TIMEOUT);
-                let rings = conversation == Conversation::Direct && line == Line::Free;
-                if rings && !ahead && now < until {
-                    let incoming = Incoming {
-                        call: cue.call,
-                        channel,
-                        caller,
-                        until,
-                    };
-                    (Self::Incoming(incoming), None)
-                } else {
-                    (self.clone(), None)
+                if conversation == Conversation::Channel || ahead || now >= until {
+                    return (self.clone(), None);
+                }
+                let incoming = Incoming {
+                    call: cue.call,
+                    channel,
+                    caller,
+                    since: dated,
+                    until,
+                };
+                match line {
+                    Line::Free => (Self::Incoming(incoming), None),
+                    // A page on the line rings nothing, and says so
+                    // (`MURMURE-1012`).
+                    Line::Busy => (
+                        Self::Quiet,
+                        Some(RingAct::Tell(incoming.missed(MissedWhile::InCall))),
+                    ),
                 }
             }
-            (Self::Incoming(incoming), CueKind::Decline | CueKind::End)
-                if incoming.call == cue.call =>
-            {
+            // This member declined, on this page or on another one.
+            (Self::Incoming(incoming), CueKind::Decline) if incoming.call == cue.call => {
                 (Self::Quiet, None)
             }
+            // The caller gave up before an answer.
+            (Self::Incoming(incoming), CueKind::End) if incoming.call == cue.call => (
+                Self::Quiet,
+                Some(RingAct::Tell(incoming.clone().missed(MissedWhile::Ringing))),
+            ),
             (Self::Outgoing(outgoing), CueKind::Decline) if outgoing.call == cue.call => {
                 (Self::Quiet, Some(RingAct::HangUp(Unanswered::Declined)))
             }
             _ => (self.clone(), None),
+        }
+    }
+
+    /// The ring once another page of this user answered or declined `call`: it goes with no
+    /// word (`MURMURE-1010`).
+    #[must_use]
+    pub fn answered_elsewhere(&self, call: Id<Call>) -> Self {
+        match self {
+            Self::Incoming(incoming) if incoming.call == call => Self::Quiet,
+            _ => self.clone(),
         }
     }
 
@@ -183,7 +266,10 @@ impl Ring {
     #[must_use]
     pub fn tick(&self, now: Instant<Authored>) -> (Self, Option<RingAct>) {
         match self {
-            Self::Incoming(incoming) if now >= incoming.until => (Self::Quiet, None),
+            Self::Incoming(incoming) if now >= incoming.until => (
+                Self::Quiet,
+                Some(RingAct::Tell(incoming.clone().missed(MissedWhile::Ringing))),
+            ),
             Self::Outgoing(outgoing) if now >= outgoing.until => {
                 (Self::Quiet, Some(RingAct::HangUp(Unanswered::NoAnswer)))
             }
@@ -275,12 +361,16 @@ pub fn decline_command(
     }
 }
 
-/// The text of the ring alert: who calls. A screen reader reads it when the alert shows.
-pub fn ring_title(caller: Option<&Validated<Name>>) -> String {
-    caller.map_or_else(
-        || ambre_commands::tr!("Incoming call").to_owned(),
-        |name| ambre_commands::trf!("{} is calling", name.as_str()),
-    )
+/// The words of the ring alert: who calls, then what they do. A screen reader reads both when
+/// the alert shows. A caller with no name leaves one line.
+pub fn ring_words(caller: Option<&Validated<Name>>) -> (String, Option<&'static str>) {
+    match caller {
+        Some(name) => (
+            name.as_str().to_owned(),
+            Some(ambre_commands::tr!("is calling you")),
+        ),
+        None => (ambre_commands::tr!("Incoming call").to_owned(), None),
+    }
 }
 
 /// The unit tests of this module.

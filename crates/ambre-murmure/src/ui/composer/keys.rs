@@ -27,8 +27,8 @@ impl Composer {
         if self.composing == Composing::Preview {
             return Consumed::No;
         }
-        if self.send.is_some() {
-            return self.key_after_send(of, key, mods);
+        if self.holds_back() {
+            return self.key_held_back(of, key, mods);
         }
         if mods == ModifierKeys::NONE && self.list_key(of, key).is_yes() {
             return Consumed::Yes;
@@ -138,10 +138,17 @@ impl Composer {
         Consumed::Yes
     }
 
-    /// A key between Enter and the paint that sends: it waits for the next
-    /// draft (`MURMURE-960`). Escape gives the keys back to the list at once.
+    /// Whether what the member does waits for the next paint: a send or a
+    /// pick asked for it (`MURMURE-960`, `MURMURE-1020`).
+    pub(super) const fn holds_back(&self) -> bool {
+        self.send.is_some() || self.picked.is_some()
+    }
+
+    /// A key between Enter and the paint that sends or writes the pick. It
+    /// waits for the next draft (`MURMURE-960`), or for the name
+    /// (`MURMURE-1020`). Escape gives the keys back to the list at once.
     /// Answers as [`Self::key`] does.
-    fn key_after_send(&mut self, of: DraftOf, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
+    fn key_held_back(&mut self, of: DraftOf, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
         let taken = match key {
             Key::Escape => {
                 self.blur();
@@ -167,9 +174,9 @@ impl Composer {
         Consumed::Yes
     }
 
-    /// Do what the member did since Enter, now that its draft left. A second
-    /// Enter keeps what follows it for the next paint.
-    pub(super) fn do_after_send(&mut self) {
+    /// Do what the member did since Enter, now that its draft left or its pick
+    /// landed. A second Enter keeps what follows it for the next paint.
+    pub(super) fn do_held_back(&mut self) {
         let after = std::mem::take(&mut self.after);
         if after.is_empty() {
             return;

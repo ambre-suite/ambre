@@ -41,6 +41,7 @@ fn source_row(signals: ProseSignals, row: SourceRow, styles: &[StyleChoice]) -> 
     let level_view = match opened_by(&row.level) {
         Some(style) => view! {
             <button
+                r#type="button"
                 class="ambre-prose-source-level"
                 on:click=move |_| super::panel_style_edit::open_edit(signals, style.clone())
             >

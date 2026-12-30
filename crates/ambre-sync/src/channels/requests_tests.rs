@@ -1,6 +1,6 @@
 use super::*;
 use crate::http::scripted::{Scripted, session};
-use ambre_bus::Role;
+use ambre_bus::{RefusalCode, Role};
 use ed25519_dalek::SigningKey;
 
 /// The root the calls under test reach.
@@ -258,5 +258,42 @@ fn an_answer_with_no_relay_settles_as_failed() {
             ),
             "{heard:?}"
         );
+    }
+}
+
+/// A departure whose log moved reads the log again, up to
+/// [`ROTATION_TRIES`] times, and then hands on the refusal. Another refusal
+/// ends it at the first try.
+#[tokio::test]
+async fn a_departure_tries_again_only_while_its_log_moves() {
+    let meta = Id::<Meta>::mint();
+    let last = membership_log::encode(&first_entry(meta)).expect("encode");
+    let head = serde_json::json!({
+        "meta_id": meta.to_string(), "role": "editor", "length": 1, "last": last
+    });
+    let tried = usize::try_from(ROTATION_TRIES.get()).unwrap();
+    for (status, code, refusal, tries) in [
+        (409, "LOG_MOVED", RefusalCode::LogMoved, tried),
+        (403, "FORBIDDEN", RefusalCode::Forbidden, 1),
+    ] {
+        let answers = (0..=tried).flat_map(|_| {
+            [
+                Ok((200, head.clone())),
+                Ok((status, serde_json::json!({ "error": code }))),
+            ]
+        });
+        let relay = Scripted::new(answers);
+        let (read, write) = (
+            root().route("/read".to_owned()),
+            root().route("/write".to_owned()),
+        );
+        let route = LeaveRoute {
+            read: &read,
+            write: (http::Method::Delete, &write),
+            elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        };
+        let ended = depart(&relay, &session("a", "r"), &decliner().author, route).await;
+        assert!(ended.is_err_and(|e| e.is(refusal)), "{code}");
+        assert_eq!(relay.calls().len(), 2 * tries, "{code}");
     }
 }

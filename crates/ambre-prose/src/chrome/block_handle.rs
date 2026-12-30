@@ -126,6 +126,7 @@ pub fn ProseBlockHandle(signals: ProseSignals) -> impl IntoView {
     };
     view! {
         <button
+            r#type="button"
             class="ambre-block-handle"
             tabindex="-1"
             style=("--prose-ink", hex(PAPER.ink))

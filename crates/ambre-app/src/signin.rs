@@ -224,21 +224,22 @@ pub(crate) fn take_pick() -> Option<ambre_client_core::DocumentLocale> {
     ambre_client_core::DocumentLocale::parse(&tag?).ok()
 }
 
-/// Tells the next page of this tab which document this one created
-/// (`CHROME-750`). The storage of the tab has this one owner (`UI-THREAD-004`).
-pub(crate) fn keep_document(
+/// Tells the next page of this tab an identifier. It is the document this one
+/// created (`CHROME-750`), or the call it hands on (the Murmure calls spec, the ring). The
+/// storage of the tab has this one owner (`UI-THREAD-004`).
+pub(crate) fn keep_id<K: ambre_core::id::UuidEntity>(
     key: &ambre_core::StaticKey<ambre_core::StorageKeys>,
-    document_id: ambre_core::Id<ambre_core::id::Document>,
+    id: ambre_core::Id<K>,
 ) {
     if let Some(storage) = session_storage() {
-        let _ = storage.set_item(key.as_str(), &document_id.to_string());
+        let _ = storage.set_item(key.as_str(), &id.to_string());
     }
 }
 
-/// Reads and clears what [`keep_document`] left under `key`.
-pub(crate) fn take_document(
+/// Reads and clears what [`keep_id`] left under `key`.
+pub(crate) fn take_id<K: ambre_core::id::UuidEntity>(
     key: &ambre_core::StaticKey<ambre_core::StorageKeys>,
-) -> Option<ambre_core::Id<ambre_core::id::Document>> {
+) -> Option<ambre_core::Id<K>> {
     let storage = session_storage()?;
     let kept = storage.get_item(key.as_str()).ok().flatten();
     let _ = storage.remove_item(key.as_str());

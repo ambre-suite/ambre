@@ -302,6 +302,7 @@ pub(crate) fn keys_gate_view(
                     </p>
                     // The wait names itself on the action (`CHROME-558`).
                     <button
+                        r#type="button"
                         class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-signin-btn"
                         class:busy=waiting
                         disabled=waiting

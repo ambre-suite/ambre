@@ -925,6 +925,7 @@ fn the_unread_view_keeps_the_channels_it_counts_and_the_one_shown() {
         name: None,
         activity,
         muting: ambre_client_core::Muting::Heard,
+        level: None,
         company: Company::Kept,
     };
     let counted = Activity::Count {

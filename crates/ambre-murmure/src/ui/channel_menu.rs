@@ -18,8 +18,8 @@ pub enum ChannelAct {
     Name,
     /// Gives a channel its topic and its category.
     Place,
-    /// Mutes the channel, or lets it sound again.
-    Mute,
+    /// Says which messages of the channel notify.
+    Notify,
     /// Hides the channel from the sidebar, or shows it again.
     Hide,
     Leave,
@@ -41,7 +41,7 @@ impl ChannelAct {
                 return vec![
                     Self::Members,
                     Self::Name,
-                    Self::Mute,
+                    Self::Notify,
                     Self::Hide,
                     Self::Leave,
                 ];
@@ -53,7 +53,7 @@ impl ChannelAct {
         if matches!(role, Some(Role::Owner | Role::Editor)) {
             acts.push(Self::Place);
         }
-        acts.extend([Self::Mute, Self::Hide, Self::Leave]);
+        acts.extend([Self::Notify, Self::Hide, Self::Leave]);
         if role == Some(Role::Owner) {
             acts.push(Self::Delete);
         }

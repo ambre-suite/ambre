@@ -70,3 +70,14 @@ pub(crate) fn open_presenter_window() -> Option<web_sys::Window> {
         .ok()
         .flatten()
 }
+
+/// Open Murmure in a tab of its own, for a call answered on another page (the Murmure calls
+/// spec, the ring). Its address is this constant, which names no space and no channel
+/// (`ZK-074`). The tab keeps its opener: the browser copies the storage of a tab, which holds
+/// the call, into a tab that has one alone.
+pub(crate) fn open_murmure_tab() -> Option<web_sys::Window> {
+    web_sys::window()?
+        .open_with_url_and_target("/murmure", "_blank")
+        .ok()
+        .flatten()
+}

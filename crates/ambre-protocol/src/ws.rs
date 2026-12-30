@@ -10,7 +10,7 @@
 use crate::messages::{DeltaAuthor, Relay, Seq, Signature};
 use crate::version::CURRENT_VERSION;
 use crate::{Ephemeral, SeqUpdate, Update};
-use ambre_core::id::{Document, Id, Snapshot, User};
+use ambre_core::id::{Call, Document, Id, Snapshot, User};
 use ambre_core::{
     Bounded, Bounds, DocType, FixedBytes, KeyId, Ms, Payload, PublicKey, Refusal, RefusalCode,
     TimeSpan,
@@ -317,6 +317,13 @@ pub enum WsServerMsg {
     ///
     /// Appended last, so the wire tags of the variants above do not move.
     DocumentRestored { document_id: Id<Document> },
+
+    /// A session of this user took a seat in `call`. Pushed on the user's own
+    /// topic (`user:{id}`), so its other devices stop ringing. It names the
+    /// call alone, which the relay knows from the seat.
+    ///
+    /// Appended last, so the wire tags of the variants above do not move.
+    CallAnswered { call: Id<Call> },
 }
 
 // ---------------------------------------------------------------------------

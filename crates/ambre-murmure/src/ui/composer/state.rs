@@ -380,8 +380,9 @@ ambre_core::define_flag! {
     }
 }
 
-/// What the member did between Enter and the paint that sends. It belongs to
-/// the next draft (`MURMURE-960`).
+/// What the member did between Enter and the paint. After a send it belongs to
+/// the next draft (`MURMURE-960`), and after a pick it follows the name
+/// (`MURMURE-1020`).
 pub(super) enum After {
     /// Text the pipe committed.
     Text(String),
@@ -411,7 +412,7 @@ pub struct Composer {
     /// Enter asked to send this draft.
     pub(super) send: Option<DraftOf>,
     /// What the member did since, in order, for the paint to do after the
-    /// send (`MURMURE-960`).
+    /// send (`MURMURE-960`) or the pick (`MURMURE-1020`).
     pub(super) after: Vec<(DraftOf, After)>,
     /// The drafts Enter asked to send while a file of theirs uploads, each
     /// with the text it held then (`MURMURE-930`).
@@ -526,7 +527,7 @@ impl Composer {
     /// The send control was pressed: the next paint sends the draft `of`, as
     /// Enter does, so an empty one sends nothing (`MURMURE-793`).
     pub fn ask_send(&mut self, of: DraftOf) {
-        if self.send.is_some() {
+        if self.holds_back() {
             self.after.push((of, After::Send));
             return;
         }

@@ -4460,7 +4460,6 @@ ambre-murmure | src/ui/call_controls.rs | crate::ui::call_controls | ShareRefusa
 ambre-murmure | src/ui/call_controls.rs | crate::ui::call_controls | ShareRefusal::notice() | ret | &'static str	free-text	the words the header shows the user when the capture of the screen is refused or cancelled
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Ring::rings_here() | ret | bool	generic	predicate result: whether a call rings on this page, which the tone and the alert read
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Unanswered::notice() | ret | &'static str	free-text	the words the header shows the caller when a ring ended with no answer
-ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | ring_title() | ret | String	free-text	the title of the ring alert, which a person reads and a screen reader announces
 ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region the video band takes at most
 ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | TILE_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a video tile over its height, the aspect of a camera
 ambre-murmure | src/ui/call_videos/layout.rs | crate::ui::call_videos::layout | PHONE_STRIP_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a tile of the strip of a phone over its height

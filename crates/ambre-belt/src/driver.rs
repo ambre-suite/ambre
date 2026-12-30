@@ -342,6 +342,21 @@ impl Browser {
         self.command("url", &json!({ "url": url })).await;
     }
 
+    /// The tabs of this browser, in no order.
+    pub async fn tabs(&self) -> Vec<String> {
+        let tabs = self.get("window/handles").await;
+        tabs.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|tab| tab.as_str().map(str::to_owned))
+            .collect()
+    }
+
+    /// Drives `tab` from now on, one that [`Self::tabs`] named.
+    pub async fn show_tab(&self, tab: &str) {
+        self.command("window", &json!({ "handle": tab })).await;
+    }
+
     /// Runs `body` as a function of `args` in the page, and answers its result.
     pub async fn script(&self, body: &str, args: Value) -> Value {
         self.command("execute/sync", &json!({ "script": body, "args": args }))

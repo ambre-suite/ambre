@@ -158,6 +158,7 @@ fn button(
 ) -> AnyView {
     view! {
         <button
+            r#type="button"
             class=class
             disabled=move || rows.link() == Network::Down
             aria-label=label.map(|name| name.accessible_name(words))

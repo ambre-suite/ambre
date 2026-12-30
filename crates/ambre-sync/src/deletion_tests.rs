@@ -319,3 +319,86 @@ async fn a_deleted_account_leaves_no_key_and_tells_the_page() {
         "{told:?}"
     );
 }
+
+/// `SYNC-390`: a refusal other than the trash ends the run at once. The
+/// document it could not leave is left for the next run, and the account
+/// stays.
+#[tokio::test]
+async fn a_deletion_stops_at_a_document_it_cannot_read() {
+    let held = Id::mint();
+    let relay = Scripted::new([])
+        .then_bytes(plan(vec![holding(held, DeletionStanding::Leave)]))
+        .then([
+            Ok((200, stored())),
+            Ok((403, json!({"error": "FORBIDDEN"}))),
+            Ok((200, head(held))),
+        ]);
+    let (ended, _) = run(&relay, &author(), PASSPHRASE).await;
+    let Err(KeyWriteFailure::Http(refused)) = ended else {
+        panic!("the run went on");
+    };
+    assert!(refused.is(ambre_core::RefusalCode::Forbidden));
+    assert_eq!(relay.calls().len(), 3, "no departure and no deletion");
+}
+
+/// What the worker told the page of its request, in order.
+fn told_page(rx: &ambre_bus::conduit::Receiver<LogicEvent>, asked: Seq<Request>) -> Vec<RestEvent> {
+    rx.try_iter()
+        .filter_map(|event| match event {
+            LogicEvent::Rest { id: Some(id), evt } if id == asked => Some(evt),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The page always reads an answer to what it asked. With no
+/// session the deletion stops and says why, and each step of a run arrives
+/// under the request that started it.
+#[test]
+fn the_page_reads_an_answer_to_each_deletion_it_asks() {
+    let (sink, rx) = crate::sink::LogicSink::channel();
+    let state = SyncState::new(sink.clone(), Url::<http::RelayHost>::new(String::new()));
+    let asked = Seq::<Request>::new(7);
+    state.handle_deletion(asked, DeletionAsk::Plan);
+    assert!(matches!(
+        told_page(&rx, asked)[..],
+        [RestEvent::Deletion(DeletionStep::Stopped(
+            AuthFailure::SessionEnded
+        ))]
+    ));
+
+    let document_id = Id::<Document>::mint();
+    let channel_id = Id::<Channel>::mint();
+    state.handle_deletion(
+        asked,
+        DeletionAsk::Channel {
+            channel_id,
+            document_id,
+        },
+    );
+    assert!(matches!(
+        told_page(&rx, asked)[..],
+        [RestEvent::DocumentDeleted { document_id: gone }] if gone == document_id
+    ));
+
+    let left = Count::new(1);
+    let total = Count::new(2);
+    tell(&sink, asked, DeletionStep::Leaving { left, total });
+    assert!(matches!(
+        told_page(&rx, asked)[..],
+        [RestEvent::Deletion(DeletionStep::Leaving { .. })]
+    ));
+}
+
+/// Each verb of the transport of a departure hands on the refusal of the
+/// relay, the one no departure sends today included.
+#[tokio::test]
+async fn a_patch_of_a_departure_reaches_the_relay_and_keeps_its_refusal() {
+    let auth = session("a", "r");
+    let relay = Scripted::new([Ok((409, json!({"error": "LOG_MOVED"})))]);
+    let url = root().route("/documents".to_owned());
+    let refused = Via(&relay, &auth).patch(&url, &json!({})).await;
+    assert!(refused.is_err_and(|e| e.is(ambre_core::RefusalCode::LogMoved)));
+    let sent = (Method::Patch, "https://relay.test/api/documents".to_owned());
+    assert_eq!(relay.calls(), [sent]);
+}

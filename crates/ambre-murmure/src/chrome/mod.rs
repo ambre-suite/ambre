@@ -15,6 +15,8 @@ mod direct;
 mod handler;
 /// The channel and thread headers, and the member list.
 mod header;
+/// The choice of what a channel notifies of.
+mod levels;
 /// The panel that lists the members of a channel.
 mod member_list;
 /// The page of a link the user cannot follow yet.
@@ -27,7 +29,7 @@ mod panels;
 mod pins;
 /// The topic and the category of a channel.
 mod placing;
-/// The mute, the hide and the show of the channel shown.
+/// The bell, the hide and the show of the channel shown.
 mod quiet;
 /// The view state of the page, fed by the events of the Logic thread.
 mod relay;
@@ -43,7 +45,7 @@ mod spaces;
 pub use crate::ui::notices::{
     CHANNEL_NOT_CHANGED, CHANNEL_NOT_OPENED, DIRECT_MESSAGE_NOT_OPENED, ROOT_LOST, SPACE_NOT_OPENED,
 };
-pub use channel_list::{ChannelList, PhoneTabs};
+pub use channel_list::{ChannelList, PhoneTabs, caller_face};
 pub use channel_menu::{ChannelMenu, ChannelMenuAt, GonePage};
 pub use dialogs::{
     ChannelMentionConfirm, DeleteConfirm, LinkConfirm, LinkTarget, UnprovenThreadsConfirm,

@@ -91,7 +91,6 @@ pub(crate) fn MurmureShell(
                         <ChannelQuiet relay=relay send=send on_setting=on_setting />
                     })}
                 </ChannelHeader>
-                <RingAlert relay=relay />
                 <InviteControl relay=relay send=send />
                 <MurmureInviteLink link=invite_link />
                 <MessageSearch relay=relay send=send />

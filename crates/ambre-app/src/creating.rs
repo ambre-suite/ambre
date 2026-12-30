@@ -188,7 +188,7 @@ pub(crate) fn typed_into(doc_type: DocType, document_id: Id<Document>) -> Typed 
 pub(crate) fn leave_for(document_id: Id<Document>) {
     if FRESH.get() == Some(document_id) {
         LETTERS.set(Letters::Leaving);
-        crate::signin::keep_document(&FRESH_KEY, document_id);
+        crate::signin::keep_id(&FRESH_KEY, document_id);
     }
 }
 
@@ -199,14 +199,14 @@ pub(crate) fn typed(held: Held) {
         && LETTERS.get() == Letters::Leaving
         && let Some(document_id) = FRESH.get()
     {
-        crate::signin::keep_document(&LOST_KEY, document_id);
+        crate::signin::keep_id(&LOST_KEY, document_id);
     }
 }
 
 /// This page boots on `routed`. Reads what the page before it left, once: a
 /// later load of the same address opens a document its user has seen.
 pub(crate) fn arrive(routed: Option<Id<Document>>) {
-    let take = crate::signin::take_document;
+    let take = crate::signin::take_id::<Document>;
     let (fresh, lost) = (take(&FRESH_KEY), take(&LOST_KEY));
     if routed.is_some() && fresh == routed {
         FRESH.set(routed);
