@@ -40,7 +40,11 @@ const KNOWN: &str = include_str!("../../../../specs/1-Foundations/ambre-look.tsv
 /// Hold `flaws` of a walk of `app` against [`KNOWN`]. One no line names fails
 /// the walk. The lines met go to the console, where `scripts/walk.py` reads
 /// them: a whole run of an application that leaves a line unmet fails too.
-pub(super) fn settle_look(app: &str, width: Width, report: &super::walk::Report) {
+pub(super) fn settle_look(
+    app: &str,
+    width: Width,
+    report: &super::walk::Report,
+) -> Result<(), String> {
     let width = match width {
         Width::Desktop => "desktop",
         Width::Phone => "phone",
@@ -83,11 +87,9 @@ pub(super) fn settle_look(app: &str, width: Width, report: &super::walk::Report)
     for line in said.iter().chain(&new) {
         web_sys::console::log_1(&JsValue::from_str(line));
     }
-    assert!(
-        new.is_empty(),
-        "{} flaws no line of ambre-look.tsv names",
-        new.len()
-    );
+    new.is_empty()
+        .then_some(())
+        .ok_or_else(|| format!("{} flaws no line of ambre-look.tsv names", new.len()))
 }
 
 /// Read the look of the page as it stands, in its two themes.
@@ -355,8 +357,9 @@ for (const [node, el] of texts) {
   if ((cut > 1 || dots) && !said(el, text)) add('cut', el, text, `${cut.toFixed(0)} px by ${by}`);
   if (out > 1) add('out', el, text, `${out.toFixed(0)} px past ${by}`);
   // A layer opened over the page covers it by right. A control that floats
-  // alone does not.
-  for (const line of lines) {
+  // alone does not. A text that takes no pointer hides from the search of a
+  // point, so nothing tells what stands over it.
+  for (const line of style(el).pointerEvents === 'none' ? [] : lines) {
     const [x, y] = [(line.left + line.right) / 2, (line.top + line.bottom) / 2];
     const top = document.elementFromPoint(x, y)?.closest('button, a[href], input, select, textarea');
     if (top && !top.contains(el) && !layered(top, el) && !hides(el, x, y)) {

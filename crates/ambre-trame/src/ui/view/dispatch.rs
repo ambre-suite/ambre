@@ -155,6 +155,7 @@ impl TrameView {
             TrameEvent::Floating(sheet) => {
                 self.take_floating(*sheet);
             }
+            TrameEvent::MediaShown { address, shown } => self.take_media(address, shown),
             // The views of a sheet: the header strips of the active sheet
             // take the grey ground while this reader has a view open
             // (`TRAME-UI-245`). The relay hands the same event to the bar.

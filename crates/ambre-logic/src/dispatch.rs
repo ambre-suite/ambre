@@ -283,6 +283,12 @@ impl LogicState {
                 ) else {
                     return;
                 };
+                // The page says it cannot open the document (`RESID-054`).
+                let Some(HeldRestore { snapshot, deltas }) =
+                    self.reopen_closed(document_id, HeldRestore { snapshot, deltas })
+                else {
+                    return;
+                };
                 // The local copy a reopen asked for (`RESID-010`).
                 if let Some(horizon) = self
                     .docs

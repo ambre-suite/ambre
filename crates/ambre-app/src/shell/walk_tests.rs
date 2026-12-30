@@ -91,10 +91,10 @@ impl Drop for Styled {
 
 /// What the browser is asked for during a walk, recorded and never served: a
 /// file picker, a window, the clipboard, a download, a link followed.
-struct Browser;
+pub(super) struct Browser;
 
 impl Browser {
-    fn record() -> Self {
+    pub(super) fn record() -> Self {
         run("const heard = [];
              const undo = [];
              const swap = (on, name, by) => {
@@ -126,6 +126,14 @@ impl Browser {
              const board = navigator.clipboard;
              if (board) for (const name of ['read', 'readText', 'write', 'writeText']) {
                swap(board, name, () => { heard.push(name); return new Promise(() => {}); });
+             }
+             // The user refuses the microphone, at once: a real browser answers
+             // after a time that no two walks share.
+             const media = navigator.mediaDevices;
+             if (media) {
+               const refused = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+               for (const name of ['getUserMedia', 'getDisplayMedia']) swap(media, name, refused);
+               swap(media, 'enumerateDevices', () => Promise.resolve([]));
              }
              const link = (event) => {
                const to = event.target.closest && event.target.closest('a[href]');
@@ -160,7 +168,7 @@ fn run(body: &str) -> JsValue {
 }
 
 /// What the page shows: its elements, its fields, its address and its focus.
-fn shot() -> String {
+pub(super) fn shot() -> String {
     run("let at = document.querySelector('[data-page]');
          let out = location.pathname + location.search;
          for (at = at && at.nextSibling; at; at = at.nextSibling) out += at.outerHTML || '';
@@ -550,6 +558,7 @@ pub(super) async fn walk<P: Walked>(
     drop(page);
     page = Box::pin(open()).await;
     calm(&mut page).await;
+    same(&page, &start, &caret);
     report.opened += 1;
     let mut seen: HashSet<Name> = HashSet::new();
     let mut read: HashSet<Name> = HashSet::new();
@@ -570,6 +579,7 @@ pub(super) async fn walk<P: Walked>(
             drop(page);
             page = Box::pin(open()).await;
             calm(&mut page).await;
+            same(&page, &start, &caret);
             report.opened += 1;
         }
         let (sent, writes, heard) = (page.sent(), page.writes(), browser.heard());
@@ -655,6 +665,22 @@ pub(super) async fn walk<P: Walked>(
     report
 }
 
+/// Fail unless the page opened again is the page of the start. Every press on a
+/// page that differs by itself would pass for one with an effect.
+fn same<P: Walked>(page: &P, start: &str, caret: &str) {
+    for (what, was, is) in [("page", start, shot()), ("canvas", caret, page.canvas())] {
+        let same = was.chars().zip(is.chars()).take_while(|(a, b)| a == b);
+        let at = same.count().saturating_sub(80);
+        let around = |text: &str| text.chars().skip(at).take(240).collect::<String>();
+        assert!(
+            was == is,
+            "the {what} opened again differs: {:?}, then {:?}",
+            around(was),
+            around(&is)
+        );
+    }
+}
+
 /// Let the page do all that it has put off.
 pub(super) async fn calm<P: Walked>(page: &mut P) {
     for _ in 0..3 {
@@ -699,12 +725,10 @@ pub(super) struct Gap<At: 'static> {
 /// by its name alone. A control no gap names
 /// fails the walk, and so does a gap the walk no longer meets: the list only
 /// shrinks.
-pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
-    assert!(
-        report.lost.is_empty(),
-        "not found again: {:#?}",
-        report.lost
-    );
+fn faults<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) -> Result<(), String> {
+    if !report.lost.is_empty() {
+        return Err(format!("not found again: {:#?}", report.lost));
+    }
     // Each fault by its name, with the way a user takes to it.
     let named = |(fault, way): &(Fault, String)| {
         let last = way.split(" > ").last().unwrap();
@@ -733,8 +757,29 @@ pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
     };
     let closed: Vec<_> = known.difference(&met).map(|name| causes(&name)).collect();
     // A walk of some controls cannot tell that a gap is closed.
-    assert!(
-        new.is_empty() && (closed.is_empty() || report.partial),
-        "at fault, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
-    );
+    (new.is_empty() && (closed.is_empty() || report.partial))
+        .then_some(())
+        .ok_or_else(|| {
+            format!(
+                "at fault, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
+            )
+        })
+}
+
+/// What a walk of `app` holds: each control does something, keeps its element
+/// and shows no new flaw. It fails with all it found, and not with the first.
+pub(super) fn settle<At: Copy>(
+    (app, width): (&str, Width),
+    report: &Report,
+    at: At,
+    gaps: &[&[Gap<At>]],
+    again: &[super::kept::Again<At>],
+) {
+    let held = [
+        faults(report, at, gaps),
+        super::kept::settle(app, report, at, again),
+        super::look::settle_look(app, width, report),
+    ];
+    let failed: Vec<_> = held.into_iter().filter_map(Result::err).collect();
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
 }

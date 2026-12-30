@@ -29,18 +29,24 @@ pub(crate) fn palette_untagged(kind: DocType) -> &'static [StaticKey<Commands>] 
 }
 
 /// What a page of `kind` offers its user (`CHROME-696`). Murmure binds no
-/// document, so its page hides nothing.
+/// document, so its page hides nothing, and says why a command is off.
 pub(crate) fn page_access(
     kind: DocType,
     prose: ambre_prose::chrome::ProseSignals,
     trame: trame_chrome::Reads,
     toile: toile_chrome::Reads,
+    murmure: ambre_murmure::chrome::MurmureRelay,
 ) -> ambre_chrome::PageAccess {
     match kind {
         DocType::Toile => toile_chrome::page_access(toile),
         DocType::Prose => ambre_prose::chrome::page_access(prose),
         DocType::Trame => trame_chrome::page_access(trame),
-        DocType::Murmure | DocType::Settings => ambre_chrome::PageAccess::default(),
+        DocType::Murmure => {
+            ambre_chrome::PageAccess::default().with_off(Callback::new(move |id| {
+                super::super::call_bar::standing(murmure).why_off(id)
+            }))
+        }
+        DocType::Settings => ambre_chrome::PageAccess::default(),
     }
 }
 

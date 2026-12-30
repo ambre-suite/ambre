@@ -78,7 +78,7 @@ impl CommandTip {
 
     /// The same tooltip, whose second line says why the command is off.
     #[must_use]
-    pub(crate) fn off(self, why: Option<ambre_commands::TitleWords>) -> Self {
+    pub fn off(self, why: Option<ambre_commands::TitleWords>) -> Self {
         Self {
             description: why
                 .map(|why| why.describe(&crate::language()))
@@ -281,10 +281,13 @@ pub fn untipped_icons(root: &web_sys::Element, table: &[Command]) -> Vec<String>
             return true;
         };
         let want = CommandTip::of(command);
+        let described = text_of(&tip, ".ambre-tip-description");
+        // A command that is off says why in place of what it does (`CHROME-727`).
+        let off = button.has_attribute("disabled");
         name.as_deref() == Some(want.title().as_str())
             && text_of(&tip, ".ambre-kbd") == want.chord().map(|c| c.to_string())
-            && text_of(&tip, ".ambre-tip-description")
-                == want.description().map(|d| d.as_str().to_owned())
+            && (described == want.description().map(|d| d.as_str().to_owned())
+                || off && described.is_some())
     };
     (0..list.length())
         .filter_map(|i| list.item(i)?.dyn_into::<web_sys::Element>().ok())

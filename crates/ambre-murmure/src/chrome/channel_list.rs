@@ -377,13 +377,17 @@ fn avatar_view<F>(
 where
     F: Fn() -> Option<ambre_core::Rgb> + Send + Sync + 'static,
 {
+    // The ink reads on the colour (`PROFILE-010`).
+    let colour = Signal::derive(colour);
+    let ink = move || colour.get().map(|c| c.initials_ink().to_string());
     let initials = ambre_chrome::avatar_initials(name);
     let initials = ambre_chrome::avatar_face(user, move || initials.clone());
     view! {
         <span
             class=format!("ambre-avatar {}", class.as_str())
             aria-hidden="true"
-            style:background=move || colour().map(|c| c.to_string())
+            style:background=move || colour.get().map(|c| c.to_string())
+            style:color=ink
         >
             {initials}
         </span>

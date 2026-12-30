@@ -1,4 +1,5 @@
-//! TrameView: what a pointer and a key do to a chart over the cells.
+//! TrameView: what a pointer and a key do to a chart or a picture over the
+//! cells.
 
 use super::*;
 use ambre_canvas::PointerButton;
@@ -7,8 +8,10 @@ use ambre_core::id::Floating;
 use ambre_core::{Commands, Flag as _, Flags, Point, Px, StaticKey, StepDirection, View};
 use ambre_draw::{Consumed, Vec2};
 
-use crate::message::{FloatingWrite, StackEnd};
+use crate::message::{FloatingBody, FloatingWrite, StackEnd};
 use crate::ui::floating::{FloatingDrag, Grip, PointedNews, ShapeKept, Side};
+use crate::ui::grid::CtxScope;
+use crate::ui::picture_panel::ObjectPanel;
 use ambre_bus::PictureTarget;
 
 /// How far an arrow moves an object, and how far with Shift, on the sheet.
@@ -69,10 +72,25 @@ impl TrameView {
             || self.resize_drag.is_some()
     }
 
-    /// The selected chart, as the context panel shows it.
-    pub(crate) fn chart_shown(&self) -> Option<crate::ui::chart_panel::ChartPanel> {
+    /// The selected object, as the context panel shows it.
+    pub(crate) fn object_shown(&self) -> Option<ObjectPanel> {
         let view = self.state.floating.selected()?;
-        crate::ui::chart_panel::ChartPanel::of(&self.state.active_sheet, view)
+        ObjectPanel::of(&self.state.active_sheet, view)
+    }
+
+    /// The scope of the menu over the selected object.
+    fn object_scope(&self) -> CtxScope {
+        match self.state.floating.selected().map(|view| &view.body) {
+            Some(FloatingBody::Picture(_)) => CtxScope::Picture,
+            _ => CtxScope::Chart,
+        }
+    }
+
+    /// What the drag under way keeps when the user holds `mods`.
+    fn kept(&self, grip: Grip, mods: Flags<ModifierKeys>) -> ShapeKept {
+        let asked = ShapeKept::from_bool(mods.contains(ModifierKeys::SHIFT));
+        let selected = self.state.floating.selected();
+        selected.map_or(asked, |view| grip.kept(&view.body, asked))
     }
 
     /// Select `id`, or leave the objects with `None`.
@@ -148,13 +166,13 @@ impl TrameView {
         match button {
             PointerButton::Primary => {
                 let from = pane.point(&self.state, at);
-                let drag = FloatingDrag::new(id, grip, pane, from, rect, shape_of(mods));
+                let drag = FloatingDrag::new(id, grip, pane, from, rect, self.kept(grip, mods));
                 self.state.floating.hold(Some(drag));
                 self.set_cursor(cursor_of(grip));
                 Some(Consumed::Yes)
             }
             _ => {
-                self.set_ctx_scope(crate::ui::grid::CtxScope::Chart);
+                self.set_ctx_scope(self.object_scope());
                 Some(Consumed::No)
             }
         }
@@ -204,7 +222,8 @@ impl TrameView {
         let rect = match at {
             Some((at, mods)) => {
                 let point = drag.pane().point(&self.state, at);
-                drag.released(point, shape_of(mods))
+                let kept = self.kept(drag.grip(), mods);
+                drag.released(point, kept)
             }
             None => drag.now(),
         };
@@ -337,7 +356,7 @@ impl TrameView {
         let camera = crate::ui::renderer::Pane::SCROLLED.camera(&self.state);
         let rect = camera.transform_rect_bbox(self.state.floating_rect(view));
         let at = self.menu_beside(Px::new(rect.x1), Px::new(rect.y0));
-        self.publish_menu(crate::ui::grid::CtxScope::Chart, Some(at));
+        self.publish_menu(self.object_scope(), Some(at));
     }
 
     /// Move the selected object by `by`, never before the first cell.
@@ -364,13 +383,18 @@ impl TrameView {
     /// selected chart does nothing without one.
     pub(crate) fn run_chart_command(&mut self, id: StaticKey<Commands>) -> Consumed {
         use crate::ui::commands::{
-            CHART_BACK, CHART_FRONT, COPY_CHART_PICTURE, DELETE_CHART, DUPLICATE_CHART,
-            INSERT_CHART, NEXT_CHART, SAVE_CHART_PICTURE, SWITCH_CHART,
+            CHART_BACK, CHART_FRONT, COPY_CHART_PICTURE, DELETE_CHART, DELETE_PICTURE,
+            DUPLICATE_CHART, DUPLICATE_PICTURE, INSERT_CHART, NEXT_CHART, PICTURE_BACK,
+            PICTURE_FRONT, SAVE_CHART_PICTURE, SWITCH_CHART,
         };
-        if !crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
+        if !crate::ui::chart_commands::runs_on_objects(id) {
             return Consumed::No;
         }
-        let chart = self.state.floating.selected().map(|view| view.id.clone());
+        let of_picture = crate::ui::picture_panel::PICTURE_ACTS.contains(&id);
+        let selected = self.state.floating.selected();
+        let chart = selected
+            .filter(|view| of_picture == matches!(view.body, FloatingBody::Picture(_)))
+            .map(|view| view.id.clone());
         let write = match (id, chart) {
             (INSERT_CHART, _) => {
                 self.insert_chart();
@@ -380,11 +404,11 @@ impl TrameView {
                 self.select_beside(StepDirection::Forward);
                 return Consumed::Yes;
             }
-            (CHART_FRONT, Some(id)) => FloatingWrite::Stack {
+            (CHART_FRONT | PICTURE_FRONT, Some(id)) => FloatingWrite::Stack {
                 id,
                 to: StackEnd::Front,
             },
-            (CHART_BACK, Some(id)) => FloatingWrite::Stack {
+            (CHART_BACK | PICTURE_BACK, Some(id)) => FloatingWrite::Stack {
                 id,
                 to: StackEnd::Back,
             },
@@ -397,14 +421,15 @@ impl TrameView {
                 return Consumed::Yes;
             }
             (SWITCH_CHART, Some(_)) => {
-                let swapped = self.chart_shown().and_then(|panel| panel.swapped());
+                let shown = self.object_shown();
+                let swapped = shown.and_then(|object| object.chart()?.swapped());
                 if let Some(swapped) = swapped {
                     let _ = self.send_command_lossless(swapped);
                 }
                 return Consumed::Yes;
             }
-            (DUPLICATE_CHART, Some(id)) => FloatingWrite::Duplicate { id },
-            (DELETE_CHART, Some(id)) => FloatingWrite::Remove { id },
+            (DUPLICATE_CHART | DUPLICATE_PICTURE, Some(id)) => FloatingWrite::Duplicate { id },
+            (DELETE_CHART | DELETE_PICTURE, Some(id)) => FloatingWrite::Remove { id },
             _ => return Consumed::Yes,
         };
         let _ = self.send_floating(write);
@@ -418,7 +443,7 @@ impl TrameView {
         use ambre_bus::CopyOutcome;
         let selected = self.state.floating.selected();
         let Some(id) = selected
-            .filter(|view| matches!(view.body, crate::message::FloatingBody::Chart(_)))
+            .filter(|view| !matches!(view.body, FloatingBody::Later))
             .map(|view| view.id.clone())
         else {
             return CopyOutcome::Nothing;
@@ -483,11 +508,6 @@ impl TrameView {
         let place = self.state.new_chart_place(range);
         let _ = self.send_floating(FloatingWrite::AddChart { range, place });
     }
-}
-
-/// Shift keeps the shape of a resize, and the line of a move.
-fn shape_of(mods: Flags<ModifierKeys>) -> ShapeKept {
-    ShapeKept::from_bool(mods.contains(ModifierKeys::SHIFT))
 }
 
 /// The cursor over `grip`, and while it is held.

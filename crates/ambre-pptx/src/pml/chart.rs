@@ -75,7 +75,7 @@ fn with_workbook(chart: &FileChart) -> Result<(FileChart, Workbook), PptxError> 
     held.cells.sort_by_key(|cell| cell.at);
     let workbook = Workbook {
         sheets: vec![held],
-        styles: Vec::new(),
+        ..Workbook::default()
     };
     Ok((chart, workbook))
 }

@@ -97,7 +97,7 @@ pub(super) fn switch(
 }
 
 /// A field whose text is one setting, written when the user leaves it.
-pub(super) fn text_field(
+pub fn text_field(
     name: &'static str,
     id: StaticKey<Properties>,
     shown: impl Fn() -> String + Send + Sync + 'static,

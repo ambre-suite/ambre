@@ -21,11 +21,12 @@
 | `trame-context-menu` | A user right-clicks. | implemented | 16 |  |
 | `trame-find-replace` | A user looks for a value in a sheet of 100 000 rows. | implemented | 6 |  |
 | `trame-named-ranges` | A user gives a range a name -- `TOTAL` for `A1:A3` -- and writes `=SUM(TOTAL)` instead of the coordinates. | implemented | 29 |  |
-| `trame-pdf-export` | Trame's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination that cuts a grid into pages, and the persisted page setup. | implemented | 24 |  |
+| `trame-pdf-export` | Trame's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination that cuts a grid into pages, and the persisted page setup. | implemented | 26 |  |
 | `trame-pivot-tables` | A user holds a list of orders and wants the sales of each region by quarter. | implemented | 34 |  |
 | `trame-resize` | A user drags the boundary of a column header and the column takes the new width, for everyone. | implemented | 25 |  |
 | `trame-rows-and-columns` | A user inserts a row above the one they are on, deletes the three they selected, or drags a column to another position. | implemented | 50 |  |
 | `trame-sheet-charts` | A user selects a table of sales and presses the chart of the creation bar. | implemented | 22 |  |
+| `trame-sheet-pictures` | A user drops the photograph of a product on an order sheet. | implemented | 11 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 28 |  |
 | `trame-cell-editing` | A user types into a cell. | partial | 110 |  |
 | `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 49 |  |
@@ -37,7 +38,7 @@
 | `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 44 |  |
 | `trame-grid-viewport` | A user scrolls a sheet of 100 000 rows. | partial | 25 |  |
 | `trame-headers` | Two fixed strips name the rows and the columns, show where the selection is, and carry the gestures that act on a whole axis. | partial | 15 |  |
-| `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 107 |  |
+| `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 112 |  |
 | `trame-number-formats` | A user picks Percent. | partial | 31 |  |
 | `trame-selection` | A user points at a cell, sweeps a rectangle, adds a second one with a modifier, or takes a whole column from its header. | partial | 35 |  |
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 56 |  |
@@ -45,4 +46,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 16 |  |
 
-**29 features: 12 implemented, 17 partial, 0 design-only. 1036 contract rows, 0 loose.**
+**30 features: 13 implemented, 17 partial, 0 design-only. 1054 contract rows, 0 loose.**

@@ -1102,7 +1102,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::CommitEdit
         // No build stores a protection yet.
         | C::Protection(_) => return Kind::Idle,
-        C::Floating { .. } => Case::AddChart,
+        C::Floating { .. } | C::InsertPictures(_) => Case::AddChart,
         C::Pivot { .. } => Case::SetPivot,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
@@ -1115,6 +1115,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::RequestUsedRange
         | C::RequestContentEnd { .. }
         | C::RequestColumnContent { .. }
+        | C::WantPictures(_)
         | C::CopyRange(_)
         | C::CopyChart(..)
         | C::CutRange(_)

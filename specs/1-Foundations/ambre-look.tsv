@@ -1,1 +1,3 @@
 # state	apps	width	flaw	who	text	cause
+accepted	murmure	*	font	ambre-avatar	BR	The initials of a face of 18 px take three quarters of the smallest step, as its mockup draws them.
+accepted	trame	*	pale	formula-input	*	The field draws its text in no ink: the layer under the caret draws the same words, each reference in its colour.

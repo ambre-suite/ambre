@@ -9,6 +9,7 @@ use ambre_core::{Cells, Count, FracDay, Octets, Payload, TimeSpan, Validated};
 
 use crate::model::{Cell, CellStyle, Sheet, SheetName, StyleId, Visibility, Workbook};
 use crate::opc::{self, Package, PartBytes, PartName, RelKind, RelTarget, Relationship};
+use crate::picture::CitedMedia;
 use crate::read::layout::read_sheet_parts;
 use crate::read::sheet::{DateSystem, Room, SheetContext, SheetError, read_sheet};
 use crate::read::strings::read_shared_strings;
@@ -85,6 +86,7 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         dxfs: &dxfs,
         palette: &palette,
     };
+    let mut media = CitedMedia::default();
     let mut sheets = Vec::new();
     let mut unfollowed: Count<Occurrences> = Count::ZERO;
     let mut cells_read: Count<Cells> = Count::ZERO;
@@ -158,6 +160,7 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
             sheet_part,
             links,
             &palette,
+            &mut media,
             &mut sheet,
             &mut report,
         )?);
@@ -211,7 +214,11 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         Count::of(styles.len().saturating_sub(1)),
     );
     Ok(Imported {
-        workbook: Workbook { sheets, styles },
+        workbook: Workbook {
+            sheets,
+            styles,
+            media: media.read(|name| package.part(name)),
+        },
         report,
     })
 }

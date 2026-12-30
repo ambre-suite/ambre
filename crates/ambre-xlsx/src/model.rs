@@ -7,7 +7,7 @@
 //! it. So the map from the model to the document drops nothing, and the
 //! report the reader returns is the whole of what the import lost.
 
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{IdxVec, Len, Pos};
 use ambre_core::{
     Bounded, Bounds, Doc, FontFamily, FontSize, Grouping, Px, Refusal, Rgb, Rule, Slant,
     Strikethrough, Underline, Validated, Weight, Wrapping,
@@ -25,6 +25,10 @@ pub struct Workbook {
     /// The distinct styles of the workbook. A cell names one by its place in
     /// this list, and the first entry is the default style.
     pub styles: Vec<CellStyle>,
+    /// The files of the pictures over the cells, each once. `None` is a file
+    /// that is not here: a picture that shows it is dropped, and the report
+    /// says so.
+    pub media: IdxVec<crate::picture::MediaSlot, Option<crate::picture::PictureFile>>,
 }
 
 impl Workbook {
@@ -98,7 +102,7 @@ pub struct Sheet {
     pub validations: Vec<crate::rules::DataValidation>,
     /// The conditional formats, in the order the file holds them.
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
-    /// The charts over the cells, the one at the back first.
+    /// The charts and the pictures over the cells, the one at the back first.
     pub floating: Vec<crate::floating::Floating>,
     /// The pivot tables. The cells hold their figures too.
     pub pivots: Vec<crate::pivot::FilePivot>,

@@ -7,7 +7,9 @@ use ambre_chart::{CitedRange, FileAcross, FileCell, FileCells, FileChart, FileSe
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, Validated};
 
-use super::chart::{BlockEnd, BookChart, BookSeries, ChartBlock, SeriesAlong};
+use super::chart::{
+    BlockEnd, BookBody, BookChart, BookObject, BookSeries, ChartBlock, SeriesAlong,
+};
 use crate::cellref::{CellRange, CellRef};
 use crate::floating::{Anchor, Floating, FloatingKind, Tie};
 use crate::model::{Cell, Content, NumberFormat, Sheet, Value, Workbook};
@@ -210,20 +212,26 @@ fn labels(
     Some(Strip { line, first, last })
 }
 
-/// The chart `object` as the book holds it. `None` for a chart that reads no
-/// cell of `workbook`.
-pub(super) fn chart_of(
-    object: &Floating,
-    on: &Sheet,
-    workbook: &Workbook,
-) -> Option<(BookChart, Fit)> {
-    let FloatingKind::Chart(chart) = &object.kind;
-    let (block, series, fit) = block_of(chart, workbook)?;
+/// `object` of the sheet `on` as the book holds it, showing `body`.
+pub(super) fn object_of(object: &Floating, on: &Sheet, body: BookBody) -> BookObject {
     let (corner, tie) = match object.anchor {
         Anchor::Corner { from, .. } => (from, Tie::Moves),
         Anchor::Between { from, tie, .. } => (from, tie),
         Anchor::Page { at, .. } => (on.corner_at(at), Tie::Stays),
     };
+    BookObject {
+        corner,
+        size: on.size_of(&object.anchor),
+        tie,
+        description: object.description.clone(),
+        body,
+    }
+}
+
+/// `chart` as the book holds it. `None` for one that reads no cell of
+/// `workbook`.
+pub(super) fn chart_of(chart: &FileChart, workbook: &Workbook) -> Option<(BookChart, Fit)> {
+    let (block, series, fit) = block_of(chart, workbook)?;
     let places = match chart.across {
         FileAcross::Dates => Some(FileAcross::Dates),
         // Trame would space days at their intervals, and this axis does not.
@@ -233,10 +241,6 @@ pub(super) fn chart_of(
         FileAcross::Labels | FileAcross::Numbers => None,
     };
     let chart = BookChart {
-        corner,
-        size: on.size_of(&object.anchor),
-        tie,
-        description: object.description.clone(),
         block: Some(block),
         series,
         choices: ambre_chart::ChartChoices {
@@ -271,13 +275,12 @@ fn labels_are_days(block: &ChartBlock, series: &[BookSeries], workbook: &Workboo
     day().unwrap_or(false)
 }
 
-/// The chart `chart` of the sheet `on`, as the writer takes it. `source` is
-/// the sheet its block names.
-pub(super) fn floating_of(chart: &BookChart, on: &Sheet, source: Option<&Sheet>) -> Floating {
-    let at = on.place_of(chart.corner);
+/// `object` of the sheet `on`, as the writer takes it, drawn by `kind`.
+pub(super) fn floating_of(object: &BookObject, on: &Sheet, kind: FloatingKind) -> Floating {
+    let at = on.place_of(object.corner);
     let from = on.corner_at(at);
-    let size = chart.size;
-    let anchor = match chart.tie {
+    let size = object.size;
+    let anchor = match object.tie {
         Tie::Moves => Anchor::Corner { from, size },
         Tie::MovesAndSizes => Anchor::Between {
             from,
@@ -289,21 +292,26 @@ pub(super) fn floating_of(chart: &BookChart, on: &Sheet, source: Option<&Sheet>)
         },
         Tie::Stays => Anchor::Page { at, size },
     };
+    Floating {
+        anchor,
+        description: object.description.clone(),
+        kind,
+    }
+}
+
+/// `chart` as a file holds it. `source` is the sheet its block names.
+pub(super) fn file_chart(chart: &BookChart, source: Option<&Sheet>) -> FileChart {
     let block = chart.block.as_ref().zip(source);
     let series = chart.series.iter().filter_map(|series| {
         let (block, sheet) = block?;
         file_series(block, sheet, series.first, series.look)
     });
-    Floating {
-        anchor,
-        description: chart.description.clone(),
-        kind: FloatingKind::Chart(Box::new(FileChart {
-            look: chart.choices.look.clone(),
-            across: chart.choices.places.unwrap_or_default(),
-            formats: chart.choices.formats.clone(),
-            solid: chart.solid,
-            series: series.collect(),
-        })),
+    FileChart {
+        look: chart.choices.look.clone(),
+        across: chart.choices.places.unwrap_or_default(),
+        formats: chart.choices.formats.clone(),
+        solid: chart.solid,
+        series: series.collect(),
     }
 }
 

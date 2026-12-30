@@ -121,3 +121,45 @@ fn a_seal_that_did_not_happen_drops_only_its_write() {
     queue.sealed(ticket, None);
     assert_eq!(queue.ready(), [(doc, SealedWrite::Hidden)]);
 }
+
+/// `RESID-055`: a session row goes alone. The copy that holds what the session
+/// wrote, sealed or not, and the answer behind it wait until the store kept
+/// the row. The next session row holds the queue again.
+#[test]
+fn nothing_passes_a_session_row_on_its_way_to_the_store() {
+    let doc = Id::<Document>::mint();
+    let mut queue = SealQueue::default();
+    let session = |peer: u64| PersistWrite::Session {
+        peer: ambre_core::PeerId::new(peer),
+        nonce: ambre_core::FixedBytes::from_array([7; 16]),
+    };
+    assert!(queue.push(doc, session(1)).is_none());
+    let (copy, _) = queue
+        .push(
+            doc,
+            PersistWrite::Snapshot(Payload::<SnapshotBytes>::new(b"whole".to_vec())),
+        )
+        .expect("a snapshot is sealed");
+    assert!(queue.push(doc, PersistWrite::Ack).is_none());
+    assert!(queue.push(doc, session(2)).is_none());
+    assert!(queue.push(doc, PersistWrite::Sent).is_none());
+
+    assert!(matches!(
+        queue.ready().as_slice(),
+        [(_, SealedWrite::Session { .. })]
+    ));
+    queue.sealed(copy, Some(sealed(b"sealed whole")));
+    assert!(queue.ready().is_empty(), "the copy passed the session row");
+    queue.session_kept();
+    assert!(matches!(
+        queue.ready().as_slice(),
+        [
+            (_, SealedWrite::Snapshot(_)),
+            (_, SealedWrite::Ack),
+            (_, SealedWrite::Session { .. })
+        ]
+    ));
+    assert!(queue.ready().is_empty());
+    queue.session_kept();
+    assert_eq!(queue.ready(), [(doc, SealedWrite::Sent)]);
+}

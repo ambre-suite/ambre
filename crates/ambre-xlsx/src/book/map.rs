@@ -2,7 +2,7 @@
 //! Office module alone, so the Main instance links none of it.
 
 use super::QUOTE_PREFIX;
-use super::block::{Fit, chart_of, floating_of};
+use super::block::{Fit, chart_of, file_chart, floating_of, object_of};
 use super::pivot::lift;
 use std::collections::BTreeMap;
 
@@ -11,10 +11,11 @@ use ambre_core::index::Pos;
 use ambre_core::{Bounded, Grouping, Payload, Validated};
 
 use super::{
-    Book, BookCell, BookChart, BookContent, BookSheet, StyleBytes, TrameCellStyle, TrameFormat,
-    TrameStyle,
+    Book, BookBody, BookCell, BookContent, BookObject, BookSheet, StyleBytes, TrameCellStyle,
+    TrameFormat, TrameStyle,
 };
 use crate::cellref::Col;
+use crate::floating::FloatingKind;
 use crate::formula::Formula;
 use crate::model::{
     CellStyle, ColumnWidth, Content, Decimals, NumberFormat, Sheet, SheetName, StyleId, Value,
@@ -156,23 +157,37 @@ fn value_of(raw: &str) -> Value {
     }
 }
 
-/// The charts of `sheet`. One that reads no cell of the workbook has nothing
-/// to draw, so it is dropped, and `report` says so.
-fn charts_of(sheet: &Sheet, workbook: &Workbook, report: &mut Report) -> Vec<BookChart> {
-    let mut charts = Vec::with_capacity(sheet.floating.len());
+/// The charts and the pictures of `sheet`. A chart that reads no cell of the
+/// workbook has nothing to draw, and a picture may lack its file. Each is
+/// dropped, and `report` says so.
+fn objects_of(sheet: &Sheet, workbook: &Workbook, report: &mut Report) -> Vec<BookObject> {
+    let mut objects = Vec::with_capacity(sheet.floating.len());
     for object in &sheet.floating {
-        match chart_of(object, sheet, workbook) {
-            Some((chart, fit)) => {
-                if fit == Fit::Nearest {
-                    let ranges = XlsxConstruct::ChartPart(ChartLoss::Ranges);
-                    report.record(ranges, Outcome::Approximated);
+        let body = match &object.kind {
+            FloatingKind::Chart(chart) => match chart_of(chart, workbook) {
+                Some((chart, fit)) => {
+                    if fit == Fit::Nearest {
+                        let ranges = XlsxConstruct::ChartPart(ChartLoss::Ranges);
+                        report.record(ranges, Outcome::Approximated);
+                    }
+                    BookBody::Chart(Box::new(chart))
                 }
-                charts.push(chart);
+                None => {
+                    report.lose(XlsxConstruct::Chart);
+                    continue;
+                }
+            },
+            FloatingKind::Picture(slot) => {
+                if !matches!(workbook.media.get(*slot), Some(Some(_))) {
+                    report.lose(XlsxConstruct::Picture);
+                    continue;
+                }
+                BookBody::Picture(*slot)
             }
-            None => report.lose(XlsxConstruct::Chart),
-        }
+        };
+        objects.push(object_of(object, sheet, body));
     }
-    charts
+    objects
 }
 
 /// The [`Book`] an import answers. A column width or a row height past the
@@ -255,12 +270,16 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                 links: sheet.links.clone(),
                 validations: sheet.validations.clone(),
                 conditional_formats: sheet.conditional_formats.clone(),
-                charts: charts_of(sheet, workbook, report),
+                floating: objects_of(sheet, workbook, report),
                 pivots,
             }
         })
         .collect();
-    Book { sheets, styles }
+    Book {
+        sheets,
+        styles,
+        media: workbook.media.clone(),
+    }
 }
 
 /// The name a Trame sheet takes in Excel, unique in `taken`, case ignored. A
@@ -383,12 +402,20 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
         .iter()
         .zip(&sheets)
         .map(|(from, on)| {
-            let object = |chart: &BookChart| {
-                let cited = chart.block.as_ref().map(|block| &block.sheet);
-                let place = cited.and_then(|name| book.sheets.iter().position(|s| s.name == *name));
-                floating_of(chart, on, place.and_then(|place| sheets.get(place)))
+            let object = |object: &BookObject| {
+                let kind = match &object.body {
+                    BookBody::Chart(chart) => {
+                        let cited = chart.block.as_ref().map(|block| &block.sheet);
+                        let mut names = book.sheets.iter();
+                        let place = cited.and_then(|name| names.position(|s| s.name == *name));
+                        let source = place.and_then(|place| sheets.get(place));
+                        FloatingKind::Chart(Box::new(file_chart(chart, source)))
+                    }
+                    BookBody::Picture(slot) => FloatingKind::Picture(*slot),
+                };
+                floating_of(object, on, kind)
             };
-            from.charts.iter().map(object).collect()
+            from.floating.iter().map(object).collect()
         })
         .collect();
     let pivots: Vec<Vec<_>> = book
@@ -411,5 +438,9 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
         sheet.floating = floating;
         sheet.pivots = pivots;
     }
-    Workbook { sheets, styles }
+    Workbook {
+        sheets,
+        styles,
+        media: book.media.clone(),
+    }
 }

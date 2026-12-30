@@ -7,12 +7,12 @@
 use ambre_bus::CopyTicket;
 use ambre_core::id::{Floating, Id};
 
-use super::record::FloatingRecord;
+use super::record::{Body, FloatingRecord};
 use crate::TrameEvent;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{CellPos, ClipboardPayload, FloatingPlace, StackEnd};
 
-/// The last chart cut or copied in this document.
+/// The last object cut or copied in this document.
 pub(super) struct HeldChart {
     ticket: CopyTicket,
     record: FloatingRecord,
@@ -27,7 +27,7 @@ impl TrameState {
         id: &Id<Floating>,
     ) -> TrameOutcome {
         let record = self.record_of(id);
-        let held = record.filter(|record| record.chart.is_some());
+        let held = record.filter(|record| !matches!(record.body, Body::Later));
         let cells = held.as_ref().map(|record| self.cells_of_chart(record));
         if let Some(record) = held {
             self.floating.clip = Some(HeldChart { ticket, record });
@@ -45,7 +45,7 @@ impl TrameState {
     /// The cells the chart of `record` reads. Empty when they stand on another
     /// sheet, which the view does not show.
     fn cells_of_chart(&self, record: &FloatingRecord) -> ClipboardPayload {
-        let source = record.chart.as_ref().and_then(|chart| chart.range.as_ref());
+        let source = record.body.chart().and_then(|chart| chart.range.as_ref());
         source
             .filter(|range| range.sheet().is_none_or(|sheet| sheet == self.active_sheet))
             .and_then(|range| range.place(&self.index))

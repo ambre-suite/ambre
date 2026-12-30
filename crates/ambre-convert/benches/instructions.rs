@@ -243,6 +243,7 @@ fn workbook(cells: u32) -> Vec<u8> {
     let book = ambre_xlsx::Workbook {
         sheets: vec![sheet],
         styles: vec![CellStyle::default()],
+        media: ambre_core::index::IdxVec::new(),
     };
     match ambre_xlsx::write(&book) {
         Ok(written) => written.bytes.as_bytes().to_vec(),

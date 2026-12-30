@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 KNOWN = ROOT / "specs/1-Foundations/ambre-look.tsv"
 # No `-q`: cargo hands it on to the runner, which refuses it after `--list`.
 CARGO = ("cargo", "test", "--target", "wasm32-unknown-unknown", "-p", "ambre-app", "--lib", "--")
-APPS = ("prose", "toile", "trame")
+APPS = ("murmure", "prose", "toile", "trame")
 # One walk takes 20 to 140 s on a slow machine.
 WALK_SECONDS = "300"
 DESKTOP, PHONE = "1280x800", "390x844"
@@ -90,7 +90,8 @@ def app_of_style(css: str, line: int) -> str | None:
     while first > 0 and lines[first - 1].endswith(","):
         first -= 1
     selectors = " ".join(lines[max(first, 0) : top + 1]).split(",")
-    owners = {next((app for app in APPS if f"-{app}-" in one), None) for one in selectors}
+    # Murmure names its classes `murmure-…`, the others `ambre-prose-…`.
+    owners = {next((app for app in APPS if re.search(rf"[.-]{app}-", one)), None) for one in selectors}
     return owners.pop() if len(owners) == 1 else None
 
 
@@ -190,7 +191,7 @@ def main(argv: list[str]) -> int:
     if asked.filter is None and not asked.list:
         apps = reached(branch_changes(asked.since), (ROOT / STYLES).read_text(encoding="utf-8"))
         if not apps:
-            print("no file changed on this branch draws a screen of Prose, Toile or Trame")
+            print("no file changed on this branch draws a screen of Murmure, Prose, Toile or Trame")
             return 0
         print(f"the changed files reach {', '.join(sorted(apps))}")
     listing = subprocess.run([*CARGO, "--list", "_walk::"], env=env, stdout=subprocess.PIPE, text=True, check=True)

@@ -72,7 +72,9 @@ fn hang_list(button: &web_sys::Element, list: &web_sys::HtmlElement) {
 /// current choice, as each row shows its own.
 #[component]
 pub fn Select(
-    #[prop(into)] label: String,
+    /// The accessible name. It may change while the control stays.
+    #[prop(into)]
+    label: Signal<String>,
     choices: Vec<ChoiceView>,
     #[prop(into)] selected: Signal<Option<Pos<ChoiceRow>>>,
     on_pick: Callback<Pos<ChoiceRow>>,
@@ -254,7 +256,7 @@ pub fn Select(
                 data-size=size.as_str()
                 aria-haspopup="listbox"
                 aria-expanded=move || open.get().aria()
-                aria-label=label.clone()
+                aria-label=move || label.get()
                 on:mousedown=move |ev| ev.prevent_default()
                 on:click=move |_| match open.get_untracked() {
                     Openness::Open => close(),
@@ -272,7 +274,7 @@ pub fn Select(
                 class="ambre-select-list"
                 popover="manual"
                 role="listbox"
-                aria-label=label
+                aria-label=move || label.get()
                 node_ref=list
                 hidden=move || open.get() == Openness::Closed
                 on:keydown=on_list_key

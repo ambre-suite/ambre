@@ -48,10 +48,18 @@ mod kept;
 mod look;
 /// The mount of the shell and the wiring it takes.
 mod mount;
+/// Murmure as its page mounts it, for the walk over its controls.
+#[cfg(test)]
+#[path = "murmure_page_tests.rs"]
+mod murmure_page;
 /// The browser-tier tests of the Murmure shell at a set width.
 #[cfg(test)]
 #[path = "murmure_regions_tests.rs"]
 mod murmure_regions;
+/// The walk over every control of Murmure.
+#[cfg(test)]
+#[path = "murmure_walk_tests.rs"]
+mod murmure_walk;
 /// The browser-tier tests of the shell stylesheet at a set width.
 #[cfg(test)]
 #[path = "narrow_tests.rs"]
@@ -225,6 +233,8 @@ mod toile_walk;
 #[cfg(test)]
 #[path = "trame_entries_tests.rs"]
 mod trame_entries;
+/// The pictures dropped on a sheet.
+mod trame_file_drop;
 /// The controls of a sheet that keep their element.
 #[cfg(test)]
 #[path = "trame_kept_tests.rs"]

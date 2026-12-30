@@ -3,7 +3,7 @@
 
 /// The chart on show, and the controls every section shares.
 mod wires;
-pub use wires::Wires;
+pub use wires::{Wires, text_field};
 
 /// The sections of the panel, in their order.
 mod sections;

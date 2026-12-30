@@ -1,19 +1,24 @@
-//! The charts of a file, into the document and out of it
+//! The charts and the pictures of a file, into the document and out of it
 //! (`1-Foundations/ambre-spec-charts.md` section 3, the files).
 
-use ambre_bus::interop::{Occurrences, Outcome};
+use ambre_bus::interop::Outcome;
 use ambre_chart::{ChartLoss, FileAcross};
 use ambre_core::id::{Floating, Id, Sheet};
-use ambre_core::index::Pos;
-use ambre_core::{Count, Point};
-use ambre_xlsx::book::{BlockEnd, BookChart, BookSeries, ChartBlock, SeriesAlong};
+use ambre_core::index::{IdxVec, Pos};
+use ambre_core::{ContentHash, Point, Size, Validated};
+use ambre_xlsx::book::{
+    BlockEnd, BookBody, BookChart, BookObject, BookSeries, ChartBlock, SeriesAlong,
+};
 use ambre_xlsx::cellref::CellRange;
 use ambre_xlsx::floating::{Corner as FileCorner, Tie};
 use ambre_xlsx::report::XlsxConstruct;
 
 use super::lines::{RangeLines, ReadSheet};
 use super::place::{sound_inset, sound_size};
-use super::record::{ChartRecord, Corner, FLOATING_MAX, FloatingRecord, LineRecord};
+use super::record::{
+    Body, ChartRecord, Corner, FLOATING_MAX, FloatingRecord, LineRecord, PictureRecord,
+};
+use super::transfer::slot_of;
 use super::values::ordered;
 use crate::logic::cells::SheetLines;
 use crate::logic::document::{SheetIndex, Uid};
@@ -27,10 +32,29 @@ use crate::message::{
     SheetName, StackEnd, TrameConstruct, TrameReport,
 };
 
-/// A chart of a file, and the sheet its cells stand on.
-pub(in crate::logic) struct ImportedChart {
-    pub(in crate::logic) source: Id<Sheet>,
-    pub(in crate::logic) chart: BookChart,
+/// An object of a file, on its way into the document.
+pub(in crate::logic) struct ImportedObject {
+    pub(in crate::logic) corner: FileCorner,
+    pub(in crate::logic) size: Size<Px<Doc>>,
+    pub(in crate::logic) tie: Tie,
+    pub(in crate::logic) description: String,
+    pub(in crate::logic) body: ImportedBody,
+}
+
+pub(in crate::logic) enum ImportedBody {
+    /// A chart, and the sheet its cells stand on.
+    Chart(Id<Sheet>, Box<BookChart>),
+    /// A picture, by the address its file is stored under.
+    Picture(Validated<ContentHash>),
+}
+
+impl ImportedBody {
+    const fn construct(&self) -> XlsxConstruct {
+        match self {
+            Self::Chart(..) => XlsxConstruct::Chart,
+            Self::Picture(_) => XlsxConstruct::Picture,
+        }
+    }
 }
 
 const fn end_of(names: LineNames) -> BlockEnd {
@@ -48,155 +72,109 @@ const fn names_of(end: BlockEnd) -> LineNames {
 }
 
 impl TrameState {
-    /// Write `charts` over the active sheet, in front of what stands there.
+    /// Write `objects` over the active sheet, in front of what stands there.
     /// Every sheet of the file stands already, so a chart finds the lines it
     /// reads. `report` counts each one the sheet refused. The caller commits.
-    pub(in crate::logic) fn land_charts(
+    pub(in crate::logic) fn land_objects(
         &mut self,
-        charts: Vec<ImportedChart>,
+        objects: Vec<ImportedObject>,
         report: &mut TrameReport,
     ) {
-        let asked = charts.len();
         let room = FLOATING_MAX.saturating_sub(self.floating_records(&self.active_sheet).len());
-        let named: Vec<(Uid, ImportedChart)> = charts
+        let named: Vec<(Option<Uid>, ImportedObject)> = objects
             .into_iter()
-            .take(room)
-            .filter_map(|chart| Some((self.mint_uid()?, chart)))
+            .enumerate()
+            .map(|(nth, object)| ((nth < room).then(|| self.mint_uid()).flatten(), object))
             .collect();
         let lines = self.sheet_lines();
         let mut stack = self.stack_end(StackEnd::Front);
-        let mut landed = 0;
-        for (uid, chart) in named {
-            let Some(record) = self.imported(chart, stack, &lines) else {
-                continue;
-            };
-            let id = Id::<Floating>::mint_from(uid.peer, uid.counter);
-            if let Err(e) = self.create_floating(&self.active_sheet, &id, &record) {
-                tracing::warn!("Trame: a chart of the file was refused: {e}");
-                continue;
+        for (uid, object) in named {
+            let construct = TrameConstruct::Excel(object.body.construct());
+            let landed = uid.is_some_and(|uid| {
+                let Some(record) = self.imported(object, stack, &lines) else {
+                    return false;
+                };
+                let id = Id::<Floating>::mint_from(uid.peer, uid.counter);
+                let made = self.create_floating(&self.active_sheet, &id, &record);
+                made.inspect_err(|e| {
+                    tracing::warn!("Trame: an object of the file was refused: {e}");
+                })
+                .is_ok()
+            });
+            if landed {
+                stack += 1.0;
+            } else {
+                report.record(construct, Outcome::Dropped);
             }
-            stack += 1.0;
-            landed += 1;
         }
-        report.record_count(
-            TrameConstruct::Excel(XlsxConstruct::Chart),
-            Outcome::Dropped,
-            Count::<Occurrences>::of(asked - landed),
-        );
     }
 
-    /// The object of a chart of a file. `None` for one past the grid.
+    /// The record of an object of a file. `None` for one past the grid.
     fn imported(
         &self,
-        ImportedChart { source, chart }: ImportedChart,
+        object: ImportedObject,
         stack: f64,
         lines: &SheetLines<'_>,
     ) -> Option<FloatingRecord> {
-        let block = chart.block?;
-        let index = lines.of(&source, None)?;
-        let rect = clipped(block.range)?;
-        let series_in = match block.along {
-            SeriesAlong::Columns => SeriesIn::Columns,
-            SeriesAlong::Rows => SeriesIn::Rows,
+        let body = match object.body {
+            ImportedBody::Chart(source, chart) => {
+                Body::Chart(Box::new(imported_chart(&source, *chart, lines)?))
+            }
+            ImportedBody::Picture(address) => Body::Picture(PictureRecord {
+                address: Some(address),
+            }),
         };
-        let labels = usize::from(block.labels == BlockEnd::Names);
-        let block_lines: Vec<Uid> = match series_in {
-            SeriesIn::Columns => {
-                let cols = rect.cols().into_iter().skip(labels);
-                cols.filter_map(|col| index.col_id(col)).collect()
-            }
-            SeriesIn::Rows => {
-                let rows = rect.rows().into_iter().skip(labels);
-                rows.filter_map(|row| index.row_id(row)).collect()
-            }
-        };
-        let mut looks: HashMap<Uid, LineRecord> = HashMap::default();
-        let mut order: Vec<Uid> = Vec::with_capacity(chart.series.len());
-        for series in &chart.series {
-            let uid = match series_in {
-                SeriesIn::Columns => index.col_id(Pos::new(series.first.col.get())),
-                SeriesIn::Rows => index.row_id(Pos::new(series.first.row.get())),
-            };
-            if let Some(uid) = uid {
-                looks.entry(uid).or_default().look = series.look;
-                order.push(uid);
-            }
-        }
-        // A line of the block that the file draws no series from stays hidden.
-        for uid in &block_lines {
-            if !order.contains(uid) {
-                looks.entry(*uid).or_default().shown = SeriesShown::Hidden;
-            }
-        }
-        let standing = block_lines.iter().filter(|uid| order.contains(uid));
-        if standing.eq(&order) {
-            order.clear();
-        }
-        let cell = clipped(CellRange::spanning(chart.corner.cell, chart.corner.cell))?;
+        let cell = clipped(CellRange::spanning(object.corner.cell, object.corner.cell))?;
         let place = FloatingPlace {
             cell: cell.top_left,
-            inset: chart.corner.inset,
-            size: chart.size,
+            inset: object.corner.inset,
+            size: object.size,
         };
         Some(FloatingRecord {
             corner: Some(self.corner_of(&place)),
-            size: Some(sound_size(Some(chart.size))),
-            tie: match chart.tie {
+            size: Some(sound_size(Some(object.size))),
+            tie: match object.tie {
                 Tie::Moves => CornerTie::Moves,
                 Tie::MovesAndSizes => CornerTie::MovesAndSizes,
                 Tie::Stays => CornerTie::Fixed,
             },
             stack,
-            description: chart.description,
-            chart: Some(Box::new(ChartRecord {
-                range: Some(FollowingRange::on(&source, rect, index)),
-                series_in,
-                heads: ChartHeads {
-                    series: names_of(block.names),
-                    places: names_of(block.labels),
-                },
-                order,
-                lines: looks,
-                choices: chart.choices,
-                solid: chart.solid,
-            })),
+            description: object.description,
+            body,
         })
     }
 
-    /// The charts of `sheet`, laid out by `index`, as a file takes them. A
-    /// chart whose range is gone or blank leaves with no series, and `report`
-    /// says so.
-    pub(in crate::logic) fn exported_charts(
+    /// The charts and the pictures of `sheet`, laid out by `index`, as a file
+    /// takes them. A chart whose range is gone or blank leaves with no series,
+    /// and `report` says so. The file of each picture is named in `media`.
+    pub(in crate::logic) fn exported_objects(
         &self,
         sheet: &Id<Sheet>,
         index: &SheetIndex,
         lines: &SheetLines<'_>,
+        media: &mut IdxVec<ambre_xlsx::picture::MediaSlot, Validated<ContentHash>>,
         report: &mut TrameReport,
-    ) -> Vec<BookChart> {
-        let mut charts = Vec::new();
+    ) -> Vec<BookObject> {
+        let mut objects = Vec::new();
         for (_, record) in self.floating_records(sheet) {
-            // A kind of a later build, which this one cannot write.
-            let Some(chart) = record.chart else {
-                let object = TrameConstruct::Excel(XlsxConstruct::Picture);
-                report.record(object, Outcome::Dropped);
-                continue;
-            };
             let Some(corner) = file_corner(record.corner.as_ref(), index) else {
                 continue;
             };
-            let mut choices = chart.choices.clone();
-            let (block, series) = match self.exported_block(&chart, sheet, lines) {
-                Some(exported) => {
-                    choices.places = Some(exported.places);
-                    (Some(exported.block), exported.series)
+            let body = match record.body {
+                Body::Chart(chart) => {
+                    BookBody::Chart(Box::new(self.exported_chart(*chart, sheet, lines, report)))
                 }
-                None => {
-                    let ranges = XlsxConstruct::ChartPart(ChartLoss::Ranges);
-                    report.record(TrameConstruct::Excel(ranges), Outcome::Dropped);
-                    (None, Vec::new())
+                Body::Picture(PictureRecord {
+                    address: Some(address),
+                }) => BookBody::Picture(slot_of(media, &address)),
+                // A kind of a later build, which this one cannot write.
+                Body::Picture(PictureRecord { address: None }) | Body::Later => {
+                    let object = TrameConstruct::Excel(XlsxConstruct::Picture);
+                    report.record(object, Outcome::Dropped);
+                    continue;
                 }
             };
-            charts.push(BookChart {
+            objects.push(BookObject {
                 corner,
                 size: sound_size(record.size),
                 tie: match record.tie {
@@ -205,13 +183,38 @@ impl TrameState {
                     CornerTie::Fixed => Tie::Stays,
                 },
                 description: record.description,
-                block,
-                series,
-                choices,
-                solid: chart.solid,
+                body,
             });
         }
-        charts
+        objects
+    }
+
+    /// `chart` of the sheet `on` as a file takes it.
+    fn exported_chart(
+        &self,
+        chart: ChartRecord,
+        on: &Id<Sheet>,
+        lines: &SheetLines<'_>,
+        report: &mut TrameReport,
+    ) -> BookChart {
+        let mut choices = chart.choices.clone();
+        let (block, series) = match self.exported_block(&chart, on, lines) {
+            Some(exported) => {
+                choices.places = Some(exported.places);
+                (Some(exported.block), exported.series)
+            }
+            None => {
+                let ranges = XlsxConstruct::ChartPart(ChartLoss::Ranges);
+                report.record(TrameConstruct::Excel(ranges), Outcome::Dropped);
+                (None, Vec::new())
+            }
+        };
+        BookChart {
+            block,
+            series,
+            choices,
+            solid: chart.solid,
+        }
     }
 
     /// The cells `chart` of the sheet `on` reads, and the series it shows.
@@ -265,6 +268,67 @@ impl TrameState {
             places: self.placing(chart, &range, &sheet),
         })
     }
+}
+
+/// `chart` of a file, whose cells stand on `source`. `None` for one past the
+/// grid.
+fn imported_chart(
+    source: &Id<Sheet>,
+    chart: BookChart,
+    lines: &SheetLines<'_>,
+) -> Option<ChartRecord> {
+    let block = chart.block?;
+    let index = lines.of(source, None)?;
+    let rect = clipped(block.range)?;
+    let series_in = match block.along {
+        SeriesAlong::Columns => SeriesIn::Columns,
+        SeriesAlong::Rows => SeriesIn::Rows,
+    };
+    let labels = usize::from(block.labels == BlockEnd::Names);
+    let block_lines: Vec<Uid> = match series_in {
+        SeriesIn::Columns => {
+            let cols = rect.cols().into_iter().skip(labels);
+            cols.filter_map(|col| index.col_id(col)).collect()
+        }
+        SeriesIn::Rows => {
+            let rows = rect.rows().into_iter().skip(labels);
+            rows.filter_map(|row| index.row_id(row)).collect()
+        }
+    };
+    let mut looks: HashMap<Uid, LineRecord> = HashMap::default();
+    let mut order: Vec<Uid> = Vec::with_capacity(chart.series.len());
+    for series in &chart.series {
+        let uid = match series_in {
+            SeriesIn::Columns => index.col_id(Pos::new(series.first.col.get())),
+            SeriesIn::Rows => index.row_id(Pos::new(series.first.row.get())),
+        };
+        if let Some(uid) = uid {
+            looks.entry(uid).or_default().look = series.look;
+            order.push(uid);
+        }
+    }
+    // A line of the block that the file draws no series from stays hidden.
+    for uid in &block_lines {
+        if !order.contains(uid) {
+            looks.entry(*uid).or_default().shown = SeriesShown::Hidden;
+        }
+    }
+    let standing = block_lines.iter().filter(|uid| order.contains(uid));
+    if standing.eq(&order) {
+        order.clear();
+    }
+    Some(ChartRecord {
+        range: Some(FollowingRange::on(source, rect, index)),
+        series_in,
+        heads: ChartHeads {
+            series: names_of(block.names),
+            places: names_of(block.labels),
+        },
+        order,
+        lines: looks,
+        choices: chart.choices,
+        solid: chart.solid,
+    })
 }
 
 /// What a file takes of the cells of a chart.

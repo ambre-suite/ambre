@@ -66,6 +66,8 @@ mod offering;
 mod perf;
 /// The cells an open formula reads, picked on the grid.
 mod picking;
+/// The files of the pictures over the cells, and the ways one comes in.
+mod pictures;
 /// The outbound queue: the viewport requests it coalesces, and a refused send.
 mod queue;
 /// The scroll motion, folded into whole-cell pans of the viewport.
@@ -98,6 +100,7 @@ use geometry::{fill_dest, view_point};
 use offering::Offering;
 use perf::{PerfMark, PerfMeasure, performance_mark, performance_measure};
 use picking::Pick;
+pub use pictures::DroppedPictures;
 pub(crate) use queue::SendError;
 use queue::ViewportQueue;
 use state::BLINK_PERIOD;

@@ -144,7 +144,7 @@ pub(super) fn trame_signals(
         formula_ref: RwSignal::new(String::new()),
         selection_ref: RwSignal::new(Default::default()),
         range_bar: RwSignal::new(None),
-        chart: RwSignal::new(None),
+        object: RwSignal::new(None),
         sheet_setup: RwSignal::new(None),
         formula_text: RwSignal::new(String::new()),
         formula_action: RwSignal::new(None),
@@ -158,6 +158,7 @@ pub(super) fn trame_signals(
         place: RwSignal::new(Default::default()),
         find: ambre_trame::chrome::find_port(),
         view_cmd: RwSignal::new(None),
+        dropped: RwSignal::new(None),
         cover,
         followed: RwSignal::new(None),
     }
@@ -207,6 +208,20 @@ impl Mounted {
         &self,
     ) -> RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>> {
         read(&self.0.anchor)
+    }
+
+    /// The view state of a Murmure page, and what feeds it.
+    pub(super) fn murmure(
+        &self,
+        outbox: &crate::outbox::ShellOutbox,
+    ) -> (
+        ambre_murmure::chrome::MurmureRelay,
+        crate::murmure_mirror::MurmureMirror,
+    ) {
+        let (_, _, relay) = read(&self.0.relays);
+        let toasts = read(&self.0.toasts);
+        let mirror = crate::murmure_mirror::MurmureMirror::new(relay, outbox.clone(), toasts);
+        (relay, mirror)
     }
 
     pub(super) fn mirror(
@@ -260,7 +275,8 @@ pub(super) fn mount(
         raf: ambre_canvas::RafControl::new(),
         theme_ctl: theme.clone(),
         account_settings: RwSignal::new(None),
-        boot_doc: Some(shown.id),
+        // A Murmure page binds no document.
+        boot_doc: (shown.booted != DocType::Murmure).then_some(shown.id),
         booted: shown.booted,
         slots,
         prose_figures: shown.figures,

@@ -17,6 +17,7 @@ pub(super) struct Wiring {
     pub(super) toile_toggles: toile_chrome::Toggles,
     /// The same for the workbook.
     pub(super) trame_toggles: trame_chrome::Toggles,
+    pub(super) trame_dropped: RwSignal<Option<ambre_trame::ui::DroppedPictures>>,
     /// The active cell's rich formatting, driving the formatting toolbar's
     /// font/size selects, colour pickers, alignment, number format, borders, wrap
     /// and underline controls (`trame-cell-styles`). Fed by `TrameEvent::StyleApplied`.

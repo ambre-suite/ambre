@@ -19,6 +19,7 @@ use super::chart_sections::{
     CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_MARKERS, CHART_ORDER, CHART_RANGE,
     CHART_SERIES, CHART_SMOOTH, CHART_STACKING, CHART_TITLE,
 };
+use super::picture_panel::PICTURE_DESCRIPTION;
 use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
 use ambre_core::index::{Len, Pos};
@@ -163,6 +164,7 @@ properties! {
     CHART_DAYS: CHART_DAYS, words!("True intervals");
     CHART_ORDER: CHART_ORDER, words!("Bars from");
     CHART_DESCRIPTION: CHART_DESCRIPTION, words!("Description");
+    PICTURE_DESCRIPTION: PICTURE_DESCRIPTION, words!("Description");
     VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
     COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
     COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");

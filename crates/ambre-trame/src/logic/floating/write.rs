@@ -9,7 +9,7 @@ use ambre_core::id::{Floating, Id, Sheet};
 use loro::{LoroMap, LoroResult, LoroValue};
 use serde::Serialize;
 
-use super::record::{ChartRecord, FloatingRecord, line_key};
+use super::record::{Body, ChartRecord, FloatingRecord, line_key};
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{Fields, FloatingKey, FloatingWord, HIDDEN_SERIES};
 use crate::logic::{SheetRoot, TrameState};
@@ -42,9 +42,15 @@ impl TrameState {
             tie.map(|word| word.as_str().into()),
         )?;
         put_description(&fields, &record.description)?;
-        match &record.chart {
-            Some(chart) => create_chart(&fields, chart),
-            None => Ok(()),
+        match &record.body {
+            Body::Chart(chart) => create_chart(&fields, chart),
+            Body::Picture(picture) => {
+                fields.insert(FloatingKey::Kind, FloatingWord::Picture.as_str())?;
+                let address = picture.address.as_ref();
+                let address = address.map(|address| address.as_str().into());
+                put(&fields, FloatingKey::Media, address)
+            }
+            Body::Later => Ok(()),
         }
     }
 }

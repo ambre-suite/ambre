@@ -33,6 +33,7 @@ use crate::message::CellHAlign;
 use crate::ui::commands as registry;
 use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
+use crate::ui::picture_panel::{ObjectPanel, ObjectParts};
 use ambre_chrome::cell::{
     BorderColour, BorderGrid, BorderLineList, CellEdit, CellFill, CellHAlignBar, CellVAlignBar,
     MergeGesture, MergeSplit,
@@ -725,20 +726,21 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             .chain(threads.then(|| section_of(panel::COMMENTS)).flatten())
             .collect::<Vec<_>>()
     });
-    // A selected chart has the panel, in place of the cells (`TRAME-UI-332`).
+    // A selected chart or picture has the panel, in place of the cells (`TRAME-UI-332`).
     // Its controls read the chart, so a new value builds no section again.
-    let over = super::chart_panel::Over::new(data.chart, theme, on_data);
+    let over = super::chart_panel::Over::new(data.object, theme, on_data);
     // A pivot table being made has it before the chart.
     let parts = Memo::new(move |_| {
         if data.pivot.with(|pivot| pivot.draft().is_some()) {
             return None;
         }
-        data.chart
-            .with(|chart| chart.as_ref().map(|chart| chart.facts.parts()))
+        data.object
+            .with(|object| object.as_ref().map(ObjectPanel::parts))
     });
     let written = PanelContent {
         title: Signal::derive(move || match parts.get() {
-            Some(_) => ambre_commands::tr!("Chart").to_owned(),
+            Some(ObjectParts::Chart(_)) => ambre_commands::tr!("Chart").to_owned(),
+            Some(ObjectParts::Picture) => ambre_commands::tr!("Picture").to_owned(),
             None => selection.with(PanelSelection::title),
         }),
         subtitle: Signal::derive(move || {
@@ -749,7 +751,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             }
         }),
         sections: Signal::derive(move || match parts.get() {
-            Some(parts) => super::chart_panel::chart_sections(over, parts, on_command),
+            Some(ObjectParts::Picture) => {
+                super::picture_panel::picture_sections(data, on_data, on_command)
+            }
+            Some(ObjectParts::Chart(parts)) => {
+                super::chart_panel::chart_sections(over, parts, on_command)
+            }
             None => sections.get(),
         }),
         aside: None,

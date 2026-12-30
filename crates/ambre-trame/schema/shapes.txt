@@ -1338,6 +1338,7 @@ floating_*/*/main_highest: f64
 floating_*/*/main_lowest: f64
 floating_*/*/main_step: f64
 floating_*/*/main_title: string
+floating_*/*/media: string
 floating_*/*/order: string
 floating_*/*/place_names: bool
 floating_*/*/places: string

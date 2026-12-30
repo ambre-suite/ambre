@@ -43,7 +43,7 @@ impl TrameState {
                         let _ = put_register(&fields, FloatingKey::Anchor, Some(&after));
                     }
                 }
-                let range = record.chart.and_then(|chart| chart.range);
+                let range = record.body.into_chart().and_then(|chart| chart.range);
                 if let Some(range) = range
                     && let Carried::To(after) = range.carried(&edited, &self.index, new, edit)
                 {
@@ -55,7 +55,12 @@ impl TrameState {
 
     /// `corner` after `edit`, `None` when nothing of it changes. When the line
     /// of its cell goes, it stands on the line that takes its place.
-    fn carried_corner(&self, corner: &Corner, edit: AxisEdit, new: &SheetIndex) -> Option<Corner> {
+    pub(super) fn carried_corner(
+        &self,
+        corner: &Corner,
+        edit: AxisEdit,
+        new: &SheetIndex,
+    ) -> Option<Corner> {
         let cell = match corner.cell.followed(&self.index, new, edit) {
             Carried::Same => return None,
             // A corner past the used range names its row by its number, and
@@ -98,7 +103,7 @@ impl TrameState {
     ) {
         for sheet in &self.sheets_by_idx {
             for (id, record) in self.floating_records(sheet) {
-                let range = record.chart.and_then(|chart| chart.range);
+                let range = record.body.into_chart().and_then(|chart| chart.range);
                 let after = range.and_then(|range| self.relocated_range(&range, by, lines));
                 if let Some((after, entry)) = after.zip(self.floating_entry(sheet, &id)) {
                     writes.add(Step::Put, &entry, FloatingKey::Range.as_str(), after.into());

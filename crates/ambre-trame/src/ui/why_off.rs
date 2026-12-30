@@ -23,20 +23,23 @@ const NO_WEB_ADDRESS: TitleWords = words!("The link of the cell opens no page");
 const NO_STORED_LINK: TitleWords = words!("The link of the cell is its text");
 const NO_FROZEN: TitleWords = words!("No row or column is frozen");
 const NO_CHART: TitleWords = words!("The sheet holds no chart");
-const NO_OTHER_CHART: TitleWords = words!("The sheet holds no other chart");
+const NO_OTHER_OBJECT: TitleWords = words!("Nothing else floats over the sheet");
 const NO_CHART_CELLS: TitleWords = words!("The cells of the chart are gone");
 const NO_SELECTED_CHART: TitleWords = words!("Select a chart first");
+const NO_OBJECT: TitleWords = words!("The sheet holds no chart and no picture");
+const NO_PICTURE: TitleWords = words!("The sheet holds no picture");
+const NO_SELECTED_PICTURE: TitleWords = words!("Select a picture first");
 
-/// What the charts of the sheet allow.
+/// How the charts of a sheet stand, or its pictures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Charts {
+pub enum Standing {
     /// The sheet holds none.
     None,
     /// It holds some, and none is selected.
     Loose,
-    /// The one it holds is selected.
+    /// One is selected, and no other object floats over the cells.
     Lone,
-    /// One of several is selected.
+    /// One of several objects is selected.
     Selected,
 }
 
@@ -61,7 +64,8 @@ pub struct Place {
     /// What the link of the active cell allows.
     pub link: MenuLink,
     pub frozen: FrozenPane,
-    pub charts: Charts,
+    pub charts: Standing,
+    pub pictures: Standing,
     pub chart_cells: ChartCells,
 }
 
@@ -74,7 +78,8 @@ impl Default for Place {
             merged: Merge::Single,
             link: MenuLink::None,
             frozen: FrozenPane::NONE,
-            charts: Charts::None,
+            charts: Standing::None,
+            pictures: Standing::None,
             chart_cells: ChartCells::Standing,
         }
     }
@@ -109,28 +114,39 @@ impl Place {
                 MenuLink::Unopenable | MenuLink::Stored => None,
             },
             c::UNFREEZE => self.frozen.is_none().then_some(NO_FROZEN),
-            c::NEXT_CHART => match self.charts {
-                Charts::None => Some(NO_CHART),
-                Charts::Lone => Some(NO_OTHER_CHART),
-                Charts::Loose | Charts::Selected => None,
+            c::NEXT_CHART => match (self.charts, self.pictures) {
+                (Standing::None, Standing::None) => Some(NO_OBJECT),
+                (Standing::Lone, _) | (_, Standing::Lone) => Some(NO_OTHER_OBJECT),
+                _ => None,
+            },
+            c::DUPLICATE_PICTURE | c::DELETE_PICTURE => match self.pictures {
+                Standing::None => Some(NO_PICTURE),
+                Standing::Loose => Some(NO_SELECTED_PICTURE),
+                Standing::Lone | Standing::Selected => None,
+            },
+            c::PICTURE_FRONT | c::PICTURE_BACK => match self.pictures {
+                Standing::None => Some(NO_PICTURE),
+                Standing::Loose => Some(NO_SELECTED_PICTURE),
+                Standing::Lone => Some(NO_OTHER_OBJECT),
+                Standing::Selected => None,
             },
             c::DUPLICATE_CHART
             | c::DELETE_CHART
             | c::COPY_CHART_PICTURE
             | c::SAVE_CHART_PICTURE
             | c::SWITCH_CHART => match self.charts {
-                Charts::None => Some(NO_CHART),
-                Charts::Loose => Some(NO_SELECTED_CHART),
-                Charts::Lone | Charts::Selected => (id == c::SWITCH_CHART
+                Standing::None => Some(NO_CHART),
+                Standing::Loose => Some(NO_SELECTED_CHART),
+                Standing::Lone | Standing::Selected => (id == c::SWITCH_CHART
                     && self.chart_cells == ChartCells::Gone)
                     .then_some(NO_CHART_CELLS),
             },
             // A lone chart is at both ends of the stack.
             c::CHART_FRONT | c::CHART_BACK => match self.charts {
-                Charts::None => Some(NO_CHART),
-                Charts::Loose => Some(NO_SELECTED_CHART),
-                Charts::Lone => Some(NO_OTHER_CHART),
-                Charts::Selected => None,
+                Standing::None => Some(NO_CHART),
+                Standing::Loose => Some(NO_SELECTED_CHART),
+                Standing::Lone => Some(NO_OTHER_OBJECT),
+                Standing::Selected => None,
             },
             _ => None,
         }

@@ -22,11 +22,12 @@ use crate::ui::chart_panel::ChartPanel;
 use crate::ui::chart_range_form_state as range_form;
 use crate::ui::chart_sections as ids;
 use crate::ui::commands as registry;
+use crate::ui::picture_panel::ObjectPanel;
 
 /// The chart on show, and where a command of the panel goes.
 #[derive(Clone, Copy)]
 pub(super) struct Over {
-    chart: RwSignal<Option<ChartPanel>>,
+    object: RwSignal<Option<ObjectPanel>>,
     on_data: Callback<TrameCommand>,
     /// What the shared controls read and send.
     pub(super) wires: Wires,
@@ -34,20 +35,21 @@ pub(super) struct Over {
 
 impl Over {
     pub(super) fn new(
-        chart: RwSignal<Option<ChartPanel>>,
+        object: RwSignal<Option<ObjectPanel>>,
         theme: RwSignal<ambre_canvas::Theme>,
         on_data: Callback<TrameCommand>,
     ) -> Self {
-        let facts =
-            Memo::new(move |_| chart.with(|chart| chart.as_ref().map(|chart| chart.facts.clone())));
+        let facts = Memo::new(move |_| {
+            object.with(|object| shown(object).map(|chart| chart.facts.clone()))
+        });
         let on_act = Callback::new(move |act: ChartAct| {
-            let command = chart.with_untracked(|chart| Some(chart.as_ref()?.act(act)));
+            let command = object.with_untracked(|object| Some(shown(object)?.act(act)));
             if let Some(command) = command {
                 on_data.run(command);
             }
         });
         Self {
-            chart,
+            object,
             on_data,
             wires: Wires {
                 facts: facts.into(),
@@ -63,18 +65,23 @@ impl Over {
         self,
         of: impl Fn(&ChartPanel) -> T + Send + Sync + 'static,
     ) -> Memo<Option<T>> {
-        Memo::new(move |_| self.chart.with(|chart| chart.as_ref().map(&of)))
+        Memo::new(move |_| self.object.with(|object| shown(object).map(&of)))
     }
 
     /// Send what `command` makes of the chart, if it makes one.
     fn send(self, command: impl FnOnce(&ChartPanel) -> Option<TrameCommand>) {
         let command = self
-            .chart
-            .with_untracked(|chart| chart.as_ref().and_then(command));
+            .object
+            .with_untracked(|object| shown(object).and_then(command));
         if let Some(command) = command {
             self.on_data.run(command);
         }
     }
+}
+
+/// The chart on show, `None` over a picture.
+fn shown(object: &Option<ObjectPanel>) -> Option<&ChartPanel> {
+    object.as_ref().and_then(ObjectPanel::chart)
 }
 
 /// The sections over the selected chart, for the parts its kind offers.

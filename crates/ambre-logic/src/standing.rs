@@ -10,7 +10,7 @@
 // ============================================================================
 
 use super::*;
-use crate::waiting::Lacks;
+use crate::waiting::{Lacks, Supply};
 use ambre_bus::Sending;
 use ambre_core::SchemaRefusal;
 
@@ -100,6 +100,33 @@ impl LogicState {
             // The relay answered already, and it holds nothing.
             self.seal(document_id, refusal);
         }
+    }
+
+    /// A copy of the device lands on a document the page says it cannot open.
+    /// When it holds all that the deltas of the relay wait on, the document opens
+    /// again from it (`RESID-054`). Hands back a copy that opens nothing.
+    ///
+    /// The closed document dropped every delta since, so it starts over and
+    /// does not go on.
+    pub(crate) fn reopen_closed(
+        &mut self,
+        document_id: Id<Document>,
+        copy: HeldRestore,
+    ) -> Option<HeldRestore> {
+        let opens = self.docs.get(&document_id).is_some_and(|doc| {
+            doc.standing == Standing::Sealed
+                && doc.restoring.is_none()
+                && self
+                    .state_of(document_id, doc.state.doc_type(), &copy)
+                    .is_some_and(|state| doc.waiting.supplied_by(state.crdt()) == Supply::Whole)
+        });
+        if !opens {
+            return Some(copy);
+        }
+        tracing::info!("Logic: doc {document_id} opens again from the copy of the device");
+        self.send_to_ui(UiEvent::DocumentReopens { document_id });
+        self.reopen_from_copy(document_id);
+        None
     }
 
     /// The gate refused the snapshot the relay serves.

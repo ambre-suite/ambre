@@ -6,25 +6,34 @@
 
 use ambre_core::crdt::{CrdtName as _, FoundationRoot};
 use ambre_core::id::{Id, User};
+use ambre_core::{ContentHash, Validated};
 use ambre_crdt::authored::Signers;
-use ambre_crdt::replant::{Moved, Rules, Slot, Travels, replant};
+use ambre_crdt::replant::{Moved, Pictures, Rules, Slot, Travels, pictures_under, replant};
 use loro::{Container, LoroDoc, LoroValue, ValueOrContainer};
 
 use super::TrameState;
-use super::document::schema::{ReplyKey, SheetContainer, SheetRoot};
+use super::document::schema::{FloatingKey, ReplyKey, SheetContainer, SheetRoot};
 
 /// What changes in a workbook that is copied for `reader`.
-struct Copied {
+struct Copied<'a> {
     reader: Id<User>,
+    pictures: &'a Pictures,
 }
 
-impl Rules for Copied {
+impl Rules for Copied<'_> {
     fn value(&self, at: Slot<'_>, value: LoroValue, _: &Moved) -> Option<LoroValue> {
         // Every document writes the version it is under on its own.
         if at.root == FoundationRoot::Meta.as_str()
             && at.key == ambre_core::schema::MetaKey::SchemaVersion.as_str()
         {
             return None;
+        }
+        if at.key == FloatingKey::Media.as_str()
+            && SheetContainer::parse(at.root).is_some_and(|(root, _)| root == SheetRoot::Floating)
+            && let LoroValue::String(address) = &value
+            && let Some(copy) = self.pictures.get(address)
+        {
+            return Some(copy.as_str().into());
         }
         // The copier wrote every operation, so a reply binds to nobody else.
         // The name of its first author stays (`DUP-004`).
@@ -94,13 +103,25 @@ impl TrameState {
         Ok(())
     }
 
+    /// The address of each picture the workbook shows, in one order.
+    #[must_use]
+    pub fn picture_addresses(&self) -> Vec<Validated<ContentHash>> {
+        pictures_under(&self.doc, FloatingKey::Media.as_str())
+    }
+
     /// Write this workbook into the new one `copy`, under its session, for
-    /// `reader`. The caller commits.
+    /// `reader`. `pictures` names the address each picture took in `copy`. The
+    /// caller commits.
     ///
     /// # Errors
     /// Loro's refusal of a write. The caller drops `copy`.
-    pub fn write_copy(&self, copy: &LoroDoc, reader: Id<User>) -> loro::LoroResult<()> {
-        replant(&self.doc, copy, &Copied { reader })
+    pub fn write_copy(
+        &self,
+        copy: &LoroDoc,
+        reader: Id<User>,
+        pictures: &Pictures,
+    ) -> loro::LoroResult<()> {
+        replant(&self.doc, copy, &Copied { reader, pictures })
     }
 }
 

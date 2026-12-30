@@ -82,7 +82,7 @@ pub fn raster_batch(blob: MediaBlob) -> ImportBatch {
 
 /// The blob of a PNG or a JPEG picture: the file and the size its header
 /// declares. The thumbnail the images module decoded joins it as PNG. A
-/// JPEG leaves its camera blocks behind, the place of the photograph among
+/// picture leaves its metadata behind, the place of the photograph among
 /// them (`TOILE-IO-206`).
 ///
 /// # Errors
@@ -101,7 +101,8 @@ pub fn picture_blob(
     limits.check_image_dims(size)?;
     Ok(MediaBlob {
         media,
-        plaintext: without_metadata(file, format),
+        plaintext: without_metadata(file)
+            .ok_or_else(|| ImportError::Decode("the parts of the file do not read".to_owned()))?,
         mime: mime_of(format),
         size,
         thumb: png_of(thumb)?.into_role(),
@@ -132,50 +133,13 @@ fn mime_of(format: EncodedFormat) -> ambre_core::MediaType {
     })
 }
 
-/// The file a board stores for `file`: a JPEG loses its metadata blocks.
+/// The file a board stores for `file`: without its metadata, and with the
+/// orientation of a photograph kept (`TOILE-IO-206`, audit `W472`). `None` for
+/// a file whose parts do not read: no decoder reads its picture either.
 fn without_metadata(
     file: &ambre_core::Payload<ambre_client_core::FileBytes>,
-    format: EncodedFormat,
-) -> ambre_core::Payload<ambre_core::MediaBytes> {
-    match format {
-        EncodedFormat::Png => file.clone().into_role(),
-        EncodedFormat::Jpeg => jpeg_without_metadata(file).into_role(),
-    }
-}
-
-/// A JPEG file without the blocks a camera or an editor writes beside the
-/// picture (`TOILE-IO-206`, audit `W472`). EXIF and XMP go, the place of the
-/// photograph among them, and so does every comment. The blocks a decoder reads stay:
-/// JFIF (APP0), the colour profile (APP2) and the Adobe transform (APP14).
-/// The scan, from its first marker on, is copied as it came. A file whose
-/// markers do not read is kept whole: no decoder reads its picture either.
-pub(crate) fn jpeg_without_metadata(
-    file: &ambre_core::Payload<ambre_client_core::FileBytes>,
-) -> ambre_core::Payload<ambre_client_core::FileBytes> {
-    let bytes = file.as_bytes();
-    let Some(mut rest) = bytes.strip_prefix(&[0xFF, 0xD8]) else {
-        return file.clone();
-    };
-    let mut out = vec![0xFF, 0xD8];
-    loop {
-        let [0xFF, marker, high, low, ..] = *rest else {
-            return file.clone();
-        };
-        // The start of scan: the entropy-coded data and the end follow.
-        if marker == 0xDA {
-            out.extend_from_slice(rest);
-            return ambre_core::Payload::new(out);
-        }
-        let length = usize::from(u16::from_be_bytes([high, low]));
-        let Some((segment, after)) = rest.split_at_checked(2 + length) else {
-            return file.clone();
-        };
-        let metadata = matches!(marker, 0xE1 | 0xE3..=0xED | 0xEF | 0xFE);
-        if !metadata {
-            out.extend_from_slice(segment);
-        }
-        rest = after;
-    }
+) -> Option<ambre_core::Payload<ambre_core::MediaBytes>> {
+    ambre_convert::picture::stripped(&file.clone().into_role()).ok()
 }
 
 /// The pixels of a stored thumbnail, or `None` when its bytes do not decode,
@@ -207,7 +171,7 @@ pub(crate) struct PastedPicture {
 }
 
 /// Read a pasted picture file as an import reads one, its pixels aside. It is
-/// a PNG or a JPEG, within `limits` by its header. A JPEG loses its metadata
+/// a PNG or a JPEG, within `limits` by its header. It loses its metadata
 /// (`TOILE-IO-206`). `None` for any other file.
 pub(crate) fn pasted_picture(
     file: &ambre_core::Payload<ambre_client_core::FileBytes>,
@@ -216,7 +180,7 @@ pub(crate) fn pasted_picture(
     let (format, size) = stored_header(file)?;
     limits.check_image_dims(size).ok()?;
     Some(PastedPicture {
-        file: without_metadata(file, format),
+        file: without_metadata(file)?,
         size,
         mime: mime_of(format),
     })

@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use ambre_core::{Count, Image, MediaBytes, Octets, Payload, Px, RgbaPixels, Size};
+use ambre_draw::{Affine, Rect};
 
 use crate::jpeg::Orientation;
 
@@ -79,4 +80,21 @@ pub enum PictureShown {
     Failed(MediaFailure),
     /// The stored file, for a print alone: the screen never holds one.
     Printed(Arc<PrintedPicture>),
+}
+
+/// The map from the unit square of a stored picture to `frame`, the picture
+/// turned as `turn` states.
+#[must_use]
+pub fn upright(frame: Rect, turn: Orientation) -> Affine {
+    let (x, y, w, h) = (frame.x0, frame.y0, frame.width(), frame.height());
+    Affine::new(match turn {
+        Orientation::Upright => [w, 0.0, 0.0, h, x, y],
+        Orientation::FlipHorizontal => [-w, 0.0, 0.0, h, x + w, y],
+        Orientation::Rotate180 => [-w, 0.0, 0.0, -h, x + w, y + h],
+        Orientation::FlipVertical => [w, 0.0, 0.0, -h, x, y + h],
+        Orientation::Rotate90 => [0.0, h, -w, 0.0, x + w, y],
+        Orientation::Rotate270 => [0.0, -h, w, 0.0, x, y + h],
+        Orientation::Transpose => [0.0, h, w, 0.0, x, y],
+        Orientation::Transverse => [0.0, -h, -w, 0.0, x + w, y + h],
+    })
 }

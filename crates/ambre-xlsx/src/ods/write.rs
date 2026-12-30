@@ -14,10 +14,12 @@ use ambre_core::{Count, Doc, Payload, Px};
 use super::frames::Frames;
 use super::{escaped, formula, length_pt, push_escaped, styles};
 use crate::cellref::CellRange;
+use crate::floating::WrittenParts;
 use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::PartName;
 use crate::opc::odf::{OdfType, OdfWriter};
+use crate::picture::WrittenMedia;
 use crate::pivot::{OWN_PART, own_part};
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::{Exported, XlsxError};
@@ -88,7 +90,10 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     let mut layout = Layout::default();
     let mut tables = String::new();
     let mut package = OdfWriter::new(OdfType::SPREADSHEET);
-    let mut charts = Count::ZERO;
+    let media = WrittenMedia::of(&workbook.media, "Pictures", |name, format, bytes| {
+        package.part(name, OdfType::picture(format.media_type()), bytes);
+    });
+    let mut objects = WrittenParts::new(media);
     for (n, sheet) in workbook.sheets.iter().enumerate() {
         let shown = if sheet.visibility == Visibility::Hidden && n != active {
             report.record(XlsxConstruct::HiddenSheet, Outcome::Carried);
@@ -96,7 +101,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         } else {
             Visibility::Visible
         };
-        let frames = Frames::of(sheet, &mut package, &mut charts, &mut report)?;
+        let frames = Frames::of(sheet, &mut package, &mut objects, &mut report)?;
         let look = Look {
             styles: &styles,
             frames: &frames,

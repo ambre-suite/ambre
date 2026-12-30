@@ -22,6 +22,8 @@ ambre_core::crdt_names! {
         Stack = "stack",
         /// The text a screen reader hears, a String.
         Description = "description",
+        /// The address of the file of a picture, a String.
+        Media = "media",
         /// The range a chart reads, a reference that follows its cells.
         Range = "range",
         /// Which lines are the series. Absent, the columns.
@@ -45,6 +47,7 @@ ambre_core::crdt_names! {
     /// The words the keys of an object hold.
     pub(crate) enum FloatingWord {
         Chart = "chart",
+        Picture = "picture",
         MovesAndSizes = "sizes",
         Fixed = "fixed",
         Rows = "rows",

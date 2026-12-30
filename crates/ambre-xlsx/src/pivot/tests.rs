@@ -112,6 +112,7 @@ pub(crate) fn book(pivot: FilePivot) -> Workbook {
     Workbook {
         sheets: vec![data, table],
         styles: vec![CellStyle::default()],
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 

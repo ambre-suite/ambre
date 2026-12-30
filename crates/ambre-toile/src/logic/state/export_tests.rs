@@ -629,7 +629,8 @@ fn an_export_writes_the_thumbnail_the_board_decoded() {
     assert!(st.export_thumbnail(&hash(&broken)).is_none());
 }
 
-/// A board of one chart at (40, 20), 480 by 320, turned by a quarter.
+/// A board of one chart at (40, 20), 480 by 320, turned by a quarter. Two
+/// series give it a legend.
 #[cfg(all(feature = "pdf", not(target_arch = "wasm32")))]
 fn charted() -> ToileState {
     use ambre_chart::FileCell;
@@ -638,9 +639,9 @@ fn charted() -> ToileState {
     let number = |value| FileCell::Number(Bounded::new(value).expect("a finite number"));
     let mut content = crate::message::ChartContent {
         cells: vec![
-            vec![FileCell::Empty, word("Paper & ink")],
-            vec![word("North"), number(3.0)],
-            vec![word("South"), number(5.0)],
+            vec![FileCell::Empty, word("Paper & ink"), word("Glue")],
+            vec![word("North"), number(3.0), number(1.0)],
+            vec![word("South"), number(5.0), number(2.0)],
         ],
         description: Validated::new("Two <regions>".to_owned()),
         ..crate::message::ChartContent::default()

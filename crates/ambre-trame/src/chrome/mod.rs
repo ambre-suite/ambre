@@ -72,6 +72,8 @@ mod panel_cell;
 mod panel_link;
 /// The number format and the fill the panel and the range bar share.
 mod panel_style;
+/// The section over a selected picture.
+mod picture_panel;
 /// The pivot table section of the panel.
 mod pivot_panel;
 /// The borders, colour and filter popovers.
@@ -112,7 +114,7 @@ pub use data_panel::DataSignals;
 pub use find::find_port;
 pub use formula_bar::FormulaBar;
 pub(crate) use formula_bar::held_bytes;
-pub use handler::TrameHandler;
+pub use handler::{TrameHandler, drop_command};
 pub use icons::{Reads, icon_of, page_access};
 pub use name_box::NameBox;
 pub use names_panel::names_section;

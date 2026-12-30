@@ -365,9 +365,20 @@ impl PersistenceStore {
         sealed: &Payload<SealedRowBytes>,
         keep: Keep,
     ) -> oneshot::Receiver<Commit> {
+        self.put_committed(record_store(row), &IdbKey::record(row, tag), sealed, keep)
+    }
+
+    /// Write one sealed row under `key`, answering once the transaction
+    /// committed or failed.
+    fn put_committed(
+        &self,
+        store: IdbStore,
+        key: &IdbKey,
+        sealed: &Payload<SealedRowBytes>,
+        keep: Keep,
+    ) -> oneshot::Receiver<Commit> {
         let (tx, rx) = answer();
-        let key = IdbKey::record(row, tag);
-        let name = record_store(row).name();
+        let name = store.name();
         let bytes = Uint8Array::from(sealed.as_bytes());
         let txn = self
             .db
@@ -382,7 +393,7 @@ impl PersistenceStore {
                 .ok()
         });
         let (Some(txn), Some(_)) = (txn, written) else {
-            tracing::warn!("Persistence: {row:?} write failed");
+            tracing::warn!("Persistence: {key} write failed");
             tx.send(Commit::Lost);
             return rx;
         };
@@ -674,22 +685,16 @@ impl PersistenceStore {
     /// Record one session of this user on a document (fire-and-forget).
     ///
     /// Written at the session identity, before any of its operations
-    /// (`AUTHOR-028`). A lost row only loses that session's unsent tail.
+    /// (`AUTHOR-028`). Answers once the row is durable, or lost: the copy that
+    /// holds those operations is written after it (`RESID-055`).
     pub fn save_session(
         &self,
         document: &FixedBytes<RowTag>,
         session: &FixedBytes<RowTag>,
         sealed: &Payload<SealedRowBytes>,
-    ) {
+    ) -> oneshot::Receiver<Commit> {
         let key = IdbKey::session(document, session);
-        let Some(store) = self.sessions_store(&key) else {
-            return;
-        };
-        if let Err(e) =
-            store.put_with_key(Uint8Array::from(sealed.as_bytes()).as_ref(), &key.to_js())
-        {
-            tracing::warn!("Persistence: session put failed for {key}: {e:?}");
-        }
+        self.put_committed(IdbStore::Sessions, &key, sealed, Keep::Latest)
     }
 
     /// Drop one session the relay already holds whole (fire-and-forget).

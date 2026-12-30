@@ -172,7 +172,7 @@ fn a_book_written_by_the_module_reads_back_through_it() {
         links: Vec::new(),
         validations: Vec::new(),
         conditional_formats: Vec::new(),
-        charts: Vec::new(),
+        floating: Vec::new(),
         pivots: Vec::new(),
     };
     let book = Book {
@@ -205,11 +205,12 @@ fn a_book_written_by_the_module_reads_back_through_it() {
                 links: Vec::new(),
                 validations: Vec::new(),
                 conditional_formats: Vec::new(),
-                charts: Vec::new(),
+                floating: Vec::new(),
                 pivots: Vec::new(),
             },
         ],
         styles: vec![Payload::new(Vec::new())],
+        media: ambre_core::index::IdxVec::new(),
     };
     let Ok(Converted::WrittenWorkbook { file, report }) = round_trip(&Conversion::WriteXlsx {
         workbook: crate::encode_workbook(&book).unwrap(),
