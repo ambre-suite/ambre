@@ -6,8 +6,9 @@
   and sized with its cells. A chart stands over them.
 - `pictures.ods` is LibreOffice's OpenDocument export of `pictures.xlsx`.
 - `pictures_resaved.xlsx` and `pictures_resaved.ods` are LibreOffice's saves
-  of the files the codec writes for `pictures.xlsx`, and the two
-  `pictures_turned` files its saves of the same pictures on their side.
+  of the files the codec writes for `pictures.xlsx`.
+  `pictures_turned.xlsx` and `pictures_turned.ods` are its saves of the same
+  pictures on their side.
 
 LibreOffice stamps the date of the run into its files, so a new run changes
 the bytes and nothing the readers read.

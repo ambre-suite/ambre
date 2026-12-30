@@ -8226,3 +8226,18 @@ ambre-toile | src/ui/chart_table_form_state.rs | crate::ui::chart_table_form_sta
 ambre-toile | src/ui/view/charts.rs | crate::ui::view::charts | Pointed.text | field | String	free-text	the words of the bubble over a mark of a chart
 ambre-toile | src/ui/view/charts.rs | crate::ui::view::charts | ToileView::holds_a_drag() | ret | bool	generic	predicate result
 ambre-toile | src/ui/view/charts.rs | crate::ui::view::charts | ToileView::still_shows() | ret | bool	generic	predicate result
+ambre-app | src/call_ring/arrival.rs | crate::call_ring::arrival | take_if(known) | param | impl FnOnce(Id<Channel>)->bool	generic	a predicate over the channel of an arrival; the only closure in the call
+ambre-app | src/call_ring/tabs.rs | crate::call_ring::tabs | ANSWERED | const | &str	foreign-api	the mark that opens a word of the BroadcastChannel, which carries text
+ambre-app | src/call_ring/tabs.rs | crate::call_ring::tabs | TOLD | const | &str	foreign-api	the mark that opens a word of the BroadcastChannel, which carries text
+ambre-app | src/call_ring/tabs.rs | crate::call_ring::tabs | Word::read(text) | param | &str	foreign-api	the text a BroadcastChannel message carries, parsed here into a Word
+ambre-app | src/call_ring/tabs.rs | crate::call_ring::tabs | Word::text() | ret | String	foreign-api	the text a BroadcastChannel message carries, the inverse of Word::read
+ambre-app | src/call_ring/tone.rs | crate::call_ring::tone | LOCK | const | &str	foreign-api	the name navigator.locks.request takes as a string
+ambre-app | src/call_ring/tone.rs | crate::call_ring::tone | request_lock(name) | param | &str	foreign-api	the name navigator.locks.request takes as a string
+ambre-murmure | src/chrome/levels.rs | crate::chrome::levels | hint_of() | ret | &'static str	free-text	a display label: what a notification level does, translated
+ambre-murmure | src/chrome/levels.rs | crate::chrome::levels | title_of() | ret | &'static str	free-text	a display label: the title of the levels dialog, translated
+ambre-murmure | src/chrome/levels.rs | crate::chrome::levels | word_of() | ret | &'static str	free-text	a display label: the name of a notification level, translated
+ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::watches() | ret | bool	generic	predicate result: whether the scope of the page watches a channel
+ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Missed::words() | ret | String	free-text	the line a missed call leaves, translated
+ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Missed::words(hour) | param | &str	free-text	the hour of a missed call, formatted for the line that shows it
+ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | ring_words() | ret | (String,Option<&'static str>)	free-text	the words of the alert of a call, translated
+ambre-murmure | src/ui/composer/keys.rs | crate::ui::composer::keys | Composer::holds_back() | ret | bool	generic	predicate result: whether a send or a pick waits for the next paint
