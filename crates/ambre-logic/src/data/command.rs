@@ -95,6 +95,13 @@ impl LogicState {
             self.export_toile_png(document_id, &scope);
             return;
         }
+        if let AppCommand::Toile(ToileCommand::Interop(InteropRequest::Export(
+            ToileExport::Picture(picture),
+        ))) = command
+        {
+            self.start_board_picture(document_id, &picture);
+            return;
+        }
         // A picture of a slide takes the same road, and answers the view
         // alone (`toile-presentation`).
         if let AppCommand::Toile(ToileCommand::PictureSlides {
@@ -150,14 +157,7 @@ impl LogicState {
         match (doc, command) {
             (DocState::Trame(state), AppCommand::Trame(cmd)) => {
                 let outcome = state.handle_command(cmd);
-                self.dispatch_outcome(
-                    document_id,
-                    outcome.display.into_iter().map(AppEvent::Trame).collect(),
-                    outcome.update,
-                    outcome.ephemeral,
-                    // Trame issues no service-plane requests (no interop plane).
-                    Vec::new(),
-                );
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             (DocState::Toile(state), AppCommand::Toile(cmd)) => {
                 let outcome = state.handle_command(cmd);

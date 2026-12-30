@@ -78,7 +78,7 @@ impl MurmureRelay {
     }
 
     /// [`Self::shown_shut`], read in place.
-    pub(super) fn reads_shut(&self) -> bool {
+    pub fn reads_shut(&self) -> bool {
         self.gone.with(Option::is_some)
             || self
                 .pane

@@ -18,9 +18,9 @@ use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentState, GridSpan, HeadingDepth, Image, ImageFormat,
     Inline, Link, LinkTarget, ListDepth, ListKind, ListMembership, Margins, Note, NoteKind,
-    NumberFormat, Orientation, PageSetup, Paragraph, ParagraphRole, Revision, RevisionKind,
-    RowRole, Run, RunFormat, TabAlignment, TabLeader, TabStop, Table, TableCell, TableRow,
-    VerticalMerge, VerticalPosition, WordDocument, WordId,
+    NumberFormat, Orientation, PageNumbering, PageSetup, PageStart, Paragraph, ParagraphRole,
+    Revision, RevisionKind, RowRole, Run, RunFormat, TabAlignment, TabLeader, TabStop, Table,
+    TableCell, TableRow, VerticalMerge, VerticalPosition, WordDocument, WordId, WordSection,
 };
 use ambre_docx::{read, write};
 use proptest::collection::vec;
@@ -414,6 +414,31 @@ fn comment_paragraph() -> impl Strategy<Value = Paragraph> {
     paragraph()
 }
 
+/// The sections past the first, a text of no block and a text that ends on a
+/// table among them (`PROSE-IO-215`).
+fn sections() -> impl Strategy<Value = Vec<WordSection>> {
+    let numbers = option::of(0_i64..10_000).prop_map(|start| {
+        start.map_or(PageNumbering::Continue, |start| {
+            PageNumbering::From(Bounded::<PageStart>::saturating_from(start))
+        })
+    });
+    let section = (
+        page(),
+        option::of(cell_blocks()),
+        option::of(cell_blocks()),
+        numbers,
+        prop_oneof![Just(Vec::new()), cell_blocks()],
+    )
+        .prop_map(|(page, header, footer, numbers, body)| WordSection {
+            page,
+            header,
+            footer,
+            numbers,
+            body,
+        });
+    vec(section, 0..4)
+}
+
 fn document() -> impl Strategy<Value = WordDocument> {
     (
         option::of("[A-Za-z][A-Za-z ]{0,10}"),
@@ -433,9 +458,10 @@ fn document() -> impl Strategy<Value = WordDocument> {
             ),
             0..4,
         ),
+        sections(),
     )
         .prop_map(
-            |(title, page, mut body, header, footer, footnotes, endnotes, comments)| {
+            |(title, page, mut body, header, footer, footnotes, endnotes, comments, sections)| {
                 let footnotes = notes(footnotes);
                 let endnotes = notes(endnotes);
                 let comments: Vec<Comment> = comments
@@ -500,6 +526,7 @@ fn document() -> impl Strategy<Value = WordDocument> {
                     body,
                     header,
                     footer,
+                    sections,
                     footnotes,
                     endnotes,
                     comments,
@@ -528,20 +555,31 @@ proptest! {
     /// `PROSE-IO-073`: a document written then read is the document, ids
     /// numbered again. A margin too narrow for its band reads back wide
     /// enough to hold it, as Word ends the body short of the band. A
-    /// second trip keeps it (`PROSE-IO-159`).
+    /// second trip keeps it (`PROSE-IO-159`). Each section comes back on its
+    /// own settings (`PROSE-IO-215`).
     #[test]
     fn a_written_document_reads_back_whole(document in document()) {
         let bytes = write(&document).expect("writes");
         let decoded = read(bytes.as_ref()).expect("reads");
         let mut expected = document.renumbered();
-        if let (Some(read), Some(written)) = (decoded.document.page, expected.page.as_mut()) {
-            prop_assert!(read.margins.top >= written.margins.top);
-            prop_assert!(read.margins.bottom >= written.margins.bottom);
-            written.margins.top = read.margins.top;
-            written.margins.bottom = read.margins.bottom;
+        let pages = |document: &WordDocument| {
+            std::iter::once(document.page)
+                .chain(document.sections.iter().map(|section| section.page))
+                .collect::<Vec<_>>()
+        };
+        let read_pages = pages(&decoded.document);
+        let written = std::iter::once(&mut expected.page)
+            .chain(expected.sections.iter_mut().map(|section| &mut section.page));
+        for (read, written) in read_pages.iter().zip(written) {
+            if let (Some(read), Some(written)) = (read, written) {
+                prop_assert!(read.margins.top >= written.margins.top);
+                prop_assert!(read.margins.bottom >= written.margins.bottom);
+                written.margins.top = read.margins.top;
+                written.margins.bottom = read.margins.bottom;
+            }
         }
         let again = read(write(&decoded.document).expect("writes").as_ref()).expect("reads");
-        prop_assert_eq!(again.document.page, decoded.document.page);
+        prop_assert_eq!(pages(&again.document), read_pages);
         prop_assert_eq!(support::styleless(decoded.document), support::styleless(expected));
         // The reader names a loss of nothing the writer writes.
         let carried_alone = decoded

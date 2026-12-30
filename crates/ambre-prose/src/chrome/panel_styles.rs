@@ -273,6 +273,7 @@ fn name_form(signals: ProseSignals, renamed: Option<StyleId>) -> AnyView {
             _ => Reading::Mixed,
         });
         view! {
+            <div class="ambre-prose-chips">
             <Segmented
                 property=panel::property(STYLE_KIND)
                 choices=vec![
@@ -282,6 +283,7 @@ fn name_form(signals: ProseSignals, renamed: Option<StyleId>) -> AnyView {
                 value=value
                 on_write=Callback::new(move |kind| signals.style_panel.set(StylePanel::New(kind)))
             />
+            </div>
         }
     });
     let words = move || {

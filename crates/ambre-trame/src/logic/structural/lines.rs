@@ -31,11 +31,12 @@ impl TrameState {
     /// Never inlined: `scripts/instructions.py` counts it by its name.
     #[inline(never)]
     pub(in crate::logic) fn reanchor_formulas(
-        &self,
+        &mut self,
         edit: AxisEdit,
         gone: &[Uid],
         new: SheetIndex,
     ) -> Walk {
+        self.reanchor_new_pictures(edit, &new);
         self.reanchor_names(edit, &new);
         self.reanchor_rules(edit, &new);
         if self.engine_needs_reseed() {

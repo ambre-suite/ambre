@@ -11,9 +11,11 @@ use ambre_core::{Count, Payload};
 
 use crate::cellref::CellRef;
 use crate::conditional::Highlight;
+use crate::floating::WrittenParts;
 use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
+use crate::picture::WrittenMedia;
 use crate::pivot::{OWN_PART, OWN_REL, OWN_TYPE, PivotParts, own_part, write_tables};
 use crate::read::{column_width_attr, row_height_attr};
 use crate::report::{Outcome, Report, XlsxConstruct};
@@ -107,7 +109,10 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
 
     let mut strings = Strings::default();
     let mut dxfs: Vec<Highlight> = Vec::new();
-    let mut charts = Count::ZERO;
+    let media = WrittenMedia::of(&workbook.media, "xl/media", |name, format, bytes| {
+        package.part(name, Some(format.media_type()), bytes);
+    });
+    let mut objects = WrittenParts::new(media);
     let mut pivots = PivotParts::default();
     let mut sheet_entries = String::new();
     for (n, sheet) in workbook.sheets.iter().enumerate() {
@@ -119,13 +124,8 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         };
         let drawing = notes_parts(&mut package, &name, sheet, n + 1, &mut report)?;
         let links = link_rels(&mut package, &name, sheet, &mut report);
-        let floating = crate::drawing::write(
-            &mut package,
-            &name,
-            &sheet.floating,
-            &mut charts,
-            &mut report,
-        )?;
+        let floating =
+            crate::drawing::write(&mut package, (&name, sheet), &mut objects, &mut report)?;
         write_tables(
             &mut package,
             (&main, &name),
@@ -182,7 +182,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         Count::of(styles.len().saturating_sub(1)),
     );
 
-    if charts > Count::ZERO {
+    if objects.charts > Count::ZERO {
         let theme = part("xl/theme/theme1.xml")?;
         let bytes = ambre_chart_codec::THEME.as_bytes().to_vec();
         package.part(theme.clone(), Some(THEME_TYPE), Payload::new(bytes));

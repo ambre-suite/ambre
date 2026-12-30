@@ -1,7 +1,7 @@
 //! The walk over every control of a board, for each state of the user and
 //! each kind of selection.
 
-use super::kept::Stir;
+use super::kept::{Again, Stir};
 use super::toile_page::{Page, middle};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
@@ -306,6 +306,9 @@ const STANDS: &[Known] = &[
     },
 ];
 
+/// The places a change builds again by right. The list only shrinks.
+const AGAIN: &[Again<(State, Kind)>] = &[];
+
 /// Walk the page of `state` with `kind` selected.
 async fn walk_toile(state: State, kind: Kind) {
     let width = match state {
@@ -325,9 +328,13 @@ async fn walk_toile(state: State, kind: Kind) {
         visit,
     ))
     .await;
-    super::kept::say("toile", &report);
-    settle(&report, (state, kind), &[GAPS, STANDS]);
-    super::look::settle_look("toile", width, &report);
+    settle(
+        ("toile", width),
+        &report,
+        (state, kind),
+        &[GAPS, STANDS],
+        AGAIN,
+    );
 }
 
 /// The writes of another member reach the view, so a walk compares the page

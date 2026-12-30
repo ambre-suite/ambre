@@ -20,17 +20,8 @@ TrameCommand::SeedDocumentLocale	engine	the Logic thread sends it when the clien
 TrameCommand::SetDocumentLocale	story	The document locale is chosen and read everywhere, to design
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
 prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
-prose BlockInit::SectionBreak	story	A document holds sections
-prose PageNumbering::Continue	story	A document holds sections
-prose PageNumbering::From	story	A document holds sections
-prose SectionBands::AsBefore	story	A document holds sections
-prose SectionBands::Own	story	A document holds sections
-prose SectionEdit::Bands	story	A document holds sections
-prose SectionEdit::FirstPage	story	A document holds sections
-prose SectionEdit::Footer	story	A document holds sections
-prose SectionEdit::Header	story	A document holds sections
-prose SectionEdit::Numbers	story	A document holds sections
-prose SectionEdit::Sheet	story	A document holds sections
+prose BlockInit::PageBreak	engine	the Logic thread makes one of the break a user sets at the caret	ProseCommand::InsertBreak
+prose BlockInit::SectionBreak	engine	the Logic thread makes one of the break a user sets at the caret	ProseCommand::InsertBreak
 prose CrossRefTarget::Block	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose CrossRefTarget::Note	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose FontFamily::Other	story	A user adds a font to a document
@@ -45,14 +36,18 @@ toile ElementKind::Drawing	engine	a stroke has a command of its own	ToileCommand
 toile ElementKind::Frame	engine	a frame has a command of its own	ToileCommand::DrawFrame
 toile ElementKind::Group	engine	a group has a command of its own	ToileCommand::GroupElements
 toile ElementKind::Image	engine	the Logic thread places a picture once its file is stored
+toile FileAcross::Numbers	engine	the Logic thread reads the first column of a scatter as numbers, and no user picks it
 toile FontFamily::Other	story	A user adds a font to a document
 toile InitContent::Image	engine	the Logic thread places a picture once its file is stored
 toile InitContent::None	engine	a shape and a frame have a command of their own, and no page draws another element empty	ToileCommand::DrawShape
 toile MediaRef::*	engine	the Logic thread knows where the file of a picture stands
+toile SeriesIn::Rows	engine	a new chart holds its series in columns, and the switch of the panel turns the table
 toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile SolidAngles::*	engine	a chart a file brought keeps the 3D look of its file, and a copy carries it
+toile SolidBar::*	engine	a chart a file brought keeps the 3D look of its file, and a copy carries it
 trame FileAcross::Numbers	engine	the Logic thread reads the first column of a scatter as numbers, and no user picks it
 trame LineNames::*	engine	the Logic thread reads them off the range, and a swap of rows and columns trades them
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so

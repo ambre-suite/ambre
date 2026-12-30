@@ -248,8 +248,9 @@ fn an_odt_import_lands_as_the_word_import_of_the_same_source() {
 }
 
 /// Every `.odt` file a test reads.
-const ODT: [&str; 3] = [
+const ODT: [&str; 4] = [
     "libreoffice/features.odt",
+    "libreoffice/sections.odt",
     "pandoc/inline.odt",
     "pandoc/structure.odt",
 ];
@@ -935,4 +936,212 @@ fn a_floating_picture_lands_on_the_side_its_frame_names() {
             );
         assert_eq!(lost.get(), u32::from(style == "Away"), "{style}");
     }
+}
+
+/// A paragraph of the words `text`, or an empty one.
+fn line(text: &str) -> Block {
+    Block::Paragraph(ambre_docx::model::Paragraph {
+        inlines: (!text.is_empty())
+            .then(|| Inline::Run(Run::plain(text)))
+            .into_iter()
+            .collect(),
+        ..ambre_docx::model::Paragraph::default()
+    })
+}
+
+/// `PROSE-IO-216`: LibreOffice saved one text as OpenDocument and as Word.
+/// Each file reads with its three sections: the sheet, the bands, the first
+/// page number and the text of each.
+#[test]
+fn the_sections_libreoffice_writes_read_from_each_format() {
+    use ambre_docx::model::{Orientation, PageNumbering, WordSection};
+    let odt = ambre_odt::read(&fixture("libreoffice/sections.odt")).expect("reads");
+    let docx = ambre_docx::read(&fixture("libreoffice/sections.docx")).expect("reads");
+    for (document, report) in [(odt.document, odt.report), (docx.document, docx.report)] {
+        assert!(
+            report
+                .entries()
+                .iter()
+                .all(|entry| entry.construct != ambre_docx::WordConstruct::Section),
+            "{:?}",
+            report
+        );
+        assert_eq!(all_text(&document.body), "Preface");
+        assert_eq!(
+            document.header.as_deref().map(all_text).as_deref(),
+            Some("Handbook")
+        );
+        let [figures, rest]: [WordSection; 2] = document.sections.try_into().expect("two more");
+        let page = figures.page.expect("a page");
+        assert_eq!(page.orientation, Orientation::Landscape);
+        assert!((page.width.get() - 841.9).abs() < 0.2, "{page:?}");
+        assert!((page.margins.left.get() - 113.4).abs() < 0.2, "{page:?}");
+        assert!(matches!(figures.numbers, PageNumbering::From(start) if start.get() == 7));
+        assert_eq!(all_text(&figures.body), "A wide figureIts legend");
+        assert_eq!(figures.header.as_deref().map(all_text).as_deref(), Some(""));
+        assert!(figures.footer.is_some_and(|footer| !footer.is_empty()));
+        assert_eq!(
+            rest.page.map(|page| page.orientation),
+            Some(Orientation::Portrait)
+        );
+        assert_eq!(rest.numbers, PageNumbering::Continue);
+        assert!(
+            matches!(rest.body.first(), Some(Block::Table(_))),
+            "{rest:?}"
+        );
+        assert_eq!(
+            rest.header.as_deref().map(all_text).as_deref(),
+            Some("Handbook")
+        );
+    }
+}
+
+/// `PROSE-IO-216`: a section reads back whatever its text starts with: no
+/// block at all, a page break, a table or an empty paragraph. A band leaves
+/// as the one of its section, and one it shares with the section before
+/// reads back as that one.
+#[test]
+fn every_kind_of_section_survives_a_round_trip() {
+    use ambre_core::{Bounded, PrintLength, Pt};
+    use ambre_docx::model::{
+        BreakKind, Margins, Orientation, PageNumbering, PageSetup, PageStart, Paragraph, Table,
+        TableCell, TableRow, WordSection,
+    };
+    let pt = PrintLength::<Pt>::new;
+    let page = |width: f32, height: f32| {
+        Some(PageSetup {
+            width: pt(width),
+            height: pt(height),
+            margins: Margins {
+                top: pt(72.0),
+                bottom: pt(72.0),
+                left: pt(36.0),
+                right: pt(36.0),
+            },
+            orientation: if width > height {
+                Orientation::Landscape
+            } else {
+                Orientation::Portrait
+            },
+        })
+    };
+    let broken = Block::Paragraph(Paragraph {
+        inlines: vec![
+            Inline::Break(BreakKind::Page),
+            Inline::Run(Run::plain("next")),
+        ],
+        ..Paragraph::default()
+    });
+    let table = Block::Table(Table {
+        columns: vec![pt(200.0)],
+        rows: vec![TableRow {
+            cells: vec![TableCell {
+                border: Some(ambre_docx::model::CellBorder::default()),
+                blocks: vec![line("cell")],
+                ..TableCell::default()
+            }],
+            ..TableRow::default()
+        }],
+        rules: ambre_docx::model::TableRules::Hidden,
+        ..Table::default()
+    });
+    let section = |body: Vec<Block>| WordSection {
+        page: page(612.0, 792.0),
+        header: None,
+        footer: None,
+        numbers: PageNumbering::Continue,
+        body,
+    };
+    let document = WordDocument {
+        page: page(612.0, 792.0),
+        header: Some(vec![line("Handbook")]),
+        body: vec![line("Preface")],
+        sections: vec![
+            WordSection {
+                page: page(792.0, 612.0),
+                header: Some(vec![line("")]),
+                footer: Some(vec![line("Figures")]),
+                numbers: PageNumbering::From(Bounded::<PageStart>::of_u16::<7>()),
+                ..section(vec![table])
+            },
+            section(Vec::new()),
+            section(vec![broken]),
+            WordSection {
+                header: Some(vec![line("Notes")]),
+                ..section(vec![line(""), line("end")])
+            },
+        ],
+        ..WordDocument::default()
+    };
+    let written = ambre_odt::write_reported(&document).expect("writes");
+    assert!(written.report.is_lossless(), "{:?}", written.report);
+    let read = ambre_odt::read(written.file.as_ref()).expect("reads");
+    assert_eq!(read.document.sections, document.sections);
+    assert_eq!(read.document.body, document.body);
+    assert_eq!(read.document.header, document.header);
+}
+
+/// `PROSE-IO-216`: a page of its own at the head of a section gives way to
+/// the pages after it, and the report names it. A name no master page has,
+/// and one a cell gives, start no section. A page break beside a master page
+/// is one break.
+#[test]
+fn a_master_page_starts_a_section_from_the_body_alone() {
+    let names = concat!(
+        r#"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" "#,
+        r#"xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" "#,
+        r#"xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" "#,
+        r#"xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" "#,
+        r#"xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0""#
+    );
+    let style = |name: &str, master: &str| {
+        format!(
+            "<style:style style:name=\"{name}\" style:family=\"paragraph\" \
+             style:master-page-name=\"{master}\"><style:paragraph-properties \
+             fo:break-before=\"page\"/></style:style>"
+        )
+    };
+    let content = format!(
+        "<office:document-content {names}><office:automatic-styles>{}{}</office:automatic-styles>\
+         <office:body><office:text><text:p>one</text:p>\
+         <table:table><table:table-row><table:table-cell><text:p text:style-name=\"First\">cell</text:p>\
+         </table:table-cell></table:table-row></table:table>\
+         <text:p text:style-name=\"Lost\">two</text:p>\
+         <text:p text:style-name=\"First\">three</text:p></office:text></office:body>\
+         </office:document-content>",
+        style("First", "Opening"),
+        style("Lost", "Nowhere"),
+    );
+    let styles = format!(
+        "<office:document-styles {names}><office:master-styles>\
+         <style:master-page style:name=\"Standard\"/>\
+         <style:master-page style:name=\"Opening\" style:next-style-name=\"After\">\
+         <style:header><text:p>Title page</text:p></style:header></style:master-page>\
+         <style:master-page style:name=\"After\"><style:header><text:p>Chapter</text:p>\
+         </style:header></style:master-page>\
+         </office:master-styles></office:document-styles>"
+    );
+    let read =
+        ambre_odt::read(&package(&content, &[("styles.xml", styles.as_bytes())])).expect("reads");
+    let [section] = read.document.sections.as_slice() else {
+        panic!("one section more: {:?}", read.document.sections);
+    };
+    assert_eq!(section.body, [line("three")]);
+    assert_eq!(section.header, Some(vec![line("Chapter")]));
+    assert_eq!(
+        read.report
+            .count(
+                ambre_docx::WordConstruct::PageBand,
+                ambre_docx::Outcome::Dropped
+            )
+            .get(),
+        1
+    );
+    let Some(Block::Paragraph(two)) = read.document.body.last() else {
+        panic!("a paragraph");
+    };
+    assert!(
+        matches!(two.inlines.first(), Some(Inline::Break(_))),
+        "{two:?}"
+    );
 }

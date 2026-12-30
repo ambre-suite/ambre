@@ -76,6 +76,9 @@ ambre_core::crdt_names! {
         /// The body of a sticky or a text element, a text container
         /// (`TOILE-030`).
         Body = "text",
+        /// The list of a body with no letter, which no mark can hold
+        /// (`TOILE-390`).
+        List = "list",
         /// The shape kind tag of a shape.
         Shape = "shape",
         /// The SVG path data of a vector node.
@@ -96,6 +99,21 @@ ambre_core::crdt_names! {
         Children = "children",
         /// The speaker notes of a frame, a text container.
         Notes = "notes",
+        /// The ids of the rows and of the columns of a table, each a list
+        /// (`TOILE-389`).
+        GridRows = "grid_rows",
+        GridCols = "grid_cols",
+        /// The cells of a table, a map under the ids of their lines
+        /// (`TOILE-386`).
+        GridCells = "grid_cells",
+        /// The settings of each series of a chart, a map.
+        Series = "series",
+        /// Whether the rows of a chart are its series. Absent is its columns.
+        SeriesIn = "series_in",
+        /// The settings of a 3D chart, which draws flat (`CHART-033`).
+        Solid = "solid",
+        /// What a screen reader hears of a chart.
+        Description = "description",
     }
 }
 
@@ -173,6 +191,9 @@ pub struct ClipElement {
     /// beside the fields, and are written back into a container of their own.
     /// `None` for every other kind.
     pub notes: Option<String>,
+    /// The settings and the values of a chart, free of the ids of its lines.
+    /// `None` for every other kind.
+    pub chart: Option<Box<super::ChartContent>>,
 }
 
 impl std::fmt::Debug for ClipElement {
@@ -183,6 +204,7 @@ impl std::fmt::Debug for ClipElement {
                 "notes",
                 &self.notes.as_deref().map(ambre_core::RedactedChars::of),
             )
+            .field("chart", &self.chart)
             .finish()
     }
 }

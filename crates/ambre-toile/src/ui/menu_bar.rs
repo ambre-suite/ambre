@@ -95,6 +95,17 @@ pub const INSERT_PICTURE: StaticKey<Commands> = StaticKey::<Commands>::new("toil
 /// Add a slide after the current one (`TOILE-UI-551`). The view resolves the
 /// current slide from the selection, so this id emits no command of its own.
 pub const NEW_SLIDE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.slide");
+/// Put a chart in the middle of the view (`TOILE-UI-613`). The view knows its
+/// own middle, so this id emits no command of its own.
+pub const INSERT_CHART: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.chart");
+/// Copy the selected chart as a picture (`CHART-048`).
+pub const COPY_CHART_PICTURE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("toile.chart.copy_picture");
+/// Save the selected chart as a picture (`CHART-048`).
+pub const SAVE_CHART_PICTURE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("toile.chart.save_picture");
+/// The two pictures of a chart, in the order the panel and the menu show them.
+pub const CHART_PICTURES: [StaticKey<Commands>; 2] = [COPY_CHART_PICTURE, SAVE_CHART_PICTURE];
 /// Put a link on the selected element (`TOILE-066`). A UI-only intent: the
 /// shell owns the chooser, because two of the three targets are things only it
 /// can offer. Those are an address it validates like an embed's, and the
@@ -162,6 +173,9 @@ pub const MENU_BAR_COMMANDS: &[StaticKey<Commands>] = &[
     EMBED_DOC,
     INSERT_PICTURE,
     NEW_SLIDE,
+    INSERT_CHART,
+    COPY_CHART_PICTURE,
+    SAVE_CHART_PICTURE,
     LINK_SET,
     LINK_CLEAR,
     EXPORT_SVG,

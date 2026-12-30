@@ -19,6 +19,7 @@ use ambre_core::index::Pos;
 use ambre_core::{Doc, Px, Rank};
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// The pages of one part, as the layout placed them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -135,11 +136,18 @@ impl PartPlan {
     }
 }
 
+/// The least of `widths`, zero for none.
+pub(super) fn narrowest(widths: impl Iterator<Item = Px<Doc>>) -> Px<Doc> {
+    widths.reduce(Px::min).unwrap_or(Px::<Doc>::ZERO)
+}
+
 /// The parts one layout is placed on. A document always holds one.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Parts {
     pub(crate) first: PartPlan,
     later: Vec<PartPlan>,
+    /// The sections the parts were read from.
+    pub(crate) sections: Arc<[document::section::Section]>,
     /// The width of the narrowest page a print draws.
     pub(crate) printed_width: Px<Doc>,
 }
@@ -156,7 +164,8 @@ impl Parts {
         breaks: impl IntoIterator<Item = TreeID>,
     ) -> Self {
         let sections = document::section::sections_opened(document, roots, breaks);
-        let printed_width = super::pass::narrowest(
+        let sections: Arc<[_]> = sections.into();
+        let printed_width = narrowest(
             sections
                 .iter()
                 .map(|section| PageBox::from_mm(section.page).page_width),
@@ -169,10 +178,11 @@ impl Parts {
                     ..PartPlan::default()
                 },
                 later: Vec::new(),
+                sections,
                 printed_width,
             };
         }
-        let mut plans = sections.into_iter().map(|section| {
+        let mut plans = sections.iter().map(|section| {
             let sheet = PageBox::from_mm(section.page);
             PartPlan {
                 opened_by: section.opened_by,
@@ -189,6 +199,7 @@ impl Parts {
         Self {
             first: plans.next().unwrap_or_default(),
             later: plans.collect(),
+            sections: Arc::clone(&sections),
             printed_width,
         }
     }

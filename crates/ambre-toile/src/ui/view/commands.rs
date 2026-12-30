@@ -73,6 +73,14 @@ impl ToileView {
                 self.add_slide(crate::message::SlideFormat::Current);
                 return;
             }
+            mb::INSERT_CHART => {
+                self.insert_chart();
+                return;
+            }
+            mb::COPY_CHART_PICTURE | mb::SAVE_CHART_PICTURE => {
+                self.take_picture(id);
+                return;
+            }
             mb::ZOOM_IN => {
                 self.cam.step_zoom(ambre_core::ZoomStep::In);
                 self.needs_full = true;

@@ -1,13 +1,14 @@
 //! The automatic styles the walk names in the order it first needs them, and
 //! the values the format spells.
 
+use crate::write::sections::Opening;
 use ambre_core::Flag as _;
 use ambre_core::{Bounded, PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, BreakKind, DropCap, LIST_STEP, LineSpacing, ListDepth, ListKind, MarkerText,
-    NumberFormat, Orientation, ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop,
-    VerticalPosition, WordDocument, WordStyleKind,
+    NumberFormat, Orientation, PageSetup, ParagraphFormat, RunFormat, TabAlignment, TabLeader,
+    TabStop, VerticalPosition, WordDocument, WordStyleKind,
 };
 
 use crate::read::COLON;
@@ -68,6 +69,8 @@ pub(super) struct Styles {
 /// The styles of one table: its place, its column widths, the heights its
 /// rows keep at least, and the looks of its cells.
 pub(super) struct TableStyles {
+    /// The section the table starts.
+    pub(super) opening: Option<Opening>,
     pub(super) place: ambre_docx::model::TablePlace,
     pub(super) columns: Vec<PrintLength<Pt>>,
     pub(super) heights: Vec<PrintLength<Pt>>,
@@ -91,6 +94,8 @@ pub(super) struct ParagraphStyle {
     /// The drop cap of the paragraph, always dropped.
     pub(super) drop_cap: Option<DropCap>,
     pub(super) before: Option<BreakKind>,
+    /// The section the paragraph starts.
+    pub(super) opening: Option<Opening>,
 }
 
 impl Styles {
@@ -146,14 +151,16 @@ impl Styles {
         }
         for (at, style) in self.paragraphs.iter().enumerate() {
             let name = format!("{}{}", self.paragraph_prefix, at + 1);
-            xml.open(
-                "style:style",
-                &[
-                    ("style:name", &name),
-                    ("style:family", "paragraph"),
-                    ("style:parent-style-name", &style.parent),
-                ],
-            );
+            let mut attrs = vec![
+                ("style:name", name.as_str()),
+                ("style:family", "paragraph"),
+                ("style:parent-style-name", style.parent.as_str()),
+            ];
+            let number = style.opening.as_ref().map(Opening::number);
+            if let Some(opening) = &style.opening {
+                attrs.push(("style:master-page-name", opening.master.as_str()));
+            }
+            xml.open("style:style", &attrs);
             let spelled = paragraph_props(&style.format);
             let mut props: Vec<(&str, &str)> =
                 spelled.iter().map(|(k, v)| (*k, v.as_str())).collect();
@@ -161,6 +168,9 @@ impl Styles {
                 Some(BreakKind::Page) => props.push(("fo:break-before", "page")),
                 Some(BreakKind::Column) => props.push(("fo:break-before", "column")),
                 Some(BreakKind::Line) | None => {}
+            }
+            if let Some(number) = &number {
+                props.push(("style:page-number", number));
             }
             if style.tabs.is_empty() && style.drop_cap.is_none() {
                 if !props.is_empty() {
@@ -211,15 +221,20 @@ impl Styles {
                         .fold(PrintLength::ZERO, |a, b| a + b),
                 )
             });
-            if let (Some(align), Some(width)) = (align, &width) {
-                xml.open(
-                    "style:style",
-                    &[("style:name", &table), ("style:family", "table")],
-                );
-                xml.empty(
-                    "style:table-properties",
-                    &[("style:width", width), ("table:align", align)],
-                );
+            let placed = align.zip(width.as_deref());
+            if placed.is_some() || styles.opening.is_some() {
+                let mut attrs = vec![("style:name", table.as_str()), ("style:family", "table")];
+                let mut props = Vec::new();
+                if let Some((align, width)) = placed {
+                    props.extend([("style:width", width), ("table:align", align)]);
+                }
+                let number = styles.opening.as_ref().map(Opening::number);
+                if let (Some(opening), Some(number)) = (&styles.opening, &number) {
+                    attrs.push(("style:master-page-name", opening.master.as_str()));
+                    props.push(("style:page-number", number.as_str()));
+                }
+                xml.open("style:style", &attrs);
+                xml.empty("style:table-properties", &props);
                 xml.close("style:style");
             }
             for (row, height) in styles.heights.iter().enumerate() {
@@ -670,9 +685,9 @@ pub(super) fn length(length: PrintLength<Pt>) -> String {
     format!("{}pt", length.get())
 }
 
-pub(super) fn page_layout(xml: &mut XmlWriter, document: &WordDocument) {
-    xml.open("style:page-layout", &[("style:name", "pm1")]);
-    if let Some(page) = &document.page {
+pub(super) fn page_layout(xml: &mut XmlWriter, name: &str, page: Option<&PageSetup>) {
+    xml.open("style:page-layout", &[("style:name", name)]);
+    if let Some(page) = page {
         let width = length(page.width);
         let height = length(page.height);
         let top = length(page.margins.top);

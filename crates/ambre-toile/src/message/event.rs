@@ -83,6 +83,12 @@ pub enum ToileEvent {
     /// Result of `CopyElements`: the UI stashes it and may mirror it to the OS
     /// clipboard for cross-tab paste (`toile-clipboard`). It echoes the ticket.
     Clipboard(Option<ambre_bus::CopyTicket>, ClipboardPayload),
+    /// The PNG of a chart copied as a picture, or `None` when there is none
+    /// (`UI-THREAD-095`).
+    Picture(
+        ambre_bus::CopyTicket,
+        Option<ambre_core::Payload<ambre_client_core::FileBytes>>,
+    ),
     /// The answer to `ReadPastedText`: the text its HTML held, with the looks
     /// a body keeps (`TOILE-UI-510`).
     PastedText(ambre_bus::Token<TextPaste>, Body),
@@ -268,6 +274,11 @@ impl fmt::Debug for ToileEvent {
                 .debug_struct("Regrouped")
                 .field("from", from)
                 .field("into", into)
+                .finish(),
+            Self::Picture(ticket, picture) => f
+                .debug_tuple("Picture")
+                .field(ticket)
+                .field(picture)
                 .finish(),
             Self::Clipboard(ticket, payload) => f
                 .debug_tuple("Clipboard")

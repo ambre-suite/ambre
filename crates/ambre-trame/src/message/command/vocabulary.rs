@@ -329,6 +329,11 @@ pub enum TrameCommand {
     /// [`TrameEvent::ColumnContent`](super::super::TrameEvent::ColumnContent). A
     /// read-only query: no CRDT delta.
     RequestColumnContent { col: Pos<Col> },
+    /// Store each file and stand its picture on the active cell.
+    InsertPictures(Vec<ambre_core::Payload<ambre_client_core::FileBytes>>),
+    /// Ask for the files of the pictures that came into view, answered with
+    /// [`TrameEvent::MediaShown`](super::super::TrameEvent::MediaShown).
+    WantPictures(Vec<ambre_core::Validated<ambre_core::ContentHash>>),
     /// Build the [`ClipboardPayload`] of the tracked selection from the document
     /// (`trame-clipboard`). It replies with
     /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard), which echoes the

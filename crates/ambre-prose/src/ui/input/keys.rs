@@ -79,6 +79,9 @@ impl ProseKey {
             // The two chords that move a block are commands of the keymap
             // (`PROSE-UI-700`), and move no caret.
             (Key::ArrowUp | Key::ArrowDown, ModifierKeys::ALT_SHIFT) => return None,
+            // The chord of a page break is one too (`PROSE-UI-770`), and parts
+            // no paragraph.
+            (Key::Enter, ModifierKeys::PRIMARY) => return None,
             _ => {}
         }
         // The zoom chords are the suite's, decided once (`ZOOM-004`).

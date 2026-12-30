@@ -38,6 +38,11 @@ pub(super) enum ToileFileJob {
     /// The module writes the deck as a PowerPoint package. `report` holds
     /// what the board walk approximated and dropped.
     WritePptx { report: Box<ToileReport> },
+    /// The module fills the picture of one chart (`CHART-048`).
+    WritePicture {
+        to: ambre_bus::PictureTarget,
+        filename: ambre_client_core::ExportFilename,
+    },
     /// The module reads the HTML of a text pasted under the token.
     PastedText(ambre_bus::Token<TextPaste>),
     /// The module reads the HTML of a paste on the bare board. `text` is what
@@ -55,7 +60,9 @@ impl ambre_convert::FileJob for ToileFileJob {
                 FileWork::Read
             }
             // The board does not change under it.
-            Self::WritePptx { .. } | Self::PastedText(_) => FileWork::Write,
+            Self::WritePptx { .. } | Self::WritePicture { .. } | Self::PastedText(_) => {
+                FileWork::Write
+            }
         }
     }
 }
@@ -250,6 +257,9 @@ impl ToileState {
                 outcome
             }
             ToileFileJob::WritePptx { report } => pptx_written(answer, *report),
+            ToileFileJob::WritePicture { to, filename } => {
+                super::chart_picture::picture_written(answer, to, filename)
+            }
             ToileFileJob::ForeignNote { text, spot } => self.land_foreign_note(answer, &text, spot),
             ToileFileJob::ForeignPicture { html, spot } => {
                 self.land_foreign_picture(answer, html, spot)

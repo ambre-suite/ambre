@@ -92,9 +92,15 @@ impl ToileView {
                     // id when `ElementCreated` lands.
                     self.set_tool(Tool::Select);
                 }
-                // A frame or a shape is drawn one at a time, and the new one is
-                // what the user works on next (`TOILE-UI-549`, `TOILE-UI-555`).
-                if let ToileCommand::DrawFrame { correlate, .. }
+                // A frame, a shape or a chart comes one at a time. The new one
+                // is what the user works on next (`TOILE-UI-549`,
+                // `TOILE-UI-555`, `TOILE-UI-613`).
+                if let ToileCommand::CreateElement {
+                    kind: ElementKind::Chart,
+                    correlate,
+                    ..
+                }
+                | ToileCommand::DrawFrame { correlate, .. }
                 | ToileCommand::DrawShape { correlate, .. } = &cmd
                 {
                     self.select_on_create = *correlate;

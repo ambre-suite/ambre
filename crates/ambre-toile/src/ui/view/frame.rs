@@ -327,11 +327,14 @@ impl ToileView {
         } else {
             &self.gesture_overrides
         };
+        self.charts
+            .refresh(&self.display, anim, font_cx, text_cache);
         let scene = Scene {
             grid: self.grid,
             viewport: &self.display,
             palette: self.theme.palette(),
             images: &self.images,
+            charts: &self.charts,
             anim,
         };
         let walk = BoardWalk {
@@ -358,6 +361,7 @@ impl ToileView {
                         viewport: &self.display,
                         palette: self.theme.palette(),
                         images: &self.images,
+                        charts: &self.charts,
                         anim: &self.anim_overrides,
                     };
                     let walk = BoardWalk {
@@ -463,6 +467,8 @@ impl ToileView {
             self.theme.palette(),
         );
 
+        self.paint_mark(surface, font_cx);
+
         // Comment pins (`toile-comments`): painted last of the board overlays,
         // so no content and no other overlay hides one (`TOILE-UI-306`). They
         // paint in screen space, so a pin keeps one size through the zoom
@@ -504,11 +510,14 @@ impl ToileView {
             f64::from(size.height.get()),
         ));
         self.needs_full = true;
+        // The host also calls here once a face arrives (`CHART-061`).
+        self.charts.clear();
         self.queue_viewport();
     }
 
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
         let consumed = self.take_input(ev);
+        let consumed = self.follow_mark(ev, consumed);
         // An event that opened or closed an editor changes what the next key
         // is, and that key may come before the next frame (`TOILE-UI-528`).
         self.sync_pipe_typing();

@@ -34,36 +34,10 @@ use super::tool::{
 use super::viewport::ViewportTransform;
 pub use super::walk::DecodedImage;
 use super::walk::{
-    BoardView, BoardWalk, drawn_path, ellipse_path, polyline_path, rect_path, roundrect_path,
+    BoardView, BoardWalk, ChartLayouts, drawn_path, ellipse_path, polyline_path, rect_path,
+    roundrect_path,
 };
 pub(crate) use super::walk::{paint_label_plate, rotate_about};
-
-/// The media addresses a display list names and the view cannot paint: not in
-/// the store, not already asked for, each listed once.
-///
-/// It is the culled list that is walked, so only what survived the viewport
-/// query is asked for. A board of two hundred photographs transfers the ones
-/// on screen (`toile-media`).
-pub fn missing_media(
-    nodes: &[DisplayNode],
-    images: &HashMap<ambre_core::Validated<ambre_core::ContentHash>, DecodedImage>,
-    requested: &ambre_core::hash::HashSet<ambre_core::Validated<ambre_core::ContentHash>>,
-) -> Vec<ambre_core::Validated<ambre_core::ContentHash>> {
-    let mut out: Vec<ambre_core::Validated<ambre_core::ContentHash>> = Vec::new();
-    for node in nodes {
-        let DisplayNode::Element(de) = node else {
-            continue;
-        };
-        let DisplayGeom::Image(Some(hash)) = &de.geom else {
-            continue;
-        };
-        if images.contains_key(hash) || requested.contains(hash) || out.iter().any(|h| h == hash) {
-            continue;
-        }
-        out.push(hash.clone());
-    }
-    out
-}
 
 /// The radius of a dot an arrow can hold on to, on screen.
 const DOT_R: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(5.0);
@@ -86,6 +60,8 @@ pub struct Scene<'s> {
     /// absent paints a placeholder box (`toile-media`). Empty on a board with
     /// no images or whose media has not yet been decoded.
     pub images: &'s HashMap<ambre_core::Validated<ambre_core::ContentHash>, DecodedImage>,
+    /// The charts of `viewport`, laid out for this frame.
+    pub charts: &'s ChartLayouts,
     /// Smart Animate overrides for an in-flight slide transition. Keyed by
     /// element id, each replaces the element's transform, bounds, opacity and
     /// fill for this frame. Empty when no transition is active. Fade-only ids
@@ -114,6 +90,7 @@ pub fn paint_content<S: DrawSurface>(
         viewport: vp,
         palette,
         images,
+        charts,
         anim,
         grid: shown,
     } = scene;
@@ -138,6 +115,7 @@ pub fn paint_content<S: DrawSurface>(
         images,
         // The screen draws decoded pixels alone (`TOILE-IO-034`).
         files: &crate::ui::walk::StoredPictures::default(),
+        charts,
         anim,
         muted_body: editing.and_then(|t| t.element()),
         muted_caption: editing.and_then(|t| t.connector()),

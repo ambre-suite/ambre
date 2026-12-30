@@ -111,7 +111,11 @@ fn a_paste_writes_only_the_keys_the_schema_names() {
         .collect();
     fields.push(("stray".to_owned(), ClipValue::Bool(true)));
     let raw = (
-        vec![(fields, copied.elements[0].notes.clone())],
+        vec![(
+            fields,
+            copied.elements[0].notes.clone(),
+            None::<crate::message::ChartContent>,
+        )],
         &copied.connectors,
         &copied.membership,
         copied.origin,

@@ -104,14 +104,7 @@ fn run_value(look: &RunLook, key: MarkKey) -> Option<LoroValue> {
 fn paragraph_value(look: ParagraphLook, key: MarkKey) -> Option<LoroValue> {
     let code = match key {
         MarkKey::Align => i64::from(look.align?.code()),
-        MarkKey::List => {
-            let item = look.list?;
-            let kind = match item.kind {
-                ListKind::Bullet => 0,
-                ListKind::Ordered(style) => i64::from(style.code()) + 1,
-            };
-            kind * LEVELS + i64::from(item.level.get())
-        }
+        MarkKey::List => list_code(look.list?),
         _ => return None,
     };
     Some(code.into())
@@ -120,8 +113,17 @@ fn paragraph_value(look: ParagraphLook, key: MarkKey) -> Option<LoroValue> {
 /// How many levels a list has.
 const LEVELS: i64 = Bounded::<ListLevel>::MAX.get() as i64 + 1;
 
+/// The code the document stores for `item`.
+pub(crate) fn list_code(item: ListItem) -> i64 {
+    let kind = match item.kind {
+        ListKind::Bullet => 0,
+        ListKind::Ordered(style) => i64::from(style.code()) + 1,
+    };
+    kind * LEVELS + i64::from(item.level.get())
+}
+
 /// The item a stored list code names. A code no build writes names none.
-fn list_item(code: i64) -> Option<ListItem> {
+pub(crate) fn list_item(code: i64) -> Option<ListItem> {
     let level = u8::try_from(code.checked_rem_euclid(LEVELS)?).ok()?;
     let kind = u8::try_from(code.checked_div_euclid(LEVELS)?).ok()?;
     Some(ListItem {

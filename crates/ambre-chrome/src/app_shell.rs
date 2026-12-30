@@ -206,6 +206,8 @@ pub fn AppShell(
     let canvas_id = canvas_id.unwrap_or(ambre_core::StaticKey::<ambre_core::Canvases>::CONTENT);
     let focus = focus.unwrap_or_else(|| Signal::stored(ShellRegion::Content));
     let panel_open = panel_open.unwrap_or_else(|| Signal::stored(crate::Openness::Open));
+    // The panel keeps its elements while it stays open (`CHROME-753`).
+    let panel_open = Memo::new(move |_| panel_open.get());
     let rows = rows.unwrap_or(ShellRows::ALL);
     let shown = |row: RowShown| row == RowShown::Shown;
     let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(crate::Openness::Open));

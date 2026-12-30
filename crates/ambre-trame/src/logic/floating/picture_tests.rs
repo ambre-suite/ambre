@@ -12,7 +12,8 @@ use crate::TrameEvent;
 use crate::logic::floating::tests::{add, sales, views, write};
 use crate::logic::test_support::rect;
 use crate::logic::{TrameOutcome, TrameState};
-use crate::message::{ChartPicture, FloatingWrite, PictureTarget};
+use crate::message::{ChartPicture, FloatingWrite};
+use ambre_bus::PictureTarget;
 
 fn charted() -> (TrameState, Id<Floating>) {
     let mut state = sales(1);

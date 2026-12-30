@@ -35,6 +35,7 @@ fn id() -> Id<Element> {
 /// places.
 fn one(layout: Option<Option<AutoLayout>>, placed_by: PlacedBy) -> StyleModel {
     StyleModel {
+        chart: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
         on: Styled::Elements(vec![id()]),
@@ -84,6 +85,7 @@ fn panel_of(model: RwSignal<Option<StyleModel>>, edits: Edits) -> web_sys::Eleme
             board: RwSignal::default(),
             deck,
             stats: RwSignal::new(None),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
         });
         view! {
             <ContextPanel

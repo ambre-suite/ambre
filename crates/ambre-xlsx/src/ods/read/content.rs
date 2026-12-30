@@ -14,7 +14,7 @@ use crate::model::{
     Cell, ColumnWidth, Content, RowHeight, Sheet, SheetName, StyleId, Value, Visibility,
 };
 use crate::ods::read::cell::{PendingCell, attributes, count_of, get};
-use crate::ods::read::drawing::{NamedChart, SHAPES, read_frame};
+use crate::ods::read::drawing::{NamedObject, SHAPES, read_frame};
 use crate::ods::styles::{DEFAULT, Styles};
 use crate::ods::{Node, formula, length_px, subtree};
 use crate::report::{Outcome, Report, XlsxConstruct};
@@ -115,14 +115,14 @@ struct Table {
     row_style: Option<String>,
     row_cells: Vec<Cell>,
     col: u64,
-    charts: Vec<NamedChart>,
+    objects: Vec<NamedObject>,
 }
 
 /// What the content part holds.
 pub(super) struct ReadContent {
     pub(super) sheets: Vec<Sheet>,
     /// The charts of each sheet, in the order of `sheets`.
-    pub(super) charts: Vec<Vec<NamedChart>>,
+    pub(super) objects: Vec<Vec<NamedObject>>,
     /// The pivot tables of the whole spreadsheet, as the part holds them.
     pub(super) pilots: Vec<Node>,
     pub(super) styles: Vec<crate::model::CellStyle>,
@@ -142,7 +142,7 @@ pub(super) fn read_content(
     let mut layout = Layout::default();
     let mut styles: Option<Styles> = None;
     let mut sheets: Vec<Sheet> = Vec::new();
-    let mut charts: Vec<Vec<NamedChart>> = Vec::new();
+    let mut objects: Vec<Vec<NamedObject>> = Vec::new();
     let mut pilots: Vec<Node> = Vec::new();
     let mut table: Option<Table> = None;
     let mut cell: Option<PendingCell> = None;
@@ -184,9 +184,9 @@ pub(super) fn read_content(
                             col: cell.col,
                         })
                     });
-                    let chart = read_frame(&shape, at, report);
-                    if let (Some(chart), Some(table)) = (chart, table.as_mut()) {
-                        table.charts.push(chart);
+                    let object = read_frame(&shape, at, report);
+                    if let (Some(object), Some(table)) = (object, table.as_mut()) {
+                        table.objects.push(object);
                     }
                     continue;
                 }
@@ -227,11 +227,11 @@ pub(super) fn read_content(
                             row_style: None,
                             row_cells: Vec::new(),
                             col: 0,
-                            charts: Vec::new(),
+                            objects: Vec::new(),
                         };
                         if empty {
                             sheets.push(finish_sheet(new));
-                            charts.push(Vec::new());
+                            objects.push(Vec::new());
                         } else {
                             table = Some(new);
                         }
@@ -360,7 +360,7 @@ pub(super) fn read_content(
                     }
                     "table" => {
                         if let Some(mut t) = table.take() {
-                            charts.push(std::mem::take(&mut t.charts));
+                            objects.push(std::mem::take(&mut t.objects));
                             sheets.push(finish_sheet(t));
                         }
                     }
@@ -395,7 +395,7 @@ pub(super) fn read_content(
     };
     Ok(ReadContent {
         sheets,
-        charts,
+        objects,
         pilots,
         styles: list,
     })

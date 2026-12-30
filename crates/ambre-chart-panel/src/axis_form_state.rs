@@ -1,10 +1,10 @@
 //! The ends and the step of one axis, as the user types them
-//! (`features/ambre-spec-trame-sheet-charts.md` section 4).
+//! (`ambre-spec-charts.md` section 5).
 
 use ambre_chart::{AxisLook, AxisRole, AxisSetting, ChartSetting};
 use ambre_client_core::{CellFloat, Grouping, NumberForms};
 use ambre_core::Bounded;
-use ambre_core::id::{Floating, Id};
+use ambre_core::id::{Chart, Id};
 
 /// A field of the form.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +54,7 @@ impl Refused {
 /// The axis the document holds, for a chart of `forms`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Heard {
-    pub chart: Id<Floating>,
+    pub chart: Id<Chart>,
     pub look: AxisLook,
     pub forms: NumberForms,
 }
@@ -195,5 +195,5 @@ impl State {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "chart_axis_form_state_tests.rs"]
+#[path = "axis_form_state_tests.rs"]
 mod tests;

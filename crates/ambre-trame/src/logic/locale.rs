@@ -203,18 +203,11 @@ pub(super) enum TypedKind {
     Date,
 }
 
-/// The day serial of a typed date. A day past the end of its month gives
-/// `None`: `31/02/2026` is no date, rather than the 3rd of March.
+/// The day serial of a typed date, `None` for a day its month lacks.
 pub(super) fn day_serial(
     date: ambre_client_core::TypedDate,
 ) -> Option<ambre_core::Instant<ambre_core::SheetDay>> {
-    let parts = DateParts {
-        year: date.year,
-        month: date.month,
-        day: DayOfMonth::new(i64::from(date.day.get())),
-    };
-    let serial = parts.serial();
-    (DateParts::of_day(serial) == parts).then_some(serial)
+    DateParts::of_typed(date).map(DateParts::serial)
 }
 
 /// The day serial of an ISO date, `2027-12-31`, which every reader may

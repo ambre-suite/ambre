@@ -341,7 +341,9 @@ fn remember(rgb: Rgb) {
 /// four channels, so the main instance carries one copy of its view.
 #[component]
 pub fn ColorPopover<C: PickedColour>(
-    #[prop(into)] title: String,
+    /// The accessible name. It may change while the control stays.
+    #[prop(into)]
+    title: Signal<String>,
     icon: icondata::Icon,
     #[prop(into)] current: Signal<Option<C>>,
     default: Signal<C>,
@@ -554,7 +556,7 @@ pub fn popover_behaviour(
     reason = "one view, each argument a distinct input of the picker"
 )]
 fn color_popover(
-    title: String,
+    title: Signal<String>,
     (icon, face, swatches): (icondata::Icon, ColourFace, SwatchSet),
     current: Signal<Option<Rgba>>,
     default: Signal<Rgba>,

@@ -222,6 +222,8 @@ pub struct CtxScope {
     pub keyed: Option<ambre_core::Point<Px<ambre_core::View>>>,
     /// The selection is one frame alone -> Export frame as PNG applies.
     pub frame: Option<Id<Element>>,
+    /// The selection is one chart -> the two pictures apply (`CHART-048`).
+    pub chart: Charted,
     /// The selection is one note of two lines or more -> One note per line
     /// applies.
     pub lines: NoteLines,
@@ -264,6 +266,12 @@ ambre_core::define_flag! {
     pub enum NoteLines {
         Whole,
         Splits,
+    }
+
+    /// Whether a selection is one chart, locked or not.
+    pub enum Charted {
+        No,
+        Yes,
     }
 
     /// Whether a selection is one object whose text the user can open.
@@ -346,6 +354,17 @@ pub fn splittable<'a>(
         .then_some(id)
 }
 
+/// The one chart `selection` holds, locked or not.
+pub fn lone_chart<'a>(
+    selection: &'a [Id<Element>],
+    selected: &[DisplayElement],
+) -> Option<&'a Id<Element>> {
+    let [id] = selection else {
+        return None;
+    };
+    (find_element(selected, id)?.kind == ElementKind::Chart).then_some(id)
+}
+
 /// True if `outer` fully contains `inner` (edges inclusive).
 fn rect_contains_rect(outer: Rect, inner: Rect) -> bool {
     outer.x0 <= inner.x0 && outer.y0 <= inner.y0 && outer.x1 >= inner.x1 && outer.y1 >= inner.y1
@@ -406,6 +425,7 @@ pub fn ctx_scope_for(
         framed: FrameHeld::from_bool(selection.iter().any(|id| framed.contains(id))),
         keyed: None,
         frame,
+        chart: Charted::from_bool(lone_chart(selection, selected).is_some()),
         lines: NoteLines::from_bool(splittable(selection, selected).is_some()),
         wire: None,
         marks: super::marks::Marks::default(),
@@ -553,6 +573,12 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     // A note of several lines makes one note of each.
     if scope.lines == NoteLines::Splits {
         ids.extend([None, Some(SPLIT_LINES)]);
+    }
+
+    // A chart alone leaves as a picture of itself, for a reader too.
+    if scope.chart == Charted::Yes {
+        ids.push(None);
+        ids.extend(super::menu_bar::CHART_PICTURES.map(Some));
     }
 
     // A frame alone leaves as an image of itself.

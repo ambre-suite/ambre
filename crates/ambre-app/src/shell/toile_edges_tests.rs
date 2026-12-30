@@ -118,6 +118,63 @@ async fn the_bar_and_the_panel_keep_their_buttons_over_another_shape() {
     assert_ne!(edges(&bar), before, "it follows the selection");
 }
 
+/// `TOILE-UI-606`: Lock, then Unlock, makes no entry again that stays in the
+/// bar, and takes no other out of it than those a lock holds.
+#[wasm_bindgen_test]
+async fn an_entry_of_the_bar_stays_while_others_come_and_go() {
+    let _styled = Styled::whole(Width::Desktop).await;
+    let mut page = Page::open().await;
+    page.select_shapes(&[0]).await;
+    let of = |label: &str| labelled(&format!("{BAR} button"), label);
+    let (bar, react, fill) = (el(BAR), of("React"), of("Fill"));
+    of("Lock").click();
+    page.settle().await;
+    assert!(!fill.is_connected(), "a lock holds the fill");
+    of("Unlock").click();
+    page.settle().await;
+    assert!(of("Fill").is_connected());
+    assert!(react.is_connected() && bar.is_connected());
+}
+
+/// `TOILE-UI-607`: the title of a frame, typed or still its number, reads on
+/// its ground in the deck and in both themes.
+#[wasm_bindgen_test]
+async fn the_title_of_a_frame_reads_in_the_deck() {
+    let _styled = Styled::whole(Width::Desktop).await;
+    let mut page = Page::open().await;
+    page.put_frame((-100.0, 100.0), (200.0, 120.0)).await;
+    page.choose_in_palette("Order the deck").await;
+    let field = el(".ambre-deck-panel input.ambre-deck-name");
+    let window = web_sys::window().unwrap();
+    let said = |of: &web_sys::Element, part: &str, what: &str| {
+        let style = window.get_computed_style_with_pseudo_elt(of, part);
+        style.unwrap().unwrap().get_property_value(what).unwrap()
+    };
+    let ink = |of: &web_sys::Element, part: &str, what: &str| {
+        let said = said(of, part, what);
+        let parts: Vec<u8> = said
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|n| n.parse().ok())
+            .collect();
+        let [r, g, b] = parts[..] else {
+            panic!("{what} is {said}")
+        };
+        ambre_core::Rgb::from_channels(r, g, b)
+    };
+    let root = document().document_element().unwrap();
+    for theme in ["light", "dark"] {
+        root.set_attribute("data-theme", theme).unwrap();
+        let own = said(&field, "", "background-color");
+        assert_eq!(own, "rgba(0, 0, 0, 0)", "the panel is its ground");
+        let ground = ink(&el(".ambre-deck-panel"), "", "background-color");
+        for part in ["", "::placeholder"] {
+            let read = ink(&field, part, "color").contrast(ground);
+            assert!(read >= 4.5, "{theme}, {part:?}: {read}");
+        }
+    }
+    root.remove_attribute("data-theme").unwrap();
+}
+
 /// `TOILE-UI-600`: each segment of the Layout section lies in its group, in
 /// both languages.
 #[wasm_bindgen_test]

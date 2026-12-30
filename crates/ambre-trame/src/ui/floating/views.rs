@@ -1,12 +1,16 @@
 //! The objects the view holds, and the one the user selected.
 
+use ambre_canvas::TextCache;
 use ambre_chart::{Laid, Shaper};
 use ambre_core::id::{Floating, Id};
-use ambre_core::{Doc, Flag as _, Px, Size, Surface};
+use ambre_core::{ContentHash, Doc, Flag as _, Px, Size, Surface, Validated};
 use ambre_draw::{FontContext, LayoutContext, ParleyBrush};
 
 use super::{FloatingDrag, Pointed, PointedNews};
-use crate::message::{FloatingPlace, FloatingSheet, FloatingView};
+use crate::logic::hash::HashMap;
+#[cfg(any(target_arch = "wasm32", test))]
+use crate::message::FloatingBody;
+use crate::message::{FloatingPlace, FloatingSheet, FloatingView, PictureShown};
 use crate::render::lay_object;
 
 /// One object, and its drawing once a paint needed it.
@@ -36,6 +40,10 @@ pub struct FloatingViews {
     news: PanelNews,
     /// The mark the pointer rests on.
     pointed: Option<Pointed>,
+    /// The samples of each picture the Logic thread answered for.
+    media: HashMap<Validated<ContentHash>, PictureShown>,
+    /// The pictures in view at the last ask.
+    asked: Vec<Validated<ContentHash>>,
 }
 
 impl FloatingViews {
@@ -69,8 +77,41 @@ impl FloatingViews {
         }
     }
 
+    /// What the view shows for the picture at `address`.
+    #[must_use]
+    pub fn media(&self, address: Option<&Validated<ContentHash>>) -> &PictureShown {
+        let shown = address.and_then(|address| self.media.get(address));
+        shown.unwrap_or(&PictureShown::Waiting)
+    }
+
+    /// Take what the Logic thread holds for `address`.
+    pub fn take_media(&mut self, address: Validated<ContentHash>, shown: PictureShown) {
+        match shown {
+            // The cache let go of it. The next change of the pictures in view
+            // asks again.
+            PictureShown::Waiting => self.media.remove(&address),
+            shown => self.media.insert(address, shown),
+        };
+    }
+
+    /// The pictures to ask for when those in view are `seen`: every one of
+    /// them, once they changed. The ask also says which ones are painted, so
+    /// the cache keeps them.
+    pub(crate) fn asks_for(
+        &self,
+        seen: &[Validated<ContentHash>],
+    ) -> Option<Vec<Validated<ContentHash>>> {
+        (!seen.is_empty() && self.asked != seen).then(|| seen.to_vec())
+    }
+
+    /// The pictures `seen` were asked for.
+    pub(crate) fn asked_for(&mut self, seen: Vec<Validated<ContentHash>>) {
+        self.asked = seen;
+    }
+
     /// The view left the sheet.
     pub fn clear(&mut self) {
+        self.asked.clear();
         self.held.clear();
         self.pointed = None;
         self.selected = None;
@@ -116,13 +157,30 @@ impl FloatingViews {
     /// What the charts allow the commands that act on them.
     #[cfg(any(target_arch = "wasm32", test))]
     #[must_use]
-    pub fn charts(&self) -> crate::ui::why_off::Charts {
-        use crate::ui::why_off::Charts;
-        match (self.all().count(), self.selected()) {
-            (0, _) => Charts::None,
-            (_, None) => Charts::Loose,
-            (1, Some(_)) => Charts::Lone,
-            _ => Charts::Selected,
+    pub fn charts(&self) -> crate::ui::why_off::Standing {
+        self.standing(|body| !matches!(body, FloatingBody::Picture(_)))
+    }
+
+    /// What the pictures allow the commands that act on them.
+    #[cfg(any(target_arch = "wasm32", test))]
+    #[must_use]
+    pub fn pictures(&self) -> crate::ui::why_off::Standing {
+        self.standing(|body| matches!(body, FloatingBody::Picture(_)))
+    }
+
+    /// How the objects whose body `is` of a kind stand among all of them.
+    #[cfg(any(target_arch = "wasm32", test))]
+    fn standing(&self, is: impl Fn(&FloatingBody) -> bool) -> crate::ui::why_off::Standing {
+        use crate::ui::why_off::Standing;
+        let selected = self.selected().is_some_and(|view| is(&view.body));
+        if selected && self.held.len() == 1 {
+            Standing::Lone
+        } else if selected {
+            Standing::Selected
+        } else if self.all().any(|view| is(&view.body)) {
+            Standing::Loose
+        } else {
+            Standing::None
         }
     }
 
@@ -132,9 +190,7 @@ impl FloatingViews {
     pub fn chart_cells(&self) -> crate::ui::why_off::ChartCells {
         use crate::ui::why_off::ChartCells;
         match self.selected().map(|view| &view.body) {
-            Some(crate::message::FloatingBody::Chart(chart)) if chart.source.is_none() => {
-                ChartCells::Gone
-            }
+            Some(FloatingBody::Chart(chart)) if chart.source.is_none() => ChartCells::Gone,
             _ => ChartCells::Standing,
         }
     }
@@ -207,8 +263,15 @@ impl FloatingViews {
         held.laid.as_ref()
     }
 
-    /// Draw the object `id` for a box of `size`, unless it is drawn so.
-    pub fn lay(&mut self, id: &Id<Floating>, size: Size<Px<Doc>>, font_cx: &mut FontContext) {
+    /// Draw the object `id` for a box of `size`, unless it is drawn so. The
+    /// faces its letters lack are asked for (`CHART-061`).
+    pub fn lay(
+        &mut self,
+        id: &Id<Floating>,
+        size: Size<Px<Doc>>,
+        font_cx: &mut FontContext,
+        text_cache: &mut TextCache,
+    ) {
         let Some(held) = self.held.iter_mut().find(|held| held.view.id == *id) else {
             return;
         };
@@ -221,6 +284,15 @@ impl FloatingViews {
             font_cx,
             layout_cx: &mut self.layout_cx,
         };
-        held.laid = Some(lay_object(&held.view.body, size, &mut shaper));
+        let laid = lay_object(&held.view.body, size, &mut shaper);
+        text_cache.require_missing(laid.scripts());
+        held.laid = Some(laid);
+    }
+
+    /// Forget every drawing: a new face draws other letters (`CHART-061`).
+    pub fn forget_drawings(&mut self) {
+        for held in &mut self.held {
+            held.laid = None;
+        }
     }
 }

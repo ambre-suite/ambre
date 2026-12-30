@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::text_controls::{MARKS, TextControls};
-use super::super::{arrow, combine, icon_of, layout, marks};
+use super::super::{arrow, chart_panel, combine, icon_of, layout, marks};
 use super::board::{css_of, grid_select, grounds};
 use super::lock::{held_section, unless_held};
 use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
@@ -53,6 +53,8 @@ pub struct ToilePanelSignals {
     pub deck: DeckSignals,
     /// The count of the selection, which the subtitle reads.
     pub stats: RwSignal<Option<crate::ui::status::SelStats>>,
+    /// The theme, for the colours of the series of a chart.
+    pub theme: RwSignal<ambre_canvas::Theme>,
 }
 
 /// The value of one field, mixed when the selection disagrees on it.
@@ -74,7 +76,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         board: look,
         deck,
         stats,
+        theme,
     } = signals;
+    let charted = chart_panel::Over::new(model, edits, theme);
     let kind = Memo::new(move |_| model.with(|m| PanelKind::of(m.as_ref())));
 
     // A locked element opens no text (`TOILE-UI-564`).
@@ -118,8 +122,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 
     // A text control writes one change, at once: two presses in a row are two
     // changes.
-    let write = super::super::text_controls::writes(model, edits);
-    let controls = TextControls { model, write };
+    let controls = TextControls::over(model, edits);
+    let write = controls.write;
     // A drag in the colour picker over whole texts is one command. Under edit
     // the letters follow it.
     let on_ink = Callback::new(move |ink: Option<Rgba>| {
@@ -510,33 +514,13 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         .into_any()
     };
 
-    // The kinds of line and the arrowheads. The ones the selected arrows
-    // share read pressed (`TOILE-UI-559`).
-    let wire_bar = move |label: &'static str, ids: &'static [StaticKey<Commands>]| {
-        let buttons: Vec<_> = ids
-            .iter()
-            .filter_map(|&id| {
-                let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
-                Some(view! {
-                    <ActionButton
-                        command=command
-                        icon_of=icon_of
-                        on_command=on_command
-                        face=ActionFace::Icon
-                        pressed=Some(arrow::pressed(model, id))
-                    />
-                })
-            })
-            .collect();
-        view! { <JoinedGroup label=label>{buttons}</JoinedGroup> }
-    };
     let connector = move || {
         view! {
             <Field label=ambre_commands::tr!("Line")>
-                {wire_bar(ambre_commands::tr!("Line"), &arrow::LINES)}
+                {arrow::wire_bar(model, on_command, ambre_commands::tr!("Line"), &arrow::LINES)}
             </Field>
             <Field label=ambre_commands::tr!("Arrowheads")>
-                {wire_bar(ambre_commands::tr!("Arrowheads"), &arrow::HEADS)}
+                {arrow::wire_bar(model, on_command, ambre_commands::tr!("Arrowheads"), &arrow::HEADS)}
             </Field>
             {stroke_fields(base, commit)}
             {opacity_field(base, commit)}
@@ -552,8 +536,11 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let sections = Signal::derive(move || {
         keys.get()
             .into_iter()
-            .filter_map(|key| {
-                Some(match key {
+            .flat_map(|key| {
+                let section = match key {
+                    k if k == crate::ui::chart_panel::CHART => {
+                        return chart_panel::sections(charted, on_command);
+                    }
                     k if k == panel::SLIDES => PanelSection::new(
                         k,
                         ambre_commands::tr!("Slides"),
@@ -646,8 +633,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         icondata::LuSpline,
                         connector,
                     ),
-                    _ => return None,
-                })
+                    _ => return Vec::new(),
+                };
+                vec![section]
             })
             .collect::<Vec<_>>()
     });

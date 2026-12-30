@@ -1,8 +1,9 @@
 //! The values a chart reads, and the drawing the view paints.
 
 use ambre_chart::{
-    Across, AxisSide, ChartCell, ChartKind, ChartSeries, ChartTable, ChartText, Drawing,
-    FigureUnit, FileAcross, FirstColumn, FormatCode, Place, Proposal, RangeShape, propose, reduce,
+    Across, AcrossValues, AxisSide, ChartCell, ChartKind, ChartSeries, ChartTable, ChartText,
+    Drawing, FigureUnit, FileAcross, FirstColumn, FormatCode, LabelDays, Proposal, RangeShape,
+    propose, reduce,
 };
 use ambre_core::index::Len;
 use ambre_core::{Bounded, Flag as _, Px, Size, Surface, Validated};
@@ -11,15 +12,12 @@ use super::lines::{RangeLine, RangeLines, ReadSheet, chart_line, source_of};
 use super::record::{ChartRecord, LineRecord};
 use crate::logic::document::Uid;
 use crate::logic::formula::types::CellValue;
-use crate::logic::number_format::ShownAs;
+use crate::logic::number_format::{ShownAs, shown_as};
 use crate::logic::{Doc, TrameState};
 use crate::message::{
     CellFloat, CellFormat, CellPos, CellRect, CellStyle, ChartSource, ChartView, FigureStyles,
     SeriesShown, SeriesView, SourceView,
 };
-
-/// The numbers beside the series: the days, or the X of a scatter.
-type AcrossValues = Vec<Option<Bounded<CellFloat>>>;
 
 /// The values of a chart as it reads them.
 #[derive(Default)]
@@ -78,8 +76,8 @@ impl TrameState {
         let label = range.places.first().and_then(|place| range.label(*place));
         let placing = self.placing(record, &range, &sheet);
         let across = match placing {
-            FileAcross::Labels => ReadAcross::default(),
-            FileAcross::Dates | FileAcross::Numbers => across_values(&range, &sheet),
+            FileAcross::Labels => AcrossValues::default(),
+            FileAcross::Dates | FileAcross::Numbers => across_of(&range, &sheet),
         };
         let table = ChartTable {
             places: Len::of(range.places.len()),
@@ -123,39 +121,25 @@ impl TrameState {
                 .collect(),
             drawing,
             styles,
-            unread: read.unread.or(across.unread),
+            unread: read.unread.or_else(|| {
+                let place = range.places.get(across.unread?.to_usize())?;
+                range.label(*place)
+            }),
         }
     }
 
-    /// What places the points: the choice of the user, or what the labels
-    /// hold. A line over days stands at true intervals (`CHART-019`).
+    /// What places the points of the chart `record` (`CHART-019`).
     pub(super) fn placing(
         &self,
         record: &ChartRecord,
         range: &RangeLines,
         sheet: &ReadSheet<'_>,
     ) -> FileAcross {
-        let kind = record.choices.look.kind;
-        if kind == ChartKind::Scatter {
-            return FileAcross::Numbers;
-        }
-        if !range.heads.places.as_bool() || kind.is_round() {
-            return FileAcross::Labels;
-        }
-        if let Some(chosen) = record.choices.places {
-            return match chosen {
-                FileAcross::Dates => FileAcross::Dates,
-                FileAcross::Labels | FileAcross::Numbers => FileAcross::Labels,
-            };
-        }
-        let first = range.places.first().and_then(|place| range.label(*place));
-        let days = matches!(kind, ChartKind::Lines | ChartKind::Area)
-            && first.is_some_and(|at| is_day(sheet, at));
-        if days {
-            FileAcross::Dates
-        } else {
-            FileAcross::Labels
-        }
+        let labels = range.heads.places.as_bool().then(|| {
+            let first = range.places.first().and_then(|place| range.label(*place));
+            LabelDays::from_bool(first.is_some_and(|at| is_day(sheet, at)))
+        });
+        ambre_chart::placing(record.choices.look.kind, record.choices.places, labels)
     }
 
     /// The formats the figures follow: the code of the user, or the format of
@@ -266,10 +250,7 @@ fn read_cells(
         let mut cells = Vec::with_capacity(range.places.len());
         for place in &range.places {
             let at = range.cell(line.slot, *place);
-            let cell = match sheet.value(at) {
-                CellValue::Empty => ChartCell::Empty,
-                value => number(&value).map_or(ChartCell::Unreadable, ChartCell::Number),
-            };
+            let cell = chart_cell(&sheet.value(at));
             match cell {
                 ChartCell::Number(_) => {
                     first.get_or_insert(at);
@@ -287,42 +268,20 @@ fn read_cells(
     read
 }
 
-/// What places the points: the labels read as numbers.
-#[derive(Default)]
-struct ReadAcross {
-    values: AcrossValues,
-    /// The first label among the numbers that holds none.
-    unread: Option<CellPos>,
+/// The cell of a series, or of a label, that holds `value`.
+fn chart_cell(value: &CellValue) -> ChartCell {
+    match value {
+        CellValue::Empty => ChartCell::Empty,
+        value => number(value).map_or(ChartCell::Unreadable, ChartCell::Number),
+    }
 }
 
-/// The number beside each place when at least half of the filled labels hold
-/// one, and else the rank of each place (`CHART-058`).
-fn across_values(range: &RangeLines, sheet: &ReadSheet<'_>) -> ReadAcross {
-    let mut read = ReadAcross::default();
-    let (mut numbers, mut texts) = (0_usize, 0_usize);
-    for place in &range.places {
+/// The labels read as numbers (`CHART-058`).
+fn across_of(range: &RangeLines, sheet: &ReadSheet<'_>) -> AcrossValues {
+    ambre_chart::across_values(range.places.iter().map(|place| {
         let at = range.label(*place);
-        let value = at.map_or(CellValue::Empty, |at| sheet.value(at));
-        let figure = number(&value);
-        match (&value, figure) {
-            (_, Some(_)) => numbers += 1,
-            (CellValue::Empty, None) => {}
-            (_, None) => {
-                texts += 1;
-                read.unread = read.unread.or(at);
-            }
-        }
-        read.values.push(figure);
-    }
-    if numbers > 0 && numbers >= texts {
-        return read;
-    }
-    ReadAcross {
-        values: (1..=range.places.len())
-            .map(|rank| Bounded::<CellFloat>::new(f64::from(Len::<Place>::of(rank).get())))
-            .collect(),
-        unread: None,
-    }
+        at.map_or(ChartCell::Empty, |at| chart_cell(&sheet.value(at)))
+    }))
 }
 
 /// The figure a value is, `None` for a text, an error or an endless number.
@@ -336,7 +295,7 @@ fn number(value: &CellValue) -> Option<Bounded<CellFloat>> {
 /// Whether `at` shows its number as a date.
 fn is_day(sheet: &ReadSheet<'_>, at: CellPos) -> bool {
     matches!(sheet.value(at), CellValue::Number(_))
-        && ShownAs::of(&sheet.style(at).format) == ShownAs::Date
+        && shown_as(&sheet.style(at).format) == ShownAs::Date
 }
 
 /// The size the reduction aims at: one pixel of the sheet is one of the

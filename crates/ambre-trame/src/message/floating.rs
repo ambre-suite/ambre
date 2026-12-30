@@ -1,16 +1,14 @@
 //! The objects that float over the cells of a sheet (`trame-schema`): what the
 //! user does to one, and what the view draws.
 //!
-//! A chart is the one kind this build makes. A picture takes the same place,
-//! the same order and the same commands.
+//! A chart and a picture take the same place, the same order and the same
+//! commands.
 
-use ambre_chart::{
-    ChartChoices, ChartSetting, ChartText, Drawing, SeriesLook, SeriesSetting, SeriesSlot,
-};
-use ambre_client_core::NumberForms;
+use ambre_chart::{ChartChoices, ChartSetting, Drawing, SeriesSetting};
+pub use ambre_chart::{SeriesChange, SeriesIn, SeriesShown, SeriesView};
+use ambre_client_core::{FileBytes, NumberForms};
 use ambre_core::id::{ChartLine, Floating, Id, Sheet};
-use ambre_core::index::Pos;
-use ambre_core::{Doc, Point, Px, Size, Validated};
+use ambre_core::{ContentHash, Doc, Payload, Point, Px, Size, Validated};
 
 use super::{CellPos, CellRect, CellStyle};
 
@@ -28,12 +26,12 @@ pub struct FloatingPlace {
     pub size: Size<Px<Doc>>,
 }
 
-/// Which lines of a range are the series of its chart.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum SeriesIn {
-    #[default]
-    Columns,
-    Rows,
+/// Where the corner of a new picture stands. Its file gives the size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PictureSpot {
+    pub cell: CellPos,
+    /// How far the corner stands from the corner of that cell.
+    pub inset: Point<Px<Doc>>,
 }
 
 ambre_core::define_flag! {
@@ -41,12 +39,6 @@ ambre_core::define_flag! {
     pub enum LineNames {
         Values,
         Names,
-    }
-
-    /// Whether a chart shows a line of its range.
-    pub enum SeriesShown {
-        Hidden,
-        Shown,
     }
 }
 
@@ -86,13 +78,6 @@ pub enum StackEnd {
     Back,
 }
 
-/// One change to a series.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SeriesChange {
-    Look(SeriesSetting),
-    Shown(SeriesShown),
-}
-
 /// What a user does to the objects of a sheet.
 #[derive(Clone, PartialEq)]
 pub enum FloatingWrite {
@@ -100,6 +85,17 @@ pub enum FloatingWrite {
     AddChart {
         range: CellRect,
         place: FloatingPlace,
+    },
+    /// Store each file and stand its picture at `at`, all in one step of the
+    /// history once every one is stored.
+    AddPictures {
+        at: PictureSpot,
+        files: Vec<Payload<FileBytes>>,
+    },
+    /// Store the picture a pasted page holds, and stand it at `at`.
+    PastePicture {
+        at: PictureSpot,
+        html: String,
     },
     /// A move, a resize, or both.
     Place {
@@ -169,6 +165,16 @@ impl std::fmt::Debug for FloatingWrite {
             Self::AddChart { range, .. } => {
                 return f.debug_tuple("AddChart").field(range).finish();
             }
+            Self::AddPictures { at, files } => {
+                return f
+                    .debug_tuple("AddPictures")
+                    .field(at)
+                    .field(&files.len())
+                    .finish();
+            }
+            Self::PastePicture { at, .. } => {
+                return f.debug_tuple("PastePicture").field(at).finish();
+            }
             Self::Paste { ticket, at, .. } => {
                 return f.debug_tuple("Paste").field(ticket).field(at).finish();
             }
@@ -193,17 +199,6 @@ impl std::fmt::Debug for FloatingWrite {
 pub struct SourceView {
     pub sheet: Id<Sheet>,
     pub source: ChartSource,
-}
-
-/// One line of the range, as the panel lists it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct SeriesView {
-    pub id: Id<ChartLine>,
-    pub name: Validated<ChartText>,
-    /// Its line in the range, which picks the colour the theme gives it.
-    pub slot: Pos<SeriesSlot>,
-    pub look: SeriesLook,
-    pub shown: SeriesShown,
 }
 
 /// The formats the figures of a chart follow, each taken from the first
@@ -237,6 +232,8 @@ pub struct ChartView {
 #[derive(Clone, Debug, PartialEq)]
 pub enum FloatingBody {
     Chart(Box<ChartView>),
+    /// The address of the file of a picture, `None` for one no build wrote.
+    Picture(Option<Validated<ContentHash>>),
     /// A kind a later build writes. Its frame stands, and nothing is lost.
     Later,
 }

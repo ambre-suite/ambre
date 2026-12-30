@@ -1,17 +1,16 @@
-//! The marks a number pattern is typed and read with
-//! (`features/ambre-spec-trame-number-formats.md` section 2).
+//! The marks a number pattern is typed and read with.
 //!
 //! A pattern is stored with `.` for the decimal mark and `,` for the group
 //! one, whatever the locale. A person types and reads those of the document:
 //! `# ##0,00` in a French one.
 
-use ambre_client_core::{Grouping, NumberForms};
+use crate::locale::{Grouping, NumberForms};
 
 /// The decimal and the group marks of one locale.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PatternMarks {
-    pub(crate) decimal: char,
-    pub(crate) group: char,
+    pub(super) decimal: char,
+    pub(super) group: char,
 }
 
 impl Default for PatternMarks {
@@ -53,7 +52,7 @@ impl PatternMarks {
         }
     }
 
-    /// The stored form of `typed` (`TRAME-436`).
+    /// The stored form of `typed`.
     ///
     /// A mark counts beside a digit place alone, so `dd.mm.yyyy` keeps its
     /// points. A `.` or a `,` that is no mark of the locale keeps its stored
@@ -140,7 +139,3 @@ fn is_beside(before: Option<char>, after: &[char]) -> bool {
 fn is_place(c: char) -> bool {
     matches!(c, '0' | '#')
 }
-
-#[cfg(test)]
-#[path = "pattern_marks_tests.rs"]
-mod tests;

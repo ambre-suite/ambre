@@ -3,13 +3,13 @@
 use ambre_commands::{tr, trf, trn};
 use ambre_core::{Cells, Count};
 
-use super::chart_panel::Named;
 use super::data_forms::a1;
 use super::pivot_form_state::DATE_PARTS;
 use crate::message::{
     CellRect, ColumnHolds, PivotBlocker, PivotFigure, PivotPart, PivotStanding, PivotView,
     SortOrder,
 };
+use ambre_chart_panel::Named;
 
 /// The figures a column gives, in the order of the list.
 impl Named for PivotFigure {

@@ -179,7 +179,7 @@ pub struct TrameView {
     pub(super) range_bar: RwSignal<Option<crate::ui::panel::RangeBarAnchor>>,
     /// The chart the user selected, published for the context panel.
     #[cfg(target_arch = "wasm32")]
-    pub(super) chart_panel: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
+    pub(super) object_panel: RwSignal<Option<crate::ui::picture_panel::ObjectPanel>>,
     #[cfg(target_arch = "wasm32")]
     pub(super) sheet_setup: RwSignal<Option<crate::ui::panel::ActiveSheet>>,
     #[cfg(target_arch = "wasm32")]
@@ -204,6 +204,9 @@ pub struct TrameView {
     pub(super) look_sig: RwSignal<crate::ui::grid::GridLook>,
     #[cfg(target_arch = "wasm32")]
     pub(super) view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
+    /// The pictures of a drop, until the next frame takes them.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) dropped: RwSignal<Option<super::DroppedPictures>>,
     /// What the floating surfaces cover, as the chrome last measured it.
     #[cfg(target_arch = "wasm32")]
     pub(super) cover: RwSignal<ambre_client_core::cover::Cover>,

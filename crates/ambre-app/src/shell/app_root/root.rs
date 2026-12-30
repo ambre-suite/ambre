@@ -71,6 +71,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         account_settings,
         toile_toggles,
         trame_toggles,
+        trame_dropped,
         style_state,
         toasts,
         username,
@@ -453,6 +454,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
     if boot_is_prose {
         crate::shell::prose_file_drop::install_page_file_drop(commands.clone(), prose_signals);
     }
+    if boot_is_trame {
+        crate::shell::trame_file_drop::install_sheet_file_drop(commands.clone(), trame_dropped);
+    }
     crate::shell::file_drop::install_file_drop_guard();
 
     // Toile cursor feedback (toile-tools): reflect the active tool on the
@@ -743,6 +747,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             board: toile_board,
             deck: toile_deck,
             stats: sel_stats_toile,
+            theme: theme_sig,
         })
     } else if boot_is_prose {
         ambre_prose::chrome::prose_panel(prose_signals)
@@ -989,6 +994,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     // The table entry of Prose opens the size picker.
                     let slots = if boot_is_prose {
                         std::iter::once(ambre_prose::chrome::table_entry(prose_signals))
+                            .chain(ambre_prose::chrome::break_entries(on_command))
                             .chain(ambre_prose::chrome::band_entries(on_command))
                             .collect()
                     } else {
@@ -1344,6 +1350,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseRefPicker signals=prose_signals />
                 <ambre_prose::chrome::ProseSignPicker signals=prose_signals />
+                <ambre_prose::chrome::ProseSectionNames signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

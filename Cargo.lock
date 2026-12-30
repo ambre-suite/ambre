@@ -249,6 +249,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambre-chart-panel"
+version = "0.1.0"
+dependencies = [
+ "ambre-canvas",
+ "ambre-chart",
+ "ambre-chrome",
+ "ambre-client-core",
+ "ambre-commands",
+ "ambre-core",
+ "ambre-draw",
+ "icondata",
+ "leptos",
+ "proptest",
+]
+
+[[package]]
 name = "ambre-chrome"
 version = "0.1.0"
 dependencies = [
@@ -711,6 +727,8 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
+ "ambre-chart-panel",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -751,6 +769,7 @@ dependencies = [
  "ambre-bus",
  "ambre-canvas",
  "ambre-chart",
+ "ambre-chart-panel",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -759,6 +778,7 @@ dependencies = [
  "ambre-crdt",
  "ambre-draw",
  "ambre-xlsx",
+ "base64 0.22.1",
  "blake2",
  "icondata",
  "icondata_core",

@@ -78,7 +78,7 @@ the layout put the character, and takes the height of its line.
 | a no-break space, U+00A0 | a small ring, as U+00B0 | high in the space (`PROSE-UI-431`) |
 | a tab, U+0009 | an arrow, as U+2192 | across the advance the tab took (`PROSE-UI-432`) |
 | a line break, U+000A | a return arrow, as U+21B5 | after the last character of its line (`PROSE-UI-433`) |
-| a page break block | a dotted line and the words Page break | across the column, where the break stands (`PROSE-UI-434`) |
+| a page break or a section break | a dotted line and the words Page break or Section break | across the column, where the break stands (`PROSE-UI-434`) |
 
 A paragraph in a table cell, a header, a footer and a footnote takes its marks too. A list marker
 takes none: it is drawn beside the text and holds no character of it.

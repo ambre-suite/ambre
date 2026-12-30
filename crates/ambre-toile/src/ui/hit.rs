@@ -55,6 +55,7 @@ pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>, lock: 
         | DisplayGeom::Text(_)
         | DisplayGeom::Frame(_)
         | DisplayGeom::Embed(_)
+        | DisplayGeom::Chart(_)
         | DisplayGeom::DocEmbed { .. } => elem.bounds.contains(local),
         DisplayGeom::Ellipse(_) => ellipse_contains(elem.bounds, local),
         DisplayGeom::Triangle(_) => path_contains(&triangle_path(elem.bounds), local),

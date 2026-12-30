@@ -22,6 +22,10 @@ pub fn SegmentBar(
     #[prop(into)] selected: Signal<Option<Pos<ChoiceRow>>>,
     on_pick: Callback<Pos<ChoiceRow>>,
     #[prop(optional)] reach: Option<Reach>,
+    /// The words of the segments, for a bar whose words change, as a count
+    /// does. Each segment then keeps its element (`CHROME-753`).
+    #[prop(optional, into)]
+    labels: Option<Signal<Vec<String>>>,
 ) -> impl IntoView {
     let segments = choices
         .into_iter()
@@ -44,19 +48,22 @@ pub fn SegmentBar(
                 }
                 .into_any(),
                 None => {
-                    let (name, tip) = (choice.label.clone(), choice.label.clone());
+                    let label = Memo::new(move |_| {
+                        let now = labels.and_then(|labels| labels.with(|l| l.get(i).cloned()));
+                        now.unwrap_or_else(|| choice.label.clone())
+                    });
                     view! {
                     <button
                         r#type="button"
                         role="radio"
                         data-reach=choice.reach.map(|r| r.marker())
                         aria-checked=move || checked.get().aria()
-                        aria-label=name
-                        title=tip
+                        aria-label=label
+                        title=label
                         on:mousedown=move |ev| ev.prevent_default()
                         on:click=move |_| on_pick.run(p)
                     >
-                        <span>{choice.label}</span>
+                        <span>{label}</span>
                     </button>
                     }
                     .into_any()

@@ -48,6 +48,8 @@ ambre-convert = { path = "../ambre-convert" }
 # The painter of a chart over the cells, and the names of what a chart of a
 # workbook loses.
 ambre-chart = { path = "../ambre-chart" }
+# The panel over a selected chart, shared by a sheet and a board.
+ambre-chart-panel = { path = "../ambre-chart-panel" }
 # The Excel model and its report, without the codec: the Office module reads
 # and writes the bytes, and Trame maps the model onto the workbook
 # (`trame-import-export`).
@@ -101,7 +103,9 @@ serde_json = { workspace = true }
 proptest = { workspace = true }
 # The CSV tests convert through the engine linked in place, as the Logic
 # thread's host build does (`ambre_convert::Converter`).
-ambre-convert = { path = "../ambre-convert", features = ["tables", "pdf", "office"] }
+ambre-convert = { path = "../ambre-convert", features = ["tables", "pdf", "office", "markup"] }
+# A copied page holds its picture as base64 text.
+base64 = { workspace = true }
 # The Excel tests write their workbooks, and read the exported file back,
 # through the codec itself (`trame-import-export`).
 ambre-xlsx = { path = "../ambre-xlsx" }

@@ -16,7 +16,7 @@ use leptos::prelude::*;
 use crate::message::TextEdit;
 use crate::ui::panel::{self, PanelEdit};
 use crate::ui::style::StyleModel;
-use crate::ui::text_press::{Held, availability, changes, held, press, seated};
+use crate::ui::text_press::{Held, availability, changes, held, seated};
 
 /// The switches of the letters, in the order of the panel.
 pub(super) const MARKS: [StaticKey<Properties>; 4] = [
@@ -31,19 +31,30 @@ pub(super) const MARKS: [StaticKey<Properties>; 4] = [
 pub(super) struct TextControls {
     pub(super) model: RwSignal<Option<StyleModel>>,
     pub(super) write: Callback<TextEdit>,
+    /// Takes a press on a switch, which no view decides (`TOILE-UI-608`).
+    pub(super) switch: Callback<TextEdit>,
 }
 
-/// The sink of the text controls: one write each, to the text `model` shows
-/// at the press (`TOILE-UI-540`).
-pub(super) fn writes(
-    model: RwSignal<Option<StyleModel>>,
-    edits: RwSignal<Vec<PanelEdit>>,
-) -> Callback<TextEdit> {
-    Callback::new(move |edit| {
-        if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| m.text_look(edit))) {
-            edits.update(|e| e.push(edit));
+impl TextControls {
+    /// The controls over what `model` shows, whose writes go to `edits`. Each
+    /// goes to the text `model` shows at the press (`TOILE-UI-540`).
+    pub(super) fn over(
+        model: RwSignal<Option<StyleModel>>,
+        edits: RwSignal<Vec<PanelEdit>>,
+    ) -> Self {
+        let sink = move |of: fn(&StyleModel, TextEdit) -> PanelEdit| {
+            Callback::new(move |edit| {
+                if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| of(m, edit))) {
+                    edits.update(|e| e.push(edit));
+                }
+            })
+        };
+        Self {
+            model,
+            write: sink(StyleModel::text_look),
+            switch: sink(StyleModel::text_switch),
         }
-    })
+    }
 }
 
 /// The glyph of the button of `id`.
@@ -67,11 +78,13 @@ impl TextControls {
     /// The button of `id`: a switch, or a step of the level, which holds no
     /// state to show.
     pub(super) fn button(self, id: StaticKey<Properties>) -> AnyView {
-        let Self { model, write } = self;
+        let Self { model, .. } = self;
         let Some(change) = changes(id).first() else {
             return ().into_any();
         };
-        let pressed = (!matches!(change, TextEdit::Level(_))).then(|| {
+        let steps = matches!(change, TextEdit::Level(_));
+        let sink = if steps { self.write } else { self.switch };
+        let pressed = (!steps).then(|| {
             Signal::derive(move || {
                 model.with(|m| match m.as_ref().map(|m| held(m, change)) {
                     Some(Held::All) => Pressed::On,
@@ -93,11 +106,7 @@ impl TextControls {
                 reach=Some(Reach::Property(id))
                 pressed=pressed
                 availability=reachable
-                on_press=Callback::new(move |()| {
-                    if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| press(m, change))) {
-                        write.run(edit);
-                    }
-                })
+                on_press=Callback::new(move |()| sink.run(change.clone()))
             />
         }
         .into_any()
@@ -110,7 +119,7 @@ impl TextControls {
 
     /// A row of one seat per change of `id`, under `faces`.
     fn seats(self, id: StaticKey<Properties>, faces: Vec<ChoiceView>) -> AnyView {
-        let Self { model, write } = self;
+        let Self { model, write, .. } = self;
         let seats = changes(id);
         // The first seat the text holds at least in part tells which.
         let shown = move || {

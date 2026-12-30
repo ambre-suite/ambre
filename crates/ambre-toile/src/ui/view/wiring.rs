@@ -206,6 +206,8 @@ impl ToileView {
             initial_viewport_sent: false,
             fatal: false,
             copies: ambre_bus::KeptCopy::default(),
+            picture_steps: Vec::new(),
+            mark: None,
             #[cfg(target_arch = "wasm32")]
             ctx_scope,
             #[cfg(target_arch = "wasm32")]
@@ -275,6 +277,7 @@ impl ToileView {
             landing: None,
             replay: std::collections::VecDeque::new(),
             images: HashMap::default(),
+            charts: Default::default(),
             media_requested: HashSet::default(),
             media_retry: false,
             sharp: crate::ui::sharp::SharpPictures::default(),

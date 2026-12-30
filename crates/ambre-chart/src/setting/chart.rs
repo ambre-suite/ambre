@@ -1,6 +1,7 @@
 //! The settings of the whole chart.
 
 use ambre_client_core::CellFloat;
+use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Bounded, Validated};
 use serde::{Deserialize, Serialize};
 
@@ -91,6 +92,20 @@ pub struct ChartChoices {
 }
 
 impl ChartChoices {
+    /// The choices a document holds, `stored` answering what stands under a
+    /// key. A value no build writes reads as the default of its key.
+    #[must_use]
+    pub fn read(stored: impl Fn(ChartKey) -> Option<Stored>) -> Self {
+        let mut choices = Self::default();
+        for key in ChartKey::ALL {
+            let held = stored(*key).and_then(|held| ChartSetting::read(*key, &held));
+            if let Some(setting) = held {
+                setting.apply(&mut choices);
+            }
+        }
+        choices
+    }
+
     const fn axis(&self, role: AxisRole) -> (&AxisLook, Option<&Validated<FormatCode>>) {
         match role {
             AxisRole::Across => (&self.look.across, self.formats.across.as_ref()),

@@ -193,6 +193,7 @@ impl ProseIr {
                 IrBlock::CodeBlock { .. }
                 | IrBlock::Image(_)
                 | IrBlock::PageBreak
+                | IrBlock::SectionBreak(_)
                 | IrBlock::HRule
                 | IrBlock::Toc => {}
             }
@@ -233,6 +234,7 @@ impl ProseIr {
                 IrBlock::CodeBlock { .. }
                 | IrBlock::Image(_)
                 | IrBlock::PageBreak
+                | IrBlock::SectionBreak(_)
                 | IrBlock::HRule
                 | IrBlock::Toc => {}
             }
@@ -452,8 +454,34 @@ pub enum IrBlock {
     /// embeds them (`features/ambre-spec-prose-images.md section 3`).
     Image(Box<IrImage>),
     PageBreak,
+    /// A new section starts: the blocks after it stand on its pages. It
+    /// stands at the root of the form alone.
+    SectionBreak(Box<IrSection>),
     HRule,
     Toc,
+}
+
+/// The settings a section past the first starts on
+/// (`features/ambre-spec-prose-sections.md section 3`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct IrSection {
+    /// The size and the margins of its pages, when the file gives them.
+    pub page: Option<ambre_docx::model::PageSetup>,
+    pub bands: IrSectionBands,
+    pub numbers: ambre_docx::model::PageNumbering,
+}
+
+/// The header and the footer of a section past the first.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum IrSectionBands {
+    /// Those of the section before.
+    #[default]
+    AsBefore,
+    /// Its own: the line of each, or none where the section shows none.
+    Own {
+        header: Option<IrBand>,
+        footer: Option<IrBand>,
+    },
 }
 
 impl std::fmt::Debug for IrBlock {
@@ -528,6 +556,7 @@ impl std::fmt::Debug for IrBlock {
                 .finish(),
             Self::Image(image) => f.debug_tuple("Image").field(image).finish(),
             Self::PageBreak => f.write_str("PageBreak"),
+            Self::SectionBreak(section) => f.debug_tuple("SectionBreak").field(section).finish(),
             Self::HRule => f.write_str("HRule"),
             Self::Toc => f.write_str("Toc"),
         }

@@ -1,7 +1,7 @@
 use ambre_core::{PrintLength, Pt};
 
 use super::*;
-use crate::logic::outcome::block_id;
+use crate::logic::outcome::{block_id, tree_id};
 use crate::logic::tables::tests::{cell_at, document_with_table, texts, the_table};
 use crate::message::{ProseCommand, ProseEvent, ProseRefusal, TablePlace, TableValue};
 
@@ -49,9 +49,57 @@ fn full_width_fills_the_text_column() {
         table_id: block_id(table),
         width: None,
     });
-    let column = state.text_column().get();
+    let column = state.text_column(&table).get();
     let sum: f32 = widths(&state, table).iter().sum();
     assert!((sum - column).abs() < 0.01, "{sum} against {column}");
+}
+
+/// A table on a page that lies on its side fills that page, new or resized
+/// (`PROSE-FEAT-420`, `PROSE-FEAT-438`).
+#[test]
+fn a_table_fills_the_text_column_of_its_section() {
+    use crate::message::{BlockInit, PageEdit, SectionEdit};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 3);
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(block_id(table)),
+        init: BlockInit::SectionBreak,
+        style_id: None,
+    });
+    let opened = state.sections()[1].opened_by.expect("a break");
+    state.handle_command(ProseCommand::SetSection {
+        block_id: block_id(opened),
+        edit: SectionEdit::Page(PageEdit::Sheet {
+            width: PrintLength::new(297.0),
+            height: PrintLength::new(210.0),
+        }),
+    });
+    state.handle_command(ProseCommand::PickTable {
+        after_id: block_id(opened),
+        rows: ambre_core::index::Len::new(1),
+        cols: ambre_core::index::Len::new(2),
+    });
+    let place = state
+        .root_blocks()
+        .iter()
+        .position(|id| *id == block_id(opened));
+    let wide = tree_id(state.root_blocks()[place.expect("the break") + 1]);
+    let sum = |state: &ProseState, table: TreeID| widths(state, table).iter().sum::<f32>();
+    let column = PrintLength::<ambre_core::Mm>::new(257.0)
+        .in_unit::<Pt>()
+        .get();
+    assert!((sum(&state, wide) - column).abs() < 0.1);
+    for id in [table, wide] {
+        state.handle_command(ProseCommand::SetTableWidth {
+            table_id: block_id(id),
+            width: None,
+        });
+    }
+    let narrow = PrintLength::<ambre_core::Mm>::new(170.0)
+        .in_unit::<Pt>()
+        .get();
+    assert!((sum(&state, wide) - column).abs() < 0.1);
+    assert!((sum(&state, table) - narrow).abs() < 0.1);
 }
 
 /// A width past the text column is refused, keeps the stored widths and
@@ -60,7 +108,7 @@ fn full_width_fills_the_text_column() {
 fn a_width_past_the_text_column_is_refused() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
     let before = widths(&state, table);
-    let widest = state.text_column();
+    let widest = state.text_column(&table);
     let asked = PrintLength::<Pt>::new(widest.get() + 10.0);
     let outcome = state.handle_command(ProseCommand::SetTableWidth {
         table_id: block_id(table),
@@ -191,7 +239,7 @@ fn a_table_is_drawn_at_its_place() {
         table_id: block_id(table),
         width: Some(PrintLength::<Pt>::new(200.0)),
     });
-    let spare = PrintLength::<Pt>::new(state.text_column().get() - 200.0)
+    let spare = PrintLength::<Pt>::new(state.text_column(&table).get() - 200.0)
         .to_doc_px()
         .get();
     let first_x = |state: &mut ProseState| {

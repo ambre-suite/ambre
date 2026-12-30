@@ -177,6 +177,12 @@ impl Writer {
                 self.report.unsupported(UnsupportedFeature::PageBreak);
                 self.line(indent, "---");
             }
+            // The text goes on after a rule, as after a page break. The
+            // format of the section is lost, and named (`PROSE-IO-214`).
+            IrBlock::SectionBreak(_) => {
+                self.report.approximated(UnsupportedFeature::Section);
+                self.line(indent, "---");
+            }
             IrBlock::HRule => self.line(indent, "---"),
             IrBlock::Toc => {
                 self.report.unsupported(UnsupportedFeature::TableOfContents);

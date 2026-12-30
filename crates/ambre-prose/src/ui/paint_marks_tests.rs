@@ -192,10 +192,16 @@ fn the_label_of_a_page_break_reads_the_interface_language() {
     ui.formatting_marks = FormattingMarks::Shown;
     show_locale(Locale::Fr);
     shape(&mut ui);
-    let french = ui.break_label.as_ref().map(|(words, _)| words.clone());
+    let french = ui
+        .break_label
+        .as_ref()
+        .map(|labels| labels.words[0].to_owned());
     show_locale(Locale::En);
     shape(&mut ui);
-    let english = ui.break_label.as_ref().map(|(words, _)| words.clone());
+    let english = ui
+        .break_label
+        .as_ref()
+        .map(|labels| labels.words[0].to_owned());
     assert_eq!(french.as_deref(), Some("Saut de page"));
     assert_eq!(english.as_deref(), Some("Page break"));
     ui.formatting_marks = FormattingMarks::Hidden;

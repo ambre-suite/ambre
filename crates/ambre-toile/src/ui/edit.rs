@@ -14,6 +14,7 @@
 use crate::message::{Body, DisplayElement, ElementStyle, TextEdit, TextPaste};
 use ambre_bus::Token;
 use ambre_canvas::{Palette, TextEditor, TextEditorStyle, TextSpan};
+#[cfg(any(test, target_arch = "wasm32"))]
 use ambre_commands::Reading;
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::{Pos, Span};
@@ -25,7 +26,9 @@ use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point}
 pub use ambre_canvas::EditIntent;
 
 use super::edit_body::{BodyEdit, Followed, ItemKey};
+#[cfg(any(test, target_arch = "wasm32"))]
 use super::panel::Lone;
+#[cfg(any(test, target_arch = "wasm32"))]
 use super::style::{StyleModel, Styled};
 use super::walk::TextHost;
 
@@ -101,6 +104,8 @@ enum Step {
     Letters(EditIntent),
     /// A change of a look.
     Look(TextEdit),
+    /// A press on the switch of a look: on or off, as the letters then stand.
+    Switch(TextEdit),
     /// A text with its looks, over the selection.
     Paste(Body),
     /// A plain text over the selection, whose looks the token answers.
@@ -237,6 +242,7 @@ impl InlineEditor {
     /// What the controls show for the letters selected, or for the next one
     /// typed (`TOILE-UI-513`). `shown` is the element under edit as the board
     /// holds it. `None` for a caption and a title, which carry no look.
+    #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn style_model(&self, shown: &DisplayElement) -> Option<StyleModel> {
         let (host, style) = self.dressed.as_ref()?;
         let (fold, mut text) = self.text.shown(self.held(), *host, style);
@@ -259,6 +265,7 @@ impl InlineEditor {
             marks: super::marks::Marks::default(),
             locks: super::menu::LockMix::default(),
             layout: None,
+            chart: None,
             combines: super::combine::Combinable::No,
         })
     }
@@ -302,6 +309,12 @@ impl InlineEditor {
     /// typed, to apply at the next paint-time flush (`TOILE-UI-065`).
     pub fn format(&mut self, edit: TextEdit) {
         self.steps.push(Step::Look(edit));
+    }
+
+    /// Record a press on the switch of `change`. The flush decides whether it
+    /// goes on or off, after each step before it (`TOILE-UI-608`).
+    pub(super) fn switch(&mut self, change: TextEdit) {
+        self.steps.push(Step::Switch(change));
     }
 
     /// Paste a text with its looks over the selection (`TOILE-UI-509`).
@@ -363,6 +376,14 @@ impl InlineEditor {
                 Step::Look(edit) => {
                     let held = self.held();
                     if let Some((_, style)) = &self.dressed {
+                        self.text.format(held, &edit, &style.font);
+                    }
+                }
+                Step::Switch(change) => {
+                    let held = self.held();
+                    if let Some((host, style)) = &self.dressed {
+                        let (fold, shown) = self.text.shown(held, *host, style);
+                        let edit = super::text_press::press_over(&fold, Some(&shown), &change);
                         self.text.format(held, &edit, &style.font);
                     }
                 }

@@ -15,6 +15,7 @@ fn workbook() -> Workbook {
     Workbook {
         sheets: vec![sheet("Data"), sheet("O'Hara 1")],
         styles: vec![crate::model::CellStyle::default()],
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 

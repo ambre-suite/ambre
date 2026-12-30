@@ -27,9 +27,12 @@ pub use message::{
 mod call;
 /// The actions of a message, the menu and what each leaves pending.
 mod message;
+/// Why a command cannot run now.
+mod off;
 /// The command registry of Murmure: the categories and the commands.
 mod registry;
 
+pub use off::{Aimed, Callee, Rings, Standing};
 pub use registry::{
     COMMANDS, COPY_LINK, COPY_TEXT, DELETE, EDIT, EMOJI_KEY, JOIN_CALL, KEYS, KeyPlace, KeyRow,
     MARK_ALL_READ, MARK_UNREAD, NEXT_ACTIVITY, PALETTE, PIN_MESSAGE, PREVIOUS_ACTIVITY, REACT,

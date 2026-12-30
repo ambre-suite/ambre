@@ -37,7 +37,7 @@
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 108 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 86 |  |
-| `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 20 |  |
+| `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 21 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 32 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 86 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
@@ -46,7 +46,7 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 60 |  |
+| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 65 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 17 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3128 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3134 contract rows, 19 loose.**

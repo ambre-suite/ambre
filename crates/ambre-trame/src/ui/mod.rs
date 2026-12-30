@@ -16,8 +16,6 @@
 pub mod block_jumps;
 /// The dropdown of a list cell: closed, asked, or shown with its values.
 pub mod cell_list;
-/// The ends and the step of an axis of a chart, as the user types them.
-pub mod chart_axis_form_state;
 /// The commands of a chart, by the place that shows them.
 pub mod chart_commands;
 /// What the panel shows of the selected chart.
@@ -64,6 +62,8 @@ pub mod names;
 pub mod number_pattern_form_state;
 /// What the context panel of the sheet shows.
 pub mod panel;
+/// The panel, the menu and the bar over the selected picture.
+pub mod picture_panel;
 /// The form state of the pivot table section of the context panel.
 pub mod pivot_form_state;
 /// What the pivot table section of the context panel says.
@@ -90,4 +90,4 @@ pub mod why_off;
 pub use grid::TrameUiState;
 #[cfg(target_arch = "wasm32")]
 pub use view::TrameSignals;
-pub use view::{TrameView, TrameWiring};
+pub use view::{DroppedPictures, TrameView, TrameWiring};

@@ -2048,6 +2048,14 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
+/* The name of a section stands in the gutter over its first page. */
+.ambre-prose-section-name {
+    position: absolute;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+}
+
 /* The hint lies on the paper, which no theme changes. */
 .ambre-prose-band-hint {
     position: absolute;
@@ -2299,6 +2307,13 @@ button.ambre-code-name:focus-visible {
 
 .ambre-prose-style-name {
     width: 100%;
+}
+
+/* A name asked in a section of the panel takes its whole width, and so do the
+   two kinds of style under it. */
+.ambre-ctx-section-body > .ambre-prose-style-form,
+.ambre-prose-style-form + .ambre-prose-chips {
+    grid-column: 1 / -1;
 }
 
 .ambre-format-prompt:focus-visible,
@@ -3178,7 +3193,7 @@ button.ambre-code-name:focus-visible {
     height: var(--control-sm);
     border-radius: var(--radius);
     background: var(--mark-amber);
-    color: var(--on-accent);
+    color: var(--on-identity);
     font-size: var(--font-small);
     font-weight: 700;
     letter-spacing: 0;
@@ -4024,6 +4039,12 @@ button.ambre-code-name:focus-visible {
     cursor: pointer;
 }
 
+/* The `+` lies over the right end of the head, past the count of the hidden
+   entries. */
+.murmure-section-head:has(> .murmure-section-add) > .murmure-section-title {
+    padding-right: calc(var(--space-10) + 2 * var(--space-3));
+}
+
 .murmure-section-title:hover {
     color: var(--text);
 }
@@ -4501,6 +4522,11 @@ button.ambre-code-name:focus-visible {
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+}
+
+.murmure-channel-header .murmure-call-join[aria-disabled] {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .murmure-channel-header .murmure-call-join > svg {
@@ -5069,6 +5095,31 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-xs);
 }
 
+/* A phone lays each notice of a call on a line of its own under the header, so
+   the name of the channel keeps its room. */
+@media (max-width: 599px) {
+    .murmure-channel-header:has(.murmure-call > [role="alert"], .murmure-call > [role="status"]) {
+        flex-wrap: wrap;
+    }
+
+    .murmure-channel-header:has(.murmure-call > [role="alert"], .murmure-call > [role="status"])
+        :is(.murmure-channel-tools:not([hidden]), .murmure-call) {
+        display: contents;
+    }
+
+    .murmure-channel-header:has(.murmure-call > [role="alert"], .murmure-call > [role="status"])
+        .murmure-channel-title {
+        flex-basis: 0;
+    }
+
+    .murmure-call > :is([role="alert"], [role="status"]) {
+        order: 1;
+        flex: 1 1 100%;
+        padding: 0 var(--space-3) var(--space-3);
+        font-size: var(--font-small);
+    }
+}
+
 /* The invite control of a private channel or a direct message, its member
    list under it. */
 .murmure-invite {
@@ -5092,10 +5143,6 @@ button.ambre-code-name:focus-visible {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-mid);
-}
-
-.murmure-invite-filter {
-    margin: 0 var(--space-4);
 }
 
 .murmure-invite-picker ul {
@@ -5481,8 +5528,11 @@ button.ambre-code-name:focus-visible {
     padding: var(--space-4) 0;
 }
 
-.murmure-members-filter {
-    margin: 0 var(--space-4);
+.murmure-members-filter,
+.murmure-invite-filter,
+.murmure-search-field,
+.murmure-emoji-search {
+    box-sizing: border-box;
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -5492,7 +5542,12 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
-.murmure-members-filter:focus {
+.murmure-members-filter,
+.murmure-invite-filter {
+    margin: 0 var(--space-4);
+}
+
+:is(.murmure-members-filter, .murmure-invite-filter, .murmure-search-field, .murmure-emoji-search):focus {
     outline: var(--focus-width) solid var(--accent);
     outline-offset: -1px;
     border-color: transparent;
@@ -6119,14 +6174,16 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-trame-protect-line > small,
-.ambre-trame-protect-note {
+.ambre-trame-protect-note,
+.ambre-chart-note {
     margin: 0;
     color: var(--text-dim);
     font-size: var(--font-small);
     white-space: normal;
 }
 
-.ambre-btn-secondary.ambre-trame-protect-add {
+.ambre-btn-secondary.ambre-trame-protect-add,
+.ambre-btn-secondary.ambre-chart-add {
     padding: var(--space-2) var(--space-4);
     font-family: inherit;
     font-size: var(--font-small);
@@ -6310,9 +6367,11 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-trame-protect-note,
+.ambre-chart-note,
 .ambre-trame-pattern-row,
 .ambre-trame-form-actions,
 .ambre-trame-protect-add,
+.ambre-chart-add,
 .ambre-trame-protect-who {
     grid-column: 1 / -1;
 }
@@ -6326,7 +6385,8 @@ button.ambre-code-name:focus-visible {
 
 /* One rule of a data section on one line: its text, then its actions,
    always shown: a touch screen has no hover (`TRAME-UI-240`). */
-.ambre-trame-rule {
+.ambre-trame-rule,
+.ambre-chart-line {
     grid-column: 1 / -1;
     display: flex;
     align-items: center;
@@ -6334,7 +6394,8 @@ button.ambre-code-name:focus-visible {
     min-width: 0;
 }
 
-.ambre-trame-rule > span {
+.ambre-trame-rule > span,
+.ambre-chart-line > span {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -6342,7 +6403,8 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
-.ambre-trame-rule > .ambre-color {
+.ambre-trame-rule > .ambre-color,
+.ambre-chart-line > .ambre-color {
     flex: none;
 }
 
@@ -6406,12 +6468,12 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The eight kinds of a chart, in two rows of four over both columns
-   (`TRAME-UI-332`). */
-.ambre-trame-kinds {
+   (`CHART-062`). */
+.ambre-chart-kinds {
     grid-column: 1 / -1;
 }
 
-.ambre-trame-kinds > .ambre-segments {
+.ambre-chart-kinds > .ambre-segments {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     width: 100%;
@@ -6431,19 +6493,80 @@ button.ambre-code-name:focus-visible {
     box-shadow: none;
 }
 
-/* The commands on the whole chart, spread over the width of the section. */
-.ambre-trame-acts {
+/* The commands on the whole chart, spread over the width of the section once
+   they are enough to fill it: a chart on a board has two. */
+.ambre-chart-acts:has(> :nth-child(4)) {
     justify-content: space-between;
+}
+.ambre-trame-sides {
+    grid-column: 1 / -1;
+}
+.ambre-trame-side {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-dim);
+    font-size: var(--font-small);
 }
 
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
-.ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {
+.ambre-chart-kinds > .ambre-segments > button:nth-child(n + 5) {
     border-top: 1px solid var(--border);
 }
 
-.ambre-trame-kinds > .ambre-segments > button:nth-child(4n + 1) {
+.ambre-chart-kinds > .ambre-segments > button:nth-child(4n + 1) {
     border-left: 0;
+}
+
+/* The values of a chart on a board: a small sheet that scrolls in its own
+   frame, its names kept in view (`TOILE-UI-609`). */
+.ambre-chart-table {
+    grid-column: 1 / -1;
+    max-height: 16rem;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+}
+
+.ambre-chart-table table {
+    min-width: 100%;
+    border-spacing: 0;
+    font-size: var(--font-small);
+}
+
+.ambre-chart-table td {
+    padding: 0;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.ambre-chart-table td:first-child,
+.ambre-chart-table tbody tr:first-child > td {
+    background: var(--surface-2);
+}
+
+.ambre-chart-table td > input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 4rem;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-chart-table td > input:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* A field a finger can meet. */
+@media (pointer: coarse) {
+    .ambre-chart-table td > input {
+        min-height: 44px;
+    }
 }
 
 /* The kit: a label before a control, controls side by side. A field lays
@@ -6674,7 +6797,7 @@ button.ambre-code-name:focus-visible {
 .ambre-joined > .ambre-icon-button {
     border-radius: 0;
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: calc(var(--icon) + 2px);
 }
 
 .ambre-joined > .ambre-icon-button + .ambre-icon-button {
@@ -7240,6 +7363,13 @@ button.ambre-code-name:focus-visible {
     padding: 0 calc(var(--space-2) + 1px);
     border-radius: 0;
     color: var(--text);
+}
+
+/* An icon stays whole in its button at the least width of the panel: the room
+   around it gives way first. */
+.ambre-ctx-section-body .ambre-segments > .ambre-icon-button {
+    flex: 0 1 calc(var(--icon) + 2 * var(--space-2) + 2px);
+    padding: 0;
 }
 
 .ambre-ctx-section-body .ambre-segments > button + button {
@@ -12733,6 +12863,16 @@ button.ambre-code-name:focus-visible {
 .ambre-list-menu {
     position: relative;
     display: inline-flex;
+    min-width: calc(var(--icon-sm) + 2px);
+}
+/* The arrow gives its room first in a narrow panel. */
+.ambre-list-menu > .ambre-icon-button.ambre-list-arrow {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+.ambre-list-arrow > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
 }
 .ambre-list-popover {
     width: 264px;
@@ -13855,9 +13995,19 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-deck-name {
     flex: 1 1 auto;
-    overflow: hidden;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    padding: var(--space-1) var(--space-2);
     text-overflow: ellipsis;
-    white-space: nowrap;
+}
+/* The number a frame shows until it has a title: it reads as its name. */
+.ambre-deck-name::placeholder,
+.toile-slide-name::placeholder {
+    color: var(--text-dim);
 }
 .ambre-deck-plus {
     flex: 0 0 auto;
@@ -14892,6 +15042,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* Two fields side by side, as the grid2 of the mockup. */
+.ambre-trame-sides,
 .toile-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

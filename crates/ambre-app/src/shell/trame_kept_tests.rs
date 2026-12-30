@@ -3,6 +3,7 @@
 
 use super::trame_page::{Page, cell};
 use ambre_chrome::commands::ModifierKeys;
+use ambre_core::index::Pos;
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -14,6 +15,19 @@ const CELLS: &[(u32, u32, &str)] = &[
     (1, 1, "3"),
     (2, 0, "Brest"),
     (2, 1, "1"),
+];
+
+/// Two columns of figures under their headers.
+const TWO_SERIES: &[(u32, u32, &str)] = &[
+    (0, 0, "Town"),
+    (0, 1, "Visits"),
+    (0, 2, "Sales"),
+    (1, 0, "Lyon"),
+    (1, 1, "3"),
+    (1, 2, "30"),
+    (2, 0, "Brest"),
+    (2, 1, "1"),
+    (2, 2, "12"),
 ];
 
 /// Each element of `held` still stands in the page, `when` telling why it may
@@ -73,7 +87,7 @@ async fn the_controls_of_a_chart_stay_while_it_changes() {
     page.choose_in_palette("Insert a chart").await;
     page.settle().await;
     let bar = page.all(".ambre-chart-bar button");
-    let acts = page.all(".ambre-trame-rule-act");
+    let acts = page.all(".ambre-chart-act");
     page.press_key("ArrowRight", ModifierKeys::NONE).await;
     page.settle().await;
     kept(&bar, "a chart one step to the right");
@@ -83,6 +97,31 @@ async fn the_controls_of_a_chart_stay_while_it_changes() {
         kept(&acts, kind);
         kept(&bar, kind);
     }
+}
+
+/// A member renames a series: its colour, its lists and its buttons take the
+/// new name and stay.
+#[wasm_bindgen_test]
+async fn the_controls_of_a_series_stay_when_its_name_changes() {
+    let mut page = Page::with(TWO_SERIES).await;
+    page.select_range((0, 0), (2, 2)).await;
+    page.choose_in_palette("Insert a chart").await;
+    page.settle().await;
+    page.press_labelled(".ambre-chart-bar button", "Combined")
+        .await;
+    page.settle().await;
+    let held = page.all(".ambre-chart-line button");
+    let names = |held: &[web_sys::HtmlElement], of: &str| {
+        let names = held.iter().filter_map(|el| el.get_attribute("aria-label"));
+        names.filter(|name| name.contains(of)).count()
+    };
+    assert_eq!((names(&held, "Visits"), names(&held, "Guests")), (5, 0));
+    page.member(|peer| {
+        let _ = peer.enter_text(Pos::ZERO, Pos::new(1), "Guests");
+    });
+    page.settle().await;
+    kept(&held, "another name of the series");
+    assert_eq!((names(&held, "Visits"), names(&held, "Guests")), (0, 5));
 }
 
 /// `CHROME-705`: fitted to the window, a chart fills the page, and each button

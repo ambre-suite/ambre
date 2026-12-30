@@ -5354,3 +5354,103 @@ fn an_avatar_picture_answers_the_view_with_its_face() {
     );
     assert_eq!(face.pixels.as_bytes().get(3), Some(&0), "a corner is clear");
 }
+
+/// The media requests `sync` received, draining the queue.
+#[cfg(not(target_arch = "wasm32"))]
+fn media_asked(
+    sync: &Receiver<SyncCommand>,
+) -> Vec<(ambre_core::Seq<ambre_bus::Request>, RestCommand)> {
+    let asked = sync.try_iter().filter_map(|command| match command {
+        SyncCommand::Rest { id, cmd } => Some((id, cmd)),
+        _ => None,
+    });
+    asked
+        .filter(|(_, cmd)| {
+            matches!(
+                cmd,
+                RestCommand::UploadMedia { .. } | RestCommand::DownloadMedia { .. }
+            )
+        })
+        .collect()
+}
+
+/// A picture the user picks writes nothing before its file is stored, and its
+/// upload leaves with the
+/// command. An Excel export asks for the file with its own command, and an
+/// import of the workbook stores it again.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_picture_of_a_sheet_travels_with_its_command() {
+    let (mut state, ui_rx, sync_rx) = harness();
+    let mut thread = converter_thread(&mut state);
+    let document_id = live_trame(&mut state, Role::Editor);
+    load_converter(&mut state, ambre_core::ConverterFamily::Office);
+    let mut png = Vec::new();
+    image::RgbaImage::new(4, 3)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a png");
+    sync_rx.try_iter().for_each(drop);
+    let send = |state: &mut LogicState, command| {
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Trame(command),
+        });
+        state.answer_pass();
+    };
+    let land = |state: &mut LogicState, id, evt| {
+        state.handle_logic_event(LogicEvent::Rest { id: Some(id), evt });
+        state.answer_pass();
+    };
+    let uploaded = |digit: &str| RestEvent::MediaUploaded {
+        document_id,
+        content_hash: ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
+    };
+
+    let file = ambre_core::Payload::new(png);
+    send(&mut state, TrameCommand::InsertPictures(vec![file]));
+    let mut asked = media_asked(&sync_rx);
+    let Some((id, RestCommand::UploadMedia { data, .. })) = asked.pop() else {
+        panic!("the picture leaves to be stored");
+    };
+    land(&mut state, id, uploaded("c"));
+    assert_eq!(trame_of(&state, document_id).picture_addresses().len(), 1);
+
+    send(
+        &mut state,
+        TrameCommand::export(ambre_trame::message::TrameExport::Xlsx),
+    );
+    let mut asked = media_asked(&sync_rx);
+    let Some((id, RestCommand::DownloadMedia { content_hash, .. })) = asked.pop() else {
+        panic!("the export asks for the file");
+    };
+    let downloaded = RestEvent::MediaDownloaded {
+        document_id,
+        content_hash,
+        data: data.clone(),
+    };
+    land(&mut state, id, downloaded);
+    thread.serve();
+    state.take_converted();
+    let files = trame_files(&ui_rx);
+    let [workbook] = files.as_slice() else {
+        panic!("one workbook, got {}", files.len());
+    };
+
+    let import = ambre_trame::message::TrameImport::Xlsx(ambre_trame::message::WorkbookImport {
+        data: workbook.data.clone(),
+    });
+    send(
+        &mut state,
+        TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(import)),
+    );
+    thread.serve();
+    state.take_converted();
+    let mut asked = media_asked(&sync_rx);
+    let Some((id, RestCommand::UploadMedia { data: again, .. })) = asked.pop() else {
+        panic!("the picture of the file leaves to be stored");
+    };
+    assert_eq!(again, data);
+    assert_eq!(trame_of(&state, document_id).picture_addresses().len(), 1);
+    land(&mut state, id, uploaded("d"));
+    assert_eq!(trame_of(&state, document_id).picture_addresses().len(), 2);
+}

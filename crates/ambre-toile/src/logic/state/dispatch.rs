@@ -124,6 +124,7 @@ impl ToileState {
             ToileCommand::CutElements { ids } => self.cut_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
             ToileCommand::FormatText { ids, edit } => self.format_text(&ids, &edit),
+            ToileCommand::SwitchText { ids, edit } => self.switch_text(&ids, &edit),
             ToileCommand::LockElements { ids, lock } => self.lock_elements(&ids, lock),
             ToileCommand::ReorderAll { nodes, to } => self.reorder(&nodes, to),
             ToileCommand::GroupElements { ids } => self.group_elements(&ids),
@@ -159,6 +160,7 @@ impl ToileState {
             ToileCommand::EditNotes { frame, base, delta } => {
                 self.edit_notes(&frame, &base, &delta)
             }
+            ToileCommand::EditChart { id, write } => self.edit_chart(&id, write),
             ToileCommand::EditLayout { frame, edit } => self.edit_layout(&frame, edit),
             ToileCommand::StepInLayout { id, step } => self.step_in_layout(&id, step),
             ToileCommand::ToggleReaction { targets, kind } => self.toggle_reaction(&targets, kind),
@@ -359,6 +361,10 @@ impl ToileState {
                 ToileExport::Png(_) => Self::interop_failed(
                     Direction::Export,
                     InteropError::Stopped(ambre_core::StopCause::Misrouted),
+                ),
+                ToileExport::Picture(picture) => super::chart_picture::picture_stopped(
+                    picture.to,
+                    ambre_core::StopCause::Misrouted,
                 ),
                 ToileExport::Ambre | ToileExport::AmbreSealed { .. } => Self::interop_failed(
                     Direction::Export,

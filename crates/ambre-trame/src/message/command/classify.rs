@@ -54,6 +54,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestUsedRange
             | Self::RequestContentEnd { .. }
             | Self::RequestColumnContent { .. }
+            | Self::WantPictures(_)
             | Self::CopyRange(_)
             | Self::CopyChart(..)
             | Self::CutRange(_)
@@ -103,6 +104,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RemoveValidation { .. }
             | Self::Protection(_)
             | Self::Floating { .. }
+            | Self::InsertPictures(_)
             | Self::Pivot { .. }
             | Self::RequestPivotSource
             | Self::RequestPivotLabels { .. }
@@ -133,6 +135,11 @@ impl TrameCommand {
             Self::Interop(Export(TrameExport::Pdf(_) | TrameExport::Picture(_))) => {
                 Some(ambre_core::ConverterFamily::Pdf)
             }
+            // The page of a paste holds its picture in its markup.
+            Self::Floating {
+                write: crate::message::FloatingWrite::PastePicture { .. },
+                ..
+            } => Some(ambre_core::ConverterFamily::Markup),
             _ => None,
         }
     }
@@ -145,7 +152,10 @@ impl TrameCommand {
     pub fn lets_print_run(&self) -> bool {
         matches!(
             self,
-            Self::ScrollViewport { .. } | Self::SetActiveCell { .. } | Self::Shows { .. }
+            Self::ScrollViewport { .. }
+                | Self::SetActiveCell { .. }
+                | Self::Shows { .. }
+                | Self::WantPictures(_)
         )
     }
 
@@ -187,6 +197,7 @@ impl TrameCommand {
                 | Self::RequestUsedRange
                 | Self::RequestContentEnd { .. }
                 | Self::RequestColumnContent { .. }
+                | Self::WantPictures(_)
                 | Self::CopyRange(_)
                 | Self::CopyChart(..)
                 | Self::CutRange(_)

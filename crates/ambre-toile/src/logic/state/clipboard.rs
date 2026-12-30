@@ -19,12 +19,25 @@ use crate::logic::command::{
 use crate::logic::interop::Limits;
 use ambre_core::id::{Connector, Element, Id};
 
+use crate::logic::document::chart::{ChartMap, ChartRecord};
 use crate::logic::document::layout_keys;
 use crate::logic::document::values::{ElementKind, NodeId};
 
 use super::ToileState;
-use super::codec::{body_of, capture_scalars, clip_style, kind_of, map_str, write_clip_fields};
+use super::codec::{
+    body_of, capture_scalars, clip_style, has_type, kind_of, map_str, write_clip_fields,
+};
 use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root, entry_in};
+use crate::message::ChartContent;
+
+/// What a copy carries beside the fields of an element.
+const NOT_FIELDS: [ElementKey; 5] = [
+    ElementKey::Notes,
+    ElementKey::Style,
+    ElementKey::SeriesIn,
+    ElementKey::Solid,
+    ElementKey::Description,
+];
 
 /// The layout rule of a frame, whole under one word (`TOILE-FEAT-131`).
 fn clip_layout(em: &Fields<ElementKey>) -> Option<(ElementKey, ClipValue)> {
@@ -121,7 +134,7 @@ impl ToileState {
             let mut fields = match em.as_ref().map(|em| em.map().get_deep_value()) {
                 Some(LoroValue::Map(f)) => {
                     let f = FieldValues::<ElementKey>::new(&f);
-                    capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes, ElementKey::Style])
+                    capture_scalars(f, ElementKey::ALL, &NOT_FIELDS)
                 }
                 _ => Vec::new(),
             };
@@ -148,7 +161,13 @@ impl ToileState {
             let notes = self
                 .frame(id)
                 .map(|frame| self.notes(&frame).unwrap_or_default());
-            elements.push(ClipElement { fields, notes });
+            let chart = em.as_ref().filter(|em| has_type(em, ElementKind::Chart));
+            let chart = chart.map(|em| Box::new(ChartRecord::read(em).content()));
+            elements.push(ClipElement {
+                fields,
+                notes,
+                chart,
+            });
             // Group / frame membership -> child slots (captured children only).
             let child_slots: Vec<Pos<ClipSlot>> = self
                 .children_of(id)
@@ -288,6 +307,11 @@ impl ToileState {
             // even when the copied map held none (`TOILE-313`).
             if kind_of(&em).carries_body() && em.get(ElementKey::Body).is_none() {
                 let _ = em.insert_container(ElementKey::Body, LoroText::new());
+            }
+            if kind_of(&em) == ElementKind::Chart {
+                let empty = ChartContent::default();
+                let chart = clip.chart.as_deref().unwrap_or(&empty);
+                let _ = ChartMap::create(&em, chart, || self.mint_chart_line());
             }
             // A frame is born with its two containers, here as at every other
             // birth. The membership list makes the copy a frame an element can

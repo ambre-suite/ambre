@@ -41,6 +41,7 @@ impl fmt::Debug for ToileCommand {
             Self::CutElements { ids } => fields!("CutElements", ids),
             Self::SetText { id, base, text } => fields!("SetText", id, base, text),
             Self::FormatText { ids, edit } => fields!("FormatText", ids, edit),
+            Self::SwitchText { ids, edit } => fields!("SwitchText", ids, edit),
             Self::LockElements { ids, lock } => fields!("LockElements", ids, lock),
             Self::ReorderAll { nodes, to } => fields!("ReorderAll", nodes, to),
             Self::GroupElements { ids } => fields!("GroupElements", ids),
@@ -81,6 +82,7 @@ impl fmt::Debug for ToileCommand {
                 .field("base", &ambre_core::RedactedChars::of(base))
                 .field("delta", delta)
                 .finish(),
+            Self::EditChart { id, write } => fields!("EditChart", id, write),
             Self::EditLayout { frame, edit } => fields!("EditLayout", frame, edit),
             Self::StepInLayout { id, step } => fields!("StepInLayout", id, step),
             Self::ToggleReaction { targets, kind } => fields!("ToggleReaction", targets, kind),

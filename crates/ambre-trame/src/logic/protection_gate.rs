@@ -100,6 +100,7 @@ impl TrameState {
             // every reader.
             | C::ScrollViewport { .. }
             | C::Floating { .. }
+            | C::InsertPictures(_)
             // It writes settings, and no cell.
             | C::Pivot { .. }
             | C::RequestPivotSource
@@ -119,6 +120,7 @@ impl TrameState {
             | C::RequestUsedRange
             | C::RequestContentEnd { .. }
             | C::RequestColumnContent { .. }
+            | C::WantPictures(_)
             | C::RequestDataRules { .. }
             | C::RequestCellList
             | C::RequestFilterViews { .. }

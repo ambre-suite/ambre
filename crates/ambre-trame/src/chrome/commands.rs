@@ -103,6 +103,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::ProtectionDenied { .. }
             | TrameEvent::Clipboard(..)
             | TrameEvent::Floating(_)
+            | TrameEvent::MediaShown { .. }
             | TrameEvent::Pivots(_)
             | TrameEvent::PivotLabels(_)
             | TrameEvent::PivotProposed(_)
@@ -270,6 +271,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::CellList { .. }
         | TrameEvent::Clipboard(..)
         | TrameEvent::Floating(_)
+        | TrameEvent::MediaShown { .. }
         | TrameEvent::Pivots(_)
         | TrameEvent::PivotLabels(_)
         | TrameEvent::PivotProposed(_)

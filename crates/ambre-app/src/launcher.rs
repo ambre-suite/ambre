@@ -163,7 +163,7 @@ pub fn main() {
     let formula_ref = RwSignal::new(String::new());
     let selection_ref = RwSignal::new(ambre_trame::ui::panel::PanelSelection::default());
     let range_bar = RwSignal::new(None);
-    let chart = RwSignal::new(None);
+    let object = RwSignal::new(None);
     let sheet_setup = RwSignal::new(None);
     let formula_text = RwSignal::new(String::new());
     let formula_action = RwSignal::new(None::<FormulaAction>);
@@ -304,7 +304,7 @@ pub fn main() {
         formula_ref,
         selection_ref,
         range_bar,
-        chart,
+        object,
         sheet_setup,
         formula_text,
         formula_action,
@@ -318,6 +318,7 @@ pub fn main() {
         place: RwSignal::new(ambre_trame::ui::why_off::Place::default()),
         find: trame_chrome::find_port(),
         view_cmd: RwSignal::new(None),
+        dropped: RwSignal::new(None),
         cover: shell_cover,
         followed: trame_followed,
     };
@@ -1400,7 +1401,7 @@ pub fn main() {
                             ambre_trame::ui::panel::PanelSelection::default(),
                         ),
                         range_bar: RwSignal::new(None),
-                        chart: RwSignal::new(None),
+                        object: RwSignal::new(None),
                         sheet_setup: RwSignal::new(None),
                         formula_text: ch_formula_text,
                         formula_action: ch_formula_action,
@@ -1414,6 +1415,7 @@ pub fn main() {
                         place: RwSignal::new(ambre_trame::ui::why_off::Place::default()),
                         find: ch_tr_find,
                         view_cmd: RwSignal::new(None),
+                        dropped: RwSignal::new(None),
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
                         followed: trame_followed,
                     },

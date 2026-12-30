@@ -127,6 +127,10 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestContentEnd { within, from, mode } => {
                 fields!("RequestContentEnd", within, from, mode)
             }
+            Self::InsertPictures(files) => {
+                f.debug_tuple("InsertPictures").field(&files.len()).finish()
+            }
+            Self::WantPictures(files) => f.debug_tuple("WantPictures").field(&files.len()).finish(),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange(ticket) => f.debug_tuple("CopyRange").field(ticket).finish(),
             Self::CopyChart(ticket, chart) => f

@@ -85,6 +85,10 @@ impl ToileView {
                     self.copies.answered(ticket, blob);
                 }
             }
+            ToileEvent::Picture(ticket, picture) => {
+                let answer = ambre_bus::PictureStep::Answered(ticket, picture);
+                self.picture_steps.push(answer);
+            }
             // The looks of a text pasted into the editor. One that closed
             // meanwhile kept the plain letters.
             ToileEvent::PastedText(token, body) => {

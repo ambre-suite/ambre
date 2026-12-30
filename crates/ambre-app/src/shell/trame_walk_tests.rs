@@ -1,7 +1,7 @@
 //! The walk over every control of a sheet, for each state of the user and
 //! each kind of selection.
 
-use super::kept::Stir;
+use super::kept::{Again, Stir};
 use super::trame_page::{Page, cell, col_header, corner, follows, row_header};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
@@ -155,15 +155,19 @@ const STANDS: &[Known] = &[
         controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
     },
     Gap {
-        cause: "the active cell is in General, and the others may not be",
-        at: |(state, kind)| {
-            state != State::Reader
-                && !matches!(kind, Kind::Chart | Kind::Sheet)
-                && !(state == State::Phone && kind == Kind::Cell)
-        },
-        controls: &["ambre-btn-secondary \"General\""],
+        cause: "the key moves the caret of the open cell, which `drawn` leaves out since it blinks",
+        at: |(_, kind)| kind == Kind::Edit,
+        controls: &[
+            "chord Ctrl+Left",
+            "chord Ctrl+Right",
+            "chord Ctrl+Shift+Left",
+            "chord Ctrl+Shift+Right",
+        ],
     },
 ];
+
+/// The places a change builds again by right. The list only shrinks.
+const AGAIN: &[Again<(State, Kind)>] = &[];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_trame(state: State, kind: Kind) {
@@ -184,9 +188,13 @@ async fn walk_trame(state: State, kind: Kind) {
         visit,
     ))
     .await;
-    super::kept::say("trame", &report);
-    settle(&report, (state, kind), &[GAPS, STANDS]);
-    super::look::settle_look("trame", width, &report);
+    settle(
+        ("trame", width),
+        &report,
+        (state, kind),
+        &[GAPS, STANDS],
+        AGAIN,
+    );
 }
 
 /// The writes of another member reach the view, so a walk compares the page

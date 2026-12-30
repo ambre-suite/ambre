@@ -33,6 +33,8 @@ pub mod invite_link;
 pub mod inviter_pins;
 /// The document locale, the reader locale and the forms each one formats.
 pub mod locale;
+/// The pattern language a number is shown through, in a cell and on the axis of a chart.
+pub mod number_pattern;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;
 /// A special character a user inserts, and the last ones they used.

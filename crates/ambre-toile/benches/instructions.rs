@@ -228,6 +228,7 @@ fn walk(
             viewport,
             palette: Theme::Light.palette(),
             images: &HashMap::default(),
+            charts: &ambre_toile::ui::walk::ChartLayouts::default(),
             anim: &HashMap::default(),
         },
         BoardWalk {

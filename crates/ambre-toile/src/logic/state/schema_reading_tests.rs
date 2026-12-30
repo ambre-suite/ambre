@@ -196,7 +196,7 @@ fn frozen_path(stored: &Stored) -> String {
     let mut schema_words = keys_are_schema_words(&stored.root);
     for segment in &stored.segments {
         let word = match segment {
-            Segment::Key(key) if schema_words => key.clone(),
+            Segment::Key(key) if schema_words && !key.contains('/') => key.clone(),
             Segment::Key(key) => id_segment(key),
             _ => ANY.to_owned(),
         };
@@ -459,6 +459,21 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
         let rule = reader.auto_layout(&reader.frame(&id)?)?;
         return Some(layout_reading(&rule, key));
     }
+    if matches!(shown.geom, DisplayGeom::Chart(_)) {
+        let keys: Vec<&str> = stored
+            .segments
+            .iter()
+            .skip(1)
+            .filter_map(|segment| match segment {
+                Segment::Key(key) => Some(key.as_str()),
+                Segment::At(_) => None,
+            })
+            .collect();
+        let read = super::schema_chart::chart_reading(reader, &id, &keys, &stored.value);
+        if read.is_some() {
+            return read;
+        }
+    }
     let field = ElementKey::parse(stored.key(1)?)?;
     let bounds = shown.bounds;
     match (field, &shown.geom) {
@@ -500,6 +515,13 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
                     format!("an item {:?} at level {}", item.kind, item.level)
                 }
             })
+        }
+        (ElementKey::List, geom) => {
+            let item = geom.body()?.empty_list()?;
+            Some(format!(
+                "an empty item {:?} at level {}",
+                item.kind, item.level
+            ))
         }
         (ElementKey::Body, geom) if geom.body().is_some() => {
             Some(format!("shows {:?}", geom.body().map_or("", Body::text)))
@@ -661,6 +683,7 @@ fn readings_of(state: &ToileState, reader: &ToileState) -> Readings {
                 readings
                     .keys
                     .extend(stored.segments.iter().filter_map(|s| match s {
+                        Segment::Key(key) if key.contains('/') => Some(id_segment(key)),
                         Segment::Key(key) => Some(key.clone()),
                         Segment::At(_) => None,
                     }));

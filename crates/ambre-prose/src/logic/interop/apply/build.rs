@@ -80,6 +80,12 @@ pub(in crate::logic) enum ImportOp {
         /// Where the table sits in the text column (`PROSE-IO-183`).
         place: crate::message::TablePlace,
     },
+    /// A section break, with the settings the file gives its section
+    /// (`PROSE-IO-215`).
+    Section {
+        parent: Parent,
+        section: Box<ambre_prose_form::IrSection>,
+    },
     /// A picture whose address the media flow gave (`PROSE-FEAT-319`).
     Image {
         parent: Parent,
@@ -101,6 +107,7 @@ impl ImportOp {
         match self {
             Self::Block { parent, .. }
             | Self::Table { parent, .. }
+            | Self::Section { parent, .. }
             | Self::Image { parent, .. } => *parent,
         }
     }
@@ -120,6 +127,7 @@ pub(super) fn op_type(ops: &[ImportOp], index: Pos<Op>) -> Option<BlockType> {
     match ops.get(index.to_usize())? {
         ImportOp::Block { init, .. } => Some(init.block_type()),
         ImportOp::Table { .. } => Some(BlockType::Table),
+        ImportOp::Section { .. } => Some(BlockType::SectionBreak),
         ImportOp::Image { .. } => Some(BlockType::Image),
     }
 }
@@ -272,6 +280,10 @@ impl Builder<'_, '_> {
             IrBlock::PageBreak => {
                 self.push(ops, parent, BlockInit::PageBreak, &[]);
             }
+            IrBlock::SectionBreak(section) => ops.push(ImportOp::Section {
+                parent,
+                section: section.clone(),
+            }),
             IrBlock::ListItem {
                 style,
                 runs,
@@ -526,6 +538,7 @@ fn ir_type(block: &IrBlock) -> BlockType {
         IrBlock::CodeBlock { .. } => BlockType::CodeBlock,
         IrBlock::Image { .. } => BlockType::Image,
         IrBlock::PageBreak => BlockType::PageBreak,
+        IrBlock::SectionBreak(_) => BlockType::SectionBreak,
         IrBlock::HRule => BlockType::HRule,
         IrBlock::Toc => BlockType::Toc,
     }
@@ -539,7 +552,8 @@ fn lifted_block(kind: BlockType) -> LiftedBlock {
         BlockType::Table | BlockType::TableRow | BlockType::TableCell => LiftedBlock::Table,
         BlockType::CodeBlock => LiftedBlock::CodeBlock,
         BlockType::Image => LiftedBlock::Image,
-        BlockType::PageBreak | BlockType::SectionBreak => LiftedBlock::PageBreak,
+        BlockType::PageBreak => LiftedBlock::PageBreak,
+        BlockType::SectionBreak => LiftedBlock::SectionBreak,
         BlockType::HRule => LiftedBlock::Rule,
         BlockType::Toc => LiftedBlock::TableOfContents,
     }

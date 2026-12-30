@@ -261,6 +261,82 @@ msgstr "Plus"
 msgid "New slide"
 msgstr "Nouvelle diapositive"
 
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Open the menu of a message first"
+msgstr "Ouvrez d'abord le menu d'un message"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Open a channel first"
+msgstr "Ouvrez d'abord un canal"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Nobody else is here to answer"
+msgstr "Personne d'autre n'est là pour répondre"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You are in no call"
+msgstr "Vous n'êtes dans aucun appel"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You are in a call"
+msgstr "Vous êtes dans un appel"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The browser waits for your answer"
+msgstr "Le navigateur attend votre réponse"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The microphone is muted"
+msgstr "Le micro est coupé"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The microphone is on"
+msgstr "Le micro est ouvert"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The camera is on"
+msgstr "La caméra est allumée"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The camera is off"
+msgstr "La caméra est éteinte"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The audio only switch holds the camera off"
+msgstr "« Audio seulement » garde la caméra éteinte"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You share a screen"
+msgstr "Vous partagez un écran"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You share no screen"
+msgstr "Vous ne partagez aucun écran"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The call fills the channel"
+msgstr "L'appel remplit le canal"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The call shows as a band"
+msgstr "L'appel s'affiche en bandeau"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The call has no other page that way"
+msgstr "L'appel n'a pas d'autre page de ce côté"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "No call rings"
+msgstr "Aucun appel ne sonne"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You have no space of that number"
+msgstr "Vous n'avez aucun espace de ce numéro"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Pin a participant from their picture"
+msgstr "Épinglez un participant depuis son image"
+
 #: crates/ambre-toile/src/ui/why_off.rs
 msgid "No frame contains the selection"
 msgstr "Aucun cadre ne contient la sélection"
@@ -511,8 +587,8 @@ msgid "The sheet holds no chart"
 msgstr "La feuille ne contient aucun graphique"
 
 #: crates/ambre-trame/src/ui/why_off.rs
-msgid "The sheet holds no other chart"
-msgstr "La feuille ne contient aucun autre graphique"
+msgid "Nothing else floats over the sheet"
+msgstr "Rien d’autre ne flotte sur la feuille"
 
 #: crates/ambre-toile/src/ui/view/driver.rs
 msgid "The top shapes cover the bottom one, so nothing would be left"
@@ -637,6 +713,10 @@ msgstr "Cette note a trop de lignes. La limite est de 200 notes à la fois."
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This picture is too large to paste."
 msgstr "Cette image est trop grande pour être collée."
+
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "This section"
+msgstr "Cette section"
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This text is too long for one note. The limit is 20,000 characters."
@@ -1774,6 +1854,10 @@ msgstr "Marge basse"
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Break the line"
 msgstr "Aller à la ligne"
+
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Breaks"
+msgstr "Sauts"
 
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Brick"
@@ -4091,6 +4175,10 @@ msgstr "en-têtes ou pieds de première page ou de page paire"
 msgid "first page"
 msgstr "première page"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "First page number"
+msgstr "Premier numéro de page"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "First row"
 msgstr "Première ligne"
@@ -4229,6 +4317,10 @@ msgstr "Format"
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Format cells if"
 msgstr "Mettre en forme si"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "format of a section"
+msgstr "format d'une section"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_format_source.rs
 msgid "Format source"
@@ -6671,6 +6763,10 @@ msgstr "format de page"
 msgid "Page number"
 msgstr "Numéro de page"
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Page numbers"
+msgstr "Numéros de page"
+
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "Page setup..."
 msgstr "Mise en page..."
@@ -7730,6 +7826,10 @@ msgctxt "emoji"
 msgid "saluting face"
 msgstr "visage qui fait le salut"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Same as the section before"
+msgstr "Comme la section précédente"
+
 #: crates/ambre-prose/src/chrome/panel_style_edit.rs
 msgid "Same style"
 msgstr "Même style"
@@ -7842,10 +7942,30 @@ msgstr "{covered} sur {listed} parcourus dans {open}"
 msgid "section"
 msgstr "section"
 
+#: crates/ambre-prose/src/ui/a11y.rs
+msgid "Section break"
+msgstr "Saut de section"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "section break"
+msgstr "saut de section"
+
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Section break selected"
+msgstr "Saut de section sélectionné"
+
 #: crates/ambre-prose/src/ui/signs/marks.rs
 msgctxt "sign"
 msgid "Section sign"
 msgstr "Signe paragraphe"
+
+#: crates/ambre-prose/src/ui/section.rs
+msgid "section {} of {}"
+msgstr "section {} sur {}"
+
+#: crates/ambre-prose/src/ui/section.rs
+msgid "Section {}: {}, {}"
+msgstr "Section {} : {}, {}"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "sections"
@@ -8952,6 +9072,10 @@ msgstr "visage aux yeux étoilés"
 msgid "Start a call"
 msgstr "Lancer un appel"
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Start at"
+msgstr "Commencer à"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Start presentation"
 msgstr "Lancer la présentation"
@@ -10010,8 +10134,8 @@ msgid "this session has no fresh sheet id; reopen the document to add a sheet"
 msgstr "cette session n'a plus d'identifiant de feuille libre ; rouvrez le document pour ajouter une feuille"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
-msgid "this sheet holds no more charts: delete one first"
-msgstr "cette feuille ne tient plus de graphique : supprimez-en un d’abord"
+msgid "this sheet holds no more charts and pictures: delete one first"
+msgstr "cette feuille ne tient plus de graphique ni d’image : supprimez-en d’abord"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this sheet keeps no more filter views: delete one first"
@@ -10673,6 +10797,10 @@ msgstr "tableau blanc"
 msgid "Whole cell"
 msgstr "Cellule entière"
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Whole document"
+msgstr "Tout le document"
+
 #: crates/ambre-trame/src/ui/data_tools.rs
 msgid "Whole number between"
 msgstr "Nombre entier compris entre"
@@ -11183,6 +11311,10 @@ msgstr "il y a {} min"
 #: crates/ambre-app/src/home/row.rs
 msgid "{} mo ago"
 msgstr "il y a {} mois"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "{} of section {}"
+msgstr "{} de la section {}"
 
 #: crates/ambre-prose/src/ui/status.rs
 msgid "{} of {}"
@@ -11850,8 +11982,8 @@ msgid "Insert a chart"
 msgstr "Insérer un graphique"
 
 #: crates/ambre-trame/src/ui/commands.rs
-msgid "Select the next chart"
-msgstr "Sélectionner le graphique suivant"
+msgid "Select the next chart or picture"
+msgstr "Sélectionner le graphique ou l’image qui suit"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Bring the chart to front"
@@ -13178,6 +13310,10 @@ msgctxt "sheet function"
 msgid "The future value of regular payments."
 msgstr "La valeur future de paiements réguliers."
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "The header and the footer of section {}"
+msgstr "L’en-tête et le pied de page de la section {}"
+
 msgctxt "sheet function"
 msgid "key, table, row, [near]"
 msgstr "clé, table, ligne, [proche]"
@@ -13846,6 +13982,114 @@ msgstr "Sélectionner jusqu’au bord du bloc, vers la gauche"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Select to the edge of the block, right"
 msgstr "Sélectionner jusqu’au bord du bloc, vers la droite"
+
+#: crates/ambre-toile/src/chrome/chart_panel.rs
+msgid "Add a column"
+msgstr "Ajouter une colonne"
+
+#: crates/ambre-toile/src/chrome/chart_panel.rs
+msgid "Add a row"
+msgstr "Ajouter une ligne"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Corner of the table"
+msgstr "Coin du tableau"
+
+#: crates/ambre-toile/src/ui/view/charts.rs
+msgid "Label {number}"
+msgstr "Étiquette {number}"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Name of column {number}"
+msgstr "Nom de la colonne {number}"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Name of row {number}"
+msgstr "Nom de la ligne {number}"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Row {row}, column {column}"
+msgstr "Ligne {row}, colonne {column}"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Remove this column"
+msgstr "Supprimer cette colonne"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Remove this row"
+msgstr "Supprimer cette ligne"
+
+#: crates/ambre-toile/src/ui/chart_panel.rs
+msgid "Series {number}"
+msgstr "Série {number}"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Show more lines"
+msgstr "Afficher plus de lignes"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "The table of a chart is full. The rest of the cells was left out."
+msgstr "Le tableau du graphique est plein. Le reste des cellules a été laissé de côté."
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Values of the chart"
+msgstr "Valeurs du graphique"
+
+#: crates/ambre-toile/src/ui/chart_panel.rs
+msgid "“{text}” is no number, so its point is missing."
+msgstr "« {text} » n’est pas un nombre, son point est donc absent."
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the file is not a picture this application reads, or it is too large"
+msgstr "le fichier n’est pas une image que cette application lit, ou il est trop grand"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the picture could not be stored"
+msgstr "l’image n’a pas pu être enregistrée"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the copied picture is too large to paste here: insert it from its file"
+msgstr "l’image copiée est trop grande pour être collée ici : insérez-la depuis son fichier"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the clipboard holds no picture to paste"
+msgstr "le presse-papiers ne contient aucune image à coller"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Bring the picture to front"
+msgstr "Mettre l’image au premier plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Send the picture to back"
+msgstr "Mettre l’image à l’arrière-plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Duplicate the picture"
+msgstr "Dupliquer l’image"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Delete the picture"
+msgstr "Supprimer l’image"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Picture without a description"
+msgstr "Image sans description"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no chart and no picture"
+msgstr "La feuille ne contient ni graphique ni image"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no picture"
+msgstr "La feuille ne contient aucune image"
+
+#: crates/ambre-trame/src/chrome/picture_panel.rs
+msgid "Drag it, or drag its corner: it keeps its shape. It follows the rows and columns under it. A screen reader reads the description."
+msgstr "Déplacez-la, ou tirez un de ses coins : elle garde ses proportions. Elle suit les lignes et les colonnes sous elle. Un lecteur d’écran lit la description."
+
+#: crates/ambre-app/src/shell/trame_file_drop.rs
+msgid "A sheet takes PNG or JPEG pictures. Use Import for a workbook."
+msgstr "Une feuille accepte les images PNG ou JPEG. Utilisez Importer pour un classeur."
 
 msgid "You have a new invitation in Murmure"
 msgstr "Vous avez une nouvelle invitation dans Murmure"

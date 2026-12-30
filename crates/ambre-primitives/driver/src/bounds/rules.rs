@@ -207,6 +207,7 @@ pub(super) const MESSAGES: &[&str] = &[
 /// (`UI-THREAD-020`).
 const PAGE_CRATES: &[&str] = &[
     "crates/ambre-app/src/",
+    "crates/ambre-chart-panel/src/",
     "crates/ambre-chrome/src/",
     "crates/ambre-canvas/src/",
 ];

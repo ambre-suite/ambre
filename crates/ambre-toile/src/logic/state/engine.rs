@@ -48,6 +48,9 @@ pub struct ToileState {
     /// authoritative: an export lists its pictures off it and reads no
     /// other element (`TOILE-IO-099`).
     pub(super) pictures: HashMap<Id<Element>, ambre_core::Validated<ambre_core::ContentHash>>,
+    /// The one drawing of each chart, shared by the frames that show it.
+    /// Derived on read, and marked stale by a write (`TOILE-UI-604`).
+    pub(super) charts: std::cell::RefCell<HashMap<Id<Element>, super::charts::DrawnChart>>,
     /// Materialized paint order, mirrored from the `layers` list.
     pub(super) layers: Vec<NodeId>,
     /// The groups and frames whose `children` list names each element, one
@@ -366,6 +369,7 @@ impl ToileState {
             rules: HashMap::default(),
             solved: HashMap::default(),
             pictures: HashMap::default(),
+            charts: std::cell::RefCell::default(),
             layers: Vec::new(),
             parents: HashMap::default(),
             members: HashMap::default(),
@@ -508,6 +512,10 @@ impl ToileState {
 
     pub(super) fn mint_connector_id(&mut self) -> Result<Id<Connector>, ToileError> {
         Ok(Id::<Connector>::mint_from(self.peer, self.next_counter()?))
+    }
+
+    pub(super) fn mint_chart_line(&mut self) -> Result<Id<ambre_core::id::ChartLine>, ToileError> {
+        Ok(Id::mint_from(self.peer, self.next_counter()?))
     }
 
     pub(super) fn mint_thread_id(&mut self) -> Result<Id<Thread>, ToileError> {

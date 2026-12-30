@@ -423,11 +423,10 @@ pub(in crate::shell) fn FollowBanner(
             .map(|name| ambre_murmure::ui::call_videos::first_name(&name).into_string())
             .unwrap_or_default()
     };
-    let colour = move || {
-        presenter
-            .get()
-            .map(|u| ambre_draw::peer_rgb(&u).to_string())
-    };
+    let colour = move || presenter.get().map(|u| ambre_draw::peer_rgb(&u));
+    let ground = move || colour().map(|c| c.to_string());
+    // The ink reads on the colour (`PROFILE-010`).
+    let ink = move || colour().map(|c| c.initials_ink().to_string());
     // The slot stays mounted: the banner needs a parent to mount into once a presenter is set.
     // The slot adds no box of its own.
     view! {
@@ -435,7 +434,7 @@ pub(in crate::shell) fn FollowBanner(
             {move || {
                 presenter.get().map(|_| view! {
                     <div node_ref=node class="murmure-follow" role="status">
-                        <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
+                        <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=ground style:color=ink>
                             {ambre_chrome::avatar_face(presenter, move || ambre_chrome::avatar_initials(&name()))}
                         </span>
                         <span class="murmure-follow-text">

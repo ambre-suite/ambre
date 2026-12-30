@@ -64,6 +64,7 @@ fn workbook(sheets: Vec<xl::Sheet>) -> xl::Workbook {
     xl::Workbook {
         sheets,
         styles: vec![xl::CellStyle::default()],
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 
@@ -257,7 +258,8 @@ fn an_unsupported_formula_reexports_byte_for_byte() {
 #[test]
 fn every_ignored_excel_feature_is_named_in_the_report() {
     for bytes in [
-        include_bytes!("../../../ambre-xlsx/tests/fixtures/calamine/picture.xlsx").as_slice(),
+        include_bytes!("../../../ambre-xlsx/tests/fixtures/calamine/table-multiple.xlsx")
+            .as_slice(),
         include_bytes!("../../../ambre-xlsx/tests/fixtures/calamine/pivots.xlsx").as_slice(),
         include_bytes!("../../../ambre-xlsx/tests/fixtures/calamine/date_1904.xlsx").as_slice(),
     ] {
@@ -991,7 +993,7 @@ pub(super) fn formula_leaves_as(state: &mut TrameState, at: &str, wanted: &str) 
 /// writes one column at two widths a few pixels apart.
 fn document(state: &TrameState) -> Vec<String> {
     let mut report = TrameReport::new(Direction::Export, FileFormat::Xlsx);
-    let (book, _) = state.excel_workbook(&mut report);
+    let (book, _, _) = state.excel_workbook(&mut report);
     let mut out = Vec::new();
     for sheet in &book.sheets {
         let mut merges = sheet.merges.clone();
@@ -1208,7 +1210,9 @@ fn the_file_menu_offers_the_opendocument_import_and_export() {
 /// The spreadsheet input fixtures of `ambre-xlsx`, each with its format.
 /// They are every file its tests read but the workbook under a password,
 /// which no import opens (`TRAME-IO-062`).
-const SHEET_FIXTURES: [(TrameExport, &str); 25] = [
+const SHEET_FIXTURES: [(TrameExport, &str); 27] = [
+    (TrameExport::Xlsx, "generated/pictures.xlsx"),
+    (TrameExport::Ods, "generated/pictures.ods"),
     (TrameExport::Xlsx, "calamine/absolute_shared_formula.xlsx"),
     (TrameExport::Xlsx, "calamine/any_sheets.xlsx"),
     (TrameExport::Xlsx, "calamine/borders.xlsx"),

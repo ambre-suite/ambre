@@ -89,10 +89,14 @@ pub(super) enum FileJob {
     /// under `filename` (`ARCH-124`).
     WritePdf {
         filename: ambre_client_core::ExportFilename,
+        report: Box<TrameReport>,
     },
+    /// The module reads the page a paste holds, whose picture stands at
+    /// `place`.
+    ReadPicture { place: super::floating::NewPlace },
     /// The PDF module fills the pixels of one chart (`CHART-048`).
     WritePicture {
-        to: crate::message::PictureTarget,
+        to: ambre_bus::PictureTarget,
         filename: ambre_client_core::ExportFilename,
     },
 }
@@ -103,7 +107,9 @@ pub(super) type FileJobs = ambre_convert::FileJobs<Request, FileJob>;
 impl ambre_convert::FileJob for FileJob {
     fn work(&self) -> FileWork {
         match self {
-            Self::ReadCsv { .. } | Self::ReadWorkbook(_) => FileWork::Read,
+            Self::ReadCsv { .. } | Self::ReadWorkbook(_) | Self::ReadPicture { .. } => {
+                FileWork::Read
+            }
             Self::WriteCsv { .. }
             | Self::WriteWorkbook { .. }
             | Self::WritePdf { .. }
@@ -192,7 +198,7 @@ impl TrameState {
 
     /// `outcome`, after the events of the import that landed whole before
     /// it, with the delta of both, then the undo state.
-    fn carry_settled(
+    pub(super) fn carry_settled(
         &mut self,
         mut settled: Vec<TrameEvent>,
         mut outcome: TrameOutcome,
@@ -250,13 +256,14 @@ impl TrameState {
                 let outcome = self.carry_settled(settled, outcome);
                 self.follow_import(outcome)
             }
+            FileJob::ReadPicture { place } => self.land_pasted_picture(answer, place),
             FileJob::WriteCsv { filename } => csv_written(answer, filename),
             FileJob::WriteWorkbook {
                 file,
                 filename,
                 report,
             } => super::xlsx::workbook_written(answer, file, filename, *report),
-            FileJob::WritePdf { filename } => super::print::pdf_written(answer, filename),
+            FileJob::WritePdf { filename, report } => pdf_written(answer, filename, *report),
             FileJob::WritePicture { to, filename } => {
                 super::floating::picture_written(answer, to, filename)
             }
@@ -265,7 +272,7 @@ impl TrameState {
 
     /// Work the pivot tables out over the sheet an import opened. The undo
     /// state stays the last event of an answer.
-    fn follow_import(&mut self, mut outcome: TrameOutcome) -> TrameOutcome {
+    pub(super) fn follow_import(&mut self, mut outcome: TrameOutcome) -> TrameOutcome {
         let undo = outcome
             .display
             .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
@@ -287,27 +294,6 @@ impl TrameState {
             FileJob::ReadWorkbook(file),
         );
         TrameOutcome::display_only(Vec::new())
-    }
-
-    /// Owe the converter thread the write of the workbook in `file`. The
-    /// walk of the workbook runs now; a form that does not encode fails at
-    /// once.
-    fn ask_workbook_write(&mut self, file: super::xlsx::SheetFile) -> TrameOutcome {
-        match self.workbook_write_request(file) {
-            Ok((conversion, filename, report)) => {
-                self.file_jobs.ask(
-                    ambre_bus::next_request(),
-                    conversion,
-                    FileJob::WriteWorkbook {
-                        file,
-                        filename,
-                        report: Box::new(report),
-                    },
-                );
-                TrameOutcome::display_only(Vec::new())
-            }
-            Err(outcome) => outcome,
-        }
     }
 
     /// Owe the converter thread the write of `sheet_id`, or of `range` on
@@ -758,27 +744,33 @@ fn detect_csv_delimiter(data: &ambre_core::Payload<ambre_client_core::FileBytes>
     best.0
 }
 
-#[cfg(test)]
-impl TrameState {
-    /// [`Self::handle_conversion`], then the file conversions it owes the
-    /// converter thread, run in place through `converter` as the thread runs
-    /// them.
-    pub(crate) fn convert_in_place(
-        &mut self,
-        cmd: TrameCommand,
-        converter: &ambre_convert::Converter,
-    ) -> TrameOutcome {
-        let mut outcome = self.handle_conversion(cmd);
-        for (ticket, conversion) in self.take_file_requests() {
-            if let Some(next) = self.handle_file_converted(ticket, converter.convert(&conversion)) {
-                outcome.display.extend(next.display);
-                if next.update.is_some() {
-                    outcome.update = next.update;
-                }
-            }
+/// The file the PDF module wrote for a sheet's export, handed over under
+/// `filename`, or why there is none (`PDF-003`, `ARCH-124`).
+fn pdf_written(
+    answer: Result<Converted, ConvertError>,
+    filename: ambre_client_core::ExportFilename,
+    report: TrameReport,
+) -> TrameOutcome {
+    let answer = match answer {
+        Ok(Converted::File(data)) => InteropAnswer::ExportReady {
+            file: ExportedFile {
+                filename,
+                media_type: ambre_core::MediaType::from("application/pdf"),
+                data,
+            },
+            // The page holds what the screen's walk draws, so the file loses a
+            // picture whose file did not come, and nothing else.
+            report,
+        },
+        Ok(_) => InteropAnswer::failed(
+            Direction::Export,
+            InteropError::Stopped(ambre_core::StopCause::ConverterAnswered),
+        ),
+        Err(error) => {
+            InteropAnswer::failed(Direction::Export, InteropError::Stopped(error.stop_cause()))
         }
-        outcome
-    }
+    };
+    TrameOutcome::display_only(vec![TrameEvent::Interop(answer)])
 }
 
 #[cfg(test)]

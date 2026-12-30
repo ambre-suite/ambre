@@ -7,7 +7,7 @@
 use ambre_core::id::{Floating, Id, Sheet};
 
 use super::clip::HeldChart;
-use super::record::FloatingRecord;
+use super::record::{Body, FloatingRecord};
 use crate::TrameEvent;
 use crate::logic::hash::HashMap;
 use crate::logic::{SheetRoot, TrameState};
@@ -147,9 +147,12 @@ impl TrameState {
             id,
             place,
             description: record.description.clone(),
-            body: match &record.chart {
-                Some(chart) => FloatingBody::Chart(Box::new(self.chart_view(chart, place.size))),
-                None => FloatingBody::Later,
+            body: match &record.body {
+                Body::Chart(chart) => {
+                    FloatingBody::Chart(Box::new(self.chart_view(chart, place.size)))
+                }
+                Body::Picture(picture) => FloatingBody::Picture(picture.address.clone()),
+                Body::Later => FloatingBody::Later,
             },
         }
     }

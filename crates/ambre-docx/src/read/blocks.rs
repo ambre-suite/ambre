@@ -12,11 +12,13 @@ use crate::model::{
 };
 use crate::opc::Package;
 use crate::read::package::PartContext;
+use crate::read::sections::SectionEnd;
 use crate::read::state::{Exactness, InlineState, ListLevel, Reader, StyleDef};
 use crate::read::values::{
     alignment, alternate, decimal_id, heading_from_outline, on_off, twips, unwrap_content,
 };
 use crate::report::Outcome;
+use crate::section::is_carrier;
 use crate::xml::{Element, Ns};
 
 impl Reader {
@@ -28,9 +30,46 @@ impl Reader {
         context: &PartContext,
         parent: &Element,
     ) -> Result<Vec<Block>, DocxError> {
+        // A cell, a note or a band holds no section.
+        let ends = self.ends.take();
         let mut out = Vec::new();
-        self.blocks_into(package, context, parent, &mut out)?;
-        Ok(out)
+        let read = self.blocks_into(package, context, parent, &mut out);
+        self.ends = ends;
+        read.map(|()| out)
+    }
+
+    /// The blocks of the body, and the section breaks met among them.
+    pub(super) fn body(
+        &mut self,
+        package: &mut Package<'_>,
+        context: &PartContext,
+        body: &Element,
+    ) -> Result<(Vec<Block>, Vec<SectionEnd>), DocxError> {
+        self.columns = crate::read::sections::columns(body);
+        self.column = self.columns.pop().flatten();
+        self.ends = Some(Vec::new());
+        let mut out = Vec::new();
+        self.blocks_into(package, context, body, &mut out)?;
+        Ok((out, self.ends.take().unwrap_or_default()))
+    }
+
+    /// Note the section `element` ends, once its paragraph stands in `out`.
+    /// A paragraph a writer added for the settings alone is no text.
+    fn end_section(&mut self, element: &Element, out: &mut Vec<Block>) {
+        let settings = element
+            .child(Ns::W, "pPr")
+            .and_then(|properties| properties.child(Ns::W, "sectPr"));
+        let (Some(settings), Some(ends)) = (settings, &mut self.ends) else {
+            return;
+        };
+        if matches!(out.last(), Some(Block::Paragraph(last)) if is_carrier(last)) {
+            out.pop();
+        }
+        ends.push(SectionEnd {
+            at: out.len(),
+            settings: settings.clone(),
+        });
+        self.column = self.columns.pop().flatten();
     }
 
     fn blocks_into(
@@ -56,6 +95,7 @@ impl Reader {
                 "p" => {
                     let paragraph = self.paragraph(package, context, element)?;
                     out.push(Block::Paragraph(paragraph));
+                    self.end_section(element, out);
                 }
                 "tbl" => {
                     let table = self.table(package, context, element)?;
@@ -186,10 +226,6 @@ impl Reader {
                 .chain(std::iter::once(own.as_slice())),
         );
         if let Some(properties) = properties {
-            if properties.child(Ns::W, "sectPr").is_some() {
-                self.report
-                    .record(WordConstruct::Section, Outcome::Approximated);
-            }
             if properties.child(Ns::W, "pPrChange").is_some() {
                 self.report
                     .record(WordConstruct::FormatChange, Outcome::Dropped);

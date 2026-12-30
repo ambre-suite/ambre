@@ -27,6 +27,12 @@ use super::commands::{
 use super::popovers::FilterPopoverState;
 use super::style::StyleState;
 
+/// The command a user must be able to run to drop a picture on the grid.
+#[must_use]
+pub const fn drop_command() -> StaticKey<Commands> {
+    crate::ui::commands::INSERT_PICTURE
+}
+
 /// The signals Trame's commands open its panels through. Each is `Copy`, so
 /// the handler is too.
 #[derive(Clone, Copy)]
@@ -149,8 +155,8 @@ impl CommandHandler for TrameHandler {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }
-            // The view holds the charts and the selected one.
-            id if crate::ui::chart_commands::CHART_COMMANDS.contains(&id) => {
+            // The view holds the charts, the pictures and the selected one.
+            id if crate::ui::chart_commands::runs_on_objects(id) => {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }
@@ -175,6 +181,13 @@ impl CommandHandler for TrameHandler {
             PASTE_FORMULAS => ShellAction::Paste(PasteForm::Cells(CellsPart::Formulas)),
             PASTE_FORMATS => ShellAction::Paste(PasteForm::Cells(CellsPart::Formats)),
             PASTE_TURNED => ShellAction::Paste(PasteForm::Cells(CellsPart::Turned)),
+            // The picture stands on the active cell, which the Logic thread
+            // knows.
+            crate::ui::commands::INSERT_PICTURE => ShellAction::PickFile(FilePick {
+                accept: FileAccept::Picture,
+                unreadable: ambre_commands::tr!("Could not read the picture"),
+                read: Box::new(|data| TrameCommand::InsertPictures(vec![data])),
+            }),
             // One picker takes every format, and the bytes name theirs
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {

@@ -65,6 +65,8 @@ macro_rules! describe {
 
 const CLIPBOARD: StaticKey<Categories> = StaticKey::<Categories>::new("clipboard");
 const HISTORY: StaticKey<Categories> = StaticKey::<Categories>::new("history");
+/// The charts of the board (`ambre-spec-charts.md`).
+const CHART: StaticKey<Categories> = StaticKey::<Categories>::new("chart");
 const OBJECT: StaticKey<Categories> = StaticKey::<Categories>::new("object");
 const REACTION: StaticKey<Categories> = StaticKey::<Categories>::new("reaction");
 const SELECTION: StaticKey<Categories> = StaticKey::<Categories>::new("selection");
@@ -202,6 +204,9 @@ describe! {
     EXPORT_PDF: menu_bar::EXPORT_PDF, words!("Export deck as PDF"), Some(StaticKey::<Icons>::new("file-pdf-box")), &[], FILE, AmbreMenu;
     EXPORT_PPTX: menu_bar::EXPORT_PPTX, words!("Export deck as PowerPoint"), Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
     EXPORT_SHOWCASE: menu_bar::EXPORT_SHOWCASE, words!("Export a showcase page (.html, not encrypted, readable by anyone)"), Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
+    // A reader takes a picture too: it writes nothing (`CHART-049`).
+    COPY_CHART_PICTURE: menu_bar::COPY_CHART_PICTURE, words!("Copy as a picture"), Some(StaticKey::<Icons>::new("image-outline")), &[], CHART, ContextPanel;
+    SAVE_CHART_PICTURE: menu_bar::SAVE_CHART_PICTURE, words!("Save as a picture..."), Some(StaticKey::<Icons>::new("image-down")), &[], CHART, ContextPanel;
     PRESENT_DECK: menu_bar::DECK, words!("Order the deck"), Some(StaticKey::<Icons>::new("view-carousel-outline")), &[], PRESENT, ContextPanel;
     TOOL_SELECT: palette::TOOL_SELECT, words!("Select"), Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
     TOOL_HAND: palette::TOOL_HAND, words!("Hand"), Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => words!("Drag to move the view of the board");
@@ -223,6 +228,7 @@ describe! {
     TOOL_TEXT: palette::TOOL_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
     TOOL_STICKY: palette::TOOL_STICKY, words!("Note"), Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => words!("A sticky note on the board");
     NEW_SLIDE: menu_bar::NEW_SLIDE, words!("New slide"), Some(StaticKey::<Icons>::new("slide-plus")), &[KeyBinding::primary(KeyChar::M)], INSERT, CreationBar => words!("Adds a slide after the current one");
+    INSERT_CHART: menu_bar::INSERT_CHART, words!("Insert a chart"), Some(StaticKey::<Icons>::new("chart-column")), &[], INSERT, CreationBar;
     INSERT_PICTURE: menu_bar::INSERT_PICTURE, words!("Insert a picture"), Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
     EMBED_WEB: menu_bar::EMBED_WEB, words!("Embed a web page..."), Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
     EMBED_DOC: menu_bar::EMBED_DOC, words!("Embed a document..."), Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
@@ -289,6 +295,8 @@ pub const READS: &[StaticKey<Commands>] = &[
     menu_bar::EXPORT_PDF,
     menu_bar::EXPORT_PPTX,
     menu_bar::EXPORT_SHOWCASE,
+    menu_bar::COPY_CHART_PICTURE,
+    menu_bar::SAVE_CHART_PICTURE,
     palette::TOOL_SELECT,
     palette::TOOL_HAND,
     palette::TOOL_LASER,

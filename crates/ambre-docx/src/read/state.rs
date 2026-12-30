@@ -165,6 +165,10 @@ pub(super) struct Reader {
     /// The width of the text of the page, which a floating picture placed by
     /// a distance is read against.
     pub(super) column: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    /// The same width for each section still to read, the next one last.
+    pub(super) columns: Vec<Option<ambre_core::PrintLength<ambre_core::Pt>>>,
+    /// The section breaks met so far, `None` out of the body.
+    pub(super) ends: Option<Vec<crate::read::sections::SectionEnd>>,
 }
 
 /// One level of a list definition, and whether the model carries its

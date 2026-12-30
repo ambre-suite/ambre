@@ -5,10 +5,12 @@ use ambre_core::id::{Element, Id};
 
 use crate::logic::body_merge::merge_body;
 use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
-use crate::logic::document::{body_marks, style_keys};
+use crate::logic::document::style_keys;
 use crate::message::{Body, TextEdit};
+use crate::ui::text_press::press_on;
+use crate::ui::walk::TextHost;
 
-use super::codec::{body_text_or_seed, kind_of};
+use super::codec::{body_in, body_text_or_seed, kind_of, write_looks};
 use super::names::ElementKey;
 use super::{ToileState, write_edits};
 
@@ -43,7 +45,7 @@ impl ToileState {
         let Some(body) = body_text_or_seed(&em) else {
             return ToileOutcome::display_only(Vec::new());
         };
-        let stored = body_marks::read(&body);
+        let stored = body_in(&em, &body);
         let (merged, edits) = merge_body(base, &stored, typed);
         if merged == stored {
             return ToileOutcome::display_only(Vec::new());
@@ -51,7 +53,7 @@ impl ToileState {
         let _ = write_edits(&body, &edits);
         // Even between two plain bodies: a mark outlives its last letter, and
         // a letter typed there takes it.
-        let _ = body_marks::write(&body, &merged);
+        let _ = write_looks(&em, &body, &merged);
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
     }
@@ -66,20 +68,7 @@ impl ToileState {
             }
         }
         let mut touched = false;
-        let mut texts = ids.to_vec();
-        for id in self.grouped_texts(ids) {
-            if !texts.contains(&id) {
-                texts.push(id);
-            }
-        }
-        let held = self.under_lock(&texts);
-        for (id, em) in texts
-            .iter()
-            .filter_map(|id| Some((id, self.element_map(id)?)))
-        {
-            if held.contains(id) || !kind_of(&em).carries_body() {
-                continue;
-            }
+        for em in self.free_texts(ids) {
             let held = self.style_read(&em);
             let mut style = held.clone();
             edit.on_element(&mut style);
@@ -89,11 +78,11 @@ impl ToileState {
             let Some(text) = body_text_or_seed(&em) else {
                 continue;
             };
-            let held = body_marks::read(&text);
+            let held = body_in(&em, &text);
             let mut body = held.clone();
             edit.on_body(&mut body);
             if body != held {
-                touched |= body_marks::write(&text, &body).is_ok();
+                touched |= write_looks(&em, &text, &body).is_ok();
             }
         }
         if !touched {
@@ -101,6 +90,42 @@ impl ToileState {
         }
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
+    }
+}
+
+impl ToileState {
+    /// The elements a change of the look of `ids` writes. No lock holds them,
+    /// and the texts of a group among `ids` count.
+    fn free_texts(&self, ids: &[Id<Element>]) -> Vec<ambre_crdt::Fields<ElementKey>> {
+        let mut texts = ids.to_vec();
+        for id in self.grouped_texts(ids) {
+            if !texts.contains(&id) {
+                texts.push(id);
+            }
+        }
+        let held = self.under_lock(&texts);
+        texts
+            .iter()
+            .filter(|id| !held.contains(id))
+            .filter_map(|id| self.element_map(id))
+            .filter(|em| kind_of(em).carries_body())
+            .collect()
+    }
+
+    /// A press on the switch of `change` over the texts of `ids`
+    /// (`TOILE-UI-608`). It reads the texts it can write, as they stand now,
+    /// and writes the change on or off for all of them.
+    pub(super) fn switch_text(&mut self, ids: &[Id<Element>], change: &TextEdit) -> ToileOutcome {
+        let texts: Vec<_> = self
+            .free_texts(ids)
+            .iter()
+            .filter_map(|em| {
+                let host = TextHost::of(kind_of(em))?;
+                let body = body_in(em, &body_text_or_seed(em)?);
+                Some((host, self.style_read(em), body))
+            })
+            .collect();
+        self.format_text(ids, &press_on(&texts, change))
     }
 }
 

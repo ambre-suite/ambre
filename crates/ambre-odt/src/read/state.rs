@@ -111,6 +111,8 @@ pub(super) struct StyleDef {
     pub(super) list_style: Option<String>,
     pub(super) break_before: Option<BreakKind>,
     pub(super) break_after: Option<BreakKind>,
+    /// The master page a paragraph or a table of the style starts.
+    pub(super) opening: crate::read::masters::Opening,
     pub(super) run: RunProps,
     pub(super) column_width: Option<PrintLength<Pt>>,
     /// The share of a column whose style gives no width: `style:rel-column-width`.
@@ -271,6 +273,9 @@ pub(super) struct Reader {
     /// The width of the text of the page, which a floating picture placed by
     /// a distance is read against.
     pub(super) column: Option<PrintLength<Pt>>,
+    /// The sections met in the body, `None` out of it: a cell, a note and a
+    /// band open none.
+    pub(super) body: Option<crate::read::masters::BodyWalk>,
     /// The line spacing of the paragraph default style, which every
     /// paragraph that sets none takes (`ambre-spec-prose-import-export.md section 3`).
     pub(super) default_line: Option<ambre_docx::model::LineSpacing>,

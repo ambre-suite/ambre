@@ -15,7 +15,8 @@ use ambre_core::{Mm, PrintLength, Pt};
 
 use crate::logic::outcome::tree_id;
 use crate::message::{
-    Page, PageMargin, ParagraphStyle, ProseCommand, SectionEdit, TabAlignment, TabLeader, TabStop,
+    Page, PageEdit, PageMargin, ParagraphStyle, ProseCommand, SectionEdit, TabAlignment, TabLeader,
+    TabStop,
 };
 use crate::ui::state::ProseUiState;
 
@@ -686,7 +687,7 @@ impl ProseUiState {
         if let Some(opened_by) = part.opened_by {
             return Some(ProseCommand::SetSection {
                 block_id: crate::logic::outcome::block_id(opened_by),
-                edit: SectionEdit::Margin { margin, to },
+                edit: SectionEdit::Page(PageEdit::Margin { margin, to }),
             });
         }
         *held = to;

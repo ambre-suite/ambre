@@ -240,8 +240,18 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
         },
     ];
     for target in [m::HfTarget::Regular, m::HfTarget::FirstPage] {
-        commands.push(ProseCommand::InsertHeaderField { field, target, pos });
-        commands.push(ProseCommand::InsertFooterField { field, target, pos });
+        commands.push(ProseCommand::InsertHeaderField {
+            part: None,
+            field,
+            target,
+            pos,
+        });
+        commands.push(ProseCommand::InsertFooterField {
+            part: None,
+            field,
+            target,
+            pos,
+        });
     }
     commands
 }

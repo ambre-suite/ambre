@@ -874,10 +874,10 @@ fn a_pdf_gives_each_page_the_sheet_of_its_part() {
         let block_id = append(&mut state, BlockInit::SectionBreak, "");
         state.handle_command(ProseCommand::SetSection {
             block_id,
-            edit: crate::message::SectionEdit::Sheet {
+            edit: crate::message::SectionEdit::Page(crate::message::PageEdit::Sheet {
                 width: ambre_core::PrintLength::<ambre_core::Mm>::new(width),
                 height: ambre_core::PrintLength::<ambre_core::Mm>::new(height),
-            },
+            }),
         });
         let _ = paragraphs(&mut state, 1);
     }

@@ -26,6 +26,7 @@ impl ProseState {
             grids,
             last,
             roots,
+            sections,
             blank,
             styles,
             ..
@@ -296,6 +297,22 @@ impl ProseState {
                     }
                     grids.insert(Pos::<Op>::from_usize(minted.len()), grid);
                 }
+                id
+            }
+            ImportOp::Section { section, .. } => {
+                let id =
+                    self.mint_placed(parent_id, after, crate::message::BlockType::SectionBreak)?;
+                let refused = document::WriteError::Refused(document::RefusalCause::AttrMapRefused);
+                let node = document::node_of(&document::blocks(&self.doc), &id)
+                    .ok_or_else(|| Self::err_write(refused))?;
+                // The settings of the file wait for its last block, and the
+                // break holds the page of the document until then.
+                let page = self.page_format();
+                let space = self.tight_space();
+                if let Err(e) = document::section::open_section(&self.doc, &node, page, space) {
+                    return Err(Self::err_write(e));
+                }
+                sections.push((id, section.as_ref().clone()));
                 id
             }
             ImportOp::Image {

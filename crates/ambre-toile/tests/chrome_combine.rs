@@ -57,6 +57,7 @@ fn refused(root: &web_sys::Element, id: StaticKey<Commands>) -> bool {
 /// Two shapes, which combine or not.
 fn two(combines: Combinable) -> StyleModel {
     StyleModel {
+        chart: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
         on: Styled::Elements(Vec::new()),
@@ -245,6 +246,7 @@ fn panel_of(
     };
     mounted(move || {
         let content = toile_panel(ToilePanelSignals {
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
             model,
             scope: RwSignal::default(),
             on_command: Callback::new(move |id| fired.set(Some(id))),

@@ -79,6 +79,7 @@ struct Ids {
     group: Id<Element>,
     arrow: Id<Connector>,
     thread: Id<Thread>,
+    chart: Id<Element>,
 }
 
 /// What a surface shows, by the name a failure prints.
@@ -148,6 +149,14 @@ fn board() -> (ToileState, Ids) {
     let group = add(ToileCommand::GroupElements {
         ids: vec![one, two],
     });
+    let chart = add(ToileCommand::CreateElement {
+        kind: ElementKind::Chart,
+        at: Point::new(-300.0, 150.0),
+        size: Size::new(240.0, 160.0),
+        content: InitContent::Chart(Box::new(votes())),
+        fill: None,
+        correlate: None,
+    });
     for cmd in [
         ToileCommand::EditLayout {
             frame: other_frame.clone(),
@@ -212,8 +221,24 @@ fn board() -> (ToileState, Ids) {
         group,
         arrow,
         thread,
+        chart,
     };
     (st, ids)
+}
+
+/// The values of a chart with one series.
+fn votes() -> crate::message::ChartContent {
+    use ambre_chart::FileCell;
+    let word = |word: &str| FileCell::Text(ambre_core::Validated::new(word.to_owned()));
+    let number = |value: f64| FileCell::Number(ambre_core::Bounded::new(value).expect("finite"));
+    crate::message::ChartContent {
+        cells: vec![
+            vec![FileCell::Empty, word("Votes")],
+            vec![word("Dark"), number(14.0)],
+            vec![word("Forms"), number(9.0)],
+        ],
+        ..Default::default()
+    }
 }
 
 fn insert(text: &str) -> TextDelta {
@@ -563,6 +588,10 @@ writes! { ids;
         ids: vec![ids.left.clone()],
         edit: crate::message::TextEdit::Weight(ambre_core::Weight::Bold),
     },
+    SwitchText => ToileCommand::SwitchText {
+        ids: vec![ids.left.clone()],
+        edit: crate::message::TextEdit::Slant(ambre_core::Slant::Italic),
+    },
     DeleteElements => ToileCommand::DeleteElements {
         ids: vec![ids.left.clone(), ids.frame.clone()],
     },
@@ -632,6 +661,12 @@ writes! { ids;
     EditLayout => ToileCommand::EditLayout {
         frame: ids.frame.clone(),
         edit: LayoutEdit::Direction(Some(Direction::Vertical)),
+    },
+    EditChart => ToileCommand::EditChart {
+        id: ids.chart.clone(),
+        write: crate::message::ChartWrite::Set(vec![ambre_chart::ChartSetting::Kind(
+            ambre_chart::ChartKind::Pie,
+        )]),
     },
     StepInLayout => ToileCommand::StepInLayout {
         id: ids.held.clone(),
@@ -767,6 +802,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::RotateElement { .. } => Write::RotateElement,
         C::RestyleElements { .. } => Write::RestyleElements,
         C::FormatText { .. } => Write::FormatText,
+        C::SwitchText { .. } => Write::SwitchText,
         C::DeleteElements { .. } => Write::DeleteElements,
         C::CutElements { .. } => Write::CutElements,
         C::SetText { .. } => Write::SetText,
@@ -789,6 +825,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
         C::EditLayout { .. } => Write::EditLayout,
+        C::EditChart { .. } => Write::EditChart,
         C::StepInLayout { .. } => Write::StepInLayout,
         C::ToggleReaction { .. } => Write::ToggleReaction,
         C::CreateComment { .. } => Write::CreateComment,

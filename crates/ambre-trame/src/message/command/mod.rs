@@ -9,8 +9,8 @@
 pub use ambre_convert::{CsvDelimiter, DelimiterByte};
 pub use interop::{
     ChartPicture, CsvImport, FreezeIntent, FrozenPane, MergeLines, PageMargins, PageOrientation,
-    PageSetup, PageSetupPatch, PaperSize, PdfExport, PictureTarget, PrintFit, PrintRange, TitleRow,
-    TrameExport, TrameImport, TrameInterop, WorkbookImport, export_stopped,
+    PageSetup, PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, TitleRow, TrameExport,
+    TrameImport, TrameInterop, WorkbookImport, export_stopped,
 };
 pub use names::{
     DefinedName, Formulas, GoTo, InvalidDefinedName, NameEntry, NamePlace, SheetName, SheetNameKey,

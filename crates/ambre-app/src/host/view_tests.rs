@@ -111,6 +111,7 @@ fn body_runs(
             viewport: &vp,
             palette: theme.palette(),
             images: &Default::default(),
+            charts: &ambre_toile::ui::walk::ChartLayouts::default(),
             anim: &Default::default(),
         },
         BoardWalk {
