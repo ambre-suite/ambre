@@ -478,13 +478,28 @@ fn sections() -> Vec<(String, bool)> {
         .collect()
 }
 
+/// The section that holds the keyboard focus.
+fn focused_section() -> Option<String> {
+    let active = document().active_element()?;
+    let section = active.closest("[data-section]").ok().flatten()?;
+    section.get_attribute("data-section")
+}
+
 /// Report the sections the last step of `way` opened when it brings none of
-/// them into view: the press then seems dead (`CHROME-745`).
+/// them into view: the press then seems dead (`CHROME-745`). A section that
+/// stood already answers the press once it shows with the focus.
 fn read_opened(report: &mut Report, visit: Visit, before: &[(String, bool)], way: &[Name]) {
     if !super::look::reads(visit.width) {
         return;
     }
     let mut opened = sections();
+    let focused = focused_section();
+    if opened
+        .iter()
+        .any(|(key, seen)| *seen && focused.as_ref() == Some(key))
+    {
+        return;
+    }
     opened.retain(|(key, _)| !before.iter().any(|(known, _)| known == key));
     let unseen = !opened.is_empty() && opened.iter().all(|(_, seen)| !seen);
     if let (true, Some((section, _)), Some(last)) = (unseen, opened.first(), way.last()) {
