@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8428 rows: 8036 shipped, of which 19 loose. 392 unbuilt.**
+**8432 rows: 8040 shipped, of which 19 loose. 392 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2936 | 1080 | 1331 | 1793 | 877 | 8017 |
+| `verified` | 2936 | 1084 | 1331 | 1793 | 877 | 8021 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 183 | 37 | 25 | 15 | 132 | 392 |
@@ -109,7 +109,7 @@
 | `ambre-spec-trame-named-ranges.md` | 29 | 29 | 29 |  |  |
 | `ambre-spec-trame-number-formats.md` | 42 | 41 | 41 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 26 | 26 | 26 |  |  |
-| `ambre-spec-trame-pivot-tables.md` | 34 | 34 | 34 |  |  |
+| `ambre-spec-trame-pivot-tables.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-trame-resize.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-trame-rows-and-columns.md` | 50 | 50 | 50 |  |  |
 | `ambre-spec-trame-selection.md` | 36 | 36 | 36 |  |  |
@@ -399,7 +399,7 @@
 | `ambre-spec-trame-named-ranges.md` | TRAME-062..069,155..156,373,398..403,406,412..414,424,430; TRAME-UI-311..315,319 |
 | `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379,395,425..427,436,445..455; TRAME-UI-330..331,385 |
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100,108,129..130,132,138,140; TRAME-UI-355 |
-| `ambre-spec-trame-pivot-tables.md` | PIVOT-001..034 |
+| `ambre-spec-trame-pivot-tables.md` | PIVOT-001..038 |
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197,229..232,263..265,272..275,300 |
 | `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308,374..378,381..382 |
 | `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335,339..340,351..356,362..365,371..372,404..405,407,409..410,415..420,428..429,438..439 |

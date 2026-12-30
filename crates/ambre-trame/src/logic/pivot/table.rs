@@ -187,13 +187,38 @@ impl PivotTable {
             return Len::ZERO;
         }
         let figures = self.columns.len().saturating_mul(self.split());
-        self.leads() + Len::of(figures)
+        // The titles of the columns stand side by side over the figures.
+        let titles = match self.named_once() {
+            Some(_) => self.settings.columns.as_slice().len(),
+            None => 0,
+        };
+        self.leads() + Len::of(figures.max(titles))
     }
 
-    /// The rows of titles: one for each field of the columns, then one for
-    /// the fields of the rows and the figures.
+    /// The figure the corner names, for a table of one figure under a field of
+    /// the columns. Its name over each column would say one thing many times.
+    fn named_once(&self) -> Option<Measure> {
+        match self.settings.measures.as_slice() {
+            [measure] if !self.settings.columns.is_empty() => Some(*measure),
+            _ => None,
+        }
+    }
+
+    /// The rows of titles: one for each field of the columns, and one more.
+    /// That one names several figures under the labels, and one figure over
+    /// them, so the first line of figures never moves.
     fn headers(&self) -> Len<TableRow> {
         Len::of(self.settings.columns.as_slice().len() + 1)
+    }
+
+    /// The lines over the inner labels of the columns that name no column: the
+    /// one of the corner, and the outer labels. Only for a table whose corner
+    /// names its one figure, as no other line then stands over the figures.
+    pub(in crate::logic) fn over_labels(&self) -> Len<TableRow> {
+        match self.named_once() {
+            Some(_) => Len::of(self.settings.columns.as_slice().len()),
+            None => Len::ZERO,
+        }
     }
 
     /// The columns of labels, one for each field of the rows.
@@ -248,25 +273,43 @@ impl PivotTable {
         Some((of, Pos::from_usize(at % self.split())))
     }
 
-    fn header(&self, row: Pos<TableRow>, column: Pos<TableCol>) -> PivotCell {
-        let title = |field: &Field| PivotCell::Title {
-            column: field.column,
-            part: field.part,
+    /// The titles of a table whose corner names its one figure. As in Excel,
+    /// the titles of the columns stand beside the corner, over the labels.
+    fn header_named_once(
+        &self,
+        measure: Measure,
+        row: Pos<TableRow>,
+        column: Pos<TableCol>,
+    ) -> PivotCell {
+        let Some(row) = row.checked_sub(Len::<TableRow>::ONE) else {
+            return match column.checked_sub(self.leads()) {
+                Some(over) => self.settings.columns.get(over.over_field()).map(title),
+                None => (column == Pos::ZERO).then_some(PivotCell::Figure(measure)),
+            }
+            .unwrap_or(PivotCell::Blank);
         };
+        let fields = &self.settings.columns;
+        if column < self.leads().as_end() {
+            let last = Some(row.over_field()) == fields.len().last();
+            let field = self.settings.rows.get(column.over_field());
+            return field.filter(|_| last).map_or(PivotCell::Blank, title);
+        }
+        match (fields.get(row.over_field()), self.figure_at(column)) {
+            (Some(field), Some((of, _))) => label_over(field, of, row),
+            _ => PivotCell::Blank,
+        }
+    }
+
+    fn header(&self, row: Pos<TableRow>, column: Pos<TableCol>) -> PivotCell {
+        if let Some(measure) = self.named_once() {
+            return self.header_named_once(measure, row, column);
+        }
         let across = self.settings.columns.get(row.over_field());
         match (across, self.figure_at(column)) {
             // The first cell of the row names the field of the columns.
             (Some(field), None) if column == Pos::ZERO => title(field),
             (Some(_), None) => PivotCell::Blank,
-            (Some(field), Some((of, Pos::ZERO))) => match of.labels.get(row.over_field()) {
-                Some(label) => PivotCell::Label {
-                    label: label.clone(),
-                    column: field.column,
-                    part: field.part,
-                },
-                None if row == Pos::ZERO => PivotCell::Total,
-                None => PivotCell::Blank,
-            },
+            (Some(field), Some((of, Pos::ZERO))) => label_over(field, of, row),
             (Some(_), Some(_)) => PivotCell::Blank,
             (None, None) => self
                 .settings
@@ -331,6 +374,28 @@ impl PivotTable {
         figure: Figure,
     ) -> Option<CellValue> {
         self.totals.get(&groups)?.get(at)?.figure(figure)
+    }
+}
+
+/// The title of the column `field` reads.
+const fn title(field: &Field) -> PivotCell {
+    PivotCell::Title {
+        column: field.column,
+        part: field.part,
+    }
+}
+
+/// What stands over `of` on the line `row` of the labels of `field`. The first
+/// line names a total.
+fn label_over(field: &Field, of: &Column, row: Pos<TableRow>) -> PivotCell {
+    match of.labels.get(row.over_field()) {
+        Some(label) => PivotCell::Label {
+            label: label.clone(),
+            column: field.column,
+            part: field.part,
+        },
+        None if row == Pos::ZERO => PivotCell::Total,
+        None => PivotCell::Blank,
     }
 }
 

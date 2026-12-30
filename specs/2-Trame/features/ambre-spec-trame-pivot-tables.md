@@ -37,6 +37,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PIVOT-029` | `INV` | The corner, the source and each setting of a table MUST follow their cells through an insert, a delete, a sort and a cut. | this spec section 3; `TRAME-391` | `ambre_trame::logic::pivot::live::tests::the_table_and_its_source_follow_the_lines`; `ambre_trame::logic::pivot::live::tests::a_source_cut_and_pasted_takes_the_settings_along`; `ambre_trame::logic::pivot::convergence_tests::two_peers_work_out_the_same_tables` | none | verified |
 | `PIVOT-030` | `OBS` | A title, a month and a total MUST show in the language of the reader, and a figure in the number format of its column unless its own cell has one. | this spec section 3 | `ambre_trame::logic::pivot::words::tests::a_table_reads_in_the_language_of_its_reader`; `ambre_trame::logic::pivot::words::tests::a_group_of_dates_shows_the_name_of_its_month_and_its_quarter`; `ambre_trame::logic::pivot::words::tests::a_figure_takes_the_format_of_its_column_unless_its_cell_has_one`; `ambre_trame::logic::pivot::words::tests::a_share_reads_as_a_part_of_the_whole` | none | verified |
 | `PIVOT-031` | `OBS` | The titles and the totals MUST stand out, and a title longer than its column MUST take more lines. | this spec section 4 | `ambre_trame::logic::pivot::words::tests::the_titles_and_the_totals_stand_out`; `ambre_trame::logic::pivot::words::tests::a_title_longer_than_its_column_takes_two_lines` | none | verified |
+| `PIVOT-035` | `OBS` | A table of one figure under a field of Columns MUST name the figure once, in its corner. A table of several figures MUST name each one over its columns. | this spec section 4, ruled by the owner on 2026-12-29 | `ambre_trame::logic::pivot::pass::tests::a_table_of_one_figure_names_it_once` -- one field across, two, and none | none | verified |
+| `PIVOT-036` | `INV` | A formula, a range and a chart that point into a table MUST read the same figures once it had two figures and has one again, its months grouped or not. | this spec section 4, ruled by the owner on 2026-12-29; `PIVOT-012` | `ambre_trame::logic::pivot::live::tests::what_points_into_a_table_holds_from_one_figure_to_two_and_back` -- a chart over the whole table names its series by month | none | verified |
 
 ### 1.2 Insert a pivot table
 
@@ -70,11 +72,13 @@ status values are normative in `ambre-spec-template.md`.
 | `PIVOT-032` | `IO` | A file MUST hold the titles of a table in the language of the workbook, whoever exports it. | this spec section 3; `LOCALE-020` | `ambre_trame::logic::pivot::files::tests::a_file_speaks_the_language_of_the_workbook` | none | verified |
 | `PIVOT-033` | `IO` | A pivot table of another program that uses what Ambre has too MUST live on, and follow its source. | this spec section 3 | `ambre_trame::logic::pivot::landing::tests::the_tables_of_an_excel_file_live_on` -- a file Excel wrote; `ambre_xlsx::pivot::tests::the_excel_form_reads_back_as_the_same_table`; `ambre_xlsx::pivots::the_tables_libreoffice_writes_read_as_the_ones_it_opened` | none | verified |
 | `PIVOT-034` | `IO` | An Excel or an OpenDocument file MUST hold a table that program works out itself when it lays the table out as Ambre does, and the figures alone otherwise, reported as approximated. | this spec section 3 | `ambre_xlsx::pivot::tests::an_excel_file_holds_a_table_excel_works_out_again`; `ambre_xlsx::pivot::tests::a_table_excel_would_lay_out_another_way_leaves_as_its_figures`; `ambre_xlsx::pivot::tests::a_filter_that_groups_nothing_needs_free_lines_over_the_table`; `ambre_xlsx::ods::pivot::tests::a_calc_file_holds_a_table_calc_works_out_again`; `ambre_xlsx::pivots::libreoffice_works_out_the_tables_ambre_writes`; `ambre_trame::logic::xlsx_tests::an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference` | none | verified |
+| `PIVOT-037` | `IO` | A crossed table of one figure MUST hold each title, label and figure in the cell another program puts it in. | this spec section 4; `PIVOT-033` | `ambre_trame::logic::pivot::landing::tests::a_crossed_table_stands_as_another_program_lays_it_out` -- a table LibreOffice worked out | none | verified |
+| `PIVOT-038` | `IO` | An Excel and an OpenDocument file MUST hold the name of one figure in the corner of its table, with the months of a date across. | this spec section 4, ruled by the owner on 2026-12-29 | `ambre_trame::logic::pivot::files::tests::a_file_names_one_figure_in_its_corner` | none | verified |
 
 * **Budget.** The pass runs in slices inside the budget of a command
   (`1-Foundations/ambre-spec-budgets.md section 3`).
 * **Boundary.** none of its own: the settings and the figures are document content (`ZK-001`).
-* **Verification.** 34 `verified`.
+* **Verification.** 38 `verified`.
 
 ---
 
@@ -177,6 +181,17 @@ file formats.
 | Totals | the subtotals and the totals, shown or not (`PIVOT-022`) |
 | Empty C4, on a stopped table | the cell in the way emptied as one undo step, and the table back (`PIVOT-013`) |
 | a key on a figure | a refusal that names the source (`PIVOT-025`) |
+
+**The titles of a table with a field under Columns.** Both forms take the same lines, so no line of
+figures moves when a second figure comes or goes.
+
+| Figures | The first line | The lines under it |
+|---|---|---|
+| one | the name of the figure in the corner, then the title of each field of Columns | the labels, with the titles of Rows beside the inner ones |
+| several | the labels, after the title of the field they come from | the names of the figures, with the titles of Rows beside them |
+
+**A chart over a table** takes a label as a name, even a month, which is a number. It skips the lines
+over the inner labels of a table of one figure.
 
 **The line of a group stands over its inner groups**, with its subtotal. The label of the inner group
 stands in the next column.

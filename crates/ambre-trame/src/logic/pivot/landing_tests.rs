@@ -3,13 +3,16 @@ use ambre_client_core::FileBytes;
 use ambre_core::Payload;
 
 use super::*;
-use crate::logic::pivot::live::tests::{by_region, orders, select, view};
+use crate::logic::pivot::live::tests::{by_region, column, orders, select, view, write};
 use crate::logic::pivot::record::PivotRecord;
 use crate::logic::pivot::settings::Settings;
 use crate::logic::test_support::{at, rect};
 use crate::logic::xlsx::XLSX_SLICE;
 use crate::logic::xlsx_tests::{export_as, import, import_ods};
-use crate::message::{CellFormat, PivotStanding, StylePatch, TrameExport};
+use crate::message::{
+    CellFormat, PivotField, PivotFigure, PivotPart, PivotPlace, PivotShare, PivotSource,
+    PivotStanding, PivotWrite, SourceGrows, StylePatch, TrameExport,
+};
 use crate::{TrameCommand, TrameEvent};
 
 type Import = fn(&mut TrameState, Payload<FileBytes>) -> TrameReport;
@@ -156,6 +159,85 @@ fn a_table_of_another_program_never_changes_a_figure_of_the_file() {
         panic!("a number stands there");
     };
     assert!((share * 143.0 - 7.0).abs() < 1e-9, "{share}");
+}
+
+/// `PIVOT-037`: LibreOffice worked out a crossed table of one figure in this
+/// file. The same settings give each label, title and figure the same cell.
+#[test]
+fn a_crossed_table_stands_as_another_program_lays_it_out() {
+    let file =
+        include_bytes!("../../../../ambre-xlsx/tests/fixtures/generated/pivots_resaved.xlsx");
+    let mut state = TrameState::new();
+    import(&mut state, Payload::new(file.to_vec()));
+    let named = |state: &TrameState, name: &str| {
+        let mut names = state.sheet_names().into_iter();
+        let sheet = names.find(|(_, held)| held.as_str() == name);
+        sheet.expect("the sheet").0
+    };
+    let data = named(&state, "Data");
+    let crossed = named(&state, "Crossed");
+    state.activate_sheet(&crossed);
+    let source = PivotSource {
+        sheet: data,
+        range: rect(0, 0, 6, 2),
+        grows: SourceGrows::No,
+    };
+    // The table of LibreOffice stands in B4:E9 as cells.
+    let place = PivotPlace::At(crossed, at(20, 1));
+    write(&mut state, PivotWrite::Make { source, place });
+    let id = view(&state).id;
+    let [region, product, amount] = [0, 1, 2].map(|nth| column(&state, nth));
+    for (column, area) in [
+        (region.clone(), PivotArea::Rows),
+        (product, PivotArea::Columns),
+    ] {
+        let id = id.clone();
+        write(&mut state, PivotWrite::AddField { id, column, area });
+    }
+    let field = PivotField {
+        column: region,
+        part: PivotPart::Whole,
+    };
+    let order = SortOrder::Descending;
+    let of = id.clone();
+    let turned = PivotWrite::OrderField {
+        id: of,
+        field,
+        order,
+    };
+    write(&mut state, turned);
+    let of = id.clone();
+    write(
+        &mut state,
+        PivotWrite::AddValue {
+            id: of,
+            column: amount,
+        },
+    );
+    let share = PivotWrite::SetValue {
+        value: view(&state).values[0].id.clone(),
+        id,
+        figure: PivotFigure::Sum,
+        share: PivotShare::OfTotal,
+    };
+    write(&mut state, share);
+    for cell in rect(0, 0, 5, 3).cells() {
+        let (row, col) = (cell.row.get(), cell.col.get() + 1);
+        let (theirs, ours) = (at(row + 3, col), at(row + 20, col));
+        let same = match (state.value_at(theirs), state.value_at(ours)) {
+            (Some(CellValue::Number(a)), Some(CellValue::Number(b))) => (a - b).abs() < 1e-9,
+            (Some(CellValue::Text(a)), Some(CellValue::Text(b))) => {
+                // Each program has its own words for the figure and the total.
+                a == b || b == "Total" || b == "Sum of Amount (share)"
+            }
+            (a, b) => is_blank(a) && is_blank(b),
+        };
+        assert!(same, "{theirs:?}");
+    }
+}
+
+fn is_blank(value: Option<CellValue>) -> bool {
+    value.is_none_or(|value| matches!(value, CellValue::Empty))
 }
 
 /// `PIVOT-033`: two of the five tables of an Excel file use what Trame has too. Both give

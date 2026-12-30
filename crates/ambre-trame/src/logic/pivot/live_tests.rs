@@ -5,6 +5,7 @@ use ambre_core::PeerId;
 use ambre_core::id::{Id, Pivot, PivotColumn, PivotValue};
 use ambre_core::index::Pos;
 
+use crate::logic::floating::tests::{add as add_chart, chart_values};
 use crate::logic::gestures;
 use crate::logic::test_support::{at, move_commands, rect, sheet};
 use crate::logic::{TrameOutcome, TrameState};
@@ -126,6 +127,33 @@ pub fn by_region(state: &mut TrameState, corner: CellPos) -> Id<Pivot> {
         },
     );
     id
+}
+
+/// The orders with a day each, in `A1:D5`, and at `F1` the sum of the amounts
+/// of each region for each month.
+pub fn by_month() -> TrameState {
+    let mut state = orders(1);
+    let days = [
+        "Day",
+        "2026-01-05",
+        "2026-01-20",
+        "2026-02-01",
+        "2026-02-02",
+    ];
+    for (row, day) in days.into_iter().enumerate() {
+        state.enter_text(Pos::from_usize(row), Pos::new(3), day);
+    }
+    let source = source(&state, rect(0, 0, 4, 3));
+    let place = PivotPlace::At(state.active_sheet.clone(), at(0, 5));
+    write(&mut state, PivotWrite::Make { source, place });
+    let id = view(&state).id;
+    let [region, amount, day] = [0, 2, 3].map(|nth| column(&state, nth));
+    for (column, area) in [(region, PivotArea::Rows), (day, PivotArea::Columns)] {
+        let id = id.clone();
+        write(&mut state, PivotWrite::AddField { id, column, area });
+    }
+    write(&mut state, PivotWrite::AddValue { id, column: amount });
+    state
 }
 
 /// What the cells of `rect` show, row by row.
@@ -395,6 +423,68 @@ fn a_column_of_dates_groups_by_month_and_a_column_of_texts_counts() {
     assert_eq!(view.rows[0].field.part, PivotPart::Month);
     assert_eq!(view.values[0].figure, PivotFigure::Count);
     assert_eq!(state.cell_text(at(1, 6)), "2");
+}
+
+/// `PIVOT-036`: what points into a table of one figure reads the same figures
+/// once it had two and has one again. With two, no line of figures moves.
+#[test]
+fn what_points_into_a_table_holds_from_one_figure_to_two_and_back() {
+    let mut state = by_month();
+    let months = [
+        ["Sum of Amount", "Day by month", "", ""],
+        ["Region", "January", "February", "Total"],
+        ["North", "10", "5", "15"],
+        ["South", "20", "1", "21"],
+        ["Total", "30", "6", "36"],
+    ];
+    let table = rect(0, 5, 4, 8);
+    let words = |state: &TrameState| -> Vec<Vec<String>> {
+        let forms = state.shown_forms();
+        let text = |at| state.displayed_text(at, &forms);
+        let row = |row| {
+            table
+                .cols()
+                .into_iter()
+                .map(|col| text(CellPos::new(row, col)))
+                .collect()
+        };
+        table.rows().into_iter().map(row).collect()
+    };
+    assert_eq!(words(&state), months);
+    for (row, formula) in ["=G3", "=SUM(G3:G4)", "=SUM(H3:H4)", "=G2"]
+        .into_iter()
+        .enumerate()
+    {
+        state.enter_text(Pos::from_usize(row), Pos::new(12), formula);
+    }
+    let read = |state: &TrameState| [0, 1, 2, 3].map(|row| state.cell_text(at(row, 12)));
+    // A formula reads a month as its number.
+    assert_eq!(read(&state), ["10", "30", "6", "1"]);
+    // The chart reads the whole table but its totals. A month is a name.
+    add_chart(&mut state, rect(0, 5, 3, 7));
+    let drawn = chart_values(&mut state);
+    let january = ("January".to_owned(), vec![10.0, 20.0]);
+    let february = ("February".to_owned(), vec![5.0, 1.0]);
+    assert_eq!(drawn, [january, february]);
+
+    let id = view(&state).id;
+    let amount = column(&state, 2);
+    let of = id.clone();
+    write(
+        &mut state,
+        PivotWrite::AddValue {
+            id: of,
+            column: amount,
+        },
+    );
+    // The first column of figures keeps its cells, and the second one is new.
+    assert_eq!(read(&state)[..2], ["10", "30"]);
+    assert_eq!(state.cell_text(at(2, 7)), "10");
+    let value = view(&state).values[1].id.clone();
+    write(&mut state, PivotWrite::RemoveValue { id, value });
+    assert_eq!(words(&state), months);
+    assert_eq!(read(&state), ["10", "30", "6", "1"]);
+    assert_eq!(chart_values(&mut state), drawn);
 }
 
 #[test]

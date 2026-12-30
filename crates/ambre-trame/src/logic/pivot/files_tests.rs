@@ -3,7 +3,7 @@ use ambre_core::{Bounded, Weight};
 use ambre_xlsx::model::{Content, Value, Workbook};
 
 use super::*;
-use crate::logic::pivot::live::tests::{by_region, orders, read_in_french, select};
+use crate::logic::pivot::live::tests::{by_month, by_region, orders, read_in_french, select};
 use crate::logic::test_support::{at, rect};
 use crate::logic::xlsx_tests::{content_at, export_as};
 use crate::message::{CellFormat, Decimals, StylePatch, TrameExport};
@@ -69,6 +69,29 @@ fn a_workbook_file_holds_the_figures_of_a_table() {
         };
         assert_eq!(style("E1").weight, Weight::Bold);
         assert_eq!(style("F2").format, style("C2").format);
+    }
+}
+
+/// `PIVOT-038`: both formats hold the name of one figure in the corner, over
+/// the labels, with the months of a date across.
+#[test]
+fn a_file_names_one_figure_in_its_corner() {
+    let mut state = by_month();
+    for format in [TrameExport::Xlsx, TrameExport::Ods] {
+        let (book, _) = export_as(&mut state, format);
+        assert_eq!(
+            held(&book, ["F1", "G1", "F2", "G2", "H2", "I2", "F3", "G3"]),
+            [
+                text("Sum of Amount"),
+                text("Day by month"),
+                text("Region"),
+                text("January"),
+                text("February"),
+                text("Total"),
+                text("North"),
+                Value::Number(10.0),
+            ]
+        );
     }
 }
 

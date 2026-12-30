@@ -107,6 +107,14 @@ fn values(chart: &ChartView) -> Vec<Vec<f64>> {
     chart.drawing.series.iter().map(of).collect()
 }
 
+/// The name and the values of each series the one chart of the sheet draws.
+#[cfg(not(target_arch = "wasm32"))]
+pub(in crate::logic) fn chart_values(state: &mut TrameState) -> Vec<(String, Vec<f64>)> {
+    let chart = chart(state);
+    let names = names(&chart).into_iter().map(str::to_owned);
+    names.zip(values(&chart)).collect()
+}
+
 fn range(chart: &ChartView) -> Option<CellRect> {
     chart.source.as_ref().map(|held| held.source.range)
 }

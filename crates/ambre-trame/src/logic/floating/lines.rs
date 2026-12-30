@@ -81,6 +81,19 @@ impl<'a> ReadSheet<'a> {
             .unwrap_or(CellValue::Empty)
     }
 
+    /// `range` with no line over the labels of the pivot table at its top. Such
+    /// a line names no series, and a label under it is no figure.
+    fn under_titles(&self, range: CellRect) -> CellRect {
+        let over = self.state.over_pivot_labels(self.engine, range.top_left);
+        let mut under = range;
+        under.top_left.row = range.top_left.row + over;
+        if under.top_left.row < range.bottom_right.row {
+            under
+        } else {
+            range
+        }
+    }
+
     pub(super) fn style(&self, at: CellPos) -> CellStyle {
         let held = if *self.id == self.state.active_sheet {
             self.state.styles.get(&at).cloned()
@@ -134,8 +147,9 @@ impl RangeLines {
     /// value. The blank end of a whole column draws nothing, and a write far
     /// below adds no place. `None` for a range that holds no value.
     pub(super) fn of(source: &ChartSource, sheet: &ReadSheet<'_>) -> Option<Self> {
-        let first = source.range.top_left;
-        let last = last_filled(source.range, sheet)?;
+        let range = sheet.under_titles(source.range);
+        let first = range.top_left;
+        let last = last_filled(range, sheet)?;
         let rect = CellRect::spanning(first, last);
         let sides = |rect: CellRect| {
             let (rows, cols) = (rect.row_count().get(), rect.col_count().get());
@@ -146,7 +160,7 @@ impl RangeLines {
         };
         let (across, along) = sides(rect);
         // The range says what its ends hold, whatever part of it is filled.
-        let (stored_across, stored_along) = sides(source.range);
+        let (stored_across, stored_along) = sides(range);
         let heads = ChartHeads {
             series: LineNames::from_bool(source.heads.series.as_bool() && stored_along > 1),
             places: LineNames::from_bool(source.heads.places.as_bool() && stored_across > 1),
@@ -273,8 +287,9 @@ fn last_filled(range: CellRect, sheet: &ReadSheet<'_>) -> Option<CellPos> {
 /// How a new chart of `range` reads it: the shorter side holds the series,
 /// and an end line of texts or of dates holds names.
 pub(super) fn source_of(range: CellRect, sheet: &ReadSheet<'_>) -> ChartSource {
-    let first = range.top_left;
-    let last = last_filled(range, sheet).unwrap_or(first);
+    let read = sheet.under_titles(range);
+    let first = read.top_left;
+    let last = last_filled(read, sheet).unwrap_or(first);
     let used = CellRect::spanning(first, last);
     let series_in = if used.col_count().get() > used.row_count().get() {
         SeriesIn::Rows
@@ -294,6 +309,7 @@ pub(super) fn source_of(range: CellRect, sheet: &ReadSheet<'_>) -> ChartSource {
             CellValue::Number(_) => {
                 held += 1;
                 corner_is_empty
+                    || sheet.state.is_pivot_label(sheet.engine, at)
                     || crate::logic::number_format::shown_as(&sheet.style(at).format)
                         == crate::logic::number_format::ShownAs::Date
             }

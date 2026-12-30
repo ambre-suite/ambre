@@ -7,14 +7,14 @@
 use ambre_bus::{Col, Row};
 use ambre_client_core::DocumentLocale;
 use ambre_commands::{Locale, TitleWords, fill, words};
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{BorderLine, BorderPen, Bounded, Weight};
 
 use super::label::Label;
 use super::settings::{Figure, Measure, Part, Share, SourceCol};
 use super::settle::{Indices, Standing, Worked};
 use super::spoken::Shown;
-use super::table::{Look, PivotCell};
+use super::table::{Look, PivotCell, TableCol, TableRow};
 use super::total::is_empty;
 use crate::logic::TrameState;
 use crate::logic::formula::ACTIVE_SHEET;
@@ -47,13 +47,7 @@ impl TrameState {
         held: &CellStyle,
         language: Locale,
     ) -> Option<Face> {
-        let mut tables = self.pivots.on(sheet);
-        let table = tables.find(|table| table.covers().is_some_and(|rect| rect.contains(at)))?;
-        let corner = table.asked().corner;
-        let (row, column) = (
-            Pos::new(at.row.len_from(corner.row).get()),
-            Pos::new(at.col.len_from(corner.col).get()),
-        );
+        let (table, row, column) = self.pivot_over(sheet, at)?;
         let shown = table.shown()?;
         let look = shown.table.look(row, column);
         let cell = shown.table.cell(row, column);
@@ -61,7 +55,10 @@ impl TrameState {
         if style.format == CellFormat::General {
             self.dress(table, &cell, &mut style);
         }
-        if matches!(cell, PivotCell::Figure(_)) && style.h_align == CellHAlign::Auto {
+        // A name over its figures stands on their side, and one in the corner
+        // over the labels.
+        let over_figures = matches!(cell, PivotCell::Figure(_)) && column > Pos::ZERO;
+        if over_figures && style.h_align == CellHAlign::Auto {
             style.h_align = CellHAlign::Right;
         }
         // A title is longer than the figures under it, so it takes two lines
@@ -104,6 +101,47 @@ impl TrameState {
                 wraps.then_some((at, face))
             })
             .collect()
+    }
+
+    /// The table of `sheet` that covers `at`, and the place of `at` in it.
+    fn pivot_over(
+        &self,
+        sheet: Pos<EngineSheet>,
+        at: CellPos,
+    ) -> Option<(&Worked, Pos<TableRow>, Pos<TableCol>)> {
+        let mut tables = self.pivots.on(sheet);
+        let table = tables.find(|table| table.covers().is_some_and(|rect| rect.contains(at)))?;
+        let corner = table.asked().corner;
+        Some((
+            table,
+            Pos::new(at.row.len_from(corner.row).get()),
+            Pos::new(at.col.len_from(corner.col).get()),
+        ))
+    }
+
+    /// Whether `at` shows a label of a pivot table: a name, even where it is a
+    /// number.
+    pub(in crate::logic) fn is_pivot_label(&self, sheet: Pos<EngineSheet>, at: CellPos) -> bool {
+        self.pivot_over(sheet, at)
+            .and_then(|(table, row, column)| Some((table.shown()?, row, column)))
+            .is_some_and(|(shown, row, column)| {
+                matches!(shown.table.cell(row, column), PivotCell::Label { .. })
+            })
+    }
+
+    /// The lines from `at` down that stand over the labels of a pivot table,
+    /// and name no column of it.
+    pub(in crate::logic) fn over_pivot_labels(
+        &self,
+        sheet: Pos<EngineSheet>,
+        at: CellPos,
+    ) -> Len<Row> {
+        self.pivot_over(sheet, at)
+            .and_then(|(table, row, _)| {
+                let over = table.shown()?.table.over_labels();
+                Some(over.get().saturating_sub(row.get()))
+            })
+            .map_or(Len::ZERO, Len::new)
     }
 
     /// Give `style` the number format `cell` takes from its source.

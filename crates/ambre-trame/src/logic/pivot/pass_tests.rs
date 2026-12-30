@@ -173,6 +173,48 @@ fn columns_group_and_a_missing_pair_is_blank() {
     assert_eq!(table.look(Pos::new(3), Pos::new(7)), Look::Strong);
 }
 
+/// `PIVOT-035`: one figure under a field of the columns has its name in the
+/// corner, and several have theirs over each column. The first line of figures
+/// stays where it is.
+#[test]
+fn a_table_of_one_figure_names_it_once() {
+    let across = |columns: &[Field], measures: &[Measure]| {
+        let asked = settings(&[field(0)], columns, measures);
+        shown(&table(&source(&["a x k 1", "b x k 2"]), asked))
+    };
+    let (sum, count) = (measure(3, Figure::Sum), measure(3, Figure::Count));
+    let one = across(&[field(1)], &[sum]);
+    assert_eq!(
+        one,
+        ["Sum [3]|[1]|", "[0]|x|Total", "a|1|1", "b|2|2", "Total|3|3"]
+    );
+    let two = across(&[field(1)], &[sum, count]);
+    assert_eq!(two[2], "a|1|1|1|1");
+    let nested = across(&[field(1), field(2)], &[sum]);
+    assert_eq!(
+        nested,
+        [
+            "Sum [3]|[1]|[2]",
+            "|x|Total",
+            "[0]|k|",
+            "a|1|1",
+            "b|2|2",
+            "Total|3|3"
+        ]
+    );
+    // No column of figures stands under the title of the second field.
+    let narrow = Settings {
+        totals: Shown::Hidden,
+        ..settings(&[field(0)], &[field(1), field(2)], &[sum])
+    };
+    assert_eq!(
+        shown(&table(&source(&["a x k 1"]), narrow)),
+        ["Sum [3]|[1]|[2]", "|x|", "[0]|k|", "a|1|"]
+    );
+    // With no field across, the name stands once already.
+    assert_eq!(across(&[], &[sum])[0], "[0]|Sum [3]");
+}
+
 /// `PIVOT-009`, `PIVOT-010`: with no totals a share still reads the whole.
 #[test]
 fn hidden_totals_leave_the_groups_alone() {
