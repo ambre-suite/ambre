@@ -10,9 +10,6 @@
 use ambre_core::id::{Call, Channel, Id};
 use ambre_core::{StaticKey, StorageKeys};
 
-/// The page of Murmure, which names no space and no channel (`ZK-074`).
-const PAGE: &str = "/murmure";
-
 /// sessionStorage keys of the channel to show and of the call to join there.
 const CHANNEL_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.ring.channel");
 const CALL_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.ring.call");
@@ -29,13 +26,7 @@ pub(crate) struct Arrival {
 /// Opens Murmure in a new tab that does `arrival`. The browser opens a tab on a press alone.
 pub(super) fn open_murmure(arrival: Arrival) {
     keep(arrival);
-    let opened = web_sys::window().and_then(|window| {
-        window
-            .open_with_url_and_target(PAGE, "_blank")
-            .ok()
-            .flatten()
-    });
-    if opened.is_none() {
+    if crate::host::open_murmure_tab().is_none() {
         tracing::warn!("Ring: the browser opened no tab for the call");
     }
     let _ = take();
