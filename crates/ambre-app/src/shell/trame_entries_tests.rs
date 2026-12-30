@@ -1255,8 +1255,9 @@ async fn the_bar_of_a_view_fits_a_phone() {
     assert!(page.all(".ambre-trame-view-bar").is_empty());
 }
 
-/// `TRAME-UI-419`, `TRAME-UI-415`: from the menu of a cell, the section shows
-/// the rows that go. Each box shows its result, and the button removes them.
+/// `TRAME-UI-419`, `TRAME-UI-415`, `TRAME-461`: from the menu of a cell, the
+/// section shows the rows that go. Each box shows its result, and the button
+/// removes them. A row that repeats the title is not one of them.
 #[wasm_bindgen_test]
 async fn the_duplicate_rows_go_from_their_button() {
     const SECTION: &str = "[data-section=\"trame.duplicates\"]";
@@ -1271,6 +1272,8 @@ async fn the_duplicate_rows_go_from_their_button() {
         (3, 1, "b"),
         (4, 0, "noe"),
         (4, 1, "c"),
+        (5, 0, "Name"),
+        (5, 1, "d"),
     ];
     let mut page = Page::with(&rows).await;
     page.choose_at(cell(1, 0), "Remove duplicate rows...").await;
@@ -1287,18 +1290,20 @@ async fn the_duplicate_rows_go_from_their_button() {
     assert_eq!(page.texts(&button), ["Remove 2 rows"]);
     assert_eq!(page.text(2, 0), "LEA", "nothing is written yet");
     page.press_on(&button).await;
-    let names: Vec<String> = (0..4).map(|row| page.text(row, 0)).collect();
-    assert_eq!(names, ["Name", "Lea", "Noe", ""]);
-    assert_eq!(page.texts(&status), ["2 rows removed, 2 left."]);
+    // The title is no row to compare: the last row reads as it does, and stays.
+    let names: Vec<String> = (0..5).map(|row| page.text(row, 0)).collect();
+    assert_eq!(names, ["Name", "Lea", "Noe", "Name", ""]);
+    assert_eq!(page.texts(&status), ["2 rows removed, 3 left."]);
     assert!(page.el(&button).has_attribute("disabled"));
 }
 
-/// `TRAME-UI-419`, `TRAME-UI-418`: from the palette, the section splits the
-/// texts, and its button names the filled cell in the way.
+/// `TRAME-UI-419`, `TRAME-UI-418`, `TRAME-465`: from the palette, the section
+/// splits the texts on the separator they hold most often. Its button names the
+/// filled cell in the way.
 #[wasm_bindgen_test]
 async fn a_text_splits_from_its_button() {
     const SECTION: &str = "[data-section=\"trame.split\"]";
-    let rows = [(0, 0, "Lea, Paris"), (1, 0, "Noe, Lyon"), (1, 1, "held")];
+    let rows = [(0, 0, "Lea,Paris;75"), (1, 0, "Noe,Lyon"), (1, 1, "held")];
     let mut page = Page::with(&rows).await;
     page.select_range((0, 0), (1, 0)).await;
     page.choose_in_palette("Split the text into columns...")
@@ -1313,7 +1318,7 @@ async fn a_text_splits_from_its_button() {
     assert_eq!(
         (first, second),
         (
-            vec!["Lea".to_owned(), "Paris".to_owned()],
+            vec!["Lea".to_owned(), "Paris;75".to_owned()],
             vec!["Noe".to_owned(), "Lyon".to_owned()],
         )
     );

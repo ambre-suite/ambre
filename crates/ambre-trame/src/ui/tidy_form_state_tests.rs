@@ -54,7 +54,7 @@ const BOTH: [Compared; 2] = [Compared::Yes, Compared::Yes];
 fn the_button_names_the_rows_that_go() {
     let view = duplicates(&[2, 3], BOTH);
     let mut state = told(&view);
-    assert_eq!(state.status(), Status::Goes(2));
+    assert_eq!(state.status(), Status::Goes(Len::new(2)));
     assert_eq!(state.cells(), "A1:B4");
     let words = press_words(TidyTool::Duplicates, &state.status());
     assert_eq!(words, "Remove 2 rows");

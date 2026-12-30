@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-415` | `POST` | Each choice of a section MUST show its own result over the same cells. | this spec section 4 | `ambre_trame::ui::tidy_form_state::tests::a_choice_asks_again_over_the_same_cells`; `ambre_app::shell::trame_entries::the_duplicate_rows_go_from_their_button` | none | verified |
 | `TRAME-472` | `FRAME` | A tool that opens, or that takes a choice, MUST NOT write a cell. | this spec section 3 | `ambre_trame::logic::tests::group30::capitals_make_no_difference_and_a_space_does`; `::each_part_takes_its_own_column` -- each answer carries no delta | none | verified |
 | `TRAME-458` | `POST` | Two rows MUST count as duplicates when each compared column holds the same value, whatever its capitals. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::tests::group30::capitals_make_no_difference_and_a_space_does`; `::a_row_is_compared_on_what_its_cells_hold` -- a space, or a text beside a number, keeps two rows apart | none | verified |
-| `TRAME-465` | `POST` | The separator offered first MUST be the one the texts hold most often. | this spec section 3 | `ambre_trame::logic::tests::group30::the_most_frequent_separator_comes_first` | none | verified |
+| `TRAME-465` | `POST` | The separator offered first MUST be the one the texts hold most often. | this spec section 3 | `ambre_trame::logic::tests::group30::the_most_frequent_separator_comes_first`; `ambre_app::shell::trame_entries::a_text_splits_from_its_button` | none | verified |
 
 ### 1.3 Remove the duplicate rows
 
@@ -44,7 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-457` | `FRAME` | The press MUST NOT move a cell beside or under the range. | this spec section 5 | `ambre_trame::logic::tests::group30::the_rows_go_inside_the_range_in_one_undo` | none | verified |
 | `TRAME-459` | `FRAME` | A row with no value in any compared column MUST stay. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::tests::group30::a_blank_row_and_the_title_stay` | none | verified |
 | `TRAME-460` | `FRAME` | A row a filter hides MUST stay, and MUST NOT count as a duplicate. | this spec section 5 | `ambre_trame::logic::tests::group30::a_hidden_row_is_not_compared` | none | verified |
-| `TRAME-461` | `FRAME` | A first row said to be a title MUST stay. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::tests::group30::a_blank_row_and_the_title_stay` | none | verified |
+| `TRAME-461` | `FRAME` | A first row said to be a title MUST stay. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::tests::group30::a_blank_row_and_the_title_stay`; `ambre_app::shell::trame_entries::the_duplicate_rows_go_from_their_button` | none | verified |
 
 ### 1.4 Split the texts
 

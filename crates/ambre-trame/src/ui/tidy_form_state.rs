@@ -9,6 +9,7 @@
 // ============================================================================
 
 use ambre_core::index::Len;
+use ambre_core::{Cells, Count};
 
 use super::data_forms::a1;
 use crate::message::{
@@ -49,11 +50,11 @@ pub enum Status {
     /// The cells are being read.
     Waits,
     /// So many rows go.
-    Goes(u32),
+    Goes(Len<crate::Row>),
     NoneRepeats,
     NoColumn,
     /// The sheet shows the split, over so many filled cells.
-    Splits(u64),
+    Splits(Count<Cells>),
     NothingToCut,
     Done(Tidied),
 }
@@ -191,7 +192,7 @@ impl State {
             None => Status::Waits,
             Some(TidyView::Duplicates(view)) => {
                 if !view.gone.is_empty() {
-                    Status::Goes(Len::<crate::Row>::of(view.gone.len()).get())
+                    Status::Goes(Len::of(view.gone.len()))
                 } else if view.columns.iter().all(|c| c.compared == Compared::No) {
                     Status::NoColumn
                 } else {
@@ -199,7 +200,7 @@ impl State {
                 }
             }
             Some(TidyView::Split(view)) if view.parts.is_empty() => idle(Status::NothingToCut),
-            Some(TidyView::Split(view)) => Status::Splits(view.in_the_way().get()),
+            Some(TidyView::Split(view)) => Status::Splits(view.in_the_way()),
         }
     }
 }
@@ -221,17 +222,17 @@ pub fn status_words(status: &Status) -> String {
         Status::Goes(rows) => ambre_commands::trn!(
             "{count} row will go. The first of each group stays.",
             "{count} rows will go. The first of each group stays.",
-            *rows
+            rows.get()
         ),
         Status::NoneRepeats => ambre_commands::tr!("No row repeats.").to_owned(),
         Status::NoColumn => ambre_commands::tr!("Pick one column at least.").to_owned(),
-        Status::Splits(0) => {
+        Status::Splits(cells) if *cells == Count::ZERO => {
             ambre_commands::tr!("The sheet shows the result. Nothing is written yet.").to_owned()
         }
         Status::Splits(cells) => ambre_commands::trn!(
             "The sheet shows the result. {count} filled cell stands in the way, in orange.",
             "The sheet shows the result. {count} filled cells stand in the way, in orange.",
-            *cells
+            cells.get()
         ),
         Status::NothingToCut => ambre_commands::tr!("No text holds this separator.").to_owned(),
         Status::Done(Tidied::Duplicates { gone, left }) => ambre_commands::trn!(
@@ -251,11 +252,11 @@ pub fn status_words(status: &Status) -> String {
 pub fn press_words(tool: TidyTool, status: &Status) -> String {
     match (tool, status) {
         (TidyTool::Duplicates, Status::Goes(rows)) => {
-            ambre_commands::trn!("Remove {count} row", "Remove {count} rows", *rows)
+            ambre_commands::trn!("Remove {count} row", "Remove {count} rows", rows.get())
         }
         (TidyTool::Duplicates, _) => ambre_commands::tr!("Remove the rows").to_owned(),
-        (TidyTool::Split, Status::Splits(cells)) if *cells > 0 => {
-            ambre_commands::trn!("Replace {count} cell", "Replace {count} cells", *cells)
+        (TidyTool::Split, Status::Splits(cells)) if *cells > Count::ZERO => {
+            ambre_commands::trn!("Replace {count} cell", "Replace {count} cells", cells.get())
         }
         (TidyTool::Split, _) => ambre_commands::tr!("Split").to_owned(),
     }

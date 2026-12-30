@@ -266,7 +266,6 @@ ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::lo
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::localize(canonical) | param | &str	free-text	the text a cell shows before its marks; a word passes through unchanged
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::long_date() | ret | String	free-text	a date in words, as a reader reads it
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::numeric_date() | ret | String	free-text	a date in digits, as a reader reads it
-ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::typed_date(typed) | param | &str	free-text	what a reader typed in a cell
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.exponent | field | &'a str	local	the exponent of one number text as written, checked by its caller
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.fraction | field | Option<&'a str>	local	the fraction of one number text as written, checked by its caller
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | Parts.sign | field | &'a str	local	the sign of one number text as written
@@ -291,6 +290,7 @@ ambre-client-core | src/locale/forms.rs | crate::locale::forms | DocumentLocale:
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | EURO | const | &str	free-text	the euro sign a reader reads beside an amount when the locale names no region
 ambre-client-core | src/locale/forms.rs | crate::locale::forms | US_MEASURE_REGIONS | const | [&str;3]	foreign-api	the region subtags CLDR's measurementData names US, compared with the region of a BCP 47 tag
+ambre-client-core | src/locale/forms.rs | crate::locale::forms | NumberForms::date_mark() | ret | char	free-text	the mark CLDR writes between the parts of a numeric date
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
@@ -1046,7 +1046,6 @@ ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit() | re
 ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::Error | assoc | String	generic	an error that echoes the refused colour text
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::try_from(text) | param | String	newtype-inner	the colour text of the source that the fallible constructor of TokenColour parses into its channels
-ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);17]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
 ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);43]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
 ambre-canvas | src/tokens.rs | crate::tokens | Effects::vars() | ret | [(&'static str,&dyn fmt::Display);5]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed effect, written into the generated stylesheet
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.css | field | String	free-text	a whole generated file: the stylesheet or the Rust module
@@ -1061,6 +1060,7 @@ ambre-canvas | src/tokens.rs | crate::tokens | on_view() | ret | Result<Px<View>
 ambre-canvas | src/tokens.rs | crate::tokens | outputs() | ret | [(TokenFile,&String);2]	free-text	each generated file, paired with the whole text it must hold
 ambre-canvas | src/tokens.rs | crate::tokens | rust_module() | ret | Result<String,String>	generic	a whole generated file, the Rust module, or an error that echoes the refused scale length
 ambre-canvas | src/tokens.rs | crate::tokens | stylesheet() | ret | String	free-text	a whole generated file: the stylesheet
+ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);18]	generic	the field name and the colour of each token, one per field, read by the check of the palette
 ambre-canvas | src/view.rs | crate::view | InputEvent::CompositionEnd.text | field | String	free-text	text, label or message
 ambre-canvas | src/view.rs | crate::view | InputEvent::CompositionUpdate.text | field | String	free-text	text, label or message
 ambre-canvas | src/view.rs | crate::view | InputEvent::Text.text | field | String	free-text	text, label or message
@@ -3123,6 +3123,7 @@ ambre-crdt | src/history/rich.rs | crate::history::rich | marks_of(attributes) |
 ambre-crdt | src/history/shot.rs | crate::history::shot | Parent::Map.1 | field | &'a str	foreign-api	the map key LoroMap::insert and insert_container take
 ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::cell_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/cell_writes.rs | crate::logic::cell_writes | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
+ambre-trame | src/logic/cell_writes.rs | crate::logic::cell_writes | TrameState::write_text(text) | param | String	free-text	what a cell takes, as the reader typed it
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells() | ret | (Vec<(CellPos,&'a String,&'a LoroValue)>,LineRead)	foreign-api	the stored keys and values of a Loro map, each placed on its grid cell
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells(entries) | param | impl IntoIterator<Item=(&'a String,&'a LoroValue)>	foreign-api	the entries of a Loro map value, as the map hands them out
 ambre-trame | src/logic/fill.rs | crate::logic::fill | Series::Linear.step | field | f64	math	a term inside a formula: the step of a fill series, 1 for a lone number, else the difference of two finite sources, infinite past the largest number
@@ -6167,6 +6168,9 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(packed) | param | &str	foreign-api	a packed CLDR table of keys of one width
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(width) | param | usize	local	the byte width of each key of a packed CLDR table
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | SIGNS_FIRST | const | [&str;4]	generic	the currency signs of more than one character, tried before the single ones
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | take_currency() | ret | Option<(Validated<CurrencyCode>,&'t str)>	free-text	the currency a typed amount names, and what is left of the text
+ambre-client-core | src/locale/currency.rs | crate::locale::currency | take_currency(text) | param | &'t str	free-text	what a reader typed in a cell
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | const | u8	generic	the count of shadow layers, private to its module: the bound of the one range that draws them, and the divisor of their steps
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
@@ -6692,7 +6696,10 @@ ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::fill_cell_edit(text) | param | &str	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::refuse_stale_edit(text) | param | &str	free-text	free text: user content, label, message or display string
-ambre-trame | src/logic/locale.rs | crate::logic::locale | iso_day(text) | param | &str	free-text	a date a person typed
+ambre-trame | src/logic/locale.rs | crate::logic::locale | TrameState::read_text(text) | param | String	free-text	what a reader typed in a cell
+ambre-trame | src/logic/locale.rs | crate::logic::locale | TrameState::typed_again() | ret | Option<String>	free-text	what a cell stores, as the reader types it again
+ambre-trame | src/logic/locale.rs | crate::logic::locale | TrameState::typed_again(source) | param | &str	free-text	the text a cell stores
+ambre-trame | src/logic/locale.rs | crate::logic::locale | Typed::plain(text) | param | String	free-text	what a reader typed in a cell
 ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::form_date(text) | param | &str	free-text	a field of the validation form a person typed
 ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::form_number(text) | param | &str	free-text	a field of the validation form a person typed
 ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::source_range(text) | param | &str	free-text	a reference a person typed, read by the formula parser
@@ -7912,6 +7919,7 @@ ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | Shown::wor
 ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | TrameState::pivot_waits() | ret | bool	generic	predicate
 ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | month_name() | ret | String	free-text	a text of the panel or of the table, as the reader sees it
 ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | month_name(month) | param | f64	math	the month as a formula reads it
+ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words | TrameState::is_pivot_label() | ret | bool	generic	predicate result
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::face_text() | ret | String	free-text	a text of the sheet, as the reader sees it
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::face_text(text) | param | String	free-text	a text of the sheet, as the reader sees it
 ambre-trame | src/logic/window.rs | crate::logic::window | TrameState::bar_text() | ret | String	free-text	a text of the sheet, as the reader sees it
@@ -8125,6 +8133,45 @@ ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::out
 ambre-toile | src/ui/view/bridge.rs | crate::ui::view::bridge | ToileView::dresses() | ret | bool	generic	predicate result: whether the open editor holds the letters of an element
 ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | document_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a document
 ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | key_of() | ret | String	foreign-api	the key Loro files the entry under, the frozen prefix then the document
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | CENTS | const | usize	generic	the places an amount with a fraction shows, compared with the length of a text
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | EXACT_DIGITS | const | usize	generic	the digits an f64 holds exactly, compared with the length of a text
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | Entry::Amount.value | field | String	free-text	the canonical number text a cell stores
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | Entry::Number.0 | field | String	free-text	the canonical number text a cell stores
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | Entry::Percent.value | field | String	free-text	the canonical number text a cell stores
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | Entry::Time.0 | field | String	free-text	the canonical number text a cell stores
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | MONTH_LETTERS | const | usize	generic	the fewest letters that name a month, compared with the length of a word
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::date_in_digits(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::date_in_words(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::is_date_filler() | ret | bool	generic	predicate result
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::is_date_filler(word) | param | &str	free-text	one word of what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::read_entry(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::signed(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::typed_date(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::typed_percent() | ret | Option<String>	free-text	a percentage as a reader types it again
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::typed_percent(canonical) | param | &str	free-text	the canonical number text a cell stores
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::unsigned() | ret | Option<String>	free-text	the canonical number text of an amount without its sign
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | NumberForms::unsigned(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | SECONDS_OF_A_DAY | const | f64	math	the divisor that makes a time of day the fraction a cell stores
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | all_digits() | ret | bool	generic	predicate result
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | all_digits(text) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | drops_digits() | ret | bool	generic	predicate result
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | drops_digits(number) | param | &str	free-text	a canonical number text
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | is_date_separator() | ret | bool	generic	predicate result
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | is_date_separator(c) | param | char	free-text	one character of what a reader typed
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | is_space() | ret | bool	generic	predicate result
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | is_space(c) | param | char	free-text	one character of what a reader typed
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | month_named(word) | param | &str	free-text	one word of what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | moved_two() | ret | Option<String>	free-text	a canonical number text, its decimal mark two places on
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | moved_two(number) | param | &str	free-text	a canonical number text
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | places_of() | ret | usize	generic	the length of the fraction of a number text, made a Len by its callers
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | places_of(number) | param | &str	free-text	a canonical number text
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | short_number() | ret | Option<u8>	generic	one or two digits as a number, which Bounded checks at once
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | short_number(text) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | take_sign() | ret | (&'static str,&str)	free-text	the sign of a typed number as written, and what is left of the text
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | take_sign(text) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | time_of_day() | ret | Option<String>	free-text	the canonical number text a cell stores for a time
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | time_of_day(typed) | param | &str	free-text	what a reader typed in a cell
+ambre-client-core | src/locale/entry.rs | crate::locale::entry | year_of(text) | param | &str	free-text	what a reader typed in a cell
 ambre-logic | src/account_inviters.rs | crate::account_inviters | LogicState::land_inviters() | ret | bool	generic	predicate: whether a pin was written
 ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::drop_inviters() | ret | bool	generic	predicate: whether a pin was there to take out
 ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::keep_inviters() | ret | bool	generic	predicate: whether a pin was written
@@ -8138,6 +8185,7 @@ ambre-trame | src/logic/content_end.rs | crate::logic::content_end | TrameState:
 ambre-app | src/shell/trame_file_drop.rs | crate::shell::trame_file_drop | is_picture() | ret | bool	generic	predicate result
 ambre-trame | src/chrome/picture_panel.rs | crate::chrome::picture_panel | picture_selected() | ret | Memo<bool>	generic	predicate result: whether the selected object is a picture
 ambre-trame | src/chrome/picture_panel.rs | crate::chrome::picture_panel | side(name) | param | &'static str	free-text	the label of a field, which a person reads and no code matches back
+ambre-trame | src/chrome/tidy_panel.rs | crate::chrome::tidy_panel | names() | ret | Vec<String>	free-text	the title of each column, or its letter, which a person reads
 ambre-trame | src/logic/floating/commands.rs | crate::logic::floating::commands | TrameState::stack_end_of() | ret | f64	foreign-api	a rank between two objects, as the double Loro stores
 ambre-trame | src/logic/floating/files.rs | crate::logic::floating::files | ImportedObject.description | field | String	free-text	the words of the user that describe an object, as the file holds them
 ambre-trame | src/logic/floating/media.rs | crate::logic::floating::media | TrameState::ask_pasted_picture(html) | param | String	foreign-api	the page the browser hands a paste, which the converter thread reads
@@ -8163,6 +8211,23 @@ ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::media_type(
 ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::of(bytes) | param | &[u8]	foreign-api	the first bytes of a file, whose signature names its format
 ambre-xlsx | src/picture.rs | crate::picture::parts | WrittenMedia::of(folder) | param | &str	foreign-api	the folder of the picture parts inside the package
 ambre-trame | src/logic/floating/media.rs | crate::logic::floating::media | Storing::awaits() | ret | bool	generic	predicate result
+ambre-trame | src/logic/tidy/split.rs | crate::logic::tidy::split | TrameState::texts_of() | ret | Vec<(CellPos,String)>	free-text	the text of each cell of a range, as a reader reads it
+ambre-trame | src/logic/tidy/split.rs | crate::logic::tidy::split | cuts() | ret | Vec<&str>	free-text	the parts of the text of one cell
+ambre-trame | src/logic/tidy/split.rs | crate::logic::tidy::split | cuts(text) | param | &str	free-text	the text of one cell
+ambre-trame | src/logic/tidy/split.rs | crate::logic::tidy::split | typed_part() | ret | String	free-text	one part of the text of a cell, as a reader would type it
+ambre-trame | src/logic/tidy/split.rs | crate::logic::tidy::split | typed_part(part) | param | &str	free-text	one part of the text of a cell
+ambre-trame | src/message/tidy.rs | crate::message::tidy | ComparedColumn.title | field | String	free-text	the title of a column, which a person reads
+ambre-trame | src/message/tidy.rs | crate::message::tidy | Separator::as_char() | ret | char	generic	the character a split cuts a text at
+ambre-trame | src/message/tidy.rs | crate::message::tidy | SplitPart.text | field | String	free-text	one part of the text of a cell, as the sheet shows it
+ambre-trame | src/render/headers.rs | crate::render::headers | StripMarks<'_,L>::marks() | ret | bool	generic	predicate result
+ambre-trame | src/render/headers.rs | crate::render::headers | marked_stretches() | ret | Vec<(f64,f64)>	math	the two edges of each marked stretch of a strip, in pixels of the canvas
+ambre-trame | src/render/headers.rs | crate::render::headers | marked_stretches(lines) | param | impl Iterator<Item=(Pos<L>,f64,f64)>	math	each line on screen with its two edges, in pixels of the canvas
+ambre-trame | src/ui/colleagues.rs | crate::ui::colleagues | Colleagues::names_ended() | ret | bool	generic	predicate result
+ambre-trame | src/ui/tidy_form_state.rs | crate::ui::tidy_form_state | State::cells() | ret | String	free-text	the range of the section in A1 notation, which a person reads
+ambre-trame | src/ui/tidy_form_state.rs | crate::ui::tidy_form_state | press_words() | ret | String	free-text	the words of the button, which a person reads
+ambre-trame | src/ui/tidy_form_state.rs | crate::ui::tidy_form_state | status_words() | ret | String	free-text	the words of the status line, which a person reads
+ambre-trame | src/ui/tidy_preview.rs | crate::ui::tidy_preview | Look::Part.0 | field | &'a str	free-text	one part of the text of a cell, as the sheet draws it
+ambre-trame | src/ui/tidy_preview.rs | crate::ui::tidy_preview | Preview.parts | field | HashMap<CellPos,(String,PartOver)>	free-text	the text each cell would take, as the sheet draws it
 ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | QUARTER | const | i64	math	a quarter turn in the sixty thousandths of a degree DrawingML counts in
 ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | HALF | const | i64	math	half a turn in the unit of DrawingML, a pattern of the match
 ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | THREE | const | i64	math	three quarters of a turn in the unit of DrawingML, a pattern of the match

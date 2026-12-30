@@ -297,7 +297,7 @@ const TYPOGRAPHIC_APOSTROPHE: char = '\u{2019}';
 /// The forms one locale writes numbers and dates in: a record of the CLDR
 /// table, or the neutral forms.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct NumberForms(pub(super) Option<&'static LocaleData>);
+pub struct NumberForms(Option<&'static LocaleData>);
 
 /// The digits of one number, split at the decimal mark: the shape both
 /// [`NumberForms::localize`] and [`NumberForms::canonical`] work on.
@@ -334,6 +334,11 @@ impl NumberForms {
     pub fn date_order(&self) -> DateOrder {
         self.0
             .map_or(DateOrder::YearMonthDay, |data| data.short.order)
+    }
+
+    /// The parts of a date in words, none for the neutral forms.
+    pub(super) fn long_parts(&self) -> &'static [LongPart] {
+        self.0.map_or(&[], |data| data.long)
     }
 
     /// The month and day names, `None` for the neutral forms.

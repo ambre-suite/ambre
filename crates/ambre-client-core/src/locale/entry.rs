@@ -218,8 +218,7 @@ impl NumberForms {
 
     /// Whether `word` only joins the parts of a date in these forms.
     fn is_date_filler(&self, word: &str) -> bool {
-        let long = self.0.map_or(&[][..], |data| data.long);
-        long.iter().any(|part| {
+        self.long_parts().iter().any(|part| {
             matches!(part, LongPart::Text(text)
                 if text.chars().all(char::is_alphabetic) && text.eq_ignore_ascii_case(word))
         })

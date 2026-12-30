@@ -185,10 +185,10 @@ file formats.
 **The titles of a table with a field under Columns.** Both forms take the same lines, so no line of
 figures moves when a second figure comes or goes.
 
-| Figures | The first line | The lines under it |
+| State | The first line | The lines under it |
 |---|---|---|
-| one | the name of the figure in the corner, then the title of each field of Columns | the labels, with the titles of Rows beside the inner ones |
-| several | the labels, after the title of the field they come from | the names of the figures, with the titles of Rows beside them |
+| one figure | the name of the figure in the corner, then the title of each field of Columns | the labels, with the titles of Rows beside the inner ones (`PIVOT-035`) |
+| several figures | the labels, after the title of the field they come from | the names of the figures, with the titles of Rows beside them (`PIVOT-035`) |
 
 **A chart over a table** takes a label as a name, even a month, which is a number. It skips the lines
 over the inner labels of a table of one figure.

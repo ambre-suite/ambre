@@ -4306,8 +4306,8 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
             .query_selector_all(".ambre-ctx-bare button")
             .unwrap()
             .length(),
-        5,
-        "the chart, the picture, then the conditional formatting, the protection and the names"
+        7,
+        "the chart, the picture, the duplicates and the split, then the conditional formatting, the protection and the names"
     );
     // The first entry charts the selection, and opens no section.
     button(&container, ".ambre-ctx-bare button").click();
