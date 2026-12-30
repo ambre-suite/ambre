@@ -51,6 +51,12 @@
     --murmure-entry-avatar: 18px;
 }
 
+/* A second line in small letters takes a step of the scale, never the size
+   the browser works out from the text around it. */
+small {
+    font-size: var(--font-small);
+}
+
 /* A control of the browser takes the font around it, never the one of the
    system (`CHROME-741`). The rule names the elements alone, so a class still
    sets its own size and weight. */
