@@ -9,6 +9,7 @@ use ambre_core::{DeltaBytes, Payload};
 use loro::json::{JsonOpContent, JsonSchema, MapOp};
 use loro::{ContainerType, LoroValue};
 use serde::Deserialize;
+use std::borrow::Cow;
 
 /// The space of Loro's JSON update form, the number a segment delta
 /// carries in its `schema_version` field. A space of its own, apart from the
@@ -66,8 +67,11 @@ pub(crate) fn forged(
     doc.set_peer_id(from.peer_id()).expect("a PeerID");
     write(&doc);
     doc.commit();
-    encode(&doc.export_json_updates_without_peer_compression(&held, &doc.oplog_vv()))
-        .expect("encode")
+    encode(
+        &doc.export_json_updates_without_peer_compression(&held, &doc.oplog_vv())
+            .expect("export"),
+    )
+    .expect("encode")
 }
 
 /// Why the check refused a delta. Every refusal leaves the document as it
@@ -157,12 +161,13 @@ impl Refusal {
 /// The bytes of a JSON update, as a segment delta travels.
 ///
 /// The peers stay uncompressed: the check then reads each PeerID where it
-/// stands.
+/// stands. A registry entry travels as a list of bytes. Loro writes bytes as
+/// a tagged string from 1.19 on, and a client on an older Loro refuses it.
 ///
 /// # Errors
 /// [`MurmureError::Crdt`] when the update does not serialise.
 pub(crate) fn encode(update: &JsonSchema) -> Result<Payload<DeltaBytes>, MurmureError> {
-    serde_json::to_vec(update)
+    serde_json::to_vec(&*listed_entries(update))
         .map(Payload::<DeltaBytes>::new)
         .map_err(|e| MurmureError::Crdt(e.to_string()))
 }
@@ -199,15 +204,49 @@ pub(crate) fn read(payload: &Payload<DeltaBytes>) -> Result<JsonSchema, Refusal>
     Ok(update)
 }
 
+/// `update` with each registry entry spelled as a list of bytes, the form
+/// [`restore_entries`] reads back. Only the first delta of a session holds an
+/// entry, so the others are lent as they are.
+fn listed_entries(update: &JsonSchema) -> Cow<'_, JsonSchema> {
+    let holds_entry = update.changes.iter().flat_map(|c| &c.ops).any(|op| {
+        is_root(&op.container, FoundationRoot::Peers, ContainerType::Map)
+            && matches!(
+                &op.content,
+                JsonOpContent::Map(MapOp::Insert {
+                    value: LoroValue::Binary(_),
+                    ..
+                })
+            )
+    });
+    if !holds_entry {
+        return Cow::Borrowed(update);
+    }
+    let mut update = update.clone();
+    for value in registry_values(&mut update) {
+        if let LoroValue::Binary(bytes) = value {
+            let list: Vec<LoroValue> = bytes.iter().map(|b| i64::from(*b).into()).collect();
+            *value = LoroValue::List(list.into());
+        }
+    }
+    Cow::Owned(update)
+}
+
+/// Each value `update` writes in the peer registry.
+fn registry_values(update: &mut JsonSchema) -> impl Iterator<Item = &mut LoroValue> {
+    update
+        .changes
+        .iter_mut()
+        .flat_map(|c| c.ops.iter_mut())
+        .filter(|op| is_root(&op.container, FoundationRoot::Peers, ContainerType::Map))
+        .filter_map(|op| match &mut op.content {
+            JsonOpContent::Map(MapOp::Insert { value, .. }) => Some(value),
+            _ => None,
+        })
+}
+
 /// Turn each registry entry back into the bytes it was written as.
 fn restore_entries(update: &mut JsonSchema) {
-    for op in update.changes.iter_mut().flat_map(|c| c.ops.iter_mut()) {
-        if !is_root(&op.container, FoundationRoot::Peers, ContainerType::Map) {
-            continue;
-        }
-        let JsonOpContent::Map(MapOp::Insert { value, .. }) = &mut op.content else {
-            continue;
-        };
+    for value in registry_values(update) {
         let LoroValue::List(items) = value else {
             continue;
         };
@@ -244,7 +283,9 @@ pub(crate) fn waiting_on_a_lost_one() -> (Payload<DeltaBytes>, crate::Signer) {
     let lost = doc.oplog_vv();
     meta.insert("note", 2).expect("a write");
     doc.commit();
-    let update = doc.export_json_updates_without_peer_compression(&lost, &doc.oplog_vv());
+    let update = doc
+        .export_json_updates_without_peer_compression(&lost, &doc.oplog_vv())
+        .expect("export");
     let signer = crate::Signer {
         nonce: TEST_NONCE,
         peer,

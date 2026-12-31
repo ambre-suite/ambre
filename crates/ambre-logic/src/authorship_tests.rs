@@ -1535,8 +1535,8 @@ fn a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it() {
 }
 
 /// Three deltas a peer wrote under the PeerID 7 by hand: each names a root map `""`,
-/// `"a/b"` or `"a\0b"`, then a text `body`. Loro 1.13 writes such a root, and Loro 1.16
-/// panics while it imports one (`loro-common` `lib.rs:1001`).
+/// `"a/b"` or `"a\0b"`, then a text `body`. Loro 1.13 writes such a root, Loro 1.16
+/// panics while it imports one, and Loro 1.21 refuses to read the delta.
 const HOSTILE_ROOTS: [&str; 3] = [
     "6c6f726f000000000000000000000000264a07d3000449000200020110010700000000000000010100000000000501000001000b020401000002040102000408016b0004626f6479001001040303000202040003030b05020401000403010178",
     "6c6f726f0000000000000000000000000c25db8f00044c000200020110010700000000000000010100000000000501000001000b02040100000204010200040b016b03612f6204626f6479001001040303000202040003030b05020401000403010178",
@@ -1544,7 +1544,8 @@ const HOSTILE_ROOTS: [&str; 3] = [
 ];
 
 /// `AUTHOR-046`: a signed delta names an empty root, or one that holds `/` or `\0`. It
-/// reaches Logic and ends nothing: the workbook still takes an edit and sends it.
+/// reaches Logic, which refuses it and ends nothing: the workbook still takes an edit and
+/// sends it.
 #[test]
 fn a_delta_naming_a_root_loro_refuses_ends_no_thread() {
     let mut rig = rig();
@@ -1555,8 +1556,8 @@ fn a_delta_naming_a_root_loro_refuses_ends_no_thread() {
             .map(|at| u8::from_str_radix(hex.get(at..at + 2).unwrap_or("00"), 16).unwrap_or(0))
             .collect();
         assert!(
-            LoroDoc::decode_import_blob_meta(&bytes, false).is_ok(),
-            "the fixture is no update"
+            LoroDoc::decode_import_blob_meta(&bytes, false).is_err(),
+            "Loro reads the root again: the delta reaches the import"
         );
         rig.state.handle_logic_event(LogicEvent::RemoteUpdate {
             document_id: rig.document_id,
@@ -1564,8 +1565,8 @@ fn a_delta_naming_a_root_loro_refuses_ends_no_thread() {
         });
     }
     assert!(
-        held(&rig).get(&hostile.get()).is_some(),
-        "no hostile delta reached the import"
+        held(&rig).get(&hostile.get()).is_none(),
+        "a hostile delta reached the document"
     );
     assert_eq!(authors(&edit(&mut rig, "after")), vec![rig.peer]);
 }

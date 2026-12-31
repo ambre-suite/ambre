@@ -129,7 +129,8 @@ fn written_since(member: &Member, before: &VersionVector) -> Payload<DeltaBytes>
     let doc = member.doc();
     doc.commit();
     crate::logic::delta::encode(
-        &doc.export_json_updates_without_peer_compression(before, &doc.oplog_vv()),
+        &doc.export_json_updates_without_peer_compression(before, &doc.oplog_vv())
+            .expect("export"),
     )
     .expect("encode")
 }

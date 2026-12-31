@@ -403,3 +403,24 @@ proptest! {
         prop_assert_eq!(marked(&text), by_identity(&undone, &before, &after, step.key));
     }
 }
+
+/// Characters put back beside a marked one take no mark of it, even when a
+/// part of them carried that mark. Loro lends them the mark of the character
+/// before them, and the undo takes it off the part that had none.
+#[test]
+fn characters_put_back_keep_their_own_marks_beside_a_marked_one() {
+    let doc = doc();
+    let history = UndoHistory::watch(&doc, &[], None);
+    let text = doc.get_text("t");
+    text.insert(0, "abcdef").expect("a seed");
+    format(&text, 1..2, "w", Some(1));
+    format(&text, 3..4, "w", Some(1));
+    doc.commit();
+    history.seal();
+    let before = marks(&text);
+    text.delete(2, 2).expect("a deletion");
+    doc.commit();
+    replay(&doc, &history, HistoryStep::Undo);
+    assert_eq!(text.to_string(), "abcdef");
+    assert_eq!(marks(&text), before);
+}

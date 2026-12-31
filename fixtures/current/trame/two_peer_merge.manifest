@@ -5,7 +5,7 @@
   "doc_type": "Trame",
   "ambre_version": 1,
   "schema_version": 21,
-  "digest": "cd48d560657900fe6df61cf089abab6440924694aabff41d08c5d7f23620a797",
+  "digest": "c94fc779cef39c76b268f807b052b21237a0e7e61893301279b719cc0f4d5d0d",
   "shape": {
     "peers": 2,
     "body": {

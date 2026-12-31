@@ -10,7 +10,7 @@ use crate::message::MurmureEvent;
 use crate::{ChannelState, ChannelType};
 use ambre_core::id::{Document, Id, Message, Segment};
 use ambre_core::{DeltaBytes, LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes};
-use loro::LoroDoc;
+use loro::{LoroDoc, LoroError};
 
 impl ChannelState {
     /// Import a remote delta into the one document it names (`MURMURE-024`).
@@ -81,7 +81,15 @@ impl ChannelState {
         let doc = self
             .doc(document_id)
             .ok_or(MurmureError::NotHeld(document_id))?;
-        let status = sequence::import(doc, payload)?;
+        // Loro refuses a shallow snapshot whose trimmed deltas this copy lacks.
+        let replaced = match (sequence::import(doc, payload), payload) {
+            (Ok(_), _) => None,
+            (
+                Err(LoroError::ImportUpdatesThatDependsOnOutdatedVersion),
+                LoroPayloadRef::Snapshot(snapshot),
+            ) if !amendments && matches!(order, Some(Order::Snapshot(_))) => Some(snapshot),
+            (Err(error), _) => return Err(error.into()),
+        };
         if amendments {
             if let Some(order) = order {
                 self.sequences
@@ -91,10 +99,7 @@ impl ChannelState {
             }
             return self.answer(document_id, Matching::Skip, None::<fn(&mut Sequence)>);
         }
-        if status.pending.is_some()
-            && matches!(order, Some(Order::Snapshot(_)))
-            && let LoroPayloadRef::Snapshot(snapshot) = payload
-        {
+        if let Some(snapshot) = replaced {
             self.replace_from_shallow(document_id, snapshot)?;
         }
         // Only an update needs the messages matched; a snapshot's numbers
@@ -109,7 +114,7 @@ impl ChannelState {
     }
 
     /// Hold `snapshot` in place of `document_id`, a copy it could not import
-    /// into. A final snapshot is shallow, and Loro keeps it pending on a
+    /// into. A final snapshot is shallow, and Loro refuses it on a
     /// copy that lacks some of the deltas it folds in. Those deltas are
     /// purged, so the copy loads the snapshot and waits for none of them
     /// (`MURMURE-436`).

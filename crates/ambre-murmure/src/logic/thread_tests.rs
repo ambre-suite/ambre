@@ -106,7 +106,8 @@ fn thread_field(state: &ChannelState, index: usize) -> Option<Id<Document>> {
 fn json_since(doc: &LoroDoc, before: &VersionVector) -> Payload<DeltaBytes> {
     doc.commit();
     crate::logic::delta::encode(
-        &doc.export_json_updates_without_peer_compression(before, &doc.oplog_vv()),
+        &doc.export_json_updates_without_peer_compression(before, &doc.oplog_vv())
+            .expect("export"),
     )
     .expect("encode")
 }

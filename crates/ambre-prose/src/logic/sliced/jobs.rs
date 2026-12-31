@@ -300,6 +300,10 @@ impl ProseState {
             }
         };
         self.history.release();
+        // An import leaves every block decoded in Loro, though a person reads
+        // a few of them. The rest is packed until a read asks for it
+        // (`PROSE-IO-119`). Once per import, since the pass walks the document.
+        self.doc.reclaim_memory();
         outcome
     }
 

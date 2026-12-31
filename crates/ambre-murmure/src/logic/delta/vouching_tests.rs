@@ -231,10 +231,13 @@ fn words_added_under_the_session_of_another_member_name_that_session() {
 #[test]
 fn words_changed_under_a_kept_delta_are_a_mismatch() {
     let (alice, _, kept) = talk();
-    let mut history = alice.doc().export_json_updates_without_peer_compression(
-        &loro::VersionVector::default(),
-        &alice.doc().oplog_vv(),
-    );
+    let mut history = alice
+        .doc()
+        .export_json_updates_without_peer_compression(
+            &loro::VersionVector::default(),
+            &alice.doc().oplog_vv(),
+        )
+        .expect("export");
     let mut changed = 0;
     for op in history.changes.iter_mut().flat_map(|c| &mut c.ops) {
         if let loro::json::JsonOpContent::Text(loro::json::TextOp::Insert { text, .. }) =

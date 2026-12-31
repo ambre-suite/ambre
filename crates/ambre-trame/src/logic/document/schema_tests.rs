@@ -1224,7 +1224,8 @@ fn the_quote_prefix_step_writes_in_the_order_of_the_keys() {
     let before = doc.oplog_vv();
     quote_prefix_v12(&doc).expect("the step runs");
     let written = serde_json::to_value(
-        doc.export_json_updates_without_peer_compression(&before, &doc.oplog_vv()),
+        doc.export_json_updates_without_peer_compression(&before, &doc.oplog_vv())
+            .expect("export"),
     )
     .expect("the operations read");
     let order: Vec<&str> = written["changes"]

@@ -5,7 +5,7 @@
 //! container captured by value carries its body with its marks. Every position
 //! counts Unicode scalars, the unit Loro events and the Prose engine use.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::FixedBytes;
 use ambre_core::crdt::TextDigest;
@@ -310,17 +310,24 @@ impl Rich {
             return;
         };
         let got = Self::from_delta(&now);
-        let mut offset = at;
-        for run in got.runs {
-            let len = run.size;
-            let want = self.slice(Pos::from_usize(offset.to_usize() - at.to_usize()), len);
-            for key in run.marks.keys() {
-                let lent = want.runs.iter().all(|w| !w.marks.contains_key(key));
-                if lent {
-                    let _ = text.unmark(offset.to_usize()..(offset + len).to_usize(), key.as_str());
-                }
+        // The text put back is read run by run. A key lent to all of it may
+        // belong to one run, and comes off the others alone.
+        let mut offset = Pos::<Chars>::ZERO;
+        for run in &self.runs {
+            let from = at + offset.len_from(Pos::ZERO);
+            let range = from.to_usize()..(from + run.size).to_usize();
+            let lent: BTreeSet<InternalString> = got
+                .slice(offset, run.size)
+                .runs
+                .iter()
+                .flat_map(|now| now.marks.keys())
+                .filter(|key| !run.marks.contains_key(*key))
+                .cloned()
+                .collect();
+            for key in lent {
+                let _ = text.unmark(range.clone(), key.as_str());
             }
-            offset += len;
+            offset += run.size;
         }
     }
 }

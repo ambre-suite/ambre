@@ -50,8 +50,11 @@ impl Roots {
                 roots.extend(root_named(root));
             }
         }));
-        let history =
-            document.find_id_spans_between(&Frontiers::default(), &document.oplog_frontiers());
+        // The document holds both ends, so Loro fails on a corrupt block alone.
+        // The roots of that block then read as absent.
+        let history = document
+            .try_find_id_spans_between(&Frontiers::default(), &document.oplog_frontiers())
+            .unwrap_or_default();
         // The read below commits a pending transaction. The commit runs the
         // subscriber above, which takes the lock. So the reads come first.
         let mut written_roots = Vec::new();

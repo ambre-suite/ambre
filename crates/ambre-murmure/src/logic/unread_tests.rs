@@ -328,7 +328,8 @@ fn an_edit_creates_no_message_and_never_counts() {
     content.insert(4, " edited").expect("edit");
     doc.commit();
     let edit = crate::logic::delta::encode(
-        &doc.export_json_updates_without_peer_compression(&before, &doc.oplog_vv()),
+        &doc.export_json_updates_without_peer_compression(&before, &doc.oplog_vv())
+            .expect("export"),
     )
     .expect("delta");
     bob.apply_signed(segment.document_id(), Seq::<Relay>::new(6), &edit, by)

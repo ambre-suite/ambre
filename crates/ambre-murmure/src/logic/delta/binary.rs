@@ -64,7 +64,9 @@ pub(crate) fn check_binary(
     if status.pending.is_some() {
         return Err(Refusal::Waiting);
     }
-    let update = copy.export_json_updates_without_peer_compression(&before, &copy.oplog_vv());
+    let update = copy
+        .export_json_updates_without_peer_compression(&before, &copy.oplog_vv())
+        .map_err(|_| Refusal::Malformed)?;
     operations_allowed(doc, kind, &update, signer.peer, user, || Some(copy))
 }
 

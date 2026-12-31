@@ -55,3 +55,32 @@ fn an_identifier_held_twice_names_no_author() {
     assert_eq!(author_in(&segment, message), None);
     assert_eq!(thread_in(&segment, message), ThreadField::Unset);
 }
+
+/// A registry entry travels as a list of bytes, whatever form Loro gives
+/// bytes in JSON, and reads back as the bytes the registry holds. A client on
+/// a Loro older than 1.19 refuses any other form (`MURMURE-227`).
+#[test]
+fn a_registry_entry_travels_as_a_list_of_bytes() {
+    let doc = LoroDoc::new();
+    doc.get_map(ambre_core::crdt::CrdtName::as_str(FoundationRoot::Peers))
+        .insert("0000000000000007", vec![0_u8, 127, 255])
+        .expect("a write");
+    doc.commit();
+    let update = doc
+        .export_json_updates_without_peer_compression(
+            &loro::VersionVector::default(),
+            &doc.oplog_vv(),
+        )
+        .expect("export");
+    let sent = encode(&update).expect("encode");
+    let json: serde_json::Value = serde_json::from_slice(sent.as_bytes()).expect("JSON");
+    assert_eq!(
+        json["changes"][0]["ops"][0]["content"]["value"],
+        serde_json::json!([0, 127, 255])
+    );
+    let mut read = read(&sent).expect("read");
+    assert_eq!(
+        registry_values(&mut read).next(),
+        Some(&mut LoroValue::Binary(vec![0_u8, 127, 255].into()))
+    );
+}

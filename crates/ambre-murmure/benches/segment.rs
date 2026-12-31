@@ -136,8 +136,12 @@ fn bench_json_check(c: &mut Criterion) {
         let before = doc.oplog_vv();
         let probe = LoroDoc::new();
         probe.import_batch(&segment.deltas).expect("import all");
-        let json = serde_json::to_vec(&probe.export_json_updates(&before, &probe.oplog_vv()))
-            .expect("json");
+        let json = serde_json::to_vec(
+            &probe
+                .export_json_updates(&before, &probe.oplog_vv())
+                .expect("export"),
+        )
+        .expect("json");
         if count == SIZES[SIZES.len() - 1] {
             eprintln!(
                 "last delta: {} bytes binary, {} bytes JSON",

@@ -143,7 +143,8 @@ fn measure(count: usize, samples: usize) -> Value {
     let json = serde_json::to_vec(
         &segment
             .doc
-            .export_json_updates(&before, &segment.doc.oplog_vv()),
+            .export_json_updates(&before, &segment.doc.oplog_vv())
+            .expect("export"),
     )
     .expect("json");
     let check = spread(samples, 1, |runs| {

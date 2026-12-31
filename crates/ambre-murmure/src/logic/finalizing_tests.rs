@@ -560,7 +560,7 @@ fn a_final_snapshot_at_odds_with_the_deltas_is_refused() {
 // --- MURMURE-436 ---
 
 /// Bob missed the second delta, and the relay purged it once the final
-/// snapshot was confirmed. Loro keeps the shallow snapshot pending on his
+/// snapshot was confirmed. Loro refuses the shallow snapshot on his
 /// copy, so he loads it whole and waits for no delta.
 #[test]
 fn a_copy_missing_purged_deltas_loads_the_final_snapshot() {

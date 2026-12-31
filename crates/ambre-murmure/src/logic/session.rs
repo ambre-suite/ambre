@@ -82,7 +82,8 @@ impl Session {
     /// and holds no other PeerID.
     ///
     /// # Errors
-    /// [`MurmureError::Crdt`] when the update does not serialise.
+    /// [`MurmureError::Crdt`] when Loro refuses the export, or the update does
+    /// not serialise.
     pub(crate) fn export_json(
         &mut self,
         doc: &LoroDoc,
@@ -91,7 +92,7 @@ impl Session {
         let end = doc.oplog_vv();
         let mut start = end.clone();
         start.insert(self.peer.get(), self.sent.get());
-        let update = doc.export_json_updates_without_peer_compression(&start, &end);
+        let update = doc.export_json_updates_without_peer_compression(&start, &end)?;
         self.sent = counter_of(&end, self.peer);
         crate::logic::delta::encode(&update)
     }
