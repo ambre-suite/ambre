@@ -18,10 +18,10 @@ Read this section at session start. Each line points to the section below that d
 * Never merge spike code: its output lands in the corpus ([A spike before the rows](#a-spike-before-the-rows)).
 * Fix the spec first when a row cannot be built as written ([Building, and finishing](#building-and-finishing)).
 * Ship a row with its mechanism, as the Core of `ai/ambre-testing.md` states ([Building, and finishing](#building-and-finishing)).
-* Regenerate `just contracts-write` and `just inventory-write`, and never recount by hand ([Building, and finishing](#building-and-finishing)).
+* Regenerate `just contracts-write` and `just inventory-write`, then `just ways-in-write` when a command moved, and never recount by hand ([Building, and finishing](#building-and-finishing)).
 * Name each allowlist line the story adds, with its reason, in the report ([Building, and finishing](#building-and-finishing)).
 * Compare each touched state with its mockup, light and dark, before you report done ([Building, and finishing](#building-and-finishing)).
-* Tick the box of the story in `specs/ambre-roadmap.md` ([Building, and finishing](#building-and-finishing)).
+* Tick the box of the story in `specs/ambre-roadmap.md`, then cut its row into the journal ([Building, and finishing](#building-and-finishing)).
 
 ## Before the first line
 
@@ -81,6 +81,8 @@ Read this section at session start. Each line points to the section below that d
   committed: `just index` holds their edges. The counts of each
   `Verification` answer and the `human-review` table of `CONTRIBUTING.md` are among them:
   never recount them by hand.
+* **Regenerate the ways in when a command moved.** Run `just ways-in-write` after a command, its
+  keys or a place that shows it changed. `just commands` refuses a stale page in CI.
 * **The report lists each allowlist line the story adds.** A story that adds a line to
   `ambre-primitives.tsv`, `ambre-newtypes.tsv` or `ambre-unwrap.tsv` names each line with its
   reason when it reports done. For a line of `ambre-primitives.tsv`, the report states which of
@@ -91,7 +93,8 @@ Read this section at session start. Each line points to the section below that d
   beside the render of the same state of the mockup, and fixes each difference or names it in its
   report.
   Tests and `verified` rows say that the interface works, never that it looks like its mockup.
-* **Ticking the box is the whole of it**, as `specs/ambre-roadmap.md` section 1 states.
+* **Tick the box, then cut the row into `specs/ambre-roadmap-journal.md`, verbatim**, as
+  `specs/ambre-roadmap.md` section 1 states. Add no account of what was done.
 
 ## Running stories in parallel
 

@@ -7,7 +7,7 @@
 
 Read this section at session start. Each line points to the section below that details it.
 
-* Ask for an explicit authorization before every git write ([Authorization](#authorization)).
+* Create a local branch, stage and commit freely outside `main`; ask before every other git write ([Authorization](#authorization)).
 * Treat an authorization as one operation: it never covers the next one ([Authorization](#authorization)).
 * As a child session, write on the one branch your prompt names, never on `main` ([Authorization](#authorization)).
 * Run read-only commands freely: `status`, `log`, `diff`, `show`, `fetch` ([Authorization](#authorization)).
@@ -28,8 +28,11 @@ Read this section at session start. Each line points to the section below that d
 
 ## Authorization
 
-* **No write without an explicit authorization.** This covers `branch`, `checkout -b`, `add`,
-  `commit`, `push`, `tag`, `push --force`, `rebase` and `reset --hard`.
+* **Local work outside `main` is free.** `branch`, `checkout -b`, `add` and `commit` need no
+  authorization on a branch other than `main`: each one is local and reversible.
+* **Every other write needs an explicit authorization.** This covers `push`, `tag`, `push --force`,
+  `rebase`, `reset --hard` and any write on `main`, a commit included. Each one reaches other people
+  or can lose work.
 * **An authorization covers one operation and never carries over.** An approved commit does not
   approve the next one. A push authorized once in a session does not authorize a second push.
 * **Ask the user for it, expressly, every time.** One exception follows.

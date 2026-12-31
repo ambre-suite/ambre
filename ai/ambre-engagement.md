@@ -7,7 +7,7 @@
 Read this section at session start. Each line points to the section below that details it.
 
 * Solve only the requested problem, and redesign nothing else unless asked ([Rules](#rules)).
-* Propose the simple sequential fix first, before any async race ([Rules](#rules)).
+* Fix the cause the evidence shows, with the simplest change that removes it ([Rules](#rules)).
 * Give the code or the diff, not a theory of the architecture ([Rules](#rules)).
 * Treat the spec as the only source of truth, and refactor no working divergence at once ([Rules](#rules)).
 * Never copy a spec fact into agent memory: put it in the spec ([Rules](#rules)).
@@ -19,7 +19,7 @@ Read this section at session start. Each line points to the section below that d
 * Reproduce a failure with a test first ([Reading discipline](#reading-discipline)).
 * Make your work checkable without reading bodies ([Reading discipline](#reading-discipline)).
 * Leave the acceptance of a snapshot or a golden file to a human ([Reading discipline](#reading-discipline)).
-* Keep a chat answer to 10 lines maximum, and never restate the question ([Verbosity budgets](#verbosity-budgets)).
+* Give a chat answer the length its question needs, result first, and never restate the question ([Verbosity budgets](#verbosity-budgets)).
 * Keep a spec section to one page per concern ([Verbosity budgets](#verbosity-budgets)).
 * Never meet a budget with dense bullets, and write long form only on request ([Verbosity budgets](#verbosity-budgets)).
 
@@ -27,11 +27,10 @@ Read this section at session start. Each line points to the section below that d
 
 * **SURGICAL FOCUS.** Only solve the requested problem. Given a UI or cache bug, do not rewrite the
   Web Workers architecture, the GPU lifecycle or the network handshake unless explicitly asked.
-* **NO OVER-ANALYSIS.** A bug may look like a simple algorithmic or data update issue, such as a
-  cache that is never cleared. Propose the simple sequential solution first. Stop looking for async
-  race conditions everywhere.
-* **ABSOLUTE CONCISENESS.** Skip walls of theoretical explanation. The user knows the architecture.
-  Produce the Rust code or the diff directly.
+* **SIMPLEST SUFFICIENT FIX.** Fix the cause the evidence shows, with the simplest change that
+  removes it. A cache that is never cleared needs a clear, not a new async protocol.
+* **CODE FIRST.** The user knows the architecture. Give the Rust code or the diff, and explain only
+  what changes the decision.
 * **RESPECT THE SPECS.** The specification is the only source of truth. If the current code diverges
   but works for the requested case, do not refactor everything at once.
 * **NEVER COPY A SPEC INTO AGENT MEMORY.** Whatever an agent carries across sessions, a memory
@@ -66,7 +65,7 @@ behaviour.
 
 | Artefact | Budget |
 | :--- | :--- |
-| Chat | 10 lines maximum. Never restate the question. |
+| Chat | The length the question needs, result first. Never restate the question. |
 | Spec section | One page per concern. |
 | Requested audit | Unbounded. |
 

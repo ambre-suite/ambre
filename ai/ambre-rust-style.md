@@ -181,7 +181,7 @@ exists, the change adds one.
   difference are three types: `Pos<Row> + Len<Row> -> Pos<Row>` and
   `Pos<Row> - Pos<Row> -> Delta<Row>`, while `Pos<Row> + Pos<Row>` does not compile.
 * **Iteration.** `Range<Pos<Row>>` cannot iterate, because `core::iter::Step` is unstable
-  (tracking issue rust-lang/rust#73121). So the index family ships `Span<A>`, which implements
+  (tracking issue rust-lang/rust#42168). So the index family ships `Span<A>`, which implements
   `IntoIterator`. When `Step` reaches stable, implement it for `Pos<A>`. Then replace `Span<A>`
   with `Range` and delete it. The module of the index family carries the same note.
 * **Indexing.** A collection indexed by a position is an `IdxVec<A, T>`.

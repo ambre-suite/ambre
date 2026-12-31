@@ -60,7 +60,7 @@
 //! loses a position it holds.
 //!
 //! The span exists because `core::iter::Step` is unstable (tracking issue
-//! rust-lang/rust#73121), so a `Range` of a newtype cannot iterate. When
+//! rust-lang/rust#42168), so a `Range` of a newtype cannot iterate. When
 //! `Step` reaches stable, implement it for [`Pos`], replace [`Span`] with
 //! `Range`, and delete [`Span`].
 //!
