@@ -1431,6 +1431,7 @@ async fn palette_lists_the_shell_rows_after_the_table() {
         [
             "Show the panel",
             "Back to home",
+            "Version history",
             "Dark theme",
             "Settings",
             "Sign out"
@@ -1468,7 +1469,7 @@ async fn palette_lists_the_shell_rows_after_the_table() {
     }
 
     let settings: web_sys::HtmlElement = rows
-        .item(u32::try_from(PALETTE_TABLE.len() + 3).unwrap())
+        .item(u32::try_from(PALETTE_TABLE.len() + 4).unwrap())
         .unwrap()
         .dyn_into()
         .unwrap();
