@@ -122,12 +122,12 @@ carries both:
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `XXX-001` | `INV` | The feature MUST ... | this spec section 2, row 1 | `ambre_crate::module::test_name`; `::second_test` | none | verified |
-| `XXX-003` | `IO` | The feature MUST ... | this spec section 4 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `XXX-003` | `IO` | The feature MUST ... | this spec section 4 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md`) | unimplemented |
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `XXX-005` | `POST` | The operation MUST ... | this spec section 4 | `ambre_crate::module::test_name` | none | verified |
-| `XXX-002` | `FRAME` | The operation MUST NOT ... | README pillar "E2EE" | none | unheld -- what a mechanism would take; lands with the `...` Story (`ambre-roadmap.md` E0) | failing |
+| `XXX-002` | `FRAME` | The operation MUST NOT ... | README pillar "E2EE" | none | unheld -- what a mechanism would take; lands with the `...` Story (`ambre-roadmap.md`) | failing |
 | `XXX-004` | `FAIL` | Given [the condition the guard refuses], the operation MUST ... | this spec section 4 | `ambre_crate::module::guard_test` | none | verified |
 
 * **Budget.** none: an example table costs nothing and cites no row of `ambre-spec-budgets.md`.
@@ -174,7 +174,7 @@ reads.
 
 **Seven tokens must carry one**: `type-level`, `structural`, `exhaustive-match`, `crate-graph`,
 `target-build`, `ci-gate` and `human-review`. A path locates itself, and `cargo-deny`
-names one file. These seven name a shape, a habit or one script of fifteen, so the bare token
+names one file. These seven name a shape, a habit or one script of many, so the bare token
 tells a reader nothing to go and read.
 **Two tokens must not**: `none` and `not built` name no mechanism for a clause to locate. What
 follows either one is an argument, and it belongs in `Gap`.
@@ -336,18 +336,18 @@ What makes a row a rule at all, and where it lives.
   paragraph it replaces. It is the only form in which an unbuilt design can be checked against
   itself.
 * **An `unimplemented` row names its story** in its `Gap` cell, as `specs/ambre-roadmap.md`
-  writes it: `` unbuilt -- lands with the <Story> Story (`ambre-roadmap.md` <epic>) ``. It is the
+  writes it: `` unbuilt -- lands with the <Story> Story (`ambre-roadmap.md`) ``. It is the
   citation form every other mention takes, never a section number and never a phase. **That story
   is not `[x]` until the row's status has moved.** Without the binding, `unimplemented` decays into
   the next `Draft`: true everywhere, informative nowhere. `contracts.py` resolves the name against
   the roadmap. A story that is ticked, renamed or moved fails the build instead of leaving the row
   pointing nowhere.
 * **Every other mention of a story is a citation, in one form**: `` `<Story>` Story
-  (`ambre-roadmap.md` <epic>) ``, the whole of it on one line. A `Gap` cell answering a rule that
+  (`ambre-roadmap.md`) ``, the whole of it on one line. A `Gap` cell answering a rule that
   fails today, a section 5 bullet, a rejected alternative -- all of them. Writing the name alone
   reads like a citation and resolves to nothing, and a story closes into the journal without the
-  sentence noticing. The epic is not optional either: without it the story moves under another and
-  nothing fails. `contracts.py` refuses a bare name and a missing epic.
+  sentence noticing. The name is the only join key: a story changes section and keeps its name, so
+  the citation carries no epic. `contracts.py` refuses a bare name, and ignores an epic key.
 * **A cited mechanism must run in CI.** A test name resolving to a `fn` behind a Cargo feature no job
   enables is the same claim as a name resolving to nothing.
 * **A `verified` row names the assertion, not only the test.** A test carrying five assertions can
@@ -422,7 +422,7 @@ itself is stated in the section that owns it, never here.
 | The table's three questions are answered | `spec_shape.py` -- a missing or empty answer. `contracts.py` -- counts that are not the table's own. `spec_answers.py` -- the three over the word budget | whether the `Budget` and `Boundary` answers are true |
 | A cited mechanism exists | `contracts.py` -- a `fn` a built row names and the workspace does not hold, per crate when the crate is named | whether CI reaches it, and whether it asserts this rule |
 | The mechanism cell is a mechanism | `contracts.py` -- a `Mechanism` cell is read **whole**, and any token outside the closed set fails, prose included | -- |
-| The gap is stated, never implied | `contracts.py` -- a `Gap` outside the six openers, a row with no mechanism and no gap, a `verified` row whose gap is not `none`, a six-column header | whether the prose after the opener says what is actually loose |
+| The gap is stated, never implied | `contracts.py` -- a `Gap` outside the five openers, a row with no mechanism and no gap, a `verified` row whose gap is not `none`, a six-column header | whether the prose after the opener says what is actually loose |
 | The source cell is a grammar | `contracts.py` -- a `Sources` cell is read **source by source**, and a source outside the six forms fails whatever sits beside it | -- |
 | A cited document exists | `spec_refs.py` -- a document name, in the corpus or in the code, resolving to no file | -- |
 | A cited rule exists | `contracts.py` -- an id no row declares, and a document named beside an id it does not declare | -- |
@@ -435,9 +435,9 @@ itself is stated in the section that owns it, never here.
 | Shapes, never bodies | `spec_code.py` -- a body inside a `rust` fence, a Rust shape outside one, a tag off the list, an unterminated fence (section 0) | whether a `mermaid` block renders, which no gate reads |
 | Current state, never the steps | `spec_shape.py` -- a checkbox, a milestone word or a past-tense marker in a feature document | -- |
 | One schedule | `spec_shape.py` -- a checkbox list or a roadmap heading **in any spec** | -- |
-| A gap that can close waits on an open story | `contracts.py` -- a story a `failing` or `unimplemented` row names and the roadmap does not carry open: unknown, ambiguous, ticked or under a stale epic. `human-review` owes none | -- |
+| A gap that can close waits on an open story | `contracts.py` -- a story a `failing` or `unimplemented` row names and the roadmap does not carry open: unknown, ambiguous, ticked or closed into the journal. `human-review` owes none | -- |
 | A gap that cannot close says why | `contracts.py` -- a `human-review` row whose `Gap` names no obstacle, an obstacle the testing document does not declare, or one a Story lifts | whether the obstacle named is the true one |
-| Every story mention resolves | `contracts.py` -- a `<name> Story` mention carrying no `` (`ambre-roadmap.md` <epic>) `` on the same line, and a stale epic | -- |
+| Every story mention resolves | `contracts.py` -- a `<name> Story` mention carrying no `` (`ambre-roadmap.md`) `` on the same line, and a story ticked or closed | -- |
 | The schema document stays a schema | `spec_shape.py` -- 600 prose words for the file, 40 for a container note | -- |
 | The schema matches the code | `spec_shape.py`, **asymmetric** -- a container built in the code and absent from the table; declared with no code is normal | -- |
 | One fact, one home | `spec_shape.py` -- a quality, performance or boundary-audit section, by title, outside the document that owns the fact | whether a rule restates one another document owns |
@@ -526,7 +526,7 @@ top of the name adds an indirection and buys nothing.
 | :--- | :--- | :--- |
 | Header | the four lines of section 1.A | it owns identity, keys and merge granularity; it owns no gesture, no permission, no event |
 | 0. SCOPE, AND THE MENTION RULE | the mention table below, and the two budgets with their overflow destinations | stated in the document, so the next writer meets it before adding to the file |
-| 1. INVARIANTS | rows about the **format**: identity, key shape, what may never enter the document, the version duty, then the three answers of section 1.E | the prefix is the application's, shared with its other documents: one numbering, no renumbering. Every row is `INV` or `CONC`: a schema owns no gesture, so it owns no operation and declares no `PRE`, `POST`, `FRAME` or `FAIL`. A `CONC` row states what two concurrent writers converge on, and a schema carries no two-peer table: the scenario belongs to the feature document that owns the gesture |
+| 1. INVARIANTS | rows about the **format**: identity, key shape, what may never enter the document, the version duty, then the three answers of section 1.E | the prefix is the application's, shared with its other documents: one numbering, no renumbering. Every row is `INV`, `CONC` or `IO`: a schema owns no gesture, so it owns no operation and declares no `PRE`, `POST`, `FRAME` or `FAIL`. An `IO` row states what one schema version reads of another. A `CONC` row states what two concurrent writers converge on, and a schema carries no two-peer table: the scenario belongs to the feature document that owns the gesture |
 | 2. IDENTITY | the identity type, its rendering, its width, and the key that joins two halves | both halves of the shape are decisions, and what each refused sits in `6. REJECTED ALTERNATIVES` |
 | 3. CONTAINERS | one row per container: name, Loro type, key, value, LWW unit, owning feature, `built` or `design` | the LWW unit is the column a reader comes for: it names what two concurrent writers race for. State what an absent key means |
 | 4. HIERARCHY | the container tree as a **nested bullet list** | never a diagram, never ASCII art (section 0) |
@@ -553,14 +553,14 @@ never restate the format.**
 
 | File | Shape | Rule |
 | :--- | :--- | :--- |
-| `specs/ambre-roadmap.md` | epics, then one row per story: a checkbox, a name, its milestone tag, the features it touches | the only place anything is scheduled, and one file for every application: scheduling is cross-cutting, so a roadmap per application writes each cross-application dependency twice. A ticked story stays while its epic is open, which is what lets a reader say "eight of eleven, these three remain". The checkbox is legitimate here and nowhere else |
-| `specs/ambre-roadmap-journal.md` | closed epics, cut from the roadmap verbatim the day they close | never planning |
-| `specs/<N-Layer>/ambre-<layer>-inventory.md`, one per layer, the directory carrying the number and the file not | name, scope, and a state derived from the status of the feature's contract rows | an aggregation with no design content, so it **is** generated, unlike the schema document. Never edited by hand: `feature_inventory.py` writes it, and fails when the file on disk is not what it would write. The three applications carry one, and so does `1-Foundations`: it is the layer every other document routes through, so it is the one a reader asks "which file owns this subject" of |
+| `specs/ambre-roadmap.md` | epics, then one row per story: a checkbox, a name, its milestone tag, the features it touches | the only place anything is scheduled, and one file for every application: scheduling is cross-cutting, so a roadmap per application writes each cross-application dependency twice. It holds open work alone: a story is ticked, then cut into the journal, the day it ships. The checkbox is legitimate here and nowhere else |
+| `specs/ambre-roadmap-journal.md` | shipped stories, each row cut from the roadmap verbatim the day it ships | never planning |
+| `specs/<N-Layer>/ambre-<layer>-inventory.md`, one per layer, the directory carrying the number and the file not | name, scope, and a state derived from the status of the feature's contract rows | an aggregation with no design content, so it **is** generated, unlike the schema document. Never edited by hand: `feature_inventory.py` writes it, and fails when the file on disk is not what it would write. The four applications carry one, and so does `1-Foundations`: it is the layer every other document routes through, so it is the one a reader asks "which file owns this subject" of |
 | `specs/1-Foundations/ambre-spec-budgets.md` | one section per class of budget, one row per figure: the operation, the target, the thread, and the mechanism that measures it | the one register every budget of the workspace is a row of, so no spec carries a figure of its own. It states no rule, so it declares no contract table. Hand-written, because a target is a decision: nothing can derive it. It is held to the prose cap and to the long-line rule like any document, and it is the reason `ambre-spec-architecture.md` needed no template of its own |
 | `specs/ambre-glossary.md` | one row per term: the gloss, the synonyms it forbids, the document that defines it | a register, not a specification. It states no rule of its own, so it declares no contract table. The gloss names an idea and never restates the rule, because a gloss carrying a condition is a second specification. `prose.py` reads the `Forbidden` column and fails on any word it names |
 | `specs/1-Foundations/ambre-contract-ledger.md` | the roll-up of every contract row: the totals per status, then one row per document, then the index that joins an id to the file declaring it, one row per document and the ids folded into runs | generated by `contracts.py`, never edited. It reports state and carries no fact of its own, so no document cites a number from it. The index is the half a reader needs and a roll-up cannot give: an id in a code comment or a citation resolves to one file without a search. One line per id would be a ledger of thousands of lines, which is a file nobody opens |
 | `target/specs/ambre-contract-index.json`, and `ambre-contract-graph.json` beside it, never committed | one record per contract row -- every column as written, with the `Sources` cell parsed into its kinds, targets and sections -- then one edge per citation those records make | generated by `contract_index.py`, never edited. The ledger answers how much is verified and nothing else, so every other question about a row re-parsed the corpus; these two answer it from one file. Neither carries a line number: a document and an id locate a row, and a line is the part an edit above it breaks. Neither is authoritative, exactly as the ledger is not: the Markdown is. `just index-write` builds both into `target/`, which git ignores, because they weigh megabytes and only a tool reads them. A reader of `scripts/` builds the same parse in memory, so it never reads a stale file |
-| `specs/1-Foundations/ambre-spec-testing.md` | the mechanism ladder, the regime per component shape, the three tiers, the three seams, the belt per crate | **the method, and the only place it lives.** It governs the `Mechanism` column of every document, so it declares no contract table of its own: a rule about how a rule is held would be held by itself. It is normative, and it wins where this file disagrees with it |
+| `specs/1-Foundations/ambre-spec-testing.md` | the mechanism ladder, the regime per component shape, the four tiers, the three seams, the belt per crate | **the method, and the only place it lives.** It governs the `Mechanism` column of every document, so it declares no contract table of its own: a rule about how a rule is held would be held by itself. It is normative, and it wins where this file disagrees with it |
 | `specs/1-Foundations/ambre-spec-newtypes.md` | the rule's elements, then one row per generic family of `ambre-core` -- the need, the family, its marker trait, its capabilities -- then the marker grammar | **which generic each newtype is.** The census rule it serves is `ARCH-062`. Its one contract table holds the rule it owns alone, the private field of a newtype, under the three answers of section 1.E. The exceptions live in `ambre-newtypes.tsv`, one line each with its reason, and the page does not repeat them |
 | `audits/<name>.md` | numbered findings, each dated, each carrying what it costs and what closes it | a dated record, so it is out of the coordinate namespace: `spec_refs.py` reads no section number in it. It is a join target, and `contracts.py` checks the join both ways -- a finding no row cites fails, and a row citing no finding of that number fails. It is never rewritten to match the code; a finding closes, it does not disappear |
 | `specs/Todo/ambre-<app>.md` | a sketch: the vision, the flow, the shape the application would take | **an application that has not started, and a sketch is not a specification.** It carries no contract table and no section of either template, because the grammar costs more than it buys before a single row is falsifiable. Nothing cites it, and no gate reads it. The day the application starts, the sketch is replaced by a schema document and one feature document per feature; it is never migrated in place |
@@ -585,7 +585,7 @@ second time.
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
-| A citation names a document, plus a contract id | a code path and a decision id as two further namespaces, with a resolver script over the three | Most citations name a corpus document, so a code-path namespace makes `crates/` the source of truth for behaviour, and `README.md` gives that role to `specs/`. The decision half has nothing to read: no decision table in the corpus is numbered, and an application may carry no code at all -- `crates/ambre-prose/src/lib.rs` is a stub. A decision id of the form `TRAME-D-004` also matches the contract row pattern, so one script would count a decision as a rule |
+| A citation names a document, plus a contract id | a code path and a decision id as two further namespaces, with a resolver script over the three | Most citations name a corpus document, so a code-path namespace makes `crates/` the source of truth for behaviour, and `README.md` gives that role to `specs/`. The decision half has nothing to read: no decision table in the corpus is numbered. A decision id of the form `TRAME-D-004` also matches the contract row pattern, so one script would count a decision as a rule |
 | A feature's state is derived nowhere | a generated checkbox per feature, derived from the status of its contract rows | A story is a unit of production and spans several documents, and one story commonly carries a dozen rows. A state derived from those rows is coarser than the checkbox the roadmap already keeps, and it restates `ambre-contract-ledger.md` |
 | A wall is wrapped by hand, one block at a time | a script that reflows prose to a column | Four corruptions pass the word-count proof a reflow script proposed: a lost list indent on a continuation line, an accidental bullet, a `//` comment that swallows a line inside a `rust` fence, and a split table row. A table row and a fenced line resist a wrap entirely, which is why the long-line check excludes both |
 | `invariant` names one kind of row, not the table | keeping `invariant` as the word for the table, with the eight kinds as a refinement under it | Four of the eight kinds bind an operation and not the state, so calling every row an invariant says only that a row exists, and it lets a postcondition and a frame condition sit in one cell. The tooling follows the table: `contracts.py` writes `ambre-contract-ledger.md`, because a script named after one kind cannot report on eight |
