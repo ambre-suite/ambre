@@ -84,6 +84,9 @@ version = "0.1.0"
 dependencies = [
  "ambre-client-core",
  "ambre-core",
+ "ambre-draw",
+ "kurbo",
+ "parley",
  "serde",
 ]
 
@@ -95,6 +98,21 @@ dependencies = [
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",
+]
+
+[[package]]
+name = "ambre-chart-panel"
+version = "0.1.0"
+dependencies = [
+ "ambre-canvas",
+ "ambre-chart",
+ "ambre-chrome",
+ "ambre-client-core",
+ "ambre-commands",
+ "ambre-core",
+ "ambre-draw",
+ "icondata",
+ "leptos",
 ]
 
 [[package]]
@@ -302,9 +320,12 @@ dependencies = [
 name = "ambre-pptx"
 version = "0.1.0"
 dependencies = [
+ "ambre-chart",
+ "ambre-chart-codec",
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",
+ "ambre-xlsx",
  "quick-xml",
  "serde",
  "thiserror 2.0.18",
@@ -396,6 +417,8 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
+ "ambre-chart-panel",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -430,6 +453,7 @@ dependencies = [
  "ambre-bus",
  "ambre-canvas",
  "ambre-chart",
+ "ambre-chart-panel",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -441,6 +465,7 @@ dependencies = [
  "blake2",
  "icondata",
  "icondata_core",
+ "icu_normalizer",
  "js-sys",
  "kurbo",
  "leptos",
@@ -483,9 +508,9 @@ dependencies = [
 
 [[package]]
 name = "anyhow"
-version = "1.0.102"
+version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
+checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "append-only-bytes"
@@ -844,15 +869,6 @@ name = "color"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ec7c5eb7a16992b1904d76c517d170ab353b0e0b3d5a0c81a8a0cd1037893cf"
-
-[[package]]
-name = "concurrent-queue"
-version = "2.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
-dependencies = [
- "crossbeam-utils",
-]
 
 [[package]]
 name = "config"
@@ -1319,11 +1335,10 @@ dependencies = [
 
 [[package]]
 name = "event-listener"
-version = "5.4.1"
+version = "5.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e13b66accf52311f30a0db42147dadea9850cb48cd070028831ae5f5d4b856ab"
+checksum = "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2"
 dependencies = [
- "concurrent-queue",
  "parking",
  "pin-project-lite",
 ]
@@ -1571,7 +1586,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a0c1bce85c110ab718fd139e0cc89c51b63bd647b14a767e24bdfc77c83df79b"
 dependencies = [
  "arref",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "itertools 0.11.0",
  "loro-thunderdome",
  "proc-macro2",
@@ -1830,9 +1845,9 @@ dependencies = [
 
 [[package]]
 name = "heapless"
-version = "0.9.3"
+version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ba4bd83f9415b58b4ed8dc5714c76e626a105be4646c02630ad730ad3b5aa4"
+checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
  "hash32 0.3.1",
  "stable_deref_trait",
@@ -2763,9 +2778,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.186"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libfuzzer-sys"
@@ -5530,9 +5545,9 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xxhash-rust"
-version = "0.8.15"
+version = "0.8.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fdd20c5420375476fbd4394763288da7eb0cc0b8c11deed431a91562af7335d3"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yansi"
